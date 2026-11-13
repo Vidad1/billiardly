@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Быстрая проверка компиляции всего C#-кода проекта против DLL Unity, без открытия редактора.
+    Это не заменяет компиляцию в Unity, но ловит ошибки до неё. Запуск: ./Tools/check-unity-compile.sh
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>UNITY_EDITOR;UNITY_INCLUDE_TESTS;UNITY_STANDALONE</DefineConstants>
+    <NoWarn>CS1591;CS0618;CS0436</NoWarn>
+    <UnityManaged>$(UNITY_CONTENTS)/Resources/Scripting/Managed</UnityManaged>
+    <ProjectRoot>$(MSBuildThisFileDirectory)../..</ProjectRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ProjectRoot)/Assets/_Project/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityManaged)/UnityEngine/*.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEngine.TestRunner.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEditor.TestRunner.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/PackageCache/com.unity.ext.nunit@*/net472/unity-custom/nunit.framework.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -26,6 +26,7 @@ mono_crash.*
 .idea/
 .gradle/
 *.csproj
+!/Tools/**/*.csproj
 *.unityproj
 *.sln
 *.slnx
