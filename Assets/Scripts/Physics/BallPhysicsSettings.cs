@@ -17,7 +17,7 @@ namespace PocketHex.Simulation
         [Tooltip("Трение скольжения: как быстро шар после удара переходит в качение")]
         [Range(0.01f, 1f)] public float slidingFriction = 0.2f;
         [Tooltip("Сопротивление качению: как далеко катится шар")]
-        [Range(0.001f, 0.1f)] public float rollingFriction = 0.012f;
+        [Range(0.001f, 0.1f)] public float rollingFriction = 0.02f;
         [Tooltip("Затухание вращения вокруг вертикальной оси (рад/с²)")]
         [Min(0f)] public float spinDeceleration = 12f;
         [Tooltip("Ниже этой скорости шар останавливается (м/с)")]

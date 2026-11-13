@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PocketHex::PocketHex.Simulation.BallPhysicsSettings
   ballMass: 0.17
   slidingFriction: 0.2
-  rollingFriction: 0.012
+  rollingFriction: 0.02
   spinDeceleration: 12
   stopSpeed: 0.005
   ballBounciness: 0.95
