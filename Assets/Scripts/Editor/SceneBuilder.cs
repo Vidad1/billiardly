@@ -465,6 +465,7 @@ namespace PocketHex.EditorTools
             SetField(manager, "table", table.GetComponent<TablePhysics>());
             SetField(manager, "cuesRoot", cues);
             SetField(manager, "cuePrefab", cuePrefab.GetComponent<PlayerCue>());
+            SetField(manager, "tableCamera", tableCam);
 
             tableCam.Fit();
             EndScene(scene, GameScenePath);

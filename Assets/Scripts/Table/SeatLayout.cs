@@ -45,6 +45,20 @@ namespace PocketHex.Table
             return seats;
         }
 
+        /// <summary>
+        /// Точка на периметре для дробной позиции seat (0..count): 1.5 — середина между точками 1 и 2.
+        /// Нужна для плавного скольжения камеры и кия вокруг стола.
+        /// </summary>
+        public static Seat Evaluate(TableSettings table, int count, float margin, float seat)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            float perimeter = 4 * (hx + hy);
+            float t = Mathf.Repeat(seat, count) / count;
+            var p = PointOnPerimeter(hx, hy, perimeter * t);
+            return new Seat(Mathf.RoundToInt(Mathf.Repeat(seat, count)) % count, p, Mathf.Atan2(-p.y, -p.x));
+        }
+
         private static Vector2 PointOnPerimeter(float hx, float hy, float s)
         {
             if (s < hy) return new Vector2(-hx, -s);

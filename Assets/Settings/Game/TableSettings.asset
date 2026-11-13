@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PocketHex::PocketHex.Table.TableSettings
   length: 2.24
   width: 1.12
-  ballRadius: 0.028575
+  ballRadius: 0.0315
   cornerPocketCut: 0.075
   sidePocketMouth: 0.125
   pocketRadius: 0.062

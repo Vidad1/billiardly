@@ -63,6 +63,11 @@ namespace PocketHex.Simulation
             Cache();
             Radius = radius;
             _collider.radius = radius;
+
+            // Модель шара — единичного диаметра: размер берётся из TableSettings.ballRadius,
+            // поэтому шары можно увеличить одной настройкой без пересборки префабов.
+            var mesh = transform.Find("Mesh");
+            if (mesh != null) mesh.localScale = Vector3.one * (radius * 2f);
             _collider.center = Vector3.zero;
             _collider.sharedMaterial = material;
             // Контакты создаются заранее (на расстоянии ~0.6 радиуса): на полной силе шар проходит ~3 см за шаг,

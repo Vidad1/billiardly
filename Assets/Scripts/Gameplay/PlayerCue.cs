@@ -24,8 +24,8 @@ namespace PocketHex.Gameplay
         [Tooltip("Части модели, которые красятся в цвет игрока")]
         [SerializeField] private Renderer[] accentRenderers;
 
-        [Tooltip("Наклон кия: задняя часть приподнята (градусы)")]
-        [SerializeField] private float elevation = 6f;
+        [Tooltip("Наклон кия по умолчанию: задняя часть приподнята (градусы)")]
+        [SerializeField] private float elevation = 5f;
 
         [SerializeField] private Transform model;
 
@@ -46,7 +46,18 @@ namespace PocketHex.Gameplay
                 for (int i = 0; i < mats.Length; i++)
                     if (mats[i] != null && mats[i].name.Contains("Accent")) r.SetPropertyBlock(block, i);
             }
-            if (model != null) model.localRotation = Quaternion.Euler(-elevation, 0f, 0f);
+            SetElevation(elevation);
+        }
+
+        public float DefaultElevation => elevation;
+
+        /// <summary>
+        /// Наклон кия в градусах: задняя часть поднимается (кий уходит назад вдоль −Z,
+        /// поворот на +угол вокруг X поднимает его над столом).
+        /// </summary>
+        public void SetElevation(float degrees)
+        {
+            if (model != null) model.localRotation = Quaternion.Euler(degrees, 0f, 0f);
         }
 
         public void PlaceAt(Vector3 position, Quaternion rotation) => transform.SetPositionAndRotation(position, rotation);
