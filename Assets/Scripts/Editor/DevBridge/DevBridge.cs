@@ -118,6 +118,9 @@ namespace PocketHex.DevBridge
                     EditorSceneManager.OpenScene(arg, OpenSceneMode.Single);
                     WriteResult(id, $"opened {arg}");
                     break;
+                case "save":
+                    WriteResult(id, EditorSceneManager.SaveOpenScenes() ? "saved" : "error save failed");
+                    break;
                 case "menu":
                     WriteResult(id, EditorApplication.ExecuteMenuItem(arg) ? "ok" : "error menu item not found");
                     break;

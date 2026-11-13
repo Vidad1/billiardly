@@ -1,0 +1,649 @@
+"""
+Pocket Hex — комната (хижина у моря) в low-poly стиле.
+
+Запуск в Blender (Scripting → Run Script) или через MCP:
+    exec(open("/Users/vidadi/Pool/Art/Blender/scripts/build_room.py").read())
+
+Создаёт сцену PH_Room и экспортирует Assets/Models/Room.fbx:
+  • Room           — вся статичная обстановка (один объект, несколько материалов);
+  • RouletteWheel  — колесо рулетки (центр — ось вращения), 37 секторов: 0 зелёный, красные и чёрные;
+  • RouletteBall   — шарик рулетки.
+Координаты Blender: X — вдоль стола, Y — поперёк (в Unity ось Z = −Y), Z — вверх; пол на Z = −0.78.
+"""
+import bpy, bmesh, math, random
+
+random.seed(21)
+EXPORT = "/Users/vidadi/Pool/Assets/Models/Room.fbx"
+
+FX, FY, FZ, H = 6.0, 4.6, -0.78, 3.0     # полуразмеры комнаты, уровень пола, высота стен
+TOP = FZ + H
+
+
+# ----------------------------------------------------------------------------- материалы
+def srgb(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c)
+
+
+def mat(name, hexc, rough=0.85, metal=0.0, emit=0.0):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*srgb(hexc), 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if emit > 0:
+        b.inputs["Emission Color"].default_value = (*srgb(hexc), 1)
+        b.inputs["Emission Strength"].default_value = emit
+    m.diffuse_color = (*srgb(hexc), 1)
+    return m
+
+
+PALETTE = {
+    "FloorA": "C7A07A", "FloorB": "B88F68", "FloorC": "BE9670",
+    "Wall": "E8D7B9", "WallB": "DCC8A6", "WallC": "E2CFAE", "WallTrim": "A8734E",
+    "Wood": "8C5A3A", "WoodDark": "5E3A28", "Barrel": "9A6440", "Barrel2": "875536",
+    "Rug": "D9774A", "RugTrim": "2F5E6E", "Sea": "4F8FC0", "Sky": "BFDDF2",
+    "Metal": "5A5560", "Brass": "D9B45A", "RingRed": "D8402F", "RingWhite": "F4EFE4",
+    "LampGlow": "FFE2A8", "Rope": "CDB487", "Bottle": "3F8C5A", "Bottle2": "8A4A2E", "Bottle3": "4C7BC9",
+    "Crab": "E8643C", "CrabDark": "B8442A", "Plate": "F2EEE6", "Eye": "1E1B22",
+    "Felt": "2F6E4F", "RouletteRed": "C9352B", "RouletteBlack": "2A2630", "RouletteGreen": "2F8A55",
+    "Mug": "E7DCC6", "Beer": "E9A93A",
+}
+M = {}
+for k, v in PALETTE.items():
+    M[k] = mat(k, v, 0.35 if k.startswith(("Bottle", "Brass", "Plate")) else 0.85,
+               0.6 if k == "Brass" else (0.4 if k == "Metal" else 0.0),
+               3.0 if k == "LampGlow" else (0.6 if k == "Sky" else 0.0))
+
+# ----------------------------------------------------------------------------- сцена
+sc = bpy.data.scenes.get("PH_Room") or bpy.data.scenes.new("PH_Room")
+bpy.context.window.scene = sc
+for o in list(sc.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+
+PARTS = []
+
+
+def add(bm, material, name="part", parts=PARTS, smooth=False):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    sc.collection.objects.link(ob)
+    me.materials.append(M[material] if isinstance(material, str) else material)
+    for p in me.polygons:
+        p.use_smooth = smooth
+    if parts is not None:
+        parts.append(ob)
+    return ob
+
+
+def box(x0, x1, y0, y1, z0, z1, material, name="box", parts=PARTS):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        v.co.x = x0 if v.co.x < 0 else x1
+        v.co.y = y0 if v.co.y < 0 else y1
+        v.co.z = z0 if v.co.z < 0 else z1
+    return add(bm, material, name, parts)
+
+
+def lathe(profile, seg, cx, cy, material, name="lathe", parts=PARTS, smooth=False, rot=0.0, loop=False):
+    """Тело вращения: profile — [(радиус, z)] снизу вверх.
+    loop=True — профиль замкнут (кольцо/обруч): последний контур соединяется с первым, без крышек."""
+    bm = bmesh.new()
+    rings = []
+    for r, z in profile:
+        if r <= 1e-6:
+            rings.append([bm.verts.new((cx, cy, z))])
+        else:
+            rings.append([bm.verts.new((cx + r * math.cos(rot + 2 * math.pi * i / seg),
+                                        cy + r * math.sin(rot + 2 * math.pi * i / seg), z)) for i in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        if len(a) == 1 and len(b) == 1:
+            continue
+        if len(b) == 1:
+            for i in range(seg):
+                bm.faces.new((a[i], a[(i + 1) % seg], b[0]))
+        elif len(a) == 1:
+            for i in range(seg):
+                bm.faces.new((a[0], b[(i + 1) % seg], b[i]))
+        else:
+            for i in range(seg):
+                bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    if loop:
+        a, b = rings[-1], rings[0]
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    else:
+        if len(rings[0]) > 1:
+            bm.faces.new(list(reversed(rings[0])))
+        if len(rings[-1]) > 1:
+            bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return add(bm, material, name, parts, smooth)
+
+
+def ellipsoid(cx, cy, cz, rx, ry, rz, material, name="ell", u=10, v=6, parts=PARTS, smooth=False):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)
+    for vert in bm.verts:
+        vert.co.x = cx + vert.co.x * rx
+        vert.co.y = cy + vert.co.y * ry
+        vert.co.z = cz + vert.co.z * rz
+    return add(bm, material, name, parts, smooth)
+
+
+def rod(p0, p1, r, material, name="rod", seg=6, parts=PARTS):
+    """Цилиндр между двумя точками."""
+    from mathutils import Vector
+    a, b = Vector(p0), Vector(p1)
+    d = b - a
+    length = d.length
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=length)
+    rotq = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    for vert in bm.verts:
+        vert.co = rotq @ vert.co + (a + b) / 2
+    return add(bm, material, name, parts)
+
+
+# ----------------------------------------------------------------------------- пол и стены
+def floor():
+    w, y = 0.22, -FY
+    row = 0
+    while y < FY:
+        y1 = min(y + w, FY)
+        cut = random.uniform(-FX * 0.6, FX * 0.6)
+        for xa, xb in ((-FX, cut), (cut, FX)):
+            tone = random.choice(["FloorA", "FloorB", "FloorC"])
+            box(xa + 0.004, xb - 0.004, y + 0.004, y1 - 0.004, FZ - 0.06, FZ + random.uniform(-0.003, 0.003), tone, "Floor")
+        y += w
+        row += 1
+    box(-FX, FX, -FY, FY, FZ - 0.1, FZ - 0.05, "WoodDark", "FloorBase")
+
+
+def wall_x(y_inner, outward, openings=()):
+    """Стена вдоль X на y = y_inner (outward = −1 для задней, +1 для передней). openings: (x0, x1, z0, z1)."""
+    t = 0.08
+    y0, y1 = (y_inner - t, y_inner) if outward < 0 else (y_inner, y_inner + t)
+    x, k = -FX, 0
+    while x < FX:
+        xa, xb = x + 0.003, min(x + 0.18, FX) - 0.003
+        tone = random.choice(["Wall", "WallB", "WallC"])
+        zs = [(FZ, TOP)]
+        for ox0, ox1, oz0, oz1 in openings:
+            if xa > ox0 - 0.01 and xb < ox1 + 0.01:
+                zs = [(FZ, oz0), (oz1, TOP)]
+        for z0, z1 in zs:
+            box(xa, xb, y0, y1, z0, z1, tone, "Wall")
+        x += 0.18
+        k += 1
+    # подложка без щелей с вырезами под проёмы
+    by0, by1 = (y0 - 0.04, y0) if outward < 0 else (y1, y1 + 0.04)
+    xs = sorted([-FX] + [v for o in openings for v in (o[0], o[1])] + [FX])
+    for i in range(0, len(xs) - 1):
+        xa, xb = xs[i], xs[i + 1]
+        inside = [o for o in openings if abs(o[0] - xa) < 1e-6 and abs(o[1] - xb) < 1e-6]
+        if inside:
+            o = inside[0]
+            box(xa, xb, by0, by1, FZ - 0.1, o[2], "WoodDark", "WallBack")
+            box(xa, xb, by0, by1, o[3], TOP, "WoodDark", "WallBack")
+        else:
+            box(xa, xb, by0, by1, FZ - 0.1, TOP, "WoodDark", "WallBack")
+    # плинтус и верхняя балка
+    sy = y_inner if outward < 0 else y_inner - 0.04
+    box(-FX, FX, sy, sy + 0.04, FZ, FZ + 0.12, "WallTrim", "Trim")
+    by = y_inner if outward < 0 else y_inner - 0.12
+    box(-FX, FX, by, by + 0.12, TOP - 0.18, TOP, "WallTrim", "Beam")
+
+
+def wall_y(x_inner, outward):
+    t = 0.08
+    x0, x1 = (x_inner - t, x_inner) if outward < 0 else (x_inner, x_inner + t)
+    y = -FY
+    while y < FY:
+        box(x0, x1, y + 0.003, min(y + 0.18, FY) - 0.003, FZ, TOP, random.choice(["Wall", "WallB", "WallC"]), "WallSide")
+        y += 0.18
+    bx0, bx1 = (x0 - 0.04, x0) if outward < 0 else (x1, x1 + 0.04)
+    box(bx0, bx1, -FY, FY, FZ - 0.1, TOP, "WoodDark", "WallBack")
+    tx = x_inner if outward < 0 else x_inner - 0.04
+    box(tx, tx + 0.04, -FY, FY, FZ, FZ + 0.12, "WallTrim", "Trim")
+    bx = x_inner if outward < 0 else x_inner - 0.12
+    box(bx, bx + 0.12, -FY, FY, TOP - 0.18, TOP, "WallTrim", "Beam")
+
+
+def window(x0, x1, z0, z1):
+    """Окно в задней стене: рама, переплёт, подоконник и «вид» на море."""
+    y = -FY
+    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.07, z0 - 0.08, z0, "WallTrim", "Sill")
+    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.02, z1, z1 + 0.08, "WallTrim", "Frame")
+    for sx in (x0 - 0.08, x1):
+        box(sx, sx + 0.08, y - 0.02, y + 0.02, z0, z1, "WallTrim", "Frame")
+    mx = (x0 + x1) / 2
+    box(mx - 0.025, mx + 0.025, y - 0.05, y - 0.01, z0, z1, "WallTrim", "Mullion")
+    box(x0, x1, y - 0.05, y - 0.01, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, "WallTrim", "Mullion")
+    horizon = z0 + 0.42
+    box(x0, x1, y - 0.13, y - 0.12, z0, horizon, "Sea", "WindowSea")
+    box(x0, x1, y - 0.13, y - 0.12, horizon, z1, "Sky", "WindowSky")
+    box(x0, x1, y - 0.119, y - 0.117, horizon - 0.012, horizon, "RingWhite", "WindowFoam")
+    box(x0 + (x1 - x0) * 0.55, x0 + (x1 - x0) * 0.75, y - 0.117, y - 0.115, horizon, horizon + 0.05, "Barrel", "WindowIsland")
+    # горшок с растением на подоконнике
+    lathe([(0.0, z0), (0.06, z0), (0.075, z0 + 0.1), (0.0, z0 + 0.1)], 8, x0 + 0.15, y + 0.035, "RingRed", "Pot")
+    for k in range(5):
+        a = k * 2 * math.pi / 5
+        rod((x0 + 0.15, y + 0.035, z0 + 0.1), (x0 + 0.15 + 0.07 * math.cos(a), y + 0.035 + 0.05 * math.sin(a), z0 + 0.24), 0.012, "Bottle", "Leaf", 4)
+
+
+# ----------------------------------------------------------------------------- мебель и декор
+def barrel(cx, cy, h=0.85, r=0.3):
+    seg = 14
+    prof = [(0.0, FZ), (r * 0.86, FZ), (r * 0.95, FZ + h * 0.2), (r, FZ + h * 0.5), (r * 0.95, FZ + h * 0.8), (r * 0.86, FZ + h), (0.0, FZ + h)]
+    ob = lathe(prof, seg, cx, cy, "Barrel", "Barrel")
+    # клёпки: чередование тонов по вертикальным полосам
+    ob.data.materials.append(M["Barrel2"])
+    for p in ob.data.polygons:
+        ang = math.atan2(p.center.y - cy, p.center.x - cx)
+        if int((ang + math.pi) / (2 * math.pi) * seg) % 2 == 0 and abs(p.normal.z) < 0.9:
+            p.material_index = 1
+    for zf in (0.12, 0.5, 0.88):
+        z = FZ + h * zf
+        rr = r * (0.95 if zf != 0.5 else 1.0) + 0.01
+        lathe([(rr - 0.012, z - 0.02), (rr, z - 0.02), (rr, z + 0.02), (rr - 0.012, z + 0.02)], seg, cx, cy, "Metal", "Hoop", loop=True)
+    # крышка из досок
+    for k in range(-2, 3):
+        w = r * 0.8 * math.sqrt(max(0.0, 1 - (k * 0.32) ** 2))
+        box(cx - w, cx + w, cy + k * r * 0.32 - r * 0.15, cy + k * r * 0.32 + r * 0.15, FZ + h, FZ + h + 0.012, "Wood", "Lid")
+
+
+def crate(cx, cy, s=0.55, h=0.5, z=FZ):
+    t = 0.04
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(cx + sx * s / 2 - (t if sx > 0 else 0), cx + sx * s / 2 + (t if sx < 0 else 0),
+                cy + sy * s / 2 - (t if sy > 0 else 0), cy + sy * s / 2 + (t if sy < 0 else 0), z, z + h, "WoodDark", "CratePost")
+    for k in range(4):
+        zz = z + 0.03 + k * (h - 0.06) / 4
+        for side in range(4):
+            if side == 0:
+                box(cx - s / 2, cx + s / 2, cy - s / 2 - 0.01, cy - s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
+            elif side == 1:
+                box(cx - s / 2, cx + s / 2, cy + s / 2 - 0.01, cy + s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
+            elif side == 2:
+                box(cx - s / 2 - 0.01, cx - s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
+            else:
+                box(cx + s / 2 - 0.01, cx + s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
+    box(cx - s / 2, cx + s / 2, cy - s / 2, cy + s / 2, z + h - 0.02, z + h, "Wood", "CrateTop")
+
+
+def bottle(cx, cy, z, color, h=0.28, r=0.035):
+    lathe([(0.0, z), (r, z), (r, z + h * 0.6), (r * 0.45, z + h * 0.78), (r * 0.3, z + h * 0.82), (r * 0.3, z + h), (0.0, z + h)],
+          10, cx, cy, color, "Bottle", smooth=True)
+    box(cx - r * 0.6, cx + r * 0.6, cy - r - 0.002, cy - r + 0.004, z + h * 0.2, z + h * 0.45, "RingWhite", "Label")
+
+
+def mug(cx, cy, z):
+    lathe([(0.0, z), (0.04, z), (0.042, z + 0.11), (0.036, z + 0.11), (0.036, z + 0.02), (0.0, z + 0.02)], 10, cx, cy, "Mug", "Mug")
+    lathe([(0.0, z + 0.02), (0.035, z + 0.02), (0.035, z + 0.095), (0.0, z + 0.095)], 10, cx, cy, "Beer", "Beer")
+    box(cx + 0.04, cx + 0.065, cy - 0.008, cy + 0.008, z + 0.03, z + 0.09, "Mug", "Handle")
+
+
+def stool(cx, cy, h=0.72):
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        rod((cx + 0.15 * math.cos(a), cy + 0.15 * math.sin(a), FZ), (cx + 0.09 * math.cos(a), cy + 0.09 * math.sin(a), FZ + h - 0.04), 0.016, "Metal", "StoolLeg")
+    lathe([(0.13, FZ + h * 0.35), (0.14, FZ + h * 0.35), (0.14, FZ + h * 0.35 + 0.02), (0.13, FZ + h * 0.35 + 0.02)], 12, cx, cy, "Metal", "Footrest", loop=True)
+    lathe([(0.0, FZ + h - 0.04), (0.16, FZ + h - 0.04), (0.18, FZ + h), (0.15, FZ + h + 0.03), (0.0, FZ + h + 0.035)], 12, cx, cy, "RingRed", "Seat", smooth=True)
+
+
+def chair(cx, cy, facing):
+    """Стул: сиденье, 4 ножки, спинка из реек; facing — угол, куда смотрит сидящий."""
+    ca, sa = math.cos(facing), math.sin(facing)
+
+    def P(lx, ly, z):  # локальные → мировые (ly вперёд)
+        return (cx + lx * sa + ly * ca, cy - lx * ca + ly * sa, z)
+
+    seat_z = FZ + 0.46
+    for lx in (-0.19, 0.19):
+        for ly in (-0.19, 0.19):
+            x0, y0, _ = P(lx, ly, 0)
+            rod((x0, y0, FZ), (x0, y0, seat_z), 0.02, "WoodDark", "ChairLeg")
+    bm = bmesh.new()
+    pts = [P(-0.23, -0.23, seat_z), P(0.23, -0.23, seat_z), P(0.23, 0.23, seat_z), P(-0.23, 0.23, seat_z)]
+    vs = [bm.verts.new(p) for p in pts] + [bm.verts.new((p[0], p[1], p[2] + 0.04)) for p in pts]
+    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+        bm.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    add(bm, "Wood", "ChairSeat")
+    for lx in (-0.19, 0.19):
+        x0, y0, _ = P(lx, -0.21, 0)
+        rod((x0, y0, seat_z), (x0, y0, seat_z + 0.48), 0.02, "WoodDark", "ChairBack")
+    for k in range(3):
+        z = seat_z + 0.2 + k * 0.12
+        a, b = P(-0.2, -0.21, z), P(0.2, -0.21, z)
+        rod(a, b, 0.018, "Wood", "ChairSlat", 4)
+
+
+def crab(cx, cy, z, ang):
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def P(lx, ly, lz):
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca, z + lz)
+
+    bx, by, bz = P(0, 0, 0.022)
+    ob = ellipsoid(bx, by, bz, 0.075, 0.055, 0.03, "Crab", "CrabBody", 10, 6)
+    ob.rotation_euler.z = 0  # форма уже повёрнута через P
+    for side in (-1, 1):
+        # клешни
+        x0, y0, z0 = P(0.07, side * 0.045, 0.02)
+        x1, y1, z1 = P(0.12, side * 0.06, 0.03)
+        rod((x0, y0, z0), (x1, y1, z1), 0.009, "CrabDark", "Arm", 5)
+        ex, ey, ez = P(0.135, side * 0.065, 0.032)
+        ellipsoid(ex, ey, ez, 0.028, 0.02, 0.016, "Crab", "Claw", 8, 5)
+        # ножки
+        for k in range(3):
+            lx = -0.03 + k * 0.03
+            a0 = P(lx, side * 0.05, 0.02)
+            a1 = P(lx - 0.02, side * 0.1, 0.03)
+            a2 = P(lx - 0.035, side * 0.13, 0.0)
+            rod(a0, a1, 0.006, "CrabDark", "Leg", 4)
+            rod(a1, a2, 0.005, "CrabDark", "Leg", 4)
+        # глаза на стебельках
+        s0 = P(0.055, side * 0.018, 0.045)
+        s1 = P(0.06, side * 0.02, 0.07)
+        rod(s0, s1, 0.004, "CrabDark", "Stalk", 4)
+        ellipsoid(s1[0], s1[1], s1[2], 0.009, 0.009, 0.009, "Eye", "Eye", 6, 4)
+
+
+def dining_set(cx, cy):
+    top_z = FZ + 0.76
+    lathe([(0.0, top_z - 0.05), (0.62, top_z - 0.05), (0.65, top_z - 0.02), (0.62, top_z), (0.0, top_z)], 16, cx, cy, "Wood", "TableTop")
+    lathe([(0.28, FZ), (0.3, FZ + 0.03), (0.06, FZ + 0.08), (0.07, top_z - 0.06), (0.15, top_z - 0.05)], 10, cx, cy, "WoodDark", "TableBase")
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        chair(cx + 0.92 * math.cos(a), cy + 0.92 * math.sin(a), a + math.pi)
+    # тарелка с крабами
+    lathe([(0.0, top_z), (0.16, top_z), (0.24, top_z + 0.025), (0.22, top_z + 0.03), (0.15, top_z + 0.008), (0.0, top_z + 0.008)], 20, cx, cy, "Plate", "Plate", smooth=True)
+    for k, (dx, dy, a) in enumerate([(-0.07, -0.04, 0.4), (0.07, -0.03, 2.6), (0.0, 0.08, -1.6)]):
+        crab(cx + dx, cy + dy, top_z + 0.01, a)
+    # кружки и салфетки на 4 места
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        mug(cx + 0.42 * math.cos(a) + 0.08, cy + 0.42 * math.sin(a), top_z)
+        box(cx + 0.45 * math.cos(a) - 0.08, cx + 0.45 * math.cos(a) + 0.08, cy + 0.45 * math.sin(a) - 0.08, cy + 0.45 * math.sin(a) + 0.08,
+            top_z, top_z + 0.004, "RingWhite", "Napkin")
+
+
+def bar(x_in, y0, y1):
+    """Барная стойка вдоль правой стены (x_in — внутренняя кромка)."""
+    h = 1.05
+    box(x_in, FX - 0.12, y0, y1, FZ, FZ + 0.08, "WoodDark", "BarPlinth")
+    y = y0
+    k = 0
+    while y < y1:
+        box(x_in, x_in + 0.06, y + 0.004, min(y + 0.16, y1) - 0.004, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
+        y += 0.16
+        k += 1
+    box(x_in + 0.06, FX - 0.12, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
+    box(x_in - 0.08, FX - 0.1, y0 - 0.08, y1 + 0.08, FZ + h - 0.06, FZ + h, "Wood", "BarTop")
+    box(x_in - 0.1, x_in - 0.06, y0 - 0.08, y1 + 0.08, FZ + 0.16, FZ + 0.2, "Brass", "BarFootrail")
+    # бутылки на стойке и полка с бутылками на стене
+    cols = ["Bottle", "Bottle2", "Bottle3"]
+    for k, yy in enumerate([y0 + 0.3, y0 + 0.55, y1 - 0.5, y1 - 0.3]):
+        bottle(x_in + 0.25, yy, FZ + h, cols[k % 3])
+    mug(x_in + 0.2, (y0 + y1) / 2, FZ + h)
+    for shelf_z in (FZ + 1.5, FZ + 1.95):
+        box(FX - 0.32, FX - 0.08, y0 + 0.2, y1 - 0.2, shelf_z - 0.03, shelf_z, "WoodDark", "Shelf")
+        yy = y0 + 0.35
+        k = 0
+        while yy < y1 - 0.3:
+            bottle(FX - 0.2, yy, shelf_z, cols[(k + int(shelf_z * 10)) % 3], 0.24, 0.03)
+            yy += 0.22
+            k += 1
+    for k, yy in enumerate(range(3)):
+        stool(x_in - 0.45, y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2))
+
+
+def wall_lamp(x, y, z, facing_y=1):
+    box(x - 0.06, x + 0.06, y, y + 0.04 * facing_y, z - 0.1, z + 0.1, "Metal", "LampPlate")
+    rod((x, y + 0.02 * facing_y, z), (x, y + 0.16 * facing_y, z), 0.012, "Metal", "LampArm", 5)
+    cx, cy = x, y + 0.2 * facing_y
+    lathe([(0.0, z - 0.16), (0.07, z - 0.16), (0.07, z - 0.14), (0.0, z - 0.14)], 8, cx, cy, "Metal", "LanternBase")
+    lathe([(0.0, z - 0.14), (0.045, z - 0.14), (0.05, z - 0.04), (0.04, z + 0.02), (0.0, z + 0.03)], 8, cx, cy, "LampGlow", "LanternGlass", smooth=True)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        rod((cx + 0.06 * math.cos(a), cy + 0.06 * math.sin(a), z - 0.15), (cx + 0.055 * math.cos(a), cy + 0.055 * math.sin(a), z + 0.03), 0.006, "Metal", "Cage", 4)
+    lathe([(0.0, z + 0.03), (0.08, z + 0.03), (0.0, z + 0.11)], 8, cx, cy, "Metal", "LanternRoof")
+
+
+def life_ring(cx, z, y):
+    seg, rs, R0, r0 = 20, 8, 0.24, 0.07
+    bm = bmesh.new()
+    verts = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        verts.append([bm.verts.new((cx + (R0 + r0 * math.cos(b)) * math.cos(a), y + r0 * math.sin(b), z + (R0 + r0 * math.cos(b)) * math.sin(a)))
+                      for b in [2 * math.pi * j / rs for j in range(rs)]])
+    for i in range(seg):
+        for j in range(rs):
+            bm.faces.new((verts[i][j], verts[(i + 1) % seg][j], verts[(i + 1) % seg][(j + 1) % rs], verts[i][(j + 1) % rs]))
+    ob = add(bm, "RingRed", "LifeRing", smooth=True)
+    ob.data.materials.append(M["RingWhite"])
+    for p in ob.data.polygons:
+        a = math.atan2(p.center.z - z, p.center.x - cx)
+        p.material_index = 0 if int((a + math.pi) / (2 * math.pi) * 8) % 2 == 0 else 1
+    rod((cx - 0.2, y + 0.07, z + 0.22), (cx, y + 0.02, z + 0.42), 0.008, "Rope", "Rope", 4)
+    rod((cx + 0.2, y + 0.07, z + 0.22), (cx, y + 0.02, z + 0.42), 0.008, "Rope", "Rope", 4)
+
+
+def ship_wheel(x, y, z, facing_y=1):
+    R = 0.32
+    seg = 16
+    bm = bmesh.new()
+    rs, r0 = 6, 0.025
+    verts = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        verts.append([bm.verts.new((x + (R + r0 * math.cos(b)) * math.cos(a), y + facing_y * (0.06 + r0 * math.sin(b)), z + (R + r0 * math.cos(b)) * math.sin(a)))
+                      for b in [2 * math.pi * j / rs for j in range(rs)]])
+    for i in range(seg):
+        for j in range(rs):
+            bm.faces.new((verts[i][j], verts[(i + 1) % seg][j], verts[(i + 1) % seg][(j + 1) % rs], verts[i][(j + 1) % rs]))
+    add(bm, "Wood", "WheelRim")
+    for k in range(8):
+        a = k * math.pi / 4
+        rod((x, y + facing_y * 0.06, z), (x + (R + 0.12) * math.cos(a), y + facing_y * 0.06, z + (R + 0.12) * math.sin(a)), 0.018, "Wood", "Spoke", 6)
+        ellipsoid(x + (R + 0.13) * math.cos(a), y + facing_y * 0.06, z + (R + 0.13) * math.sin(a), 0.025, 0.025, 0.025, "WoodDark", "Knob", 6, 4)
+    ellipsoid(x, y + facing_y * 0.06, z, 0.07, 0.05, 0.07, "Brass", "Hub", 8, 5)
+
+
+def fishing_net(x0, x1, z0, z1, y):
+    for k in range(9):
+        t = k / 8
+        rod((x0 + (x1 - x0) * t, y, z1), (x0 + (x1 - x0) * t + 0.15 * math.sin(t * 6), y, z0 + 0.1 * math.sin(t * 9)), 0.006, "Rope", "Net", 4)
+    for k in range(6):
+        t = k / 5
+        z = z0 + (z1 - z0) * t
+        rod((x0, y, z), (x1, y, z - 0.05 * math.sin(t * 3)), 0.006, "Rope", "Net", 4)
+    for k, xx in enumerate([x0 + 0.2, x0 + 0.55, x1 - 0.3]):
+        ellipsoid(xx, y + 0.03, z0 + 0.25 + 0.1 * k, 0.05, 0.05, 0.05, "RingRed" if k % 2 == 0 else "RingWhite", "Float", 8, 6)
+
+
+def paddles(x, y, z):
+    for k, a in enumerate((-0.5, 0.5)):
+        dx, dz = math.sin(a), math.cos(a)
+        rod((x - dx * 0.6, y, z - dz * 0.6), (x + dx * 0.35, y, z + dz * 0.35), 0.018, "Wood", "Paddle", 6)
+        cx, cz = x - dx * 0.7, z - dz * 0.7
+        ellipsoid(cx, y, cz, 0.08 if True else 0, 0.015, 0.2, "Barrel", "Blade", 8, 4)
+
+
+def cue_rack(cx, y):
+    box(cx - 0.5, cx + 0.5, y, y + 0.08, FZ + 1.3, FZ + 1.4, "Wood", "CueRack")
+    box(cx - 0.5, cx + 0.5, y, y + 0.1, FZ + 0.12, FZ + 0.2, "Wood", "CueRack")
+    for k in range(5):
+        x = cx - 0.36 + k * 0.18
+        lathe([(0.016, FZ + 0.2), (0.012, FZ + 0.9), (0.008, FZ + 1.62), (0.0, FZ + 1.64)], 8, x, y + 0.05, "WoodDark", "RackCue")
+        lathe([(0.0175, FZ + 0.5), (0.0175, FZ + 0.62)], 8, x, y + 0.05, ["RingRed", "Bottle3", "Beer", "Bottle", "RingRed"][k], "RackWrap")
+
+
+# ----------------------------------------------------------------------------- рулетка
+def roulette(cx, cy):
+    """Стол рулетки: тумба, сукно с полями ставок (красное / чёрное / зелёное), чаша и отдельное колесо."""
+    top = FZ + 0.9
+    box(cx - 0.75, cx + 0.75, cy - 0.45, cy + 0.45, FZ, FZ + 0.08, "WoodDark", "RouletteBase")
+    box(cx - 0.7, cx + 0.7, cy - 0.4, cy + 0.4, FZ + 0.08, top - 0.06, "Wood", "RouletteCabinet")
+    box(cx - 0.8, cx + 0.8, cy - 0.5, cy + 0.5, top - 0.06, top, "WoodDark", "RouletteTop")
+    box(cx - 0.76, cx + 0.76, cy - 0.46, cy + 0.46, top, top + 0.008, "Felt", "RouletteFelt")
+    # поля ставок справа от колеса: КРАСНОЕ, ЧЁРНОЕ, ЗЕЛЁНОЕ (0)
+    fx0, fx1 = cx + 0.05, cx + 0.7
+    box(fx0, fx1, cy + 0.12, cy + 0.38, top + 0.008, top + 0.012, "RouletteRed", "BetRed")
+    box(fx0, fx1, cy - 0.13, cy + 0.11, top + 0.008, top + 0.012, "RouletteBlack", "BetBlack")
+    box(fx0, fx1, cy - 0.38, cy - 0.14, top + 0.008, top + 0.012, "RouletteGreen", "BetGreen")
+    for yy in (cy + 0.115, cy - 0.135):
+        box(fx0, fx1, yy - 0.004, yy + 0.004, top + 0.012, top + 0.014, "RingWhite", "BetLine")
+    # фишки стопками
+    for k, (dx, dy, col) in enumerate([(0.45, 0.25, "RingRed"), (0.55, -0.02, "RingWhite"), (0.35, -0.27, "Bottle3")]):
+        for h in range(3 + k):
+            lathe([(0.0, top + 0.014 + h * 0.008), (0.022, top + 0.014 + h * 0.008), (0.022, top + 0.021 + h * 0.008), (0.0, top + 0.021 + h * 0.008)],
+                  10, cx + dx, cy + dy, col, "Chip")
+    # чаша колеса (неподвижная)
+    wx, wy = cx - 0.35, cy
+    lathe([(0.0, top), (0.4, top), (0.42, top + 0.06), (0.4, top + 0.075), (0.36, top + 0.075), (0.34, top + 0.05), (0.3, top + 0.035), (0.0, top + 0.035)],
+          32, wx, wy, "WoodDark", "RouletteBowl", smooth=True)
+    lathe([(0.355, top + 0.074), (0.405, top + 0.074), (0.405, top + 0.078), (0.355, top + 0.078)], 32, wx, wy, "Brass", "BowlRim", loop=True)
+    return wx, wy, top + 0.035
+
+
+# Европейский порядок номеров на колесе; красные номера.
+WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
+REDS = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
+
+
+def roulette_wheel(wx, wy, z0):
+    """Колесо — отдельный объект с центром в оси вращения (в Unity его можно крутить)."""
+    wheel_parts = []
+    n = len(WHEEL_ORDER)
+    # диск
+    lathe([(0.0, 0.0), (0.3, 0.0), (0.3, 0.012), (0.27, 0.02), (0.0, 0.02)], 37, 0, 0, "WoodDark", "WheelDisc", wheel_parts, True)
+    # сектора-карманы
+    for i, num in enumerate(WHEEL_ORDER):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        col = "RouletteGreen" if num == 0 else ("RouletteRed" if num in REDS else "RouletteBlack")
+        bm = bmesh.new()
+        pts = []
+        for r in (0.17, 0.26):
+            for a in (a0, a1):
+                pts.append((r * math.cos(a), r * math.sin(a)))
+        vb = [bm.verts.new((x, y, 0.02)) for x, y in pts]
+        vt = [bm.verts.new((x, y, 0.026)) for x, y in pts]
+        order = [0, 1, 3, 2]
+        bm.faces.new([vt[k] for k in order])
+        bm.faces.new([vb[k] for k in reversed(order)])
+        for a, b in zip(order, order[1:] + order[:1]):
+            bm.faces.new((vb[a], vb[b], vt[b], vt[a]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        add(bm, col, f"Pocket_{num}", wheel_parts)
+        # перегородки (латунь)
+        ca, sa = math.cos(a0), math.sin(a0)
+        rod((0.17 * ca, 0.17 * sa, 0.026), (0.26 * ca, 0.26 * sa, 0.026), 0.003, "Brass", "Fret", 4, wheel_parts)
+    # центральная «башенка» с ручками
+    lathe([(0.17, 0.02), (0.17, 0.03), (0.08, 0.05), (0.04, 0.09), (0.02, 0.13), (0.0, 0.14)], 16, 0, 0, "Brass", "Turret", wheel_parts, True)
+    for k in range(4):
+        a = k * math.pi / 2
+        rod((0, 0, 0.1), (0.09 * math.cos(a), 0.09 * math.sin(a), 0.1), 0.006, "Brass", "TurretArm", 5, wheel_parts)
+        ellipsoid(0.095 * math.cos(a), 0.095 * math.sin(a), 0.1, 0.012, 0.012, 0.012, "Brass", "TurretKnob", 6, 4, wheel_parts)
+    for o in wheel_parts:
+        o.select_set(True)
+    for o in sc.objects:
+        o.select_set(o in wheel_parts)
+    bpy.context.view_layer.objects.active = wheel_parts[0]
+    bpy.ops.object.join()
+    wheel = bpy.context.view_layer.objects.active
+    wheel.name = "RouletteWheel"
+    wheel.data.name = "RouletteWheel"
+    wheel.location = (wx, wy, z0)
+    ball_parts = []
+    ellipsoid(0, 0, 0, 0.011, 0.011, 0.011, "RingWhite", "RouletteBall", 12, 8, ball_parts, True)
+    ball = ball_parts[0]
+    ball.location = (wx + 0.215, wy, z0 + 0.037)
+    return wheel, ball
+
+
+# ----------------------------------------------------------------------------- сборка
+floor()
+WIN = [(-2.9, -1.3, 0.35, 1.5), (1.3, 2.9, 0.35, 1.5)]
+wall_x(-FY, -1, WIN)
+for w in WIN:
+    window(*w)
+DOOR = (-0.6, 0.6)
+wall_x(FY, +1)
+wall_y(-FX, -1)
+wall_y(FX, +1)
+
+# дверь в передней стене
+dz1 = FZ + 2.1
+box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.04, FY, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
+for sx in (DOOR[0] - 0.09, DOOR[1]):
+    box(sx, sx + 0.09, FY - 0.04, FY, FZ, dz1, "WallTrim", "DoorFrame")
+xx, k = DOOR[0], 0
+while xx < DOOR[1] - 0.01:
+    box(xx + 0.004, min(xx + 0.2, DOOR[1]) - 0.004, FY - 0.06, FY - 0.01, FZ + 0.01, dz1, "Wood" if k % 2 else "Barrel", "Door")
+    xx += 0.2
+    k += 1
+for zz in (FZ + 0.4, FZ + 1.6):
+    box(DOOR[0] + 0.02, DOOR[1] - 0.02, FY - 0.08, FY - 0.06, zz, zz + 0.12, "WoodDark", "DoorBrace")
+rod((DOOR[1] - 0.12, FY - 0.1, FZ + 0.95), (DOOR[1] - 0.12, FY - 0.1, FZ + 1.1), 0.012, "Brass", "Handle", 6)
+
+# ковёр под бильярдным столом
+box(-2.2, 2.2, -1.55, 1.55, FZ, FZ + 0.012, "RugTrim", "Rug")
+box(-2.08, 2.08, -1.43, 1.43, FZ + 0.012, FZ + 0.016, "Rug", "Rug")
+box(-1.9, 1.9, -1.25, 1.25, FZ + 0.016, FZ + 0.018, "Beer", "RugPattern")
+box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
+
+# задняя стена: окна, спасательный круг, штурвал, лампы, стойка с киями
+life_ring(0.0, FZ + 1.75, -FY + 0.02)
+ship_wheel(-4.4, -FY + 0.02, FZ + 1.6)
+cue_rack(4.4, -FY + 0.0)
+for lx in (-3.6, -0.75, 0.75, 3.6):
+    wall_lamp(lx, -FY, FZ + 2.05, +1)
+for ly in (-2.0, 2.0):
+    wall_lamp(-FX, ly, FZ + 2.05, 1) if False else None
+
+# левая сторона: обеденный уголок и бочки
+dining_set(-4.3, 2.4)
+barrel(-5.4, -4.0)
+barrel(-4.75, -4.1, 0.75, 0.27)
+barrel(-5.35, -3.35, 0.7, 0.25)
+crate(-5.3, 0.2)
+crate(-5.3, 0.2, 0.42, 0.36, FZ + 0.5)
+
+# правая сторона: бар и рулетка
+bar(FX - 0.95, -3.6, -0.6)
+wx, wy, wz = roulette(3.9, 3.2)
+crate(5.4, 1.2)
+barrel(5.35, 2.1, 0.8, 0.28)
+
+# передняя стена: сеть с поплавками и вёсла
+fishing_net(-3.8, -1.8, FZ + 0.9, FZ + 2.2, FY - 0.03)
+paddles(2.6, FY - 0.05, FZ + 1.6)
+
+# плоские грани у всей обстановки (кроме уже сглаженных деталей)
+room_parts = list(PARTS)
+for o in sc.objects:
+    o.select_set(o in room_parts)
+bpy.context.view_layer.objects.active = room_parts[0]
+bpy.ops.object.join()
+room = bpy.context.view_layer.objects.active
+room.name = "Room"
+room.data.name = "Room"
+
+wheel, rball = roulette_wheel(wx, wy, wz)
+
+for o in sc.objects:
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall"))
+bpy.context.view_layer.objects.active = room
+bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
+                         axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},
+                         mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='STRIP')
+print("Room exported:", len(room.data.vertices), "verts")

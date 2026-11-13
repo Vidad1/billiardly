@@ -86,6 +86,8 @@ namespace PocketHex.Gameplay
                 cue.Init(player, ColorOf(player));
                 _cues[player.Id] = cue;
                 PlaceAtSeat(player);
+                // Пока нет очерёдности ходов, виден только кий бьющего игрока (кии у точек висели бы в воздухе).
+                cue.SetVisible(i == 0);
             }
         }
 

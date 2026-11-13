@@ -20,6 +20,7 @@ namespace PocketHex.Gameplay
         private const float ChargeSeconds = 1.4f;
         private const float SeatSlideSpeed = 3.5f;   // точек в секунду
         private const float RepeatDelay = 0.3f, RepeatInterval = 0.16f;
+        private const float MaxElevation = 11f;      // максимальный подъём кия у борта, градусы
 
         private GameManager _game;
         private TablePhysics _table;
@@ -225,9 +226,10 @@ namespace PocketHex.Gameplay
             float dx = Mathf.Abs(back.x) > 1e-5f ? ((back.x > 0 ? spec.HalfLength : -spec.HalfLength) - cuePos.x) / back.x : float.MaxValue;
             float dy = Mathf.Abs(back.y) > 1e-5f ? ((back.y > 0 ? spec.HalfWidth : -spec.HalfWidth) - cuePos.y) / back.y : float.MaxValue;
             float toRail = Mathf.Max(0.01f, Mathf.Min(dx, dy) - spec.ballRadius - pull);
-            float clearance = spec.cushionHeight + 0.022f - spec.ballRadius; // верх борта с латунью + запас
+            float clearance = spec.cushionHeight + 0.012f - spec.ballRadius; // верх борта + небольшой запас
             float needed = Mathf.Atan2(clearance, toRail) * Mathf.Rad2Deg;
-            return Mathf.Clamp(Mathf.Max(_cue.DefaultElevation, needed), 0f, 35f);
+            // Не выше MaxElevation: иначе кий закрывает камеру и линию прицела (лёгкое касание борта допустимо).
+            return Mathf.Clamp(Mathf.Max(_cue.DefaultElevation, needed), 0f, MaxElevation);
         }
 
         private bool TryGetTablePoint(Vector2 screen, out Vector2 point)

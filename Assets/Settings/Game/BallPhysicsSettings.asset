@@ -21,7 +21,7 @@ MonoBehaviour:
   ballFriction: 0.05
   cushionBounciness: 0.78
   cushionFriction: 0.15
-  maxShotSpeed: 8
+  maxShotSpeed: 6.5
   minShotSpeed: 0.12
   spinPerTopSpin: 1.25
   stepsPerSecond: 240

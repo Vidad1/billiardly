@@ -13,7 +13,7 @@ namespace PocketHex.EditorTools
         public const string MaterialsDir = "Assets/Materials";
 
         public static readonly Color Cloth = Hex("3C8A6E");
-        public static readonly Color CushionCloth = Hex("327560");
+        public static readonly Color CushionCloth = Hex("245A49");
         public static readonly Color Wood = Hex("8C5A3A");
         public static readonly Color WoodDark = Hex("5E3A28");
         public static readonly Color Pocket = Hex("2A2630");
@@ -45,7 +45,7 @@ namespace PocketHex.EditorTools
         public static readonly System.Collections.Generic.Dictionary<string, (string hex, float smooth, float metal, float emission)> Named =
             new System.Collections.Generic.Dictionary<string, (string, float, float, float)>
             {
-                ["Cloth"] = ("3C8A6E", 0.05f, 0f, 0f), ["CushionCloth"] = ("327560", 0.05f, 0f, 0f),
+                ["Cloth"] = ("3C8A6E", 0.05f, 0f, 0f), ["CushionCloth"] = ("245A49", 0.12f, 0f, 0f),
                 ["Wood"] = ("8C5A3A", 0.3f, 0f, 0f), ["WoodDark"] = ("5E3A28", 0.25f, 0f, 0f),
                 ["Pocket"] = ("2A2630", 0.1f, 0f, 0f), ["Brass"] = ("D9B45A", 0.55f, 0.6f, 0f), ["Sight"] = ("F2EBDC", 0.5f, 0f, 0f),
                 ["CueTip"] = ("4C7BC9", 0.1f, 0f, 0f), ["CueFerrule"] = ("F4EFE4", 0.6f, 0f, 0f), ["CueShaft"] = ("EBD6AA", 0.45f, 0f, 0f),
@@ -58,7 +58,12 @@ namespace PocketHex.EditorTools
                 ["Barrel"] = ("9A6440", 0.15f, 0f, 0f), ["Metal"] = ("5A5560", 0.4f, 0.4f, 0f),
                 ["RingRed"] = ("D8402F", 0.2f, 0f, 0f), ["RingWhite"] = ("F4EFE4", 0.2f, 0f, 0f),
                 ["LampGlow"] = ("FFE2A8", 0.5f, 0f, 3f), ["Rope"] = ("CDB487", 0.05f, 0f, 0f),
-                ["Bottle"] = ("3F8C5A", 0.7f, 0f, 0f), ["Bottle2"] = ("8A4A2E", 0.7f, 0f, 0f),
+                ["Bottle"] = ("3F8C5A", 0.7f, 0f, 0f), ["Bottle2"] = ("8A4A2E", 0.7f, 0f, 0f), ["Bottle3"] = ("4C7BC9", 0.7f, 0f, 0f),
+                ["FloorC"] = ("BE9670", 0.1f, 0f, 0f), ["WallC"] = ("E2CFAE", 0.05f, 0f, 0f), ["Barrel2"] = ("875536", 0.15f, 0f, 0f),
+                ["Crab"] = ("E8643C", 0.35f, 0f, 0f), ["CrabDark"] = ("B8442A", 0.3f, 0f, 0f), ["Plate"] = ("F2EEE6", 0.6f, 0f, 0f),
+                ["Eye"] = ("1E1B22", 0.6f, 0f, 0f), ["Mug"] = ("E7DCC6", 0.4f, 0f, 0f), ["Beer"] = ("E9A93A", 0.6f, 0f, 0f),
+                ["Felt"] = ("2F6E4F", 0.02f, 0f, 0f), ["RouletteRed"] = ("C9352B", 0.5f, 0f, 0f),
+                ["RouletteBlack"] = ("2A2630", 0.5f, 0f, 0f), ["RouletteGreen"] = ("2F8A55", 0.5f, 0f, 0f),
             };
 
         /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>

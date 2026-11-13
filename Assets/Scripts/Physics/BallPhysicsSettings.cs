@@ -30,8 +30,8 @@ namespace PocketHex.Simulation
         [Range(0f, 1f)] public float cushionFriction = 0.15f;
 
         [Header("Удар")]
-        [Tooltip("Скорость битка при силе 100% (м/с). Сильный разбой ≈ 8–9 м/с")]
-        [Min(0.5f)] public float maxShotSpeed = 8f;
+        [Tooltip("Скорость битка при силе 100% (м/с). Реальный сильный разбой ≈ 8–9 м/с, для игры удобнее 6–7")]
+        [Min(0.5f)] public float maxShotSpeed = 6.5f;
         [Min(0f)] public float minShotSpeed = 0.12f;
         [Tooltip("Сколько вращения даёт удар выше/ниже центра при TopSpin = ±1 (доля от скорости)")]
         [Range(0f, 2.5f)] public float spinPerTopSpin = 1.25f;
