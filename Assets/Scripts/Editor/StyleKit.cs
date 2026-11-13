@@ -62,13 +62,26 @@ namespace PocketHex.EditorTools
                 ["FloorC"] = ("BE9670", 0.1f, 0f, 0f), ["WallC"] = ("E2CFAE", 0.05f, 0f, 0f), ["Barrel2"] = ("875536", 0.15f, 0f, 0f),
                 ["Crab"] = ("E8643C", 0.35f, 0f, 0f), ["CrabDark"] = ("B8442A", 0.3f, 0f, 0f), ["Plate"] = ("F2EEE6", 0.6f, 0f, 0f),
                 ["Eye"] = ("1E1B22", 0.6f, 0f, 0f), ["Mug"] = ("E7DCC6", 0.4f, 0f, 0f), ["Beer"] = ("E9A93A", 0.6f, 0f, 0f),
-                ["Felt"] = ("2F6E4F", 0.02f, 0f, 0f), ["RouletteRed"] = ("C9352B", 0.5f, 0f, 0f),
+                ["Felt"] = ("2F6E4F", 0.02f, 0f, 0f),
+                ["Deco0"] = ("F2C230", 0.75f, 0f, 0f), ["Deco1"] = ("2F5FBF", 0.75f, 0f, 0f), ["Deco2"] = ("D8402F", 0.75f, 0f, 0f),
+                ["Deco3"] = ("6E3FA0", 0.75f, 0f, 0f), ["Deco4"] = ("F07A2A", 0.75f, 0f, 0f), ["Deco5"] = ("2F8A55", 0.75f, 0f, 0f),
+                ["Deco6"] = ("8A2E35", 0.75f, 0f, 0f), ["Deco7"] = ("26232B", 0.75f, 0f, 0f), ["Deco8"] = ("F5F1E6", 0.75f, 0f, 0f), ["RouletteRed"] = ("C9352B", 0.5f, 0f, 0f),
                 ["RouletteBlack"] = ("2A2630", 0.5f, 0f, 0f), ["RouletteGreen"] = ("2F8A55", 0.5f, 0f, 0f),
             };
 
         /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>
+        /// <summary>Материалы с текстурой из Assets/Textures (картина и т.п.).</summary>
+        private static readonly System.Collections.Generic.Dictionary<string, string> NamedTextures =
+            new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["Painting"] = "Assets/Textures/Painting_Friends.png",
+            };
+
         public static Material GetNamed(string name, Color fallback)
         {
+            if (NamedTextures.TryGetValue(name, out var texPath))
+                return GetOrCreate(name, Color.white, 0.05f, AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+
             if (!Named.TryGetValue(name, out var spec)) return GetOrCreate(name, fallback, 0.15f);
             var mat = GetOrCreate(name, Hex(spec.hex), spec.smooth);
             mat.SetFloat("_Metallic", spec.metal);

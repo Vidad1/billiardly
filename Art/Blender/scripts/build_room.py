@@ -433,8 +433,9 @@ def life_ring(cx, z, y):
     for p in ob.data.polygons:
         a = math.atan2(p.center.z - z, p.center.x - cx)
         p.material_index = 0 if int((a + math.pi) / (2 * math.pi) * 8) % 2 == 0 else 1
-    rod((cx - 0.2, y + 0.07, z + 0.22), (cx, y + 0.02, z + 0.42), 0.008, "Rope", "Rope", 4)
-    rod((cx + 0.2, y + 0.07, z + 0.22), (cx, y + 0.02, z + 0.42), 0.008, "Rope", "Rope", 4)
+    rod((cx - 0.2, y, z + 0.22), (cx, y - 0.07, z + 0.42), 0.008, "Rope", "Rope", 4)
+    rod((cx + 0.2, y, z + 0.22), (cx, y - 0.07, z + 0.42), 0.008, "Rope", "Rope", 4)
+    ellipsoid(cx, y - 0.075, z + 0.43, 0.015, 0.015, 0.015, "Metal", "Hook", 6, 4)
 
 
 def ship_wheel(x, y, z, facing_y=1):
@@ -468,6 +469,69 @@ def fishing_net(x0, x1, z0, z1, y):
         rod((x0, y, z), (x1, y, z - 0.05 * math.sin(t * 3)), 0.006, "Rope", "Net", 4)
     for k, xx in enumerate([x0 + 0.2, x0 + 0.55, x1 - 0.3]):
         ellipsoid(xx, y + 0.03, z0 + 0.25 + 0.1 * k, 0.05, 0.05, 0.05, "RingRed" if k % 2 == 0 else "RingWhite", "Float", 8, 6)
+
+
+BALL_HEX = ["F2C230", "2F5FBF", "D8402F", "6E3FA0", "F07A2A", "2F8A55", "8A2E35", "26232B", "F5F1E6"]
+
+
+def ball_shelves(x0, x1, y_wall):
+    """Полки на стене (передняя стена, y_wall = +FY) с бильярдными шарами и парой кубков."""
+    for k in range(len(BALL_HEX)):
+        M.setdefault("Deco%d" % k, mat("Deco%d" % k, BALL_HEX[k], 0.25))
+    for row, z in enumerate((FZ + 1.05, FZ + 1.5, FZ + 1.95)):
+        box(x0, x1, y_wall - 0.24, y_wall - 0.02, z - 0.035, z, "Wood", "BallShelf")
+        box(x0, x1, y_wall - 0.25, y_wall - 0.23, z, z + 0.03, "WoodDark", "ShelfLip")
+        for bx in (x0 + 0.12, x1 - 0.12):
+            bm = bmesh.new()
+            pts = [(bx, y_wall - 0.02, z - 0.035), (bx, y_wall - 0.2, z - 0.035), (bx, y_wall - 0.02, z - 0.2)]
+            vs = [bm.verts.new(p) for p in pts] + [bm.verts.new((p[0] + 0.03, p[1], p[2])) for p in pts]
+            for f in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)):
+                bm.faces.new([vs[i] for i in f])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            add(bm, "WoodDark", "Bracket")
+        n = 8
+        for i in range(n):
+            t = (i + 0.5) / n
+            bx = x0 + 0.15 + (x1 - x0 - 0.3) * t
+            if row == 1 and i in (3, 4):
+                continue
+            ci = (i * 3 + row * 2) % len(BALL_HEX)
+            ellipsoid(bx, y_wall - 0.13, z + 0.06, 0.06, 0.06, 0.06, "Deco%d" % ci, "ShelfBall", 16, 10, smooth=True)
+    # кубок-трофей на средней полке
+    cx = (x0 + x1) / 2
+    z = FZ + 1.5
+    lathe([(0.0, z), (0.07, z), (0.06, z + 0.02), (0.025, z + 0.04), (0.02, z + 0.12), (0.075, z + 0.2), (0.08, z + 0.26), (0.0, z + 0.24)],
+          12, cx, y_wall - 0.13, "Brass", "Trophy", smooth=True)
+
+
+def painting(x_wall, yc, zc, w, h):
+    """Картина на левой стене (x = −FX), смотрит внутрь комнаты (+X). UV холста 0..1 для текстуры Painting."""
+    t, d = 0.08, 0.05
+    xa, xb = x_wall, x_wall + d
+    box(xa, xb, yc - w / 2 - t, yc + w / 2 + t, zc - h / 2 - t, zc - h / 2, "WallTrim", "PaintFrame")
+    box(xa, xb, yc - w / 2 - t, yc + w / 2 + t, zc + h / 2, zc + h / 2 + t, "WallTrim", "PaintFrame")
+    box(xa, xb, yc - w / 2 - t, yc - w / 2, zc - h / 2, zc + h / 2, "WallTrim", "PaintFrame")
+    box(xa, xb, yc + w / 2, yc + w / 2 + t, zc - h / 2, zc + h / 2, "WallTrim", "PaintFrame")
+    box(xa + d, xa + d + 0.012, yc - w / 2 - t * 0.35, yc + w / 2 + t * 0.35, zc - h / 2 - t * 0.35, zc - h / 2 - t * 0.2, "Brass", "PaintInlay")
+    box(xa + d, xa + d + 0.012, yc - w / 2 - t * 0.35, yc + w / 2 + t * 0.35, zc + h / 2 + t * 0.2, zc + h / 2 + t * 0.35, "Brass", "PaintInlay")
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    xc = xa + 0.03
+    # смотрим с +X: вправо — +Y, вверх — +Z
+    corners = [((xc, yc - w / 2, zc - h / 2), (0, 0)), ((xc, yc + w / 2, zc - h / 2), (1, 0)),
+               ((xc, yc + w / 2, zc + h / 2), (1, 1)), ((xc, yc - w / 2, zc + h / 2), (0, 1))]
+    vs = [bm.verts.new(p) for p, _ in corners]
+    f = bm.faces.new(vs)
+    for loop, (_, u) in zip(f.loops, corners):
+        loop[uv].uv = u
+    f.normal_update()
+    if f.normal.x < 0:
+        f.normal_flip()
+    M.setdefault("Painting", mat("Painting", "FFFFFF", 0.9))
+    add(bm, "Painting", "Canvas")
+    # маленькая лампа-подсветка над картиной
+    rod((x_wall + 0.02, yc, zc + h / 2 + 0.2), (x_wall + 0.2, yc, zc + h / 2 + 0.2), 0.012, "Metal", "PicLampArm", 5)
+    lathe([(0.0, zc + h / 2 + 0.16), (0.12, zc + h / 2 + 0.16), (0.08, zc + h / 2 + 0.22), (0.0, zc + h / 2 + 0.22)], 10, x_wall + 0.22, yc, "Brass", "PicLamp")
 
 
 def paddles(x, y, z):
@@ -602,7 +666,7 @@ box(-1.9, 1.9, -1.25, 1.25, FZ + 0.016, FZ + 0.018, "Beer", "RugPattern")
 box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
 
 # задняя стена: окна, спасательный круг, штурвал, лампы, стойка с киями
-life_ring(0.0, FZ + 1.75, -FY + 0.02)
+life_ring(0.0, FZ + 1.75, -FY + 0.085)
 ship_wheel(-4.4, -FY + 0.02, FZ + 1.6)
 cue_rack(4.4, -FY + 0.0)
 for lx in (-3.6, -0.75, 0.75, 3.6):
@@ -615,8 +679,9 @@ dining_set(-4.3, 2.4)
 barrel(-5.4, -4.0)
 barrel(-4.75, -4.1, 0.75, 0.27)
 barrel(-5.35, -3.35, 0.7, 0.25)
-crate(-5.3, 0.2)
-crate(-5.3, 0.2, 0.42, 0.36, FZ + 0.5)
+crate(-4.2, -4.0)
+crate(-4.2, -4.0, 0.42, 0.36, FZ + 0.5)
+painting(-FX, 0.0, FZ + 1.65, 2.0, 1.25)
 
 # правая сторона: бар и рулетка
 bar(FX - 0.95, -3.6, -0.6)
@@ -625,7 +690,7 @@ crate(5.4, 1.2)
 barrel(5.35, 2.1, 0.8, 0.28)
 
 # передняя стена: сеть с поплавками и вёсла
-fishing_net(-3.8, -1.8, FZ + 0.9, FZ + 2.2, FY - 0.03)
+ball_shelves(-3.9, -1.7, FY)
 paddles(2.6, FY - 0.05, FZ + 1.6)
 
 # плоские грани у всей обстановки (кроме уже сглаженных деталей)
@@ -640,10 +705,15 @@ room.data.name = "Room"
 
 wheel, rball = roulette_wheel(wx, wy, wz)
 
+for o in (room, wheel, rball):
+    if not any(m.type == 'TRIANGULATE' for m in o.modifiers):
+        tri = o.modifiers.new("tri", 'TRIANGULATE')
+        tri.quad_method = 'BEAUTY'
+        tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
     o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall"))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},
-                         mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='STRIP')
+                         mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='STRIP', use_mesh_modifiers=True)
 print("Room exported:", len(room.data.vertices), "verts")

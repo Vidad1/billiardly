@@ -52,6 +52,51 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Deco0
+    second: {fileID: 2100000, guid: f679abe33d12f40cc9dc88d0713d960f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco1
+    second: {fileID: 2100000, guid: 24d0b2843b1d04eae8f09fdfe7be63da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco2
+    second: {fileID: 2100000, guid: c67ab355f1e2a4f7c8330c5456a0e7ac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco3
+    second: {fileID: 2100000, guid: 56479086b83a946d88d2d0d79f98be01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco4
+    second: {fileID: 2100000, guid: 969f023e69a0641ba8316b42695a0a40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco5
+    second: {fileID: 2100000, guid: a8145fe71693e40d69dcd9e8bdb37713, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco6
+    second: {fileID: 2100000, guid: b552ce25214ad4736becb44ed4e3f205, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco7
+    second: {fileID: 2100000, guid: 3d254fa872686414cbbd3a22c63af7c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco8
+    second: {fileID: 2100000, guid: 28397220a2e9841d281b6c6cfa08e46e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Eye
     second: {fileID: 2100000, guid: 5c5c57b1500be4b69a1c412b42d6d4c3, type: 2}
   - first:
@@ -89,6 +134,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Mug
     second: {fileID: 2100000, guid: 7098b865830214627a85566b1fa7e6d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Painting
+    second: {fileID: 2100000, guid: 750015e90ba4f4e5a9b25fd503e8226a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

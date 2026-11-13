@@ -9,7 +9,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Управление ударом игрока:
-    ///  • A/D или ←/→ — скользить вокруг стола по точкам (удерживать — идти дальше), камера едет следом;
+    ///  • A/D или ←/→ — свободно скользить вокруг стола (Shift — медленно), камера едет следом;
     ///  • мышь — направление удара от битка;
     ///  • зажать ЛКМ — набор силы, отпустить — удар; E — отменить набранный удар;
     ///  • Tab — обзор всего стола; R — расставить шары заново; пробел — ускорить ×4.
@@ -18,8 +18,7 @@ namespace PocketHex.Gameplay
     public sealed class ShotInput : MonoBehaviour
     {
         private const float ChargeSeconds = 1.4f;
-        private const float SeatSlideSpeed = 3.5f;   // точек в секунду
-        private const float RepeatDelay = 0.3f, RepeatInterval = 0.16f;
+        private const float SlideMetersPerSecond = 1.6f; // скорость обхода стола
         private const float MaxElevation = 11f;      // максимальный подъём кия у борта, градусы
 
         private GameManager _game;
@@ -39,8 +38,6 @@ namespace PocketHex.Gameplay
 
         private int _seatTarget;
         private float _seatPos;
-        private float _holdTimer;
-        private int _holdDir;
 
         public void Init(GameManager game, PlayerInfo player, PlayerCue cue, TableCamera tableCamera)
         {
@@ -112,6 +109,10 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ точки у стола
 
+        /// <summary>
+        /// Свободное скольжение: пока зажата A/D (←/→), камера едет по периметру и останавливается где угодно.
+        /// Shift — медленно, для точной подстройки. Ближайшая «точка» (для сети и бота) — округление позиции.
+        /// </summary>
         private void HandleSeatSliding(Keyboard kb)
         {
             int dir = 0;
@@ -123,28 +124,34 @@ namespace PocketHex.Gameplay
 
             if (dir != 0)
             {
-                bool first = dir != _holdDir;
-                _holdTimer -= Time.unscaledDeltaTime;
-                if (first || _holdTimer <= 0f)
-                {
-                    StepSeat(dir);
-                    _holdTimer = first ? RepeatDelay : RepeatInterval;
-                }
+                float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
+                _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
+                int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
+                if (nearest != _seatTarget && _game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
             }
 
-            _holdDir = dir;
-
-            // Плавно скользим к выбранной точке по кратчайшему пути вокруг стола.
-            float delta = Mathf.DeltaAngle(_seatPos / SeatCount * 360f, _seatTarget / (float)SeatCount * 360f) / 360f * SeatCount;
-            float step = SeatSlideSpeed * Time.unscaledDeltaTime;
-            _seatPos = Mathf.Repeat(_seatPos + Mathf.Clamp(delta, -step, step), SeatCount);
             UpdateSeatCamera(instant: false);
+        }
+
+        /// <summary>Расстояние между соседними точками по периметру, м.</summary>
+        private float SeatSpacing
+        {
+            get
+            {
+                var t = _table.Table;
+                float m = _game.Config.seatMargin;
+                return 4f * (t.HalfLength + t.HalfWidth + 2f * (t.railWidth + m)) / SeatCount;
+            }
         }
 
         private void StepSeat(int dir)
         {
-            int next = ((_seatTarget + dir) % SeatCount + SeatCount) % SeatCount;
-            if (_game.Commands.Submit(new ChangeSeatCommand(_player.Id, next))) _seatTarget = next;
+            int next = ((Mathf.RoundToInt(_seatPos) + dir) % SeatCount + SeatCount) % SeatCount;
+            if (_game.Commands.Submit(new ChangeSeatCommand(_player.Id, next)))
+            {
+                _seatTarget = next;
+                _seatPos = next;
+            }
         }
 
         private void UpdateSeatCamera(bool instant)
@@ -155,7 +162,16 @@ namespace PocketHex.Gameplay
             if (instant) _camera3D.SetMode(TableCamera.Mode.Seat);
         }
 
-        /// <summary>Для автоматической проверки (DevBridge): перейти на N точек вперёд.</summary>
+        /// <summary>Для автоматической проверки (DevBridge): сдвинуться на полточки (позиция между точками).</summary>
+        public static string DebugNudge()
+        {
+            var input = FindAnyObjectByType<ShotInput>();
+            if (input == null) return "нет ShotInput";
+            input._seatPos = Mathf.Repeat(input._seatPos + 0.5f, input.SeatCount);
+            return $"позиция {input._seatPos:0.00}";
+        }
+
+        /// <summary>Для автоматической проверки (DevBridge): перейти на точку вперёд.</summary>
         public static string DebugSlide()
         {
             var input = FindAnyObjectByType<ShotInput>();
