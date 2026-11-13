@@ -5,8 +5,8 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Камера над столом с двумя режимами:
-    ///  • «От игрока» (по умолчанию) — камера стоит за точкой у стола и смотрит на стол, как PlayerView;
-    ///    при смене точки плавно скользит по периметру;
+    ///  • «От игрока» (по умолчанию) — камера стоит за точкой у стола (как PlayerView) и смотрит на биток,
+    ///    пока игрок целится, и на центр стола, пока шары катятся; при смене точки плавно скользит по периметру;
     ///  • «Обзор» — весь стол сверху под наклоном (для наблюдения, Tab).
     /// Все параметры настраиваются в инспекторе.
     /// </summary>
@@ -28,8 +28,11 @@ namespace PocketHex.Gameplay
         [Min(0.1f)] public float seatHeight = 0.68f;
         [Tooltip("Насколько камера стоит позади точки у стола, м")]
         public float seatBack = 0.32f;
-        [Tooltip("Наклон камеры вниз, градусы")]
-        [Range(5f, 89f)] public float seatPitch = 28f;
+        [Tooltip("Насколько взгляд смещён к битку: 1 — ровно на биток, 0 — на центр стола")]
+        [Range(0f, 1f)] public float cueBallFocus = 0.85f;
+        [Tooltip("Пределы наклона камеры вниз, градусы")]
+        [Range(5f, 89f)] public float seatMinPitch = 15f;
+        [Range(5f, 89f)] public float seatMaxPitch = 65f;
         [Range(15f, 90f)] public float seatFieldOfView = 60f;
 
         [Header("Режим «Обзор»")]
@@ -49,6 +52,7 @@ namespace PocketHex.Gameplay
         private float _seatFacing;
         private bool _hasSeat;
         private bool _snap = true;
+        private Vector3? _focus;
 
         public Mode CurrentMode => _mode;
 
@@ -70,6 +74,9 @@ namespace PocketHex.Gameplay
             _mode = Mode.Seat;
             if (instant) _snap = true;
         }
+
+        /// <summary>Точка, на которую смотреть в режиме «От игрока» (биток); null — центр стола.</summary>
+        public void SetFocus(Vector3? worldPoint) => _focus = worldPoint;
 
         public void SetMode(Mode mode)
         {
@@ -123,8 +130,13 @@ namespace PocketHex.Gameplay
             var facing = new Vector2(Mathf.Cos(_seatFacing), Mathf.Sin(_seatFacing));
             var flat = _seatPosition - facing * seatBack;
             position = center + new Vector3(flat.x, seatHeight, flat.y);
-            float yaw = 90f - _seatFacing * Mathf.Rad2Deg;
-            rotation = Quaternion.Euler(seatPitch, yaw, 0f);
+
+            // Смотрим на биток (с небольшим смещением к центру стола, чтобы был виден контекст).
+            var lookAt = _focus.HasValue ? Vector3.Lerp(center, _focus.Value, cueBallFocus) : center;
+            var dir = lookAt - position;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            float pitch = Mathf.Atan2(-dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg;
+            rotation = Quaternion.Euler(Mathf.Clamp(pitch, seatMinPitch, seatMaxPitch), yaw, 0f);
             fov = seatFieldOfView;
         }
 

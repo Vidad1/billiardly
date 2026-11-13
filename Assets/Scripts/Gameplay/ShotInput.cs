@@ -88,6 +88,8 @@ namespace PocketHex.Gameplay
             var cueBall = _table.CueBall;
             bool canAim = !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
             _aimLine.enabled = canAim;
+            // Пока целимся — камера смотрит на биток, пока шары катятся — на центр стола.
+            if (_camera3D != null) _camera3D.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
             if (!canAim)
             {
                 _charging = false;
