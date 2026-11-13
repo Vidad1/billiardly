@@ -27,6 +27,8 @@ namespace PocketHex.EditorTools
         private const string ScenesDir = "Assets/Scenes";
         private const string ModelsDir = "Assets/Models";
         private const string VolumePath = "Assets/Settings/GameVolumeProfile.asset";
+        private const string GameConfigPath = SettingsDir + "/GameConfig.asset";
+        private const string TableSettingsPath = SettingsDir + "/TableSettings.asset";
 
         public static string GameScenePath => $"{ScenesDir}/{SceneNames.Game}.unity";
         public static string MenuScenePath => $"{ScenesDir}/{SceneNames.MainMenu}.unity";
@@ -34,13 +36,21 @@ namespace PocketHex.EditorTools
         [MenuItem("Pocket Hex/Собрать префабы и сцены", priority = 0)]
         public static void BuildAll()
         {
+            // Сборка пересоздаёт сцены: открытая сцена закроется, поэтому несохранённую работу не трогаем.
+            var open = SceneManager.GetActiveScene();
+            if (open.isDirty && !string.IsNullOrEmpty(open.path))
+            {
+                Debug.LogError("[Pocket Hex] Сохраните или отмените изменения в открытой сцене перед пересборкой.");
+                return;
+            }
+
             Directory.CreateDirectory(SettingsDir);
             Directory.CreateDirectory(PrefabsDir);
             Directory.CreateDirectory(ScenesDir);
             AssetDatabase.Refresh();
 
-            var gameConfig = GetOrCreateAsset<GameConfig>($"{SettingsDir}/GameConfig.asset");
-            var tableSettings = GetOrCreateAsset<TableSettings>($"{SettingsDir}/TableSettings.asset");
+            var gameConfig = GetOrCreateAsset<GameConfig>(GameConfigPath);
+            var tableSettings = GetOrCreateAsset<TableSettings>(TableSettingsPath);
             var physics = GetOrCreateAsset<BallPhysicsSettings>($"{SettingsDir}/BallPhysicsSettings.asset");
 
             var ballPrefab = BuildBallPrefab(tableSettings);
@@ -59,12 +69,11 @@ namespace PocketHex.EditorTools
             };
             PlayerSettings.productName = "Pocket Hex";
             PlayerSettings.companyName = "PocketHex";
+            // Игра не должна вставать на паузу без фокуса: хост сетевой игры продолжает считать удары.
+            PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();
 
-            // Открыть собранную сцену Game, если текущая сцена не содержит несохранённой работы.
-            var active = SceneManager.GetActiveScene();
-            if (!active.isDirty || string.IsNullOrEmpty(active.path) || !File.Exists(active.path))
-                EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+            EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
 
             Debug.Log("[Pocket Hex] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
         }
@@ -90,7 +99,33 @@ namespace PocketHex.EditorTools
             return asset;
         }
 
-        private static GameObject LoadModel(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelsDir}/{name}.fbx");
+        /// <summary>
+        /// Загрузить модель и подменить её встроенные материалы на материалы проекта (Assets/Materials) с тем же именем —
+        /// так цвета и гладкость правятся в одном месте, а PlayerCue находит вставку кия по имени «CueAccent».
+        /// </summary>
+        private static GameObject LoadModel(string name)
+        {
+            string path = $"{ModelsDir}/{name}.fbx";
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) return null;
+
+            bool changed = false;
+            foreach (var embedded in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (!(embedded is Material m)) continue;
+                var fallback = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.color;
+                var target = StyleKit.GetNamed(m.name, fallback);
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(m), target);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
 
         // ------------------------------------------------------------------ шар
 
@@ -337,37 +372,38 @@ namespace PocketHex.EditorTools
 
         // ------------------------------------------------------------------ сцены
 
-        private static Scene BeginScene()
+        private static T Reload<T>(T asset) where T : Object
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(scene);
-            return scene;
+            var path = AssetDatabase.GetAssetPath(asset);
+            return string.IsNullOrEmpty(path) ? asset : AssetDatabase.LoadAssetAtPath<T>(path);
         }
 
-        private static void EndScene(Scene scene, string path, Scene previous)
-        {
-            EditorSceneManager.SaveScene(scene, path);
-            if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
-            EditorSceneManager.CloseScene(scene, true);
-        }
+        private static Scene BeginScene() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        private static void EndScene(Scene scene, string path) => EditorSceneManager.SaveScene(scene, path);
 
         private static void BuildMenuScene(GameConfig config)
         {
-            var previous = SceneManager.GetActiveScene();
             var scene = BeginScene();
+            config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
             var cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = StyleKit.Hex("2F5E6E");
             cam.gameObject.AddComponent<AudioListener>();
             var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
             SetField(menu, "config", config);
-            EndScene(scene, MenuScenePath, previous);
+            EndScene(scene, MenuScenePath);
         }
 
         private static void BuildGameScene(GameConfig config, TableSettings t, GameObject tablePrefab, GameObject cuePrefab, VolumeProfile volume)
         {
-            var previous = SceneManager.GetActiveScene();
             var scene = BeginScene();
+            // Смена сцены выгружает «неиспользуемые» ассеты — берём ссылки заново.
+            config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
+            t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
+            tablePrefab = Reload(tablePrefab);
+            cuePrefab = Reload(cuePrefab);
+            volume = Reload(volume);
 
             // Свет: тёплое «солнце» с чёткими тенями + трёхцветный фоновый свет и лёгкая дымка.
             var sun = new GameObject("Sun").AddComponent<Light>();
@@ -376,7 +412,7 @@ namespace PocketHex.EditorTools
             sun.intensity = 1.6f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.8f;
-            sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
+            sun.transform.rotation = Quaternion.Euler(46f, 200f, 0f); // свет «из окна» на задней стене
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = StyleKit.AmbientSky;
@@ -396,7 +432,13 @@ namespace PocketHex.EditorTools
 
             var environment = new GameObject("Environment").transform;
             var room = LoadModel("Room");
-            if (room != null) ((GameObject)PrefabUtility.InstantiatePrefab(room)).transform.SetParent(environment, false);
+            if (room != null)
+            {
+                var roomGo = (GameObject)PrefabUtility.InstantiatePrefab(room);
+                roomGo.transform.SetParent(environment, false);
+                // Стены не отбрасывают тень: «солнце» освещает всю комнату, тени дают стол, шары и кии.
+                foreach (var r in roomGo.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            }
             else PlaceholderRoom(environment);
 
             var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
@@ -425,7 +467,28 @@ namespace PocketHex.EditorTools
             SetField(manager, "cuePrefab", cuePrefab.GetComponent<PlayerCue>());
 
             tableCam.Fit();
-            EndScene(scene, GameScenePath, previous);
+            EndScene(scene, GameScenePath);
+        }
+
+        /// <summary>Отладка (DevBridge invoke): границы моделей в открытой сцене.</summary>
+        public static string DebugBounds()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in Object.FindObjectsByType<Camera>())
+                sb.AppendLine($"CAMERA {c.name} main={c == Camera.main} pos={c.transform.position} rot={c.transform.eulerAngles} fov={c.fieldOfView}");
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>())
+            {
+                if (r.transform.parent != null && r.transform.parent.parent != null && r.transform.parent.parent.name == "Balls")
+                {
+                    var m = r.sharedMaterial;
+                    var tex = m != null ? m.GetTexture("_BaseMap") : null;
+                    sb.AppendLine($"BALL {r.transform.parent.name}: mat={(m != null ? m.name : "null")} tex={(tex != null ? tex.name : "null")} color={(m != null ? m.GetColor("_BaseColor").ToString() : "")}");
+                    continue;
+                }
+                sb.AppendLine($"{r.name}: center={r.bounds.center} size={r.bounds.size} mats={r.sharedMaterials.Length} shadows={r.shadowCastingMode}");
+            }
+
+            return sb.ToString();
         }
 
         private static void PlaceholderRoom(Transform parent)

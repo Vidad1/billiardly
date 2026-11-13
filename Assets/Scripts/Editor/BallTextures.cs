@@ -6,7 +6,7 @@ namespace PocketHex.EditorTools
 {
     /// <summary>
     /// Генерирует текстуры шаров (развёртка «долгота × широта»): сплошные 1–8, полосатые 9–15,
-    /// белые круги с номером спереди и сзади. Цифры берутся из системного шрифта через атлас шрифта Unity.
+    /// белые круги с номером спереди и сзади. Цифры рисуются собственным штриховым шрифтом (DigitStamp).
     /// Результат — обычные PNG в Assets/Textures/Balls, их можно перерисовать вручную.
     /// </summary>
     public static class BallTextures
@@ -44,7 +44,8 @@ namespace PocketHex.EditorTools
             for (int y = 0; y < H; y++)
             {
                 float lat = (y + 0.5f) / H * 180f - 90f; // −90 низ … +90 верх
-                Color c = stripe ? (Mathf.Abs(lat) < 34f ? baseColor : white) : baseColor;
+                // Полоса шире стандартной: камера смотрит сверху, и узкая полоса делает шар похожим на биток.
+                Color c = stripe ? (Mathf.Abs(lat) < 62f ? baseColor : white) : baseColor;
                 for (int x = 0; x < W; x++) pixels[y * W + x] = c;
             }
 
@@ -104,7 +105,7 @@ namespace PocketHex.EditorTools
                     float dn = Vector3.Dot(p, n);
                     if (dn < 0.5f) continue;
                     var q = p / dn; // точка на касательной плоскости
-                    float u = Vector3.Dot(q, right) / (scale * aspect) + 0.5f;
+                    float u = 0.5f - Vector3.Dot(q, right) / (scale * aspect); // без зеркального отражения
                     float v = Vector3.Dot(q, up) / scale + 0.5f;
                     if (u < 0f || u > 1f || v < 0f || v > 1f) continue;
                     float a = digits.Sample(u, v);
@@ -121,7 +122,10 @@ namespace PocketHex.EditorTools
         }
     }
 
-    /// <summary>Рендер цифр в чёрно-белую маску через динамический шрифт Unity (только в редакторе).</summary>
+    /// <summary>
+    /// Цифры для шаров: собственный «штриховой» шрифт (ломаные с круглыми концами).
+    /// Не зависит от системных шрифтов и всегда рисуется одинаково.
+    /// </summary>
     public static class DigitStamp
     {
         public sealed class Bitmap
@@ -141,64 +145,68 @@ namespace PocketHex.EditorTools
             }
         }
 
-        private const int FontSize = 96;
+        // Цифра в клетке x 0..1, y 0..1.6 (y вверх); каждая цифра — набор ломаных.
+        private static readonly Vector2[][][] Glyphs =
+        {
+            new[] { P(0.5f, 1.55f, 0.15f, 1.3f, 0.15f, 0.3f, 0.5f, 0.05f, 0.85f, 0.3f, 0.85f, 1.3f, 0.5f, 1.55f) },
+            new[] { P(0.22f, 1.2f, 0.55f, 1.55f, 0.55f, 0.05f) },
+            new[] { P(0.15f, 1.25f, 0.35f, 1.52f, 0.68f, 1.52f, 0.86f, 1.25f, 0.8f, 0.92f, 0.15f, 0.05f, 0.9f, 0.05f) },
+            new[] { P(0.15f, 1.5f, 0.82f, 1.5f, 0.45f, 0.92f, 0.78f, 0.78f, 0.87f, 0.38f, 0.6f, 0.06f, 0.15f, 0.15f) },
+            new[] { P(0.66f, 0.05f, 0.66f, 1.55f, 0.12f, 0.5f, 0.92f, 0.5f) },
+            new[] { P(0.84f, 1.52f, 0.22f, 1.52f, 0.16f, 0.9f, 0.58f, 0.96f, 0.86f, 0.62f, 0.76f, 0.16f, 0.45f, 0.05f, 0.14f, 0.16f) },
+            new[] { P(0.78f, 1.5f, 0.42f, 1.42f, 0.16f, 0.92f, 0.15f, 0.36f, 0.46f, 0.05f, 0.82f, 0.26f, 0.82f, 0.7f, 0.46f, 0.86f, 0.15f, 0.68f) },
+            new[] { P(0.12f, 1.52f, 0.88f, 1.52f, 0.36f, 0.05f) },
+            new[]
+            {
+                P(0.5f, 1.55f, 0.2f, 1.36f, 0.24f, 1.0f, 0.5f, 0.88f, 0.76f, 1.0f, 0.8f, 1.36f, 0.5f, 1.55f),
+                P(0.5f, 0.88f, 0.15f, 0.64f, 0.18f, 0.24f, 0.5f, 0.05f, 0.82f, 0.24f, 0.85f, 0.64f, 0.5f, 0.88f),
+            },
+            new[] { P(0.22f, 0.1f, 0.58f, 0.18f, 0.84f, 0.68f, 0.85f, 1.24f, 0.54f, 1.55f, 0.18f, 1.34f, 0.18f, 0.9f, 0.54f, 0.74f, 0.85f, 0.92f) },
+        };
+
+        private static Vector2[] P(params float[] xy)
+        {
+            var pts = new Vector2[xy.Length / 2];
+            for (int i = 0; i < pts.Length; i++) pts[i] = new Vector2(xy[2 * i], xy[2 * i + 1]);
+            return pts;
+        }
+
+        private const int PixelsPerUnit = 64;
+        private const float Stroke = 0.14f, Advance = 1.05f, Pad = 0.2f;
 
         public static Bitmap Render(string text)
         {
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Arial Rounded MT Bold", "Arial Black", "Arial" }, FontSize);
-            if (font == null) return null;
-            font.RequestCharactersInTexture(text, FontSize, FontStyle.Bold);
-            var atlas = ReadableAtlas(font);
-            if (atlas == null) return null;
-
-            int width = 0, minY = int.MaxValue, maxY = int.MinValue;
-            foreach (char ch in text)
-            {
-                font.GetCharacterInfo(ch, out var ci, FontSize, FontStyle.Bold);
-                width += ci.advance;
-                minY = Mathf.Min(minY, ci.minY);
-                maxY = Mathf.Max(maxY, ci.maxY);
-            }
-
-            int pad = 4;
-            var bmp = new Bitmap { Width = width + pad * 2, Height = maxY - minY + pad * 2 };
+            float widthUnits = text.Length * Advance - (Advance - 1f) + Pad * 2, heightUnits = 1.6f + Pad * 2;
+            var bmp = new Bitmap { Width = Mathf.CeilToInt(widthUnits * PixelsPerUnit), Height = Mathf.CeilToInt(heightUnits * PixelsPerUnit) };
             bmp.Alpha = new float[bmp.Width * bmp.Height];
-            int penX = pad;
-            foreach (char ch in text)
+            float aa = 1.5f / PixelsPerUnit;
+
+            for (int y = 0; y < bmp.Height; y++)
+            for (int x = 0; x < bmp.Width; x++)
             {
-                font.GetCharacterInfo(ch, out var ci, FontSize, FontStyle.Bold);
-                for (int gy = 0; gy < ci.glyphHeight; gy++)
-                for (int gx = 0; gx < ci.glyphWidth; gx++)
+                var p = new Vector2((x + 0.5f) / PixelsPerUnit - Pad, (y + 0.5f) / PixelsPerUnit - Pad);
+                float best = float.MaxValue;
+                for (int c = 0; c < text.Length; c++)
                 {
-                    float s = (gx + 0.5f) / ci.glyphWidth, t = (gy + 0.5f) / ci.glyphHeight;
-                    var uv = Vector2.Lerp(Vector2.Lerp(ci.uvBottomLeft, ci.uvBottomRight, s), Vector2.Lerp(ci.uvTopLeft, ci.uvTopRight, s), t);
-                    // Атлас после копирования через RenderTexture читается перевёрнутым по вертикали.
-                    float a = atlas.GetPixelBilinear(uv.x, 1f - uv.y).a;
-                    int bx = penX + ci.minX + gx, by = pad + (ci.minY - minY) + gy;
-                    if (bx >= 0 && bx < bmp.Width && by >= 0 && by < bmp.Height) bmp.Alpha[by * bmp.Width + bx] = a;
+                    int digit = text[c] - '0';
+                    if (digit < 0 || digit > 9) continue;
+                    var offset = new Vector2(c * Advance, 0f);
+                    foreach (var line in Glyphs[digit])
+                        for (int i = 0; i + 1 < line.Length; i++)
+                            best = Mathf.Min(best, DistanceToSegment(p, line[i] + offset, line[i + 1] + offset));
                 }
 
-                penX += ci.advance;
+                bmp.Alpha[y * bmp.Width + x] = Mathf.Clamp01((Stroke - best) / aa + 0.5f);
             }
 
-            Object.DestroyImmediate(atlas);
             return bmp;
         }
 
-        private static Texture2D ReadableAtlas(Font font)
+        private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
         {
-            var src = font.material != null ? font.material.mainTexture : null;
-            if (src == null) return null;
-            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-            Graphics.Blit(src, rt);
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false, true);
-            tex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
-            tex.Apply();
-            RenderTexture.active = prev;
-            RenderTexture.ReleaseTemporary(rt);
-            return tex;
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-8f));
+            return Vector2.Distance(p, a + ab * t);
         }
     }
 }

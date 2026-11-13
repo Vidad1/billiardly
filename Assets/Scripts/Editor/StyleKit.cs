@@ -41,6 +41,42 @@ namespace PocketHex.EditorTools
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
 
+        /// <summary>Материалы моделей из Blender: имя → (цвет, гладкость, металличность, свечение).</summary>
+        public static readonly System.Collections.Generic.Dictionary<string, (string hex, float smooth, float metal, float emission)> Named =
+            new System.Collections.Generic.Dictionary<string, (string, float, float, float)>
+            {
+                ["Cloth"] = ("3C8A6E", 0.05f, 0f, 0f), ["CushionCloth"] = ("327560", 0.05f, 0f, 0f),
+                ["Wood"] = ("8C5A3A", 0.3f, 0f, 0f), ["WoodDark"] = ("5E3A28", 0.25f, 0f, 0f),
+                ["Pocket"] = ("2A2630", 0.1f, 0f, 0f), ["Brass"] = ("D9B45A", 0.55f, 0.6f, 0f), ["Sight"] = ("F2EBDC", 0.5f, 0f, 0f),
+                ["CueTip"] = ("4C7BC9", 0.1f, 0f, 0f), ["CueFerrule"] = ("F4EFE4", 0.6f, 0f, 0f), ["CueShaft"] = ("EBD6AA", 0.45f, 0f, 0f),
+                ["CueButt"] = ("3B2C3E", 0.55f, 0f, 0f), ["CueAccent"] = ("F07A2A", 0.4f, 0f, 0f), ["CueBumper"] = ("1E1B22", 0.1f, 0f, 0f),
+                ["CueInlay"] = ("F2EBDC", 0.7f, 0f, 0f),
+                ["FloorA"] = ("C7A07A", 0.1f, 0f, 0f), ["FloorB"] = ("B88F68", 0.1f, 0f, 0f),
+                ["Wall"] = ("E8D7B9", 0.05f, 0f, 0f), ["WallB"] = ("DCC8A6", 0.05f, 0f, 0f), ["WallTrim"] = ("A8734E", 0.15f, 0f, 0f),
+                ["Rug"] = ("D9774A", 0.02f, 0f, 0f), ["RugTrim"] = ("2F5E6E", 0.02f, 0f, 0f),
+                ["Sea"] = ("4F8FC0", 0.5f, 0f, 0f), ["Sky"] = ("BFDDF2", 0f, 0f, 0.6f),
+                ["Barrel"] = ("9A6440", 0.15f, 0f, 0f), ["Metal"] = ("5A5560", 0.4f, 0.4f, 0f),
+                ["RingRed"] = ("D8402F", 0.2f, 0f, 0f), ["RingWhite"] = ("F4EFE4", 0.2f, 0f, 0f),
+                ["LampGlow"] = ("FFE2A8", 0.5f, 0f, 3f), ["Rope"] = ("CDB487", 0.05f, 0f, 0f),
+                ["Bottle"] = ("3F8C5A", 0.7f, 0f, 0f), ["Bottle2"] = ("8A4A2E", 0.7f, 0f, 0f),
+            };
+
+        /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>
+        public static Material GetNamed(string name, Color fallback)
+        {
+            if (!Named.TryGetValue(name, out var spec)) return GetOrCreate(name, fallback, 0.15f);
+            var mat = GetOrCreate(name, Hex(spec.hex), spec.smooth);
+            mat.SetFloat("_Metallic", spec.metal);
+            if (spec.emission > 0f)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", Hex(spec.hex) * spec.emission);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+
+            return mat;
+        }
+
         public static Material GetOrCreate(string name, Color color, float smoothness = 0.15f, Texture2D map = null)
         {
             Directory.CreateDirectory(MaterialsDir);
