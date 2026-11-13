@@ -38,8 +38,14 @@ namespace PocketHex.Gameplay
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", color);
             block.SetColor("_Color", color);
+            // Красим только материалы-вставки (имя содержит «Accent»), остальные части кия не трогаем.
             foreach (var r in accentRenderers)
-                if (r != null) r.SetPropertyBlock(block);
+            {
+                if (r == null) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && mats[i].name.Contains("Accent")) r.SetPropertyBlock(block, i);
+            }
             if (model != null) model.localRotation = Quaternion.Euler(-elevation, 0f, 0f);
         }
 

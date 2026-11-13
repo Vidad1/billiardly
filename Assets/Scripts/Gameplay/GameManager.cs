@@ -119,6 +119,7 @@ namespace PocketHex.Gameplay
 
         private void OnGUI()
         {
+            if (_roster == null) return; // OnGUI может прийти раньше Start
             Gui.Begin();
             var players = _roster.Players;
             string list = string.Join("\n", players.Select(p => $"• {p.DisplayName}{(p.IsBot ? " [бот]" : "")} — очки: {p.Score}"));

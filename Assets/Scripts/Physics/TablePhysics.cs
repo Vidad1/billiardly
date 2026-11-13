@@ -291,7 +291,10 @@ namespace PocketHex.Simulation
             foreach (var placement in RackLayout.Standard(table))
             {
                 var ball = Find(placement.Number);
-                if (ball != null) ball.ResetTo(ToWorld(placement.Position, table.ballRadius));
+                if (ball == null) continue;
+                ball.ResetTo(ToWorld(placement.Position, table.ballRadius));
+                // Случайный поворот — только вид (полоски и номера смотрят в разные стороны, как на настоящем столе).
+                ball.transform.rotation = UnityEngine.Random.rotation;
             }
 
             ShotInProgress = false;
