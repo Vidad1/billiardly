@@ -5,6 +5,7 @@ using PocketHex.Core.Players;
 using PocketHex.Core.Table;
 using PocketHex.Game.App;
 using PocketHex.Game.Avatars;
+using PocketHex.Game.Debugging;
 using PocketHex.Game.Table;
 using PocketHex.Game.UI;
 using PocketHex.Game.Util;
@@ -15,19 +16,22 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Game.Match
 {
     /// <summary>
-    /// Сцена Game: собирает окружение (свет, камера, стол), расставляет кии игроков по точкам у стола,
-    /// создаёт шину команд. Логика ходов появится в блоке «Правила и ходы».
+    /// Сцена Game: собирает окружение (свет, камера, стол), запускает физику стола,
+    /// расставляет кии игроков по точкам у стола и создаёт шину команд.
+    /// Логика ходов появится в блоке «Правила и ходы»; пока первый игрок бьёт отладочным управлением.
     /// </summary>
     public sealed class MatchBootstrap : MonoBehaviour
     {
         private GameSession _session;
         private TableView _table;
         private List<Seat> _seats;
+        private TableSimulationDriver _driver;
         private readonly Dictionary<PlayerId, IPlayerAvatar> _avatars = new Dictionary<PlayerId, IPlayerAvatar>();
         private bool _showResults;
 
         public CommandBus Commands { get; private set; }
         public TableView Table => _table;
+        public TableSimulationDriver Driver => _driver;
         public IReadOnlyList<Seat> Seats => _seats;
         public GameSession Session => _session;
 
@@ -39,10 +43,12 @@ namespace PocketHex.Game.Match
 
             Commands = new CommandBus();
             Commands.Register<ChangeSeatCommand>(HandleChangeSeat);
+            Commands.Register<ShotCommand>(HandleShot);
             Commands.Rejected += (cmd, reason) => Debug.Log($"[Match] команда {cmd} отклонена: {reason}");
 
             BuildEnvironment();
             SpawnAvatars();
+            AttachDebugInput();
         }
 
         private void BuildEnvironment()
@@ -68,7 +74,7 @@ namespace PocketHex.Game.Match
             RenderSettings.ambientLight = new Color(0.32f, 0.32f, 0.36f);
 
             _table = TableView.Build(transform, _session.Table, _session.TableConfig);
-            _table.SpawnRack();
+            _driver = TableSimulationDriver.Create(_table, _session.Table);
             TableCamera.Create(transform, _session.Table, _session.GameConfig.seatMargin);
 
             _seats = SeatLayout.Build(_session.Table, _session.Rules.SeatCount, _session.GameConfig.seatMargin);
@@ -99,6 +105,20 @@ namespace PocketHex.Game.Match
             avatar.PlaceAt(pos, TableSpace.YawFromTableAngle(seat.FacingAngle));
         }
 
+        private void AttachDebugInput()
+        {
+            var first = _session.Roster.Players.FirstOrDefault();
+            if (first == null) return;
+            var input = gameObject.AddComponent<DebugShotInput>();
+            input.Init(_table, _driver, Commands, first.Id, _avatars[first.Id] as CueAvatar);
+        }
+
+        private bool HandleShot(ShotCommand cmd)
+        {
+            if (_session.Roster.Find(cmd.Issuer) == null) return false;
+            return _driver.Strike(cmd.Angle, cmd.Power, cmd.TopSpin);
+        }
+
         private bool HandleChangeSeat(ChangeSeatCommand cmd)
         {
             var player = _session.Roster.Find(cmd.Issuer);
@@ -119,14 +139,7 @@ namespace PocketHex.Game.Match
                 _session.SetState(_showResults ? AppState.Results : AppState.Match);
             }
 
-            // Отладка каркаса: первый игрок ходит по точкам стрелками / A-D через команды.
-            var first = _session.Roster.Players.FirstOrDefault();
-            if (first == null || _showResults) return;
-            int step = 0;
-            if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) step = -1;
-            if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) step = 1;
-            if (step != 0)
-                Commands.Submit(new ChangeSeatCommand(first.Id, (first.SeatIndex + step + _seats.Count) % _seats.Count));
+            // Смена точки у стола (A/D, стрелки) вернётся в блоке «Удар и камера» вместе с прицелом.
         }
 
         private void OnGUI()
@@ -136,7 +149,7 @@ namespace PocketHex.Game.Match
 
             string list = string.Join("\n", players.Select(p => $"• {p.DisplayName}{(p.IsBot ? " [бот]" : "")} — очки: {p.Score}, точка {p.SeatIndex}"));
             GUI.Box(new Rect(12, 12, 340, 40 + players.Count * 24), $"Игроки\n{list}", Gui.Box);
-            GUI.Label(new Rect(12, Gui.Height - 34, Gui.Width - 24, 30), "A/D или ←/→ — сменить точку у стола (игрок 1)   •   Esc — итоги", Gui.Label);
+            GUI.Label(new Rect(12, Gui.Height - 34, Gui.Width - 24, 30), "Мышь — прицел, зажать ЛКМ — сила, отпустить — удар  •  R — расставить  •  Пробел — ускорить  •  Esc — итоги", Gui.Label);
 
             if (!_showResults) return;
             var rect = Gui.Centered(420, 260);
