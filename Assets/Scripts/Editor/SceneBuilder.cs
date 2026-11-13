@@ -1,0 +1,455 @@
+using System.IO;
+using PocketHex.App;
+using PocketHex.Gameplay;
+using PocketHex.Simulation;
+using PocketHex.Table;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace PocketHex.EditorTools
+{
+    /// <summary>
+    /// Первичная сборка проекта: настройки, материалы, префабы Table/Ball/Cue, сцены MainMenu и Game,
+    /// пост-обработка и свет в стиле How to Fish. Запускается из меню Pocket Hex.
+    ///
+    /// Это «стартовый генератор»: после сборки сцены и префабы — обычные ассеты, их правят в редакторе.
+    /// Повторная сборка перезапишет префабы и сцены (настройки и материалы сохраняются).
+    /// Если в Assets/Models есть Table.fbx / Cue.fbx / Ball.fbx / Room.fbx — используются модели, иначе заглушки.
+    /// </summary>
+    public static class SceneBuilder
+    {
+        private const string SettingsDir = "Assets/Settings/Game";
+        private const string PrefabsDir = "Assets/Prefabs";
+        private const string ScenesDir = "Assets/Scenes";
+        private const string ModelsDir = "Assets/Models";
+        private const string VolumePath = "Assets/Settings/GameVolumeProfile.asset";
+
+        public static string GameScenePath => $"{ScenesDir}/{SceneNames.Game}.unity";
+        public static string MenuScenePath => $"{ScenesDir}/{SceneNames.MainMenu}.unity";
+
+        [MenuItem("Pocket Hex/Собрать префабы и сцены", priority = 0)]
+        public static void BuildAll()
+        {
+            Directory.CreateDirectory(SettingsDir);
+            Directory.CreateDirectory(PrefabsDir);
+            Directory.CreateDirectory(ScenesDir);
+            AssetDatabase.Refresh();
+
+            var gameConfig = GetOrCreateAsset<GameConfig>($"{SettingsDir}/GameConfig.asset");
+            var tableSettings = GetOrCreateAsset<TableSettings>($"{SettingsDir}/TableSettings.asset");
+            var physics = GetOrCreateAsset<BallPhysicsSettings>($"{SettingsDir}/BallPhysicsSettings.asset");
+
+            var ballPrefab = BuildBallPrefab(tableSettings);
+            var tablePrefab = BuildTablePrefab(tableSettings, physics, ballPrefab);
+            var cuePrefab = BuildCuePrefab();
+            var volume = BuildVolumeProfile();
+            TuneRenderPipeline();
+
+            BuildMenuScene(gameConfig);
+            BuildGameScene(gameConfig, tableSettings, tablePrefab, cuePrefab, volume);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(MenuScenePath, true),
+                new EditorBuildSettingsScene(GameScenePath, true),
+            };
+            PlayerSettings.productName = "Pocket Hex";
+            PlayerSettings.companyName = "PocketHex";
+            AssetDatabase.SaveAssets();
+
+            // Открыть собранную сцену Game, если текущая сцена не содержит несохранённой работы.
+            var active = SceneManager.GetActiveScene();
+            if (!active.isDirty || string.IsNullOrEmpty(active.path) || !File.Exists(active.path))
+                EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+
+            Debug.Log("[Pocket Hex] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
+        }
+
+        [MenuItem("Pocket Hex/Открыть сцену Game", priority = 20)]
+        public static void OpenGame()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(GameScenePath);
+        }
+
+        [MenuItem("Pocket Hex/Открыть сцену MainMenu", priority = 21)]
+        public static void OpenMenu()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(MenuScenePath);
+        }
+
+        private static T GetOrCreateAsset<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static GameObject LoadModel(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelsDir}/{name}.fbx");
+
+        // ------------------------------------------------------------------ шар
+
+        private static GameObject BuildBallPrefab(TableSettings t)
+        {
+            var root = new GameObject("Ball");
+            var body = root.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            body.constraints = RigidbodyConstraints.FreezePositionY;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.mass = 0.17f;
+            root.AddComponent<SphereCollider>().radius = t.ballRadius;
+            root.AddComponent<Ball>();
+
+            GameObject mesh;
+            var model = LoadModel("Ball");
+            if (model != null)
+            {
+                mesh = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                mesh.transform.SetParent(root.transform, false);
+                // Модель шара — единичного диаметра (1 м) с центром в нуле.
+                mesh.transform.localScale = Vector3.one * (t.ballRadius * 2f);
+            }
+            else
+            {
+                mesh = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Object.DestroyImmediate(mesh.GetComponent<Collider>());
+                mesh.transform.SetParent(root.transform, false);
+                mesh.transform.localScale = Vector3.one * (t.ballRadius * 2f);
+            }
+
+            mesh.name = "Mesh";
+            return SavePrefab(root, "Ball");
+        }
+
+        private static Material BallMaterial(int number) =>
+            StyleKit.GetOrCreate($"Ball_{number:00}", Color.white, 0.82f, BallTextures.GetOrCreate(number));
+
+        // ------------------------------------------------------------------ стол
+
+        private static GameObject BuildTablePrefab(TableSettings t, BallPhysicsSettings physics, GameObject ballPrefab)
+        {
+            var root = new GameObject("Table");
+            var tablePhysics = root.AddComponent<TablePhysics>();
+            tablePhysics.Setup(t, physics);
+
+            var modelRoot = new GameObject("Model").transform;
+            modelRoot.SetParent(root.transform, false);
+            var model = LoadModel("Table");
+            if (model != null)
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                instance.transform.SetParent(modelRoot, false);
+            }
+            else
+            {
+                PlaceholderTable(modelRoot, t);
+            }
+
+            TableColliders.Build(root.transform, t);
+
+            var balls = new GameObject("Balls").transform;
+            balls.SetParent(root.transform, false);
+            foreach (var placement in RackLayout.Standard(t))
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(ballPrefab, balls);
+                go.name = placement.Number == 0 ? "Ball_Cue" : $"Ball_{placement.Number:00}";
+                go.GetComponent<Ball>().SetNumber(placement.Number);
+                go.transform.localPosition = new Vector3(placement.Position.x, t.ballRadius, placement.Position.y);
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = BallMaterial(placement.Number);
+            }
+
+            return SavePrefab(root, "Table");
+        }
+
+        /// <summary>Заглушка стола из примитивов (до модели из Blender).</summary>
+        private static void PlaceholderTable(Transform parent, TableSettings t)
+        {
+            float L = t.length, W = t.width, rail = t.railWidth, hx = L / 2, hz = W / 2;
+            float cut = t.cornerPocketCut, side = t.sidePocketMouth / 2;
+            var cloth = StyleKit.GetOrCreate("Cloth", StyleKit.Cloth, 0.05f);
+            var cushion = StyleKit.GetOrCreate("CushionCloth", StyleKit.CushionCloth, 0.05f);
+            var wood = StyleKit.GetOrCreate("Wood", StyleKit.Wood, 0.25f);
+            var pocket = StyleKit.GetOrCreate("Pocket", StyleKit.Pocket, 0.1f);
+
+            Box(parent, "Cloth", new Vector3(0, -0.02f, 0), new Vector3(L + rail, 0.04f, W + rail), cloth);
+            Box(parent, "Frame", new Vector3(0, -0.12f, 0), new Vector3(L + rail * 2, 0.2f, W + rail * 2), wood);
+            foreach (float sx in new[] { -1f, 0f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                Box(parent, "Leg", new Vector3(sx * (hx - 0.05f), -0.48f, sz * (hz - 0.02f)), new Vector3(0.12f, 0.6f, 0.12f), wood);
+            foreach (float sz in new[] { -1f, 1f })
+            {
+                Box(parent, "Rail", new Vector3((-hx + cut - side) / 2, 0.02f, sz * (hz + rail / 2)), new Vector3(hx - cut - side, 0.04f, rail), cushion);
+                Box(parent, "Rail", new Vector3((hx - cut + side) / 2, 0.02f, sz * (hz + rail / 2)), new Vector3(hx - cut - side, 0.04f, rail), cushion);
+            }
+
+            foreach (float sx in new[] { -1f, 1f })
+                Box(parent, "Rail", new Vector3(sx * (hx + rail / 2), 0.02f, 0), new Vector3(rail, 0.04f, 2 * (hz - cut)), cushion);
+            foreach (var p in TableColliders.PocketCenters(t))
+            {
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(disc.GetComponent<Collider>());
+                disc.name = "Pocket";
+                disc.transform.SetParent(parent, false);
+                disc.transform.localPosition = new Vector3(p.x, 0.001f, p.y);
+                disc.transform.localScale = new Vector3(t.pocketRadius * 2, 0.002f, t.pocketRadius * 2);
+                disc.GetComponent<Renderer>().sharedMaterial = pocket;
+            }
+        }
+
+        private static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        // ------------------------------------------------------------------ кий
+
+        private static GameObject BuildCuePrefab()
+        {
+            var root = new GameObject("Cue");
+            var cue = root.AddComponent<PlayerCue>();
+            var modelRoot = new GameObject("Model").transform;
+            modelRoot.SetParent(root.transform, false);
+
+            Renderer[] accents;
+            var model = LoadModel("Cue");
+            if (model != null)
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                instance.transform.SetParent(modelRoot, false);
+                accents = System.Array.FindAll(instance.GetComponentsInChildren<Renderer>(),
+                    r => System.Array.Exists(r.sharedMaterials, m => m != null && m.name.Contains("Accent")));
+            }
+            else
+            {
+                var shaft = StyleKit.GetOrCreate("CueShaft", StyleKit.CueShaft, 0.4f);
+                var butt = StyleKit.GetOrCreate("CueButt", StyleKit.CueButt, 0.4f);
+                var accent = StyleKit.GetOrCreate("CueAccent", StyleKit.AccentDefault, 0.4f);
+                var tip = StyleKit.GetOrCreate("CueTip", StyleKit.CueTip, 0.1f);
+                Segment(modelRoot, "Tip", 0f, 0.012f, 0.0062f, tip);
+                Segment(modelRoot, "Shaft", 0.012f, 0.86f, 0.0075f, shaft);
+                var acc = Segment(modelRoot, "Accent", 0.86f, 0.95f, 0.012f, accent);
+                Segment(modelRoot, "Butt", 0.95f, 1.45f, 0.0145f, butt);
+                accents = new[] { acc };
+            }
+
+            var so = new SerializedObject(cue);
+            so.FindProperty("model").objectReferenceValue = modelRoot;
+            var list = so.FindProperty("accentRenderers");
+            list.arraySize = accents.Length;
+            for (int i = 0; i < accents.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = accents[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return SavePrefab(root, "Cue");
+        }
+
+        private static Renderer Segment(Transform parent, string name, float from, float to, float radius, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            float len = to - from;
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localPosition = new Vector3(0, 0, -(from + len / 2));
+            go.transform.localScale = new Vector3(radius * 2, len / 2, radius * 2);
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            return r;
+        }
+
+        private static GameObject SavePrefab(GameObject root, string name)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsDir}/{name}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        // ------------------------------------------------------------------ свет и пост-обработка
+
+        private static VolumeProfile BuildVolumeProfile()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumePath);
+            if (profile != null) return profile;
+
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, VolumePath);
+
+            var tone = Add<Tonemapping>(profile);
+            tone.mode.Override(TonemappingMode.Neutral);
+
+            var bloom = Add<Bloom>(profile);
+            bloom.intensity.Override(0.25f);
+            bloom.threshold.Override(1.05f);
+            bloom.scatter.Override(0.6f);
+
+            var color = Add<ColorAdjustments>(profile);
+            color.postExposure.Override(0.2f);
+            color.contrast.Override(6f);
+            color.saturation.Override(-6f);
+
+            var wb = Add<WhiteBalance>(profile);
+            wb.temperature.Override(5f);
+
+            // Приподнятые голубоватые тени — «воздушный» вид, как на скриншотах How to Fish.
+            var smh = Add<ShadowsMidtonesHighlights>(profile);
+            smh.shadows.Override(new Vector4(0.92f, 0.97f, 1.1f, 0.06f));
+
+            var vignette = Add<Vignette>(profile);
+            vignette.intensity.Override(0.2f);
+            vignette.smoothness.Override(0.45f);
+
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        private static T Add<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            var component = profile.Add<T>(true);
+            component.name = typeof(T).Name;
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
+        }
+
+        /// <summary>Тени получше для небольшой сцены: меньше дистанция — чётче тени шаров.</summary>
+        private static void TuneRenderPipeline()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+            if (asset == null) return;
+            asset.shadowDistance = 10f;
+            asset.shadowCascadeCount = 2;
+            var so = new SerializedObject(asset);
+            var res = so.FindProperty("m_MainLightShadowmapResolution");
+            if (res != null) res.intValue = 4096;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(asset);
+        }
+
+        // ------------------------------------------------------------------ сцены
+
+        private static Scene BeginScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            SceneManager.SetActiveScene(scene);
+            return scene;
+        }
+
+        private static void EndScene(Scene scene, string path, Scene previous)
+        {
+            EditorSceneManager.SaveScene(scene, path);
+            if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+            EditorSceneManager.CloseScene(scene, true);
+        }
+
+        private static void BuildMenuScene(GameConfig config)
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = BeginScene();
+            var cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = StyleKit.Hex("2F5E6E");
+            cam.gameObject.AddComponent<AudioListener>();
+            var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
+            SetField(menu, "config", config);
+            EndScene(scene, MenuScenePath, previous);
+        }
+
+        private static void BuildGameScene(GameConfig config, TableSettings t, GameObject tablePrefab, GameObject cuePrefab, VolumeProfile volume)
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = BeginScene();
+
+            // Свет: тёплое «солнце» с чёткими тенями + трёхцветный фоновый свет и лёгкая дымка.
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = StyleKit.SunColor;
+            sun.intensity = 1.6f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.8f;
+            sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
+
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = StyleKit.AmbientSky;
+            RenderSettings.ambientEquatorColor = StyleKit.AmbientEquator;
+            RenderSettings.ambientGroundColor = StyleKit.AmbientGround;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = StyleKit.Fog;
+            RenderSettings.fogStartDistance = 6f;
+            RenderSettings.fogEndDistance = 30f;
+            RenderSettings.skybox = null;
+
+            var volumeGo = new GameObject("Global Volume");
+            var v = volumeGo.AddComponent<Volume>();
+            v.isGlobal = true;
+            v.sharedProfile = volume;
+
+            var environment = new GameObject("Environment").transform;
+            var room = LoadModel("Room");
+            if (room != null) ((GameObject)PrefabUtility.InstantiatePrefab(room)).transform.SetParent(environment, false);
+            else PlaceholderRoom(environment);
+
+            var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
+            table.transform.position = Vector3.zero;
+
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = StyleKit.Fog;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 60f;
+            camGo.AddComponent<AudioListener>();
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            var tableCam = camGo.AddComponent<TableCamera>();
+            SetField(tableCam, "table", t);
+            SetField(tableCam, "target", table.transform);
+
+            var cues = new GameObject("Cues").transform;
+
+            var manager = new GameObject("GameManager").AddComponent<GameManager>();
+            SetField(manager, "config", config);
+            SetField(manager, "table", table.GetComponent<TablePhysics>());
+            SetField(manager, "cuesRoot", cues);
+            SetField(manager, "cuePrefab", cuePrefab.GetComponent<PlayerCue>());
+
+            tableCam.Fit();
+            EndScene(scene, GameScenePath, previous);
+        }
+
+        private static void PlaceholderRoom(Transform parent)
+        {
+            var floor = StyleKit.GetOrCreate("Floor", StyleKit.Floor, 0.1f);
+            var wall = StyleKit.GetOrCreate("Wall", StyleKit.Wall, 0.05f);
+            Box(parent, "Floor", new Vector3(0, -0.83f, 0), new Vector3(9f, 0.1f, 7f), floor);
+            Box(parent, "Wall_Back", new Vector3(0, 0.6f, 3.5f), new Vector3(9f, 3f, 0.1f), wall);
+            Box(parent, "Wall_Left", new Vector3(-4.5f, 0.6f, 0), new Vector3(0.1f, 3f, 7f), wall);
+            Box(parent, "Wall_Right", new Vector3(4.5f, 0.6f, 0), new Vector3(0.1f, 3f, 7f), wall);
+        }
+
+        private static void SetField(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null)
+            {
+                Debug.LogError($"[Pocket Hex] Нет поля {field} у {target.GetType().Name}");
+                return;
+            }
+
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

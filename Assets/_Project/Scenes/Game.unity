@@ -148,6 +148,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a1f46719ebf047c6a8f1f335a04b1ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PocketHex.Game::PocketHex.Game.Match.MatchBootstrap
+  _session: {fileID: 0}
+  _table: {fileID: 0}
+  _driver: {fileID: 0}
+  _showResults: 0
 --- !u!4 &407356371
 Transform:
   m_ObjectHideFlags: 0

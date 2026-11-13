@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5faca827f1974233a0eeb9deb85de58, type: 3}
+  m_Name: BallPhysicsSettings
+  m_EditorClassIdentifier: PocketHex::PocketHex.Simulation.BallPhysicsSettings
+  ballMass: 0.17
+  slidingFriction: 0.2
+  rollingFriction: 0.012
+  spinDeceleration: 12
+  stopSpeed: 0.005
+  ballBounciness: 0.95
+  ballFriction: 0.05
+  cushionBounciness: 0.78
+  cushionFriction: 0.15
+  maxShotSpeed: 8
+  minShotSpeed: 0.12
+  spinPerTopSpin: 1.25
+  stepsPerSecond: 240
+  solverIterations: 12
+  solverVelocityIterations: 8
+  maxShotSeconds: 40

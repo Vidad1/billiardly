@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bc980a3c51a2426c8a56fb256870f2d, type: 3}
+  m_Name: TableSettings
+  m_EditorClassIdentifier: PocketHex::PocketHex.Table.TableSettings
+  length: 2.24
+  width: 1.12
+  ballRadius: 0.028575
+  cornerPocketCut: 0.075
+  sidePocketMouth: 0.125
+  pocketRadius: 0.062
+  pocketCaptureDepth: 0.5
+  railWidth: 0.12
+  cushionHeight: 0.045
