@@ -99,6 +99,36 @@ namespace PocketHex.Game.Table
             _balls.Clear();
         }
 
+        /// <summary>
+        /// Привести шары на экране к состоянию физики: создать недостающие, подвинуть, спрятать забитые.
+        /// roll = true — прокручивать шары по пройденному пути.
+        /// </summary>
+        public void SyncFrom(IReadOnlyList<PocketHex.Core.Physics.BallState> balls, bool roll)
+        {
+            foreach (var state in balls)
+            {
+                var view = FindBall(state.Number);
+                if (view == null)
+                {
+                    view = BallView.Create(transform, state.Number, (float)Spec.BallRadius, state.Position);
+                    _balls.Add(view);
+                }
+
+                view.SetVisible(!state.Pocketed);
+                if (!state.Pocketed) view.SetPosition(state.Position, roll);
+            }
+
+            for (int i = _balls.Count - 1; i >= 0; i--)
+            {
+                bool exists = false;
+                foreach (var s in balls)
+                    if (s.Number == _balls[i].Number) { exists = true; break; }
+                if (exists) continue;
+                Destroy(_balls[i].gameObject);
+                _balls.RemoveAt(i);
+            }
+        }
+
         public BallView FindBall(int number)
         {
             foreach (var b in _balls)

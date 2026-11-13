@@ -116,6 +116,9 @@ namespace PocketHex.DevBridge
                 case "screenshot":
                     WriteResult(id, Screenshot(arg));
                     break;
+                case "invoke":
+                    WriteResult(id, InvokeStatic(arg));
+                    break;
                 default:
                     WriteResult(id, $"error unknown command {cmd}");
                     break;
@@ -155,6 +158,24 @@ namespace PocketHex.DevBridge
                 rt.Release();
                 UnityEngine.Object.DestroyImmediate(rt);
             }
+        }
+
+        /// <summary>Вызвать публичный статический метод без параметров: "Полное.Имя.Типа.Метод".</summary>
+        private static string InvokeStatic(string fullName)
+        {
+            int dot = fullName.LastIndexOf('.');
+            if (dot <= 0) return "error expected Type.Method";
+            string typeName = fullName.Substring(0, dot), methodName = fullName.Substring(dot + 1);
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var type = asm.GetType(typeName);
+                var method = type?.GetMethod(methodName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (method == null) continue;
+                var result = method.Invoke(null, null);
+                return $"ok {result}";
+            }
+
+            return $"error method not found {fullName}";
         }
 
         private static void RunTests(string id)
