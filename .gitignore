@@ -1,0 +1,59 @@
+# --- Unity: генерируемые папки ---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/ProfilerCaptures/
+
+# Не храним Asset Store Tools и временные файлы Unity
+/[Aa]ssets/AssetStoreTools*
+/[Aa]ssets/Plugins/Editor/JetBrains*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+mono_crash.*
+
+# --- IDE ---
+.vs/
+.vscode/
+.idea/
+.gradle/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# --- Сборки ---
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# --- Офлайн-проверки (dotnet) ---
+/Tools/**/bin/
+/Tools/**/obj/
+
+# --- Blender: автосохранения ---
+*.blend1
+*.blend2
+
+# --- macOS ---
+.DS_Store
