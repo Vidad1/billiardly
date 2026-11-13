@@ -13,11 +13,14 @@
     <ProjectRoot>$(MSBuildThisFileDirectory)../..</ProjectRoot>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(ProjectRoot)/Assets/_Project/**/*.cs" />
+    <Compile Include="$(ProjectRoot)/Assets/Scripts/**/*.cs" />
+    <Compile Include="$(ProjectRoot)/Assets/Tests/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="$(UnityManaged)/UnityEngine/*.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEngine.TestRunner.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEditor.TestRunner.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/PackageCache/com.unity.ext.nunit@*/net472/unity-custom/nunit.framework.dll" Private="false" />
