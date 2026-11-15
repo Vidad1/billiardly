@@ -41,6 +41,9 @@ namespace PocketHex.Gameplay
 
         public bool Sitting => _sitting;
 
+        /// <summary>Сидя болтать ногами (размах в градусах): главное меню — персонаж сидит на борту стола.</summary>
+        public float SeatedSwing { get; set; }
+
         private void Awake() => Setup();
 
         private void Setup()
@@ -171,8 +174,10 @@ namespace PocketHex.Gameplay
             float swing = Mathf.Sin(_phase) * 28f * walk;
 
             float legs = -_sitLegs * _sitBlend;
-            _legL.localRotation = Quaternion.Euler(legs + swing, 0f, 0f);
-            _legR.localRotation = Quaternion.Euler(legs - swing, 0f, 0f);
+            // сидя — ноги попеременно качаются вперёд-назад
+            float dangle = Mathf.Sin(Time.time * 2.4f + _seed) * SeatedSwing * _sitBlend;
+            _legL.localRotation = Quaternion.Euler(legs + swing + dangle, 0f, 0f);
+            _legR.localRotation = Quaternion.Euler(legs - swing - dangle, 0f, 0f);
 
             float arms = -_sitArms * _sitBlend;
             float breathe = Mathf.Sin(Time.time * 1.7f + _seed) * 2f;

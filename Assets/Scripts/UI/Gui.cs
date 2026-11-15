@@ -19,8 +19,14 @@ namespace PocketHex.UI
         public static void Begin()
         {
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
+            // шрифт игры (UiTheme) — для всех надписей IMGUI: стили без своего шрифта берут его из «кожи»
+            var font = UiTheme.Font;
+            if (font != null && GUI.skin.font != font) GUI.skin.font = font;
             EnsureStyles();
         }
+
+        /// <summary>У своего шрифта не делаем «фальшивый» жирный — буквы расплываются.</summary>
+        private static FontStyle Bold => UiTheme.Font != null ? FontStyle.Normal : FontStyle.Bold;
 
         public static GUIStyle Title { get { EnsureStyles(); return _title; } }
         public static GUIStyle Label { get { EnsureStyles(); return _label; } }
@@ -30,7 +36,7 @@ namespace PocketHex.UI
         private static void EnsureStyles()
         {
             if (_title != null) return;
-            _title = new GUIStyle(GUI.skin.label) { fontSize = 44, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _title = new GUIStyle(GUI.skin.label) { fontSize = 44, fontStyle = Bold, alignment = TextAnchor.MiddleCenter };
             _title.normal.textColor = new Color(0.95f, 0.88f, 0.55f);
             _label = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
             _label.normal.textColor = Color.white;
@@ -74,7 +80,7 @@ namespace PocketHex.UI
         /// </summary>
         private static GUIStyle PlainLabel() => new GUIStyle(GUI.skin.label)
         {
-            fontStyle = FontStyle.Bold,
+            fontStyle = Bold,
             wordWrap = false,
             hover = new GUIStyleState(),
             active = new GUIStyleState(),
@@ -139,7 +145,7 @@ namespace PocketHex.UI
                 _paragraph.wordWrap = true;
             }
 
-            _paragraph.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            _paragraph.fontStyle = bold ? Bold : FontStyle.Normal;
             _paragraph.fontSize = fontSize;
             _paragraph.alignment = anchor;
             SetColor(_paragraph, ToUi(color));

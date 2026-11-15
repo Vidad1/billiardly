@@ -646,7 +646,7 @@ namespace PocketHex.Gameplay
         private void DrawScoreboard()
         {
             var players = _roster.Players;
-            float x = 16, y = 16, w = 250, rowH = 34;
+            float x = 16, y = 16, w = 320, rowH = 34;
             for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
@@ -656,7 +656,7 @@ namespace PocketHex.Gameplay
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
                 string label = p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : "")
                                + (p.Left ? " (left)" : Online && p == LocalPlayer ? " (you)" : "");
-                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), label, 18, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
+                Gui.Text(new Rect(r.x + 24, r.y, w - 96, rowH), label, 17, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
             }
