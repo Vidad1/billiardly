@@ -78,6 +78,7 @@ namespace PocketHex.App
 
         private NetSession Net()
         {
+            NetSession.ChatFactory ??= go => go.AddComponent<ChatBox>();
             var net = NetSession.GetOrCreate();
             net.Joined -= OnJoined;
             net.Joined += OnJoined;

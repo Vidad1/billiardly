@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using PocketHex.Core;
 using Unity.Collections;
@@ -47,6 +48,9 @@ namespace PocketHex.Net
 
         public static NetSession Instance { get; private set; }
 
+        /// <summary>Что ещё повесить на объект сети при создании (чат).</summary>
+        public static Action<GameObject> ChatFactory;
+
         /// <summary>Сейчас идёт сетевая игра (комната создана или вход выполнен).</summary>
         public static bool IsOnline => Instance != null && Instance.State == Status.Online;
 
@@ -84,6 +88,7 @@ namespace PocketHex.Net
             var go = new GameObject("[NetSession]");
             DontDestroyOnLoad(go);
             Instance = go.AddComponent<NetSession>();
+            ChatFactory?.Invoke(go); // чат (слой App) вешается сюда же
             return Instance;
         }
 
@@ -298,6 +303,21 @@ namespace PocketHex.Net
                 except == ulong.MaxValue ? _nm.LocalClientId : except);
         }
 
+        /// <summary>Хост: счёт идущего матча — чтобы его видели те, кто в комнате (зашёл во время матча).</summary>
+        public void SetMatchInfo(IEnumerable<(int slot, int score)> scores, int round, int currentSlot)
+        {
+            if (!IsHost || State != Status.Online) return;
+            foreach (var (slot, score) in scores)
+            {
+                var m = Lobby.FindSlot(slot);
+                if (m != null) m.score = score;
+            }
+
+            Lobby.matchRound = round;
+            Lobby.currentSlot = currentSlot;
+            LobbyUpdated();
+        }
+
         /// <summary>Номер места отправителя (или -1).</summary>
         public int SlotOf(ulong clientId) => Lobby.Find(clientId)?.slot ?? -1;
 
@@ -322,8 +342,25 @@ namespace PocketHex.Net
         {
             if (!_nm.IsServer || clientId == _nm.LocalClientId) return;
             var m = Lobby.Find(clientId);
-            if (m != null) _poses.Remove(m.slot);
+            if (m != null)
+            {
+                _poses.Remove(m.slot);
+                // вылетел (не вышел сам) — сервис комнат ещё держит его место; освобождаем, чтобы он мог вернуться
+                if (!string.IsNullOrEmpty(m.authId) && _session != null) _ = FreeServiceSeat(m.authId);
+            }
             if (Lobby.Leave(clientId)) LobbyUpdated();
+        }
+
+        private async Task FreeServiceSeat(string authId)
+        {
+            try
+            {
+                if (_session?.Players != null && _session.Players.Any(p => p.Id == authId)) await _session.AsHost().RemovePlayerAsync(authId);
+            }
+            catch (Exception e)
+            {
+                Debug.Log($"[Сеть] место в сервисе не освобождено: {e.Message}");
+            }
         }
 
         private void OnClientStopped(bool wasHost)
@@ -399,9 +436,14 @@ namespace PocketHex.Net
             public Appearance look;
             public bool ready;
             public float startSeat;
+            public string authId;
         }
 
-        private MemberState CurrentState() => new MemberState { name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat };
+        private MemberState CurrentState() => new MemberState
+        {
+            name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat,
+            authId = AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "",
+        };
 
         private void SendState()
         {
@@ -414,6 +456,7 @@ namespace PocketHex.Net
         {
             var m = Lobby.Join(clientId, s.name, s.look);
             if (m == null) return; // мест нет (сессия и так пускает не больше 4)
+            m.authId = s.authId ?? "";
             Lobby.SetReady(clientId, s.ready, s.startSeat);
         }
 

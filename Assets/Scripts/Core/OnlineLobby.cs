@@ -15,6 +15,8 @@ namespace PocketHex.Core
         public bool ready;            // нажал Ready у стола
         public float startSeat = -1f; // точка у стола, где нажал Ready
         public bool spectator;        // зашёл во время матча — смотрит, играет со следующего
+        public int score;             // очки в идущем матче (видят те, кто в комнате)
+        public string authId = "";    // игрок в сервисе комнат Unity (чтобы хост мог освободить место вылетевшего)
 
         public LobbyMember Clone()
         {
@@ -54,6 +56,8 @@ namespace PocketHex.Core
 
         public List<LobbyMember> members = new List<LobbyMember>();
         public bool matchRunning;
+        public int matchRound;        // круг идущего матча
+        public int currentSlot = -1;  // чей сейчас ход
 
         public int Count => members.Count;
         public bool IsFull => members.Count >= MaxMembers;
@@ -101,9 +105,12 @@ namespace PocketHex.Core
         public void EndMatch()
         {
             matchRunning = false;
+            matchRound = 0;
+            currentSlot = -1;
             foreach (var m in members)
             {
                 m.spectator = false;
+                m.score = 0;
                 m.ready = false;
                 m.startSeat = -1f;
             }
@@ -122,6 +129,10 @@ namespace PocketHex.Core
             return candidate;
         }
 
-        public OnlineLobby Snapshot() => new OnlineLobby { matchRunning = matchRunning, members = members.Select(m => m.Clone()).ToList() };
+        public OnlineLobby Snapshot() => new OnlineLobby
+        {
+            matchRunning = matchRunning, matchRound = matchRound, currentSlot = currentSlot,
+            members = members.Select(m => m.Clone()).ToList(),
+        };
     }
 }

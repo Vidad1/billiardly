@@ -1,3 +1,4 @@
+using PocketHex.App;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -107,7 +108,22 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ команды
 
-        private bool HandlePick(PickCardCommand cmd) => _cards.DraftInProgress && _cards.Pick(cmd.Issuer, cmd.OfferIndex);
+        private bool HandlePick(PickCardCommand cmd)
+        {
+            if (!_cards.DraftInProgress || !_cards.Pick(cmd.Issuer, cmd.OfferIndex)) return false;
+            _pickClock[cmd.Issuer] = Time.unscaledTime; // следующий выбор — снова полное время
+            return true;
+        }
+
+        // сеть: когда у игрока пошло время на текущий выбор карты
+        private readonly Dictionary<PlayerId, float> _pickClock = new Dictionary<PlayerId, float>();
+
+        /// <summary>Сколько секунд осталось игроку на текущий выбор карты (только в сети).</summary>
+        public float PickTimeLeft(PlayerId id)
+        {
+            if (!_game.Online || !_pickClock.TryGetValue(id, out float since)) return float.PositiveInfinity;
+            return (float)_rules.DraftPickSeconds - (Time.unscaledTime - since);
+        }
 
         private bool HandlePlay(PlayCardCommand cmd)
         {
@@ -133,6 +149,8 @@ namespace PocketHex.Gameplay
         public IEnumerator RunDraft()
         {
             _cards.StartDraft(_draftRng);
+            _pickClock.Clear();
+            foreach (var p in Players) _pickClock[p.Id] = Time.unscaledTime;
             foreach (var bot in Players.Where(p => p.IsBot))
                 while (_cards.PendingDraft.Contains(bot.Id))
                     if (!_game.Commands.Submit(new PickCardCommand(bot.Id, BotPick(bot)))) break;
@@ -334,7 +352,7 @@ namespace PocketHex.Gameplay
         {
             if (_cards == null) return;
             UpdateGrey();
-            if (GameManager.Paused) return;
+            if (GameManager.Paused || ChatBox.Captures) return;
             var kb = Keyboard.current;
             if (kb == null) return;
             // выбор карты: стрелки или A / D
@@ -551,6 +569,15 @@ namespace PocketHex.Gameplay
             int total = _cards.PicksTotal(player.Id), left = _cards.PicksLeft(player.Id);
             Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), $"{player.DisplayName}, pick a card", 32, _game.ColorOf(player));
             Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 28), $"Card {total - left + 1} of {total}", 18, new Color(1f, 0.9f, 0.6f));
+            float timeLeft = PickTimeLeft(player.Id);
+            if (!float.IsInfinity(timeLeft))
+            {
+                // в сети на выбор есть время — потом возьмётся первая карта
+                var circle = new Rect(Gui.Width / 2f - 22, 150, 44, 44);
+                Gui.Round(new Rect(circle.x - 3, circle.y - 3, 50, 50), Gui.Ink, 25f);
+                Gui.Round(circle, timeLeft < 5f ? new Color(1f, 0.45f, 0.35f) : new Color(1f, 0.85f, 0.3f), 22f);
+                Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, timeLeft)).ToString(), 20, Color.white);
+            }
 
             const float scale = 1.5f, gap = 60f;
             float w = CardW * scale, h = CardH * scale;

@@ -548,6 +548,12 @@ namespace PocketHex.Gameplay
                 return;
             }
 
+            if (ChatBox.Captures)
+            {
+                SetHover(null);
+                return; // клавиатура у чата
+            }
+
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
                 _settingsOpen = false;
@@ -555,6 +561,13 @@ namespace PocketHex.Gameplay
             }
 
             if (_mySeat >= 0 && kb != null && kb.spaceKey.wasPressedThisFrame && !_busyEating) StandUp();
+
+            // C — скопировать код комнаты (отправить друзьям)
+            if (Online && kb != null && kb.cKey.wasPressedThisFrame && !string.IsNullOrEmpty(_net.Code))
+            {
+                GUIUtility.systemCopyBuffer = _net.Code;
+                Toast($"Room code {_net.Code} copied", new Color(0.5f, 1f, 0.5f), 2f);
+            }
 
             // тело в зеркале повторяет игрока: поворот и шаги
             if (_self != null)
@@ -724,18 +737,27 @@ namespace PocketHex.Gameplay
         /// <summary>Слева вверху: код комнаты и список игроков (кто готов).</summary>
         private void DrawRoomPanel()
         {
-            var members = _net.Lobby.members;
-            var r = new Rect(16, 16, 320, 56 + members.Count * 30);
+            var lobby = _net.Lobby;
+            var members = lobby.members;
+            bool match = lobby.matchRunning;
+            var r = new Rect(16, 16, 320, 56 + members.Count * 30 + (match ? 28 : 0));
             Gui.Card(r, Gui.Panel, 12f, 2f);
             Gui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 30), $"Room code: {_net.Code}", 20, Gui.Ink);
+            Gui.Text(new Rect(r.x, r.y + 6, r.width - 14, 30), "C — copy", 13, new Color(0.45f, 0.42f, 0.45f), TextAnchor.MiddleRight);
             float y = r.y + 40;
+            if (match)
+            {
+                // идёт матч: счёт и чей ход (видят те, кто остался в комнате)
+                Gui.Text(new Rect(r.x + 14, y, r.width - 28, 26), $"Match in progress — round {Mathf.Max(1, lobby.matchRound)}", 15, new Color(0.7f, 0.4f, 0.15f));
+                y += 28;
+            }
             foreach (var m in members)
             {
                 Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
                 string who = m.name + (m.clientId == _net.LocalClientId ? " (you)" : "") + (IsHostMember(m) ? " (host)" : "");
                 Gui.Text(new Rect(r.x + 32, y, r.width - 110, 30), who, 17, Gui.Ink);
-                string state = m.spectator ? "watching" : m.ready ? "ready" : "";
-                Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
+                string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score : m.ready ? "ready" : "";
+                Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
                 y += 30;
             }
         }
