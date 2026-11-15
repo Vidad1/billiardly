@@ -272,7 +272,7 @@ namespace PocketHex.Gameplay
                 RefreshEffects(null);
             }
 
-            ShowToast(result.Describe(), result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
+            ShowToast(result.Describe(), result.Shielded ? new Color(1f, 0.85f, 0.3f) : result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
                 result.PointsGained > 0 ? new Color(0.45f, 0.9f, 0.45f) : Color.white);
             StartCoroutine(AfterTurn(result));
         }

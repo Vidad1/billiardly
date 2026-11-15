@@ -41,8 +41,10 @@ namespace PocketHex.Core
         {
             switch (Foul)
             {
+                case FoulKind.CueBallPocketed when Shielded:
+                    if (PointsGained > 0) return $"+{PointsGained} {PointsWord(PointsGained)}! Safety Net saved the cue ball";
+                    return MatchOver ? "Cue ball pocketed — Safety Net!" : "Cue ball pocketed — Safety Net! Shoot again";
                 case FoulKind.CueBallPocketed:
-                    if (Shielded) return "Foul: cue ball pocketed — Safety Net!";
                     return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
                 case FoulKind.TimeOut: return "Time's up — next player";
             }
@@ -85,11 +87,20 @@ namespace PocketHex.Core
                 TargetScore = rules.TargetScore,
             };
 
-            if (cueBallPocketed)
+            if (cueBallPocketed && mods.FoulShield)
+            {
+                // Safety Net: биток в лузе — не фол: без штрафа, забитые шары засчитываются, ход не переходит
+                result.Foul = FoulKind.CueBallPocketed;
+                result.Shielded = true;
+                result.RespotCueBall = true;
+                result.PointsMultiplier = Math.Max(1, mods.PointsMultiplier);
+                result.PointsGained = result.Pocketed.Length * rules.PointsPerBall * result.PointsMultiplier;
+                result.ExtraTurn = !result.MatchOver;
+            }
+            else if (cueBallPocketed)
             {
                 result.Foul = FoulKind.CueBallPocketed;
-                result.Shielded = mods.FoulShield;
-                result.Penalty = mods.FoulShield ? 0 : rules.FoulPenalty;
+                result.Penalty = rules.FoulPenalty;
                 result.RespotCueBall = true;
             }
             else
