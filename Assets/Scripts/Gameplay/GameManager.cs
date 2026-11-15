@@ -117,7 +117,6 @@ namespace PocketHex.Gameplay
         }
 
         private HubController _hub;
-        public const float FogStart = 12f, FogEnd = 60f;
         private string _reward;
 
         private void Start()
@@ -126,9 +125,6 @@ namespace PocketHex.Gameplay
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
             _rules = config.ToRules();
-            // туман вдвое слабее, чем был при сборке сцены
-            RenderSettings.fogStartDistance = FogStart;
-            RenderSettings.fogEndDistance = FogEnd;
 
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);

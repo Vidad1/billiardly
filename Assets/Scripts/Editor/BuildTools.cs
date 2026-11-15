@@ -7,6 +7,40 @@ namespace PocketHex.EditorTools
     /// <summary>Сборки игры (блок «Сборки» расширит это до Windows и Linux). Вызывается из меню или DevBridge.</summary>
     public static class BuildTools
     {
+        public const string IconPath = "Assets/Textures/Icon/AppIcon.png";
+
+        /// <summary>
+        /// Иконка игры для Windows, macOS и Linux (одна картинка на все размеры; Unity сам делает .ico и .icns).
+        /// Исходник кадра — Art/Icon/icon_source.png (снят в игре: MenuBackdrop.CaptureIcon), скругление и поле — ffmpeg.
+        /// </summary>
+        [MenuItem("Billiardly/Поставить иконку игры", priority = 39)]
+        public static void SetIconMenu() => UnityEngine.Debug.Log("[Billiardly] " + SetAppIcon());
+
+        public static string SetAppIcon()
+        {
+            if (AssetImporter.GetAtPath(IconPath) is TextureImporter imp)
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.alphaIsTransparency = true;
+                imp.mipmapEnabled = false;
+                imp.npotScale = TextureImporterNPOTScale.None;
+                imp.maxTextureSize = 1024;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.SaveAndReimport();
+            }
+
+            var icon = AssetDatabase.LoadAssetAtPath<UnityEngine.Texture2D>(IconPath);
+            if (icon == null) return "нет иконки " + IconPath;
+            // иконка по умолчанию (все платформы) и все размеры настольных систем
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            var sizes = PlayerSettings.GetIconSizes(UnityEditor.Build.NamedBuildTarget.Standalone, IconKind.Any);
+            var all = new UnityEngine.Texture2D[sizes.Length];
+            for (int i = 0; i < all.Length; i++) all[i] = icon;
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Standalone, all, IconKind.Any);
+            AssetDatabase.SaveAssets();
+            return $"иконка поставлена: {IconPath}, размеров для Windows/macOS/Linux: {sizes.Length}";
+        }
+
         [MenuItem("Billiardly/Собрать для macOS (Builds/Mac)", priority = 40)]
         public static void BuildMacMenu() => UnityEngine.Debug.Log("[Billiardly] " + BuildMac());
 
@@ -15,6 +49,7 @@ namespace PocketHex.EditorTools
         {
             SceneBuilder.ApplyProductSettings();
             RuntimeShaderAssets.Ensure();
+            SetAppIcon();
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

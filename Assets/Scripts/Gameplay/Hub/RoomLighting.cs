@@ -81,10 +81,25 @@ namespace PocketHex.Gameplay
         /// </summary>
         public static void SetupScene()
         {
+            ApplyFog();
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
                 if (t.name == "RoomCeiling" || t.name == "PoolLamp")
                     SetLayer(t, OverheadLayer);
             if (GameObject.Find(RootName) == null) Build(null);
+        }
+
+        // лёгкая тёплая дымка: у стола (1–3 м) почти не видна, дальняя стена (~10 м) чуть растворяется в воздухе
+        public const float FogStart = 2.5f, FogEnd = 30f;
+        public static readonly Color FogColor = new Color(0.84f, 0.76f, 0.66f);
+
+        /// <summary>Туман комнаты (атмосфера): тёплый, как свет ламп, и неплотный.</summary>
+        public static void ApplyFog()
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = FogStart;
+            RenderSettings.fogEndDistance = FogEnd;
+            RenderSettings.fogColor = FogColor;
         }
 
         private static void SetLayer(Transform t, int layer)
