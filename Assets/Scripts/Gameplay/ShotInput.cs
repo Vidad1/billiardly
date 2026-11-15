@@ -320,15 +320,13 @@ namespace PocketHex.Gameplay
         private static void Round(Rect r, Color c, float radius) =>
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Ui(c), 0f, radius);
 
-        private GUIStyle _powerLabel;
-
-        /// <summary>Мультяшная шкала силы внизу экрана: толстая обводка, блик, цвет от зелёного к красному.</summary>
+        /// <summary>Мультяшная шкала силы внизу экрана (без подписей): толстая обводка, блик, цвет от зелёного к красному.</summary>
         private void OnGUI()
         {
             if (_table == null || !_charging) return;
             Gui.Begin();
 
-            const float w = 380f, h = 34f;
+            const float w = 190f, h = 34f;
             float x = (Gui.Width - w) / 2f, y = Gui.Height - 96f;
             // на максимуме шкала «дрожит»
             if (_power >= 0.99f) x += Mathf.Sin(Time.unscaledTime * 40f) * 2.5f;
@@ -349,19 +347,6 @@ namespace PocketHex.Gameplay
 
             for (int i = 1; i < 4; i++) // деления 25 / 50 / 75 %
                 Round(new Rect(x + w * i / 4f - 1.5f, y + 6, 3, h - 12), new Color(0.14f, 0.11f, 0.16f, 0.35f), 1.5f);
-
-            if (_powerLabel == null)
-            {
-                _powerLabel = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            }
-
-            string text = $"СИЛА  {Mathf.RoundToInt(_power * 100)}%     E — отмена";
-            var labelRect = new Rect(x, y - 36, w, 30);
-            _powerLabel.normal.textColor = Ui(new Color(0.14f, 0.11f, 0.16f));
-            foreach (var o in new[] { new Vector2(-2, 0), new Vector2(2, 0), new Vector2(0, -2), new Vector2(0, 2), new Vector2(0, 3) })
-                GUI.Label(new Rect(labelRect.x + o.x, labelRect.y + o.y, labelRect.width, labelRect.height), text, _powerLabel);
-            _powerLabel.normal.textColor = Color.white;
-            GUI.Label(labelRect, text, _powerLabel);
         }
     }
 }
