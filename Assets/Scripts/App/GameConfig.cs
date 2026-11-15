@@ -6,7 +6,7 @@ namespace PocketHex.App
     /// <summary>
     /// Правила игры, редактируемые в инспекторе. Ассет: Assets/Settings/Game/GameConfig.asset.
     /// </summary>
-    [CreateAssetMenu(menuName = "Pocket Hex/Game Config", fileName = "GameConfig")]
+    [CreateAssetMenu(menuName = "Billiardly/Game Config", fileName = "GameConfig")]
     public sealed class GameConfig : ScriptableObject
     {
         [Header("Игроки")]

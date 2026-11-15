@@ -7,7 +7,7 @@ namespace PocketHex.Simulation
     /// а наши поправки отвечают за сукно: скольжение → качение, сопротивление качению, остановку шаров.
     /// Ассет: Assets/Settings/Game/BallPhysicsSettings.asset. Карты-способности будут временно менять эти числа.
     /// </summary>
-    [CreateAssetMenu(menuName = "Pocket Hex/Ball Physics Settings", fileName = "BallPhysicsSettings")]
+    [CreateAssetMenu(menuName = "Billiardly/Ball Physics Settings", fileName = "BallPhysicsSettings")]
     public sealed class BallPhysicsSettings : ScriptableObject
     {
         [Header("Шар")]

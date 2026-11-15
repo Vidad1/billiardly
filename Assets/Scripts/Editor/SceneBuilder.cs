@@ -14,7 +14,7 @@ namespace PocketHex.EditorTools
 {
     /// <summary>
     /// Первичная сборка проекта: настройки, материалы, префабы Table/Ball/Cue, сцены MainMenu и Game,
-    /// пост-обработка и свет в стиле How to Fish. Запускается из меню Pocket Hex.
+    /// пост-обработка и свет в стиле How to Fish. Запускается из меню Billiardly.
     ///
     /// Это «стартовый генератор»: после сборки сцены и префабы — обычные ассеты, их правят в редакторе.
     /// Повторная сборка перезапишет префабы и сцены (настройки и материалы сохраняются).
@@ -33,14 +33,14 @@ namespace PocketHex.EditorTools
         public static string GameScenePath => $"{ScenesDir}/{SceneNames.Game}.unity";
         public static string MenuScenePath => $"{ScenesDir}/{SceneNames.MainMenu}.unity";
 
-        [MenuItem("Pocket Hex/Собрать префабы и сцены", priority = 0)]
+        [MenuItem("Billiardly/Собрать префабы и сцены", priority = 0)]
         public static void BuildAll()
         {
             // Сборка пересоздаёт сцены: открытая сцена закроется, поэтому несохранённую работу не трогаем.
             var open = SceneManager.GetActiveScene();
             if (open.isDirty && !string.IsNullOrEmpty(open.path))
             {
-                Debug.LogError("[Pocket Hex] Сохраните или отмените изменения в открытой сцене перед пересборкой.");
+                Debug.LogError("[Billiardly] Сохраните или отмените изменения в открытой сцене перед пересборкой.");
                 return;
             }
 
@@ -67,31 +67,39 @@ namespace PocketHex.EditorTools
                 new EditorBuildSettingsScene(MenuScenePath, true),
                 new EditorBuildSettingsScene(GameScenePath, true),
             };
-            PlayerSettings.productName = "Pocket Hex";
-            PlayerSettings.companyName = "PocketHex";
-            // Игра не должна вставать на паузу без фокуса: хост сетевой игры продолжает считать удары.
-            PlayerSettings.runInBackground = true;
-            AssetDatabase.SaveAssets();
+            ApplyProductSettings();
 
             EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
 
-            Debug.Log("[Pocket Hex] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
+            Debug.Log("[Billiardly] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
+        }
+
+        /// <summary>Название игры, компания и идентификатор сборки.</summary>
+        public static string ApplyProductSettings()
+        {
+            PlayerSettings.productName = "Billiardly";
+            PlayerSettings.companyName = "Billiardly";
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.billiardly.game");
+            // Игра не должна вставать на паузу без фокуса: хост сетевой игры продолжает считать удары.
+            PlayerSettings.runInBackground = true;
+            AssetDatabase.SaveAssets();
+            return $"{PlayerSettings.companyName}/{PlayerSettings.productName} {PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone)}";
         }
 
         /// <summary>Подменить материалы моделей на материалы проекта (после переэкспорта из Blender) — без пересборки сцен.</summary>
-        [MenuItem("Pocket Hex/Обновить материалы моделей", priority = 10)]
+        [MenuItem("Billiardly/Обновить материалы моделей", priority = 10)]
         public static void RefreshModelMaterials()
         {
             foreach (var name in new[] { "Table", "Cue", "Ball", "Room", "Character" }) LoadModel(name);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Pocket Hex] Материалы моделей обновлены.");
+            Debug.Log("[Billiardly] Материалы моделей обновлены.");
         }
 
         /// <summary>
         /// Хаб (блок 9): префаб персонажа из Character.fbx, коллайдеры комнаты (чтобы ходить), ссылка в GameManager сцены Game.
         /// Сцену не пересобирает — только дополняет.
         /// </summary>
-        [MenuItem("Pocket Hex/Подключить персонажа и комнату-хаб", priority = 11)]
+        [MenuItem("Billiardly/Подключить персонажа и комнату-хаб", priority = 11)]
         public static void SetupHub()
         {
             string roomPath = $"{ModelsDir}/Room.fbx";
@@ -105,7 +113,7 @@ namespace PocketHex.EditorTools
             var model = LoadModel("Character");
             if (model == null)
             {
-                Debug.LogError("[Pocket Hex] Нет Assets/Models/Character.fbx — запустите Art/Blender/scripts/build_character.py");
+                Debug.LogError("[Billiardly] Нет Assets/Models/Character.fbx — запустите Art/Blender/scripts/build_character.py");
                 return;
             }
 
@@ -124,7 +132,7 @@ namespace PocketHex.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Pocket Hex] Персонаж и хаб подключены: Assets/Prefabs/Character.prefab, Game.unity.");
+            Debug.Log("[Billiardly] Персонаж и хаб подключены: Assets/Prefabs/Character.prefab, Game.unity.");
         }
 
         /// <summary>То же для DevBridge (invoke): возвращает строку.</summary>
@@ -134,13 +142,13 @@ namespace PocketHex.EditorTools
             return "хаб подключён";
         }
 
-        [MenuItem("Pocket Hex/Открыть сцену Game", priority = 20)]
+        [MenuItem("Billiardly/Открыть сцену Game", priority = 20)]
         public static void OpenGame()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(GameScenePath);
         }
 
-        [MenuItem("Pocket Hex/Открыть сцену MainMenu", priority = 21)]
+        [MenuItem("Billiardly/Открыть сцену MainMenu", priority = 21)]
         public static void OpenMenu()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(MenuScenePath);
@@ -566,7 +574,7 @@ namespace PocketHex.EditorTools
             var prop = so.FindProperty(field);
             if (prop == null)
             {
-                Debug.LogError($"[Pocket Hex] Нет поля {field} у {target.GetType().Name}");
+                Debug.LogError($"[Billiardly] Нет поля {field} у {target.GetType().Name}");
                 return;
             }
 

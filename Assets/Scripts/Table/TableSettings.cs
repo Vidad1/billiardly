@@ -7,7 +7,7 @@ namespace PocketHex.Table
     /// X — вдоль длинной стороны, Z — вдоль короткой. «Нос» бортов проходит по |x| = length/2 и |z| = width/2.
     /// Ассет: Assets/Settings/Game/TableSettings.asset.
     /// </summary>
-    [CreateAssetMenu(menuName = "Pocket Hex/Table Settings", fileName = "TableSettings")]
+    [CreateAssetMenu(menuName = "Billiardly/Table Settings", fileName = "TableSettings")]
     public sealed class TableSettings : ScriptableObject
     {
         [Header("Игровая поверхность")]
