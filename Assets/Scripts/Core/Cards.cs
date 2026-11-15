@@ -93,7 +93,7 @@ namespace PocketHex.Core
             new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1, oneShot: true),
             new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame,
                 maxPerGame: 1),
-            new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1),
+            new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1, oneShot: true),
 
             new CardDefinition(CardId.BlindAim, "Blind Aim", "The shooter has no aim line.", CardKind.Debuff, 1),
             new CardDefinition(CardId.WeakArm, "Weak Arm", "Shooter's shots are 70% weaker.", CardKind.Debuff, 2),
@@ -380,7 +380,7 @@ namespace PocketHex.Core
 
         public ShotModifiers ModifiersFor(PlayerId player) => ShotModifiers.From(EffectsOn(player));
 
-        /// <summary>Удар игрока сыгран: эффекты «на один удар» (Magnet Pockets) снимаются.</summary>
+        /// <summary>Удар игрока сыгран: эффекты «на один удар» (Magnet Pockets, Double Points) снимаются.</summary>
         public void EndShot(PlayerId player) => _effects.RemoveAll(e => e.Target == player && e.Definition.OneShot);
 
         /// <summary>Ход игрока закончился: у его временных эффектов на ход меньше, истёкшие снимаются.</summary>
