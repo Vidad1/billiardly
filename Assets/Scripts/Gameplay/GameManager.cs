@@ -265,7 +265,9 @@ namespace PocketHex.Gameplay
         private void ApplyResult(TurnResult result)
         {
             _match.Apply(result);
-            if (!result.ExtraTurn)
+            _cards.Cards.EndShot(result.Player); // эффекты «на один удар» (магнит) закончились
+            if (result.ExtraTurn) RefreshEffects(_match.Current);
+            else
             {
                 // ход закончился: у временных эффектов на ход меньше, стол — обычный
                 _cards.Cards.EndTurn(result.Player);

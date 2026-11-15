@@ -48,16 +48,20 @@ namespace PocketHex.Core
         /// <summary>Сколько ходов цели действует: 1, 2…; WholeGame — до конца игры; 0 — срабатывает сразу.</summary>
         public readonly int Turns;
 
-        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns)
+        /// <summary>Действует только на один удар (а не на весь ход).</summary>
+        public readonly bool OneShot;
+
+        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns, bool oneShot = false)
         {
             Id = id;
             Name = name;
             Description = description;
             Kind = kind;
             Turns = turns;
+            OneShot = oneShot;
         }
 
-        public string DurationText => Turns switch
+        public string DurationText => OneShot ? "1 SHOT" : Turns switch
         {
             WholeGame => "WHOLE GAME",
             0 => "INSTANT",
@@ -75,7 +79,7 @@ namespace PocketHex.Core
         {
             new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", CardKind.Buff, CardDefinition.WholeGame),
             new CardDefinition(CardId.ExtraTime, "Extra Time", "+5 seconds for every shot.", CardKind.Buff, CardDefinition.WholeGame),
-            new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1),
+            new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1, oneShot: true),
             new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame),
             new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1),
 
@@ -342,6 +346,9 @@ namespace PocketHex.Core
         public IEnumerable<CardEffect> EffectsOn(PlayerId player) => _effects.Where(e => e.Target == player);
 
         public ShotModifiers ModifiersFor(PlayerId player) => ShotModifiers.From(EffectsOn(player));
+
+        /// <summary>Удар игрока сыгран: эффекты «на один удар» (Magnet Pockets) снимаются.</summary>
+        public void EndShot(PlayerId player) => _effects.RemoveAll(e => e.Target == player && e.Definition.OneShot);
 
         /// <summary>Ход игрока закончился: у его временных эффектов на ход меньше, истёкшие снимаются.</summary>
         public void EndTurn(PlayerId player)
