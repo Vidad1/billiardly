@@ -49,11 +49,12 @@ PALETTE = {
     "Crab": "E8643C", "CrabDark": "B8442A", "Plate": "F2EEE6", "Eye": "1E1B22",
     "Felt": "2F6E4F", "RouletteRed": "C9352B", "RouletteBlack": "2A2630", "RouletteGreen": "2F8A55",
     "Mug": "E7DCC6", "Beer": "E9A93A",
+    "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
 }
 M = {}
 for k, v in PALETTE.items():
-    M[k] = mat(k, v, 0.35 if k.startswith(("Bottle", "Brass", "Plate")) else 0.85,
-               0.6 if k == "Brass" else (0.4 if k == "Metal" else 0.0),
+    M[k] = mat(k, v, 0.05 if k == "Mirror" else (0.35 if k.startswith(("Bottle", "Brass", "Plate")) else 0.85),
+               1.0 if k == "Mirror" else (0.6 if k == "Brass" else (0.4 if k == "Metal" else 0.0)),
                3.0 if k == "LampGlow" else (0.6 if k == "Sky" else 0.0))
 
 # ----------------------------------------------------------------------------- сцена
@@ -442,6 +443,62 @@ def life_ring(cx, z, y):
     ellipsoid(cx, y + 0.105, zp, 0.024, 0.012, 0.024, "WoodDark", "PegKnob", 8, 5)
 
 
+def coat_rack(cx, cy):
+    from mathutils import Vector
+    """Напольная вешалка: стойка на трёх ножках, крючки; на них висят куртка, шарф, кепка и шляпа."""
+    top = FZ + 1.85
+    rod((cx, cy, FZ + 0.03), (cx, cy, top), 0.022, "WoodDark", "RackPole", 8)
+    ellipsoid(cx, cy, top + 0.025, 0.035, 0.035, 0.035, "Wood", "RackKnob", 8, 6)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.3
+        rod((cx, cy, FZ + 0.18), (cx + 0.3 * math.cos(a), cy + 0.3 * math.sin(a), FZ + 0.02), 0.016, "WoodDark", "RackFoot", 6)
+    hooks = []
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + math.pi / 4
+        hx, hy = cx + 0.16 * math.cos(a), cy + 0.16 * math.sin(a)
+        rod((cx, cy, top - 0.12), (hx, hy, top - 0.06), 0.011, "Brass", "RackHook", 6)
+        ellipsoid(hx, hy, top - 0.055, 0.016, 0.016, 0.016, "Brass", "RackHookEnd", 6, 4)
+        hooks.append((hx, hy, a))
+    # куртка: плечи на крючке, длинное полотно вниз, рукава
+    hx, hy, a = hooks[0]
+    ox, oy = math.cos(a) * 0.06, math.sin(a) * 0.06
+    coat = lathe([(0.0, top - 0.86), (0.17, top - 0.86), (0.15, top - 0.5), (0.17, top - 0.22), (0.12, top - 0.12), (0.0, top - 0.1)],
+                 12, hx + ox, hy + oy, "Coat", "Coat", smooth=True)
+    for v in coat.data.vertices:  # куртка плоская: сжать поперёк (вдоль направления на стойку)
+        d = Vector((v.co.x - hx - ox, v.co.y - hy - oy))
+        along = d.x * math.cos(a) + d.y * math.sin(a)
+        v.co.x -= math.cos(a) * along * 0.55
+        v.co.y -= math.sin(a) * along * 0.55
+    ellipsoid(hx + ox, hy + oy, top - 0.1, 0.07, 0.06, 0.06, "CoatDark", "CoatCollar", 8, 6, smooth=True)
+    for s in (-1, 1):
+        px, py = -math.sin(a) * 0.17 * s, math.cos(a) * 0.17 * s
+        rod((hx + ox + px, hy + oy + py, top - 0.2), (hx + ox + px * 1.1, hy + oy + py * 1.1, top - 0.68), 0.05, "CoatDark", "CoatSleeve", 8)
+    # шарф
+    hx, hy, a = hooks[2]
+    rod((hx, hy, top - 0.07), (hx + 0.03 * math.cos(a), hy + 0.03 * math.sin(a), top - 0.55), 0.035, "Scarf", "Scarf", 6)
+    rod((hx, hy, top - 0.07), (hx + 0.08 * math.cos(a), hy + 0.08 * math.sin(a), top - 0.42), 0.035, "Scarf", "Scarf", 6)
+    # кепка на верхушке-крючке и шляпа на другом крючке
+    hx, hy, a = hooks[1]
+    ellipsoid(hx, hy, top - 0.02, 0.09, 0.085, 0.055, "RingRed", "RackCap", 10, 6, smooth=True)
+    ellipsoid(hx + 0.08 * math.cos(a), hy + 0.08 * math.sin(a), top - 0.045, 0.065, 0.055, 0.009, "RingRed", "RackCapVisor", 10, 4, smooth=True)
+    hx, hy, a = hooks[3]
+    lathe([(0.0, top - 0.07), (0.13, top - 0.075), (0.135, top - 0.065), (0.0, top - 0.06)], 14, hx, hy, "Barrel2", "RackHatBrim", smooth=True)
+    lathe([(0.08, top - 0.07), (0.078, top + 0.02), (0.06, top + 0.04), (0.0, top + 0.035)], 12, hx, hy, "Barrel2", "RackHat", smooth=True)
+
+
+def wall_mirror(x_wall, cy, cz, r=0.32):
+    """Круглое зеркало на левой стене (смотрит в +X): латунная рама и зеркальное стекло."""
+    from mathutils import Matrix, Vector
+    parts = []
+    lathe([(r + 0.01, 0.0), (r + 0.06, 0.0), (r + 0.065, 0.035), (r + 0.01, 0.04)], 32, 0, 0, "Brass", "MirrorFrame", parts, smooth=True, loop=True)
+    lathe([(0.0, 0.0), (r + 0.015, 0.0), (r + 0.015, 0.022), (0.0, 0.022)], 32, 0, 0, "Mirror", "MirrorGlass", parts, smooth=False)
+    rot = Matrix.Rotation(math.pi / 2, 4, 'Y')  # ось Z → +X
+    for ob in parts:
+        for v in ob.data.vertices:
+            v.co = (rot @ Vector((v.co.x, v.co.y, v.co.z))) + Vector((x_wall, cy, cz))
+        PARTS.append(ob)
+
+
 def ship_wheel(x, y, z, facing_y=1):
     R = 0.32
     seg = 16
@@ -679,14 +736,18 @@ for lx in (-3.6, -0.75, 0.75, 3.6):
 for ly in (-2.0, 2.0):
     wall_lamp(-FX, ly, FZ + 2.05, 1) if False else None
 
-# левая сторона: обеденный уголок и бочки
+# левая сторона: обеденный уголок, вешалка и зеркало (у зеркала — кастомизация в игре)
 dining_set(-4.3, 2.4)
-barrel(-5.4, -4.0)
-barrel(-4.75, -4.1, 0.75, 0.27)
-barrel(-5.35, -3.35, 0.7, 0.25)
-crate(-4.2, -4.0)
-crate(-4.2, -4.0, 0.42, 0.36, FZ + 0.5)
+coat_rack(-5.45, -4.05)
+wall_mirror(-FX + 0.01, -2.9, FZ + 1.55)
 painting(-FX, 0.0, FZ + 1.65, 2.0, 1.25)
+
+# бочки и ящики — у спасательного круга на задней стене
+barrel(0.75, -4.12)
+barrel(1.35, -4.2, 0.75, 0.27)
+barrel(0.95, -3.5, 0.7, 0.25)
+crate(-0.85, -4.05)
+crate(-0.85, -4.05, 0.42, 0.36, FZ + 0.5)
 
 # правая сторона: бар и рулетка
 bar(FX - 0.95, -3.6, -0.6)

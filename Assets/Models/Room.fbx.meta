@@ -42,6 +42,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Coat
+    second: {fileID: 2100000, guid: cb62f42d56cd349f59053fdabf73dfa7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CoatDark
+    second: {fileID: 2100000, guid: ecbab802d9796410f9da37492992e4ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Crab
     second: {fileID: 2100000, guid: 113aee1f2f7f3433c9ff59a1ed7a67dd, type: 2}
   - first:
@@ -132,6 +142,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mirror
+    second: {fileID: 2100000, guid: 2c8c6a306f4a6414c85256c70bc4b679, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mug
     second: {fileID: 2100000, guid: 7098b865830214627a85566b1fa7e6d1, type: 2}
   - first:
@@ -184,6 +199,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: RugTrim
     second: {fileID: 2100000, guid: 66c9ac92e03ac4a788993192699473eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Scarf
+    second: {fileID: 2100000, guid: b5fe4db9ae94a49b98b8ebe205b69840, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -256,7 +276,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     preBakeConvexCollisionMesh: 0

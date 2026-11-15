@@ -38,6 +38,8 @@ namespace PocketHex.Gameplay
         [SerializeField] private TablePhysics table;
         [SerializeField] private Transform cuesRoot;
         [SerializeField] private PlayerCue cuePrefab;
+        [Tooltip("Персонаж для комнаты-хаба и голов над киями (если не задан — матч начинается сразу)")]
+        [SerializeField] private CharacterAvatar characterPrefab;
         [Tooltip("Камера стола (если не задана — найдётся в сцене)")]
         [SerializeField] private TableCamera tableCamera;
 
@@ -86,6 +88,12 @@ namespace PocketHex.Gameplay
         public GameRules Rules => _rules;
         public CardController Cards => _cards;
 
+        /// <summary>Игрок за этим компьютером (первый человек в составе) — его профиль, деньги и внешний вид.</summary>
+        public PlayerInfo LocalPlayer => _roster?.Players.FirstOrDefault(p => !p.IsBot);
+
+        private HubController _hub;
+        private string _reward;
+
         private void Start()
         {
             _roster = GameSession.Instance != null && GameSession.Instance.Roster.Count > 0
@@ -107,12 +115,59 @@ namespace PocketHex.Gameplay
             _input = gameObject.AddComponent<ShotInput>();
             _input.Init(this, tableCamera);
 
+            if (characterPrefab != null)
+            {
+                // сначала комната: ходим, настраиваем внешний вид, играем в рулетку; матч — после Ready у стола
+                _hub = gameObject.AddComponent<HubController>();
+                _hub.Init(this, characterPrefab, cuePrefab);
+            }
+            else BeginMatch();
+        }
+
+        /// <summary>Начать бильярд (из хаба, когда все у стола, или сразу).</summary>
+        public void BeginMatch()
+        {
+            if (_match != null) return;
             _match = new MatchState(_roster, _rules);
             _fx = gameObject.AddComponent<PocketFx>();
             _fx.Init(table);
             _cards = gameObject.AddComponent<CardController>();
             _cards.Init(this, _rules, _rng, _fx);
+            DressCues();
             BeginTurn(newTurn: true);
+        }
+
+        /// <summary>Скин кия и голова игрока над турняком (вид — из профиля или случайный у ботов).</summary>
+        private void DressCues()
+        {
+            foreach (var p in _roster.Players)
+            {
+                var cue = _cues[p.Id];
+                var look = _hub != null ? _hub.AppearanceOf(p) : (p == LocalPlayer ? ProfileStore.Current.look : new Appearance());
+                cue.ApplySkin(look.Item(CosmeticSlot.Cue), ColorOf(p));
+                if (characterPrefab != null) CueHead.Create(characterPrefab, cue, look);
+            }
+        }
+
+        /// <summary>Кии тех, кто ждёт, стоят у своих точек вертикально (турняком вверх — голова сверху).</summary>
+        private void PlaceIdleCues(PlayerInfo current)
+        {
+            foreach (var p in _roster.Players)
+            {
+                var cue = _cues[p.Id];
+                if (p == current || _phase == Phase.Over)
+                {
+                    cue.SetVisible(false);
+                    continue;
+                }
+
+                var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _seatPositions[p.Id]);
+                var flat = seat.Position + seat.Position.normalized * 0.2f;
+                var tip = table.ToWorld(flat, -0.76f);
+                cue.SetVisible(true);
+                cue.SetElevation(0f);
+                cue.PlaceAt(tip, Quaternion.LookRotation(Vector3.down, (new Vector3(-flat.x, 0f, -flat.y)).normalized));
+            }
         }
 
         private PlayerRoster DefaultRoster()
@@ -159,7 +214,7 @@ namespace PocketHex.Gameplay
 
             var player = _match.Current;
             _cards.CurrentShooter = player;
-            foreach (var cue in _cues.Values) cue.SetVisible(false);
+            PlaceIdleCues(player);
             _input.AimLocked = true;
             _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
             _firstTurn = false;
@@ -289,6 +344,7 @@ namespace PocketHex.Gameplay
                 _phase = Phase.Over;
                 foreach (var cue in _cues.Values) cue.SetVisible(false);
                 tableCamera?.SetMode(TableCamera.Mode.Overview);
+                GiveReward();
                 yield break;
             }
 
@@ -325,6 +381,18 @@ namespace PocketHex.Gameplay
         }
 
         private void RestartMatch() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        /// <summary>Победителю за этим компьютером — $30 в профиль.</summary>
+        private void GiveReward()
+        {
+            var local = LocalPlayer;
+            if (local == null || !_match.Winners.Contains(local)) return;
+            var profile = ProfileStore.Current;
+            profile.Add(PlayerProfile.WinReward);
+            profile.wins++;
+            ProfileStore.Save();
+            _reward = $"+${PlayerProfile.WinReward} for the win!";
+        }
 
         // ------------------------------------------------------------------ экран хода (временный IMGUI)
 
@@ -437,15 +505,16 @@ namespace PocketHex.Gameplay
 
         private void DrawResults()
         {
-            var r = Gui.Centered(460, 210 + _roster.Count * 40);
+            var r = Gui.Centered(460, 240 + _roster.Count * 40);
             Gui.Card(r, Gui.Panel, 20f, 4f);
             var winners = _match.Winners;
             string title = winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
             Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, winners.Count > 1 ? Color.white : ColorOf(winners[0]));
             DrawStandingRows(r);
+            if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, r.yMax - 100, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f));
 
             float by = r.yMax - 66;
-            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Play again", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
+            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Back to room", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
             if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
         }
 

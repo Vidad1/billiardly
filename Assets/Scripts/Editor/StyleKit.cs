@@ -67,6 +67,16 @@ namespace PocketHex.EditorTools
                 ["Deco3"] = ("6E3FA0", 0.75f, 0f, 0f), ["Deco4"] = ("F07A2A", 0.75f, 0f, 0f), ["Deco5"] = ("2F8A55", 0.75f, 0f, 0f),
                 ["Deco6"] = ("8A2E35", 0.75f, 0f, 0f), ["Deco7"] = ("26232B", 0.75f, 0f, 0f), ["Deco8"] = ("F5F1E6", 0.75f, 0f, 0f), ["RouletteRed"] = ("C9352B", 0.5f, 0f, 0f),
                 ["RouletteBlack"] = ("2A2630", 0.5f, 0f, 0f), ["RouletteGreen"] = ("2F8A55", 0.5f, 0f, 0f),
+                // комната: зеркало и вешалка
+                ["Mirror"] = ("C9D9E4", 0.95f, 1f, 0f), ["Coat"] = ("3E6A5A", 0.1f, 0f, 0f), ["CoatDark"] = ("2C4C41", 0.1f, 0f, 0f),
+                ["Scarf"] = ("D8402F", 0.05f, 0f, 0f),
+                // персонаж (CH_Skin, CH_Shirt, CH_Hair перекрашиваются кодом — здесь цвета по умолчанию)
+                ["CH_Skin"] = ("F2C29B", 0.25f, 0f, 0f), ["CH_Shirt"] = ("E8743A", 0.1f, 0f, 0f), ["CH_Pants"] = ("3B4A6B", 0.1f, 0f, 0f),
+                ["CH_Boot"] = ("3A2A22", 0.3f, 0f, 0f), ["CH_Belt"] = ("2A2026", 0.3f, 0f, 0f), ["CH_Hair"] = ("4A3326", 0.2f, 0f, 0f),
+                ["CH_EyeWhite"] = ("F7F4EE", 0.5f, 0f, 0f), ["CH_Pupil"] = ("1E1B22", 0.7f, 0f, 0f), ["CH_Mouth"] = ("5A2A2A", 0.2f, 0f, 0f),
+                ["CH_Beanie"] = ("2F5E6E", 0.05f, 0f, 0f), ["CH_Pom"] = ("F4EFE4", 0.05f, 0f, 0f), ["CH_Cap"] = ("D8402F", 0.2f, 0f, 0f),
+                ["CH_Fedora"] = ("6B5440", 0.15f, 0f, 0f), ["CH_HatBand"] = ("2A2026", 0.3f, 0f, 0f), ["CH_TopHat"] = ("26232B", 0.35f, 0f, 0f),
+                ["CH_Gold"] = ("E8B830", 0.75f, 1f, 0f), ["CH_Gem"] = ("D8402F", 0.85f, 0f, 0f), ["CH_Pirate"] = ("1E1B22", 0.2f, 0f, 0f),
             };
 
         /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>

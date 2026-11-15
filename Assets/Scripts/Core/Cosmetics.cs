@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace PocketHex.Core
+{
+    /// <summary>Что можно настроить у персонажа и кия.</summary>
+    public enum CosmeticSlot
+    {
+        Skin,
+        Shirt,
+        Brows,
+        Mustache,
+        HairColor,
+        Hat,
+        Cue,
+    }
+
+    /// <summary>
+    /// Предмет косметики. Color — цвет «#RRGGBB» (для цветов), Model — имя части модели персонажа
+    /// (Brows_2, Mustache_4, Hat_Crown…), Special — особая отделка (gold, chrome, stripes, hawaii, tuxedo, neon).
+    /// Надписи — на английском. Price 0 — бесплатно.
+    /// </summary>
+    public sealed class CosmeticItem
+    {
+        public readonly string Id;
+        public readonly CosmeticSlot Slot;
+        public readonly string Name;
+        public readonly int Price;
+        public readonly string Color;
+        public readonly string Model;
+        public readonly string Special;
+
+        public CosmeticItem(string id, CosmeticSlot slot, string name, int price = 0, string color = null, string model = null, string special = null)
+        {
+            Id = id;
+            Slot = slot;
+            Name = name;
+            Price = price;
+            Color = color;
+            Model = model;
+            Special = special;
+        }
+
+        public bool Free => Price <= 0;
+        public override string ToString() => $"{Slot}: {Name}{(Free ? "" : $" ${Price}")}";
+    }
+
+    /// <summary>Вся косметика: бесплатная и платная (особые раскраски, усы, головные уборы, кии).</summary>
+    public static class CosmeticCatalog
+    {
+        public static readonly IReadOnlyList<CosmeticItem> All = Build();
+
+        private static readonly Dictionary<string, CosmeticItem> ById = All.ToDictionary(i => i.Id);
+
+        public static CosmeticItem Get(string id) => id != null && ById.TryGetValue(id, out var item) ? item : null;
+
+        public static IReadOnlyList<CosmeticItem> BySlot(CosmeticSlot slot) => All.Where(i => i.Slot == slot).ToList();
+
+        /// <summary>Предмет по умолчанию в слоте (первый бесплатный).</summary>
+        public static CosmeticItem Default(CosmeticSlot slot) => All.First(i => i.Slot == slot && i.Free);
+
+        private static List<CosmeticItem> Build()
+        {
+            var list = new List<CosmeticItem>();
+
+            // кожа: большая палитра, плюс необычные платные
+            string[] skins =
+            {
+                "FBE3CF", "F6D2B5", "F2C29B", "EAB38A", "E0A47A", "D3966C", "C98B62", "B97A52",
+                "A56A45", "8D5A3C", "774A30", "5E3A26", "4A2E1F", "F7D7C4", "E8C2A8", "D6AE8E",
+            };
+            for (int i = 0; i < skins.Length; i++) list.Add(new CosmeticItem($"skin_{i + 1}", CosmeticSlot.Skin, $"Tone {i + 1}", color: skins[i]));
+            list.Add(new CosmeticItem("skin_alien", CosmeticSlot.Skin, "Alien Green", 80, "8FD96B"));
+            list.Add(new CosmeticItem("skin_ocean", CosmeticSlot.Skin, "Ocean Blue", 80, "6FA8E8"));
+            list.Add(new CosmeticItem("skin_zombie", CosmeticSlot.Skin, "Zombie", 100, "9DB08A"));
+            list.Add(new CosmeticItem("skin_gold", CosmeticSlot.Skin, "Solid Gold", 250, "E8B830", special: "gold"));
+            list.Add(new CosmeticItem("skin_chrome", CosmeticSlot.Skin, "Chrome", 300, "D6DCE4", special: "chrome"));
+
+            // рубашка
+            (string id, string name, string hex)[] shirts =
+            {
+                ("orange", "Orange", "E8743A"), ("blue", "Blue", "3E6FB8"), ("green", "Green", "3F8C5A"), ("yellow", "Yellow", "E3B23C"),
+                ("red", "Red", "C9352B"), ("purple", "Purple", "6E3FA0"), ("teal", "Teal", "2F8A8A"), ("white", "White", "EFE9DE"),
+                ("grey", "Grey", "7A7680"), ("black", "Black", "2A2630"),
+            };
+            foreach (var s in shirts) list.Add(new CosmeticItem($"shirt_{s.id}", CosmeticSlot.Shirt, s.name, color: s.hex));
+            list.Add(new CosmeticItem("shirt_sailor", CosmeticSlot.Shirt, "Sailor Stripes", 90, "FFFFFF", special: "stripes"));
+            list.Add(new CosmeticItem("shirt_hawaii", CosmeticSlot.Shirt, "Hawaiian", 120, "FFFFFF", special: "hawaii"));
+            list.Add(new CosmeticItem("shirt_tuxedo", CosmeticSlot.Shirt, "Tuxedo", 200, "FFFFFF", special: "tuxedo"));
+
+            // брови
+            list.Add(new CosmeticItem("brows_arched", CosmeticSlot.Brows, "Arched", model: "Brows_1"));
+            list.Add(new CosmeticItem("brows_bushy", CosmeticSlot.Brows, "Bushy", model: "Brows_2"));
+            list.Add(new CosmeticItem("brows_angry", CosmeticSlot.Brows, "Angry", model: "Brows_3"));
+
+            // усы
+            list.Add(new CosmeticItem("mustache_none", CosmeticSlot.Mustache, "None"));
+            list.Add(new CosmeticItem("mustache_classic", CosmeticSlot.Mustache, "Classic", model: "Mustache_1"));
+            list.Add(new CosmeticItem("mustache_pencil", CosmeticSlot.Mustache, "Pencil", model: "Mustache_2"));
+            list.Add(new CosmeticItem("mustache_walrus", CosmeticSlot.Mustache, "Walrus", model: "Mustache_3"));
+            list.Add(new CosmeticItem("mustache_handlebar", CosmeticSlot.Mustache, "Handlebar", 120, model: "Mustache_4"));
+            list.Add(new CosmeticItem("mustache_fumanchu", CosmeticSlot.Mustache, "Fu Manchu", 150, model: "Mustache_5"));
+
+            // цвет волос, бровей и усов
+            (string id, string name, string hex)[] hair =
+            {
+                ("darkbrown", "Dark Brown", "4A3326"), ("black", "Black", "1E1B22"), ("brown", "Brown", "6B4A30"), ("auburn", "Auburn", "8A3A22"),
+                ("ginger", "Ginger", "C8642A"), ("blonde", "Blonde", "D9B45A"), ("grey", "Grey", "8E8A90"), ("white", "White", "EDE8E0"),
+            };
+            foreach (var h in hair) list.Add(new CosmeticItem($"hair_{h.id}", CosmeticSlot.HairColor, h.name, color: h.hex));
+            list.Add(new CosmeticItem("hair_pink", CosmeticSlot.HairColor, "Bubblegum Pink", 50, "F07AB4"));
+            list.Add(new CosmeticItem("hair_blue", CosmeticSlot.HairColor, "Electric Blue", 50, "3A8CF0"));
+            list.Add(new CosmeticItem("hair_green", CosmeticSlot.HairColor, "Toxic Green", 60, "6CE04A"));
+
+            // головные уборы
+            list.Add(new CosmeticItem("hat_none", CosmeticSlot.Hat, "None"));
+            list.Add(new CosmeticItem("hat_beanie", CosmeticSlot.Hat, "Beanie", model: "Hat_Beanie"));
+            list.Add(new CosmeticItem("hat_cap", CosmeticSlot.Hat, "Cap", model: "Hat_Cap"));
+            list.Add(new CosmeticItem("hat_fedora", CosmeticSlot.Hat, "Fedora", model: "Hat_Fedora"));
+            list.Add(new CosmeticItem("hat_tophat", CosmeticSlot.Hat, "Top Hat", 100, model: "Hat_TopHat"));
+            list.Add(new CosmeticItem("hat_pirate", CosmeticSlot.Hat, "Pirate Hat", 150, model: "Hat_Pirate"));
+            list.Add(new CosmeticItem("hat_crown", CosmeticSlot.Hat, "Crown", 250, model: "Hat_Crown"));
+
+            // кий
+            list.Add(new CosmeticItem("cue_classic", CosmeticSlot.Cue, "Classic"));
+            list.Add(new CosmeticItem("cue_ebony", CosmeticSlot.Cue, "Ebony", color: "2A2630"));
+            list.Add(new CosmeticItem("cue_ivory", CosmeticSlot.Cue, "Ivory", color: "F2EBDC"));
+            list.Add(new CosmeticItem("cue_ruby", CosmeticSlot.Cue, "Ruby", 120, "C9203A"));
+            list.Add(new CosmeticItem("cue_neon", CosmeticSlot.Cue, "Neon", 150, "4CF0C8", special: "neon"));
+            list.Add(new CosmeticItem("cue_gold", CosmeticSlot.Cue, "Gold", 200, "E8B830", special: "gold"));
+            return list;
+        }
+    }
+
+    /// <summary>Внешний вид: по предмету в каждом слоте (поля — для JsonUtility).</summary>
+    [Serializable]
+    public sealed class Appearance
+    {
+        public string skin = "skin_3";
+        public string shirt = "shirt_orange";
+        public string brows = "brows_arched";
+        public string mustache = "mustache_classic";
+        public string hairColor = "hair_darkbrown";
+        public string hat = "hat_none";
+        public string cue = "cue_classic";
+
+        public string Get(CosmeticSlot slot) => slot switch
+        {
+            CosmeticSlot.Skin => skin,
+            CosmeticSlot.Shirt => shirt,
+            CosmeticSlot.Brows => brows,
+            CosmeticSlot.Mustache => mustache,
+            CosmeticSlot.HairColor => hairColor,
+            CosmeticSlot.Hat => hat,
+            _ => cue,
+        };
+
+        public void Set(CosmeticSlot slot, string id)
+        {
+            switch (slot)
+            {
+                case CosmeticSlot.Skin: skin = id; break;
+                case CosmeticSlot.Shirt: shirt = id; break;
+                case CosmeticSlot.Brows: brows = id; break;
+                case CosmeticSlot.Mustache: mustache = id; break;
+                case CosmeticSlot.HairColor: hairColor = id; break;
+                case CosmeticSlot.Hat: hat = id; break;
+                default: cue = id; break;
+            }
+        }
+
+        /// <summary>Предмет слота (неизвестный id — предмет по умолчанию).</summary>
+        public CosmeticItem Item(CosmeticSlot slot) => CosmeticCatalog.Get(Get(slot)) is { } item && item.Slot == slot ? item : CosmeticCatalog.Default(slot);
+
+        public Appearance Clone() => (Appearance)MemberwiseClone();
+
+        /// <summary>Случайный вид (для ботов): в основном бесплатные вещи, иногда — платная.</summary>
+        public static Appearance Random(Random rng, double paidChance = 0.15)
+        {
+            var a = new Appearance();
+            foreach (CosmeticSlot slot in Enum.GetValues(typeof(CosmeticSlot)))
+            {
+                var items = CosmeticCatalog.BySlot(slot).Where(i => i.Free || rng.NextDouble() < paidChance).ToList();
+                a.Set(slot, items[rng.Next(items.Count)].Id);
+            }
+
+            return a;
+        }
+    }
+
+    /// <summary>
+    /// Профиль игрока (хранится локально): деньги, купленные вещи, внешний вид.
+    /// В начале у каждого $10, за победу в бильярде — $30; деньги тратятся на косметику и рулетку.
+    /// </summary>
+    [Serializable]
+    public sealed class PlayerProfile
+    {
+        public const int StartMoney = 10;
+        public const int WinReward = 30;
+
+        public int money = StartMoney;
+        public List<string> owned = new List<string>();
+        public Appearance look = new Appearance();
+        public int wins;
+
+        /// <summary>Есть ли у игрока предмет (бесплатные — у всех).</summary>
+        public bool Owns(CosmeticItem item) => item != null && (item.Free || owned.Contains(item.Id));
+
+        /// <summary>Купить предмет: хватает денег и ещё не куплен.</summary>
+        public bool TryBuy(CosmeticItem item)
+        {
+            if (item == null || Owns(item) || money < item.Price) return false;
+            money -= item.Price;
+            owned.Add(item.Id);
+            return true;
+        }
+
+        /// <summary>Надеть предмет (только купленный или бесплатный).</summary>
+        public bool Equip(CosmeticItem item)
+        {
+            if (!Owns(item)) return false;
+            look.Set(item.Slot, item.Id);
+            return true;
+        }
+
+        public bool TrySpend(int amount)
+        {
+            if (amount <= 0 || money < amount) return false;
+            money -= amount;
+            return true;
+        }
+
+        public void Add(int amount) => money = Math.Max(0, money + amount);
+    }
+}
