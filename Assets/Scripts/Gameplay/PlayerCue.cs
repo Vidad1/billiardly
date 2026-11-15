@@ -52,6 +52,50 @@ namespace PocketHex.Gameplay
         public float DefaultElevation => elevation;
 
         /// <summary>
+        /// Скин кия (косметика): цвет вставок, золото / неон. Classic — цвет игрока.
+        /// </summary>
+        public void ApplySkin(CosmeticItem skin, Color playerColor)
+        {
+            var block = CosmeticLook.Block(skin, playerColor);
+            foreach (var r in accentRenderers)
+            {
+                if (r == null) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && mats[i].name.Contains("Accent")) r.SetPropertyBlock(block, i);
+            }
+        }
+
+        private Transform _headAnchor;
+
+        /// <summary>Точка над турняком (задним концом) кия — там парит голова игрока. Двигается вместе с наклоном кия.</summary>
+        public Transform HeadAnchor
+        {
+            get
+            {
+                if (_headAnchor != null) return _headAnchor;
+                var parent = model != null ? model : transform;
+                float back = 0f;
+                foreach (var mf in parent.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    var b = mf.sharedMesh.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                        var local = parent.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                        back = Mathf.Min(back, local.z);
+                    }
+                }
+
+                _headAnchor = new GameObject("HeadAnchor").transform;
+                _headAnchor.SetParent(parent, false);
+                _headAnchor.localPosition = new Vector3(0f, 0.13f, back + 0.06f);
+                return _headAnchor;
+            }
+        }
+
+        /// <summary>
         /// Наклон кия в градусах: задняя часть поднимается (кий уходит назад вдоль −Z,
         /// поворот на +угол вокруг X поднимает его над столом).
         /// </summary>

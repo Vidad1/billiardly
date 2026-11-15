@@ -467,12 +467,14 @@ MonoBehaviour:
   table: {fileID: 479351054}
   cuesRoot: {fileID: 1851695524}
   cuePrefab: {fileID: 7879322567625826553, guid: e35111723cc484b30acc240fe531959b, type: 3}
+  characterPrefab: {fileID: 2579678705797278924, guid: 1bf29e892c8464de6b29aeb693bde127, type: 3}
   tableCamera: {fileID: 0}
   playerColors:
   - {r: 0.93, g: 0.42, b: 0.2, a: 1}
   - {r: 0.25, g: 0.5, b: 0.85, a: 1}
   - {r: 0.4, g: 0.75, b: 0.35, a: 1}
   - {r: 0.95, g: 0.78, b: 0.25, a: 1}
+  pauseBetweenTurns: 1.2
 --- !u!4 &871031712
 Transform:
   m_ObjectHideFlags: 0
@@ -556,7 +558,9 @@ MonoBehaviour:
   target: {fileID: 479351055}
   seatHeight: 0.68
   seatBack: 0.32
-  seatPitch: 28
+  cueBallFocus: 0.85
+  seatMinPitch: 15
+  seatMaxPitch: 65
   seatFieldOfView: 60
   pitch: 62
   fieldOfView: 32

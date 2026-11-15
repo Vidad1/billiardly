@@ -82,9 +82,56 @@ namespace PocketHex.EditorTools
         [MenuItem("Pocket Hex/Обновить материалы моделей", priority = 10)]
         public static void RefreshModelMaterials()
         {
-            foreach (var name in new[] { "Table", "Cue", "Ball", "Room" }) LoadModel(name);
+            foreach (var name in new[] { "Table", "Cue", "Ball", "Room", "Character" }) LoadModel(name);
             AssetDatabase.SaveAssets();
             Debug.Log("[Pocket Hex] Материалы моделей обновлены.");
+        }
+
+        /// <summary>
+        /// Хаб (блок 9): префаб персонажа из Character.fbx, коллайдеры комнаты (чтобы ходить), ссылка в GameManager сцены Game.
+        /// Сцену не пересобирает — только дополняет.
+        /// </summary>
+        [MenuItem("Pocket Hex/Подключить персонажа и комнату-хаб", priority = 11)]
+        public static void SetupHub()
+        {
+            string roomPath = $"{ModelsDir}/Room.fbx";
+            if (AssetImporter.GetAtPath(roomPath) is ModelImporter roomImporter && !roomImporter.addCollider)
+            {
+                roomImporter.addCollider = true; // пол, стены и мебель — твёрдые для игрока
+                roomImporter.SaveAndReimport();
+            }
+
+            LoadModel("Room");
+            var model = LoadModel("Character");
+            if (model == null)
+            {
+                Debug.LogError("[Pocket Hex] Нет Assets/Models/Character.fbx — запустите Art/Blender/scripts/build_character.py");
+                return;
+            }
+
+            Directory.CreateDirectory(PrefabsDir);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            instance.name = "Character";
+            if (instance.GetComponent<CharacterAvatar>() == null) instance.AddComponent<CharacterAvatar>();
+            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"{PrefabsDir}/Character.prefab");
+            Object.DestroyImmediate(instance);
+
+            var scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+            var manager = Object.FindAnyObjectByType<GameManager>();
+            if (manager != null) SetField(manager, "characterPrefab", prefab.GetComponent<CharacterAvatar>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Pocket Hex] Персонаж и хаб подключены: Assets/Prefabs/Character.prefab, Game.unity.");
+        }
+
+        /// <summary>То же для DevBridge (invoke): возвращает строку.</summary>
+        public static string DebugSetupHub()
+        {
+            SetupHub();
+            return "хаб подключён";
         }
 
         [MenuItem("Pocket Hex/Открыть сцену Game", priority = 20)]
@@ -475,6 +522,8 @@ namespace PocketHex.EditorTools
             SetField(manager, "cuesRoot", cues);
             SetField(manager, "cuePrefab", cuePrefab.GetComponent<PlayerCue>());
             SetField(manager, "tableCamera", tableCam);
+            var character = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/Character.prefab");
+            if (character != null) SetField(manager, "characterPrefab", character.GetComponent<CharacterAvatar>());
 
             tableCam.Fit();
             EndScene(scene, GameScenePath);

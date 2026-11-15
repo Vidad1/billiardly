@@ -1,0 +1,245 @@
+using System;
+using System.Collections;
+using PocketHex.App;
+using PocketHex.Core;
+using UnityEngine;
+
+namespace PocketHex.Gameplay
+{
+    /// <summary>
+    /// Рулетка в комнате. На ближнем крае стола — пульт: экран со ставкой, слева «−», справа «+» (шаг $10).
+    /// На полях ставок — кнопки красного, чёрного и зелёного: нажал — ставка списана, колесо крутится,
+    /// шарик бежит по кругу и падает в сектор. Выплата: красное/чёрное ×2, зелёное ×36.
+    /// Колесо и шарик — объекты RouletteWheel / RouletteBall из модели комнаты.
+    /// </summary>
+    public sealed class RouletteMachine : MonoBehaviour
+    {
+        private const float TrackRadius = 0.33f, PocketRadius = 0.215f;
+        private const float TrackHeight = 0.05f, PocketHeight = 0.037f;
+
+        private Transform _wheel, _ball;
+        private TextMesh _screen;
+        private int _bet = RouletteRules.MinBet;
+        private bool _spinning;
+        private float _messageUntil;
+        private string _message;
+        private readonly System.Random _rng = new System.Random();
+        private int _forced = -1;
+
+        /// <summary>Сообщение для игрока (результат вращения).</summary>
+        public event Action<string, Color> Announce;
+
+        public bool Spinning => _spinning;
+        public int Bet => _bet;
+
+        public void Build(Transform wheel, Transform ball)
+        {
+            _wheel = wheel;
+            _ball = ball;
+            foreach (var c in new Component[] { wheel != null ? wheel.GetComponent<Collider>() : null, ball != null ? ball.GetComponent<Collider>() : null })
+                if (c != null) Destroy(c);
+
+            // пульт: корпус, экран, «−», «+»
+            var console = HubLayout.RouletteConsole;
+            Box("RouletteConsole", console, new Vector3(0.62f, 0.13f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            Box("RouletteScreen", console + new Vector3(0f, 0.005f, 0.031f), new Vector3(0.26f, 0.085f, 0.004f), new Color(0.06f, 0.08f, 0.07f), null);
+            _screen = Label(console + new Vector3(0f, 0.005f, 0.035f), "$10", 0.011f, new Color(0.45f, 1f, 0.55f));
+
+            // игрок смотрит в −Z, поэтому «слева» для него — это +X
+            var minus = Box("RouletteMinus", console + new Vector3(0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet −$10");
+            Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
+            minus.OnUse = () => ChangeBet(-1);
+            var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
+            Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
+            plus.OnUse = () => ChangeBet(+1);
+
+            // кнопки цветов на полях ставок
+            ColorButton(HubLayout.BetRed, new Color(0.85f, 0.2f, 0.18f), RouletteColor.Red);
+            ColorButton(HubLayout.BetBlack, new Color(0.16f, 0.15f, 0.18f), RouletteColor.Black);
+            ColorButton(HubLayout.BetGreen, new Color(0.2f, 0.62f, 0.36f), RouletteColor.Green);
+            UpdateScreen();
+        }
+
+        private void ColorButton(Vector3 field, Color color, RouletteColor bet)
+        {
+            var b = Box($"RouletteBet{bet}", field + new Vector3(0f, 0.02f, 0f), new Vector3(0.13f, 0.035f, 0.13f), color, $"Bet on {bet.ToString().ToUpperInvariant()}");
+            Box($"RouletteBet{bet}Rim", field + new Vector3(0f, 0.004f, 0f), new Vector3(0.16f, 0.008f, 0.16f), new Color(0.85f, 0.7f, 0.35f), null);
+            b.OnUse = () => Spin(bet);
+            b.Enabled = () => !_spinning;
+        }
+
+        private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(transform, false);
+            go.transform.position = center;
+            go.transform.localScale = size;
+            var r = go.GetComponent<MeshRenderer>();
+            r.material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+            r.material.SetColor("_BaseColor", color);
+            r.material.SetFloat("_Smoothness", 0.5f);
+            if (prompt == null)
+            {
+                Destroy(go.GetComponent<Collider>());
+                return null;
+            }
+
+            // кнопка: триггер чуть больше самой кнопки — легче навести прицел
+            var col = go.GetComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.size = Vector3.one * 1.3f;
+            var it = go.AddComponent<Interactable>();
+            it.Prompt = prompt;
+            it.MaxDistance = 2.2f;
+            it.Highlight = new Renderer[] { r };
+            return it;
+        }
+
+        /// <summary>Надпись на пульте (TextMesh), повёрнута к игроку (+Z).</summary>
+        private TextMesh Label(Vector3 pos, string text, float size, Color color)
+        {
+            var go = new GameObject("Label");
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.fontSize = 64;
+            tm.characterSize = size;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = color;
+            go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            return tm;
+        }
+
+        private void ChangeBet(int dir)
+        {
+            if (_spinning) return;
+            _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
+            UpdateScreen();
+        }
+
+        private void UpdateScreen()
+        {
+            if (_screen == null) return;
+            SetScreen(Time.time < _messageUntil ? _message : $"${_bet:N0}");
+        }
+
+        /// <summary>Текст на экране пульта: длинный — мельче, чтобы влез.</summary>
+        private void SetScreen(string text)
+        {
+            if (_screen.text == text) return;
+            _screen.text = text;
+            _screen.characterSize = 0.011f * Mathf.Min(1f, 4.5f / Mathf.Max(1, text.Length));
+        }
+
+        private void Update()
+        {
+            if (!_spinning) UpdateScreen();
+        }
+
+        private void Spin(RouletteColor bet)
+        {
+            if (_spinning) return;
+            var profile = ProfileStore.Current;
+            if (!profile.TrySpend(_bet))
+            {
+                Announce?.Invoke("Not enough money", new Color(1f, 0.5f, 0.4f));
+                return;
+            }
+
+            ProfileStore.Save();
+            int number = _forced >= 0 ? _forced : RouletteRules.Spin(_rng);
+            _forced = -1;
+            StartCoroutine(SpinRoutine(bet, _bet, number));
+        }
+
+        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number)
+        {
+            _spinning = true;
+            SetScreen("...");
+            int sector = RouletteRules.SectorOf(number);
+            var center = _wheel.position;
+            const float total = 6f, freeTime = 3.4f, dropTime = 1.1f;
+            float wheelSpeed = 300f + (float)_rng.NextDouble() * 120f;  // град/с, по часовой
+            float ballSpeed = 620f + (float)_rng.NextDouble() * 120f;   // град/с, против
+            float ballAngle = (float)_rng.NextDouble() * 360f;
+
+            for (float t = 0f; t < total; t += Time.deltaTime)
+            {
+                float k = 1f - t / total;
+                _wheel.Rotate(Vector3.up, wheelSpeed * k * k * Time.deltaTime, Space.World);
+
+                if (_ball == null) { yield return null; continue; }
+                // свободный бег по дорожке
+                ballAngle -= ballSpeed * Mathf.Max(0f, 1f - t / (freeTime + dropTime)) * Time.deltaTime;
+                var free = center + Quaternion.Euler(0f, ballAngle, 0f) * Vector3.forward * TrackRadius + Vector3.up * TrackHeight;
+
+                // сектор с выпавшим номером (движется вместе с колесом). В Blender сектор i — угол 2π(i+½)/37
+                // от оси X; при импорте x → −x, y → −z.
+                float a = 2f * Mathf.PI * (sector + 0.5f) / RouletteRules.WheelOrder.Count;
+                var target = _wheel.TransformPoint(new Vector3(-Mathf.Cos(a) * PocketRadius, PocketHeight, -Mathf.Sin(a) * PocketRadius));
+
+                float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(freeTime, freeTime + dropTime, t));
+                var fv = free - center;
+                var tv = target - center;
+                float fa = Mathf.Atan2(fv.x, fv.z) * Mathf.Rad2Deg, ta = Mathf.Atan2(tv.x, tv.z) * Mathf.Rad2Deg;
+                float ang = fa + Mathf.DeltaAngle(fa, ta) * blend;
+                float r = Mathf.Lerp(TrackRadius, PocketRadius, blend) + Mathf.Sin(t * 40f) * 0.004f * (1f - blend) * blend * 4f;
+                float h = Mathf.Lerp(TrackHeight, tv.y, blend);
+                _ball.position = center + Quaternion.Euler(0f, ang, 0f) * Vector3.forward * r + Vector3.up * h;
+                yield return null;
+            }
+
+            int win = RouletteRules.Payout(bet, amount, number);
+            var color = RouletteRules.ColorOf(number);
+            string name = $"{color.ToString().ToUpperInvariant()} {number}";
+            if (win > 0)
+            {
+                ProfileStore.Current.Add(win);
+                ProfileStore.Save();
+                Announce?.Invoke($"{name} — you win ${win:N0}!", new Color(0.5f, 1f, 0.5f));
+            }
+            else Announce?.Invoke($"{name} — you lose ${amount:N0}", new Color(1f, 0.55f, 0.45f));
+
+            _message = name;
+            _messageUntil = Time.time + 3f;
+            _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
+            _spinning = false;
+            UpdateScreen();
+        }
+
+        // ------------------------------------------------------------------ отладка
+
+        public static string DebugSpin(string color)
+        {
+            var m = FindAnyObjectByType<RouletteMachine>();
+            if (m == null) return "нет рулетки";
+            if (!Enum.TryParse<RouletteColor>(color, true, out var c)) return "цвет: Red / Black / Green";
+            int before = ProfileStore.Current.money;
+            m.Spin(c);
+            return $"ставка ${m._bet} на {c}, было ${before}, стало ${ProfileStore.Current.money}";
+        }
+
+        /// <summary>Отладка: следующий бросок выпадет на этот номер.</summary>
+        public static string DebugForce(string number)
+        {
+            var m = FindAnyObjectByType<RouletteMachine>();
+            if (m == null) return "нет рулетки";
+            m._forced = int.Parse(number);
+            return $"следующий номер {m._forced}";
+        }
+
+        public static string DebugBet(string dir)
+        {
+            var m = FindAnyObjectByType<RouletteMachine>();
+            if (m == null) return "нет рулетки";
+            m.ChangeBet(dir == "-" ? -1 : 1);
+            return $"ставка ${m._bet}";
+        }
+    }
+}
