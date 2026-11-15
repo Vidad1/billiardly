@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using PocketHex.Net;
 using UnityEngine;
 
@@ -41,6 +42,7 @@ namespace PocketHex.Gameplay
             int seat = _target.Seat >= 0 && _target.Seat < HubLayout.Seats.Length ? _target.Seat : -1;
             if (seat != Seat)
             {
+                Sfx.Play(SoundId.Chair, transform.position, seat >= 0 ? 1f : 0.7f);
                 if (seat >= 0)
                 {
                     var s = HubLayout.Seats[seat];

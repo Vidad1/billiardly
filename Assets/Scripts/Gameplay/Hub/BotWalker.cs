@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -97,6 +98,7 @@ namespace PocketHex.Gameplay
             var from = transform.position;
             var to = new Vector3(seat.x, _baseY - CharacterAvatar.SitDrop(height), seat.z);
             _avatar.Sit(legs);
+            Sfx.Play(SoundId.Chair, seat);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
             {
                 transform.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t));
@@ -112,6 +114,7 @@ namespace PocketHex.Gameplay
             var s = HubLayout.Seats[_seat];
             var from = transform.position;
             _avatar.Stand();
+            Sfx.Play(SoundId.Chair, s.seat, 0.7f);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
             {
                 transform.position = Vector3.Lerp(from, s.approach, Mathf.SmoothStep(0f, 1f, t));

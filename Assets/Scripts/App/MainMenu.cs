@@ -175,6 +175,8 @@ namespace PocketHex.App
             Show(Screen.Main);
         }
 
+        private string _shownError;
+
         private static bool Connecting => NetSession.Instance != null && NetSession.Instance.State != NetSession.Status.Offline;
 
         private void Update()
@@ -200,6 +202,8 @@ namespace PocketHex.App
             }
             else if (net != null && !string.IsNullOrEmpty(net.LastError))
             {
+                if (_shownError != net.LastError) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Denied);
+                _shownError = net.LastError;
                 _status.text = net.LastError.ToUpperInvariant();
                 _status.color = UiKit.Red;
             }

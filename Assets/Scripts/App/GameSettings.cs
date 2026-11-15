@@ -9,7 +9,7 @@ namespace PocketHex.App
     public static class GameSettings
     {
         private const string SensKey = "PH_MouseSensitivity", InvertKey = "PH_InvertY", FovKey = "PH_FieldOfView";
-        private const string MasterKey = "BL_VolumeMaster", MusicKey = "BL_VolumeMusic", EffectsKey = "BL_VolumeEffects";
+        private const string MasterKey = "BL_VolumeMaster";
         private const string FullscreenKey = "BL_Fullscreen", VSyncKey = "BL_VSync";
 
         public const float MinSensitivity = 0.02f, MaxSensitivity = 0.5f, DefaultSensitivity = 0.12f;
@@ -33,7 +33,8 @@ namespace PocketHex.App
             set => PlayerPrefs.SetFloat(FovKey, Mathf.Clamp(value, MinFov, MaxFov));
         }
 
-        /// <summary>Общая громкость 0..1 (сразу применяется ко всему звуку игры).</summary>
+        /// <summary>Громкость игры 0..1 — единственный ползунок звука у игрока (сразу применяется ко всему звуку).
+        /// Громкость отдельных звуков настраивается в Unity: Resources/SoundLibrary.</summary>
         public static float MasterVolume
         {
             get => PlayerPrefs.GetFloat(MasterKey, 0.8f);
@@ -42,20 +43,6 @@ namespace PocketHex.App
                 PlayerPrefs.SetFloat(MasterKey, Mathf.Clamp01(value));
                 AudioListener.volume = MasterVolume;
             }
-        }
-
-        /// <summary>Музыка 0..1 (для блока «Звук»).</summary>
-        public static float MusicVolume
-        {
-            get => PlayerPrefs.GetFloat(MusicKey, 0.6f);
-            set => PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value));
-        }
-
-        /// <summary>Звуки игры 0..1 (удары, шары, карты).</summary>
-        public static float EffectsVolume
-        {
-            get => PlayerPrefs.GetFloat(EffectsKey, 1f);
-            set => PlayerPrefs.SetFloat(EffectsKey, Mathf.Clamp01(value));
         }
 
         public static bool Fullscreen

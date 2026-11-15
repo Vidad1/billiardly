@@ -41,7 +41,7 @@ namespace PocketHex.Gameplay
             if (_trace && now >= _nextTrace)
             {
                 _nextTrace = now + 2f;
-                Debug.Log("[Матч-трасса] " + GameManager.DebugState() + " | " + CardController.DebugState());
+                Debug.Log("[Матч-трасса] " + GameManager.DebugState() + " | " + CardController.DebugState() + " | звуки: " + PocketHex.Audio.Sfx.DebugStats());
             }
 
             if (!Enabled || now < _next) return;

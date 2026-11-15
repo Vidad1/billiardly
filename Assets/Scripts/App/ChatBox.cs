@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections.Generic;
 using System.IO;
 using PocketHex.Net;
@@ -164,6 +165,7 @@ namespace PocketHex.App
         private void Add(string who, Color color, string text)
         {
             _lines.Add((who, color, text, Time.unscaledTime));
+            Sfx.Play(SoundId.ChatPop);
             if (Trace) Debug.Log($"[Чат] {who ?? "*"}: {text}");
             if (_lines.Count > 30) _lines.RemoveAt(0);
         }

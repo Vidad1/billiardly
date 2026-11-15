@@ -10,7 +10,7 @@ namespace PocketHex.App
     /// <summary>
     /// Окно настроек (uGUI) с вкладками:
     ///  • GAME — мышь, обзор, экран;
-    ///  • SOUND — общая громкость, музыка, звуки;
+    ///  • SOUND — громкость игры (один ползунок; отдельные звуки — в Unity, Resources/SoundLibrary);
     ///  • CONTROLS — все кнопки управления (комната, стол, карты, чат).
     /// Открывается из главного меню и из паузы в комнате; Back или Esc — закрыть.
     /// </summary>
@@ -98,12 +98,24 @@ namespace PocketHex.App
         {
             var col = UiKit.Rect(_content, "Column").Fill();
             col.Column(14f, 0, TextAnchor.UpperLeft);
-            SliderRow(col, "MASTER VOLUME", 0f, 1f, GameSettings.MasterVolume, v => GameSettings.MasterVolume = v, Percent);
-            SliderRow(col, "MUSIC", 0f, 1f, GameSettings.MusicVolume, v => GameSettings.MusicVolume = v, Percent);
-            SliderRow(col, "SOUND EFFECTS", 0f, 1f, GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v, Percent);
+            SliderRow(col, "VOLUME", 0f, 1f, GameSettings.MasterVolume, v =>
+            {
+                GameSettings.MasterVolume = v;
+                PreviewSound();
+            }, Percent);
         }
 
         private static string Percent(float v) => $"{Mathf.RoundToInt(v * 100f)}%";
+
+        private float _nextPreview;
+
+        /// <summary>Пока двигают ползунок — короткий звук, чтобы слышать громкость (не чаще раза в 0.15 с).</summary>
+        private void PreviewSound()
+        {
+            if (Time.unscaledTime < _nextPreview) return;
+            _nextPreview = Time.unscaledTime + 0.15f;
+            PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.BallClack, 0.8f);
+        }
 
         /// <summary>Все кнопки управления по разделам.</summary>
         public static readonly (string section, (string keys, string action)[] rows)[] Controls =

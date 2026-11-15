@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System;
 using TMPro;
 using UnityEngine;
@@ -226,6 +227,7 @@ namespace PocketHex.UI
             colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f);
             colors.colorMultiplier = 1.2f;
             button.colors = colors;
+            button.onClick.AddListener(() => Sfx.Play(SoundId.UiClick));
             if (onClick != null) button.onClick.AddListener(() => onClick());
             root.gameObject.AddComponent<PressDip>().Init(body, t.rectTransform);
             return button;
@@ -282,6 +284,7 @@ namespace PocketHex.UI
             toggle.targetGraphic = bg;
             toggle.graphic = mark;
             toggle.isOn = value;
+            toggle.onValueChanged.AddListener(_ => Sfx.Play(SoundId.UiClick));
             if (onChange != null) toggle.onValueChanged.AddListener(v => onChange(v));
             return toggle;
         }

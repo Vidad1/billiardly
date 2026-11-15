@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -356,6 +357,7 @@ namespace PocketHex.Gameplay
             if (_mySeat >= 0) StandUp();
             _ready = true;
             _readyTime = Time.time;
+            Sfx.Play(SoundId.Ready);
             Toast("Ready! Waiting for the others…", new Color(0.5f, 1f, 0.5f), 3f);
 
             if (Online)
@@ -432,6 +434,7 @@ namespace PocketHex.Gameplay
             _seatTaken[seat] = true;
             _mySeat = seat;
             var s = HubLayout.Seats[seat];
+            Sfx.Play(SoundId.Chair, s.seat);
             float yaw = Mathf.Atan2(s.look.x, s.look.z) * Mathf.Rad2Deg;
             _fp.SitAt(s.seat, s.height + 0.65f, yaw);
             if (_self != null)
@@ -447,6 +450,7 @@ namespace PocketHex.Gameplay
         {
             if (_mySeat < 0) return;
             var s = HubLayout.Seats[_mySeat];
+            Sfx.Play(SoundId.Chair, s.seat, 0.7f);
             _seatTaken[_mySeat] = false;
             _mySeat = -1;
             _fp.StandUp(s.approach);
@@ -569,6 +573,7 @@ namespace PocketHex.Gameplay
             if (Online && kb != null && kb.cKey.wasPressedThisFrame && !string.IsNullOrEmpty(_net.Code))
             {
                 GUIUtility.systemCopyBuffer = _net.Code;
+                Sfx.Play(SoundId.UiClick);
                 Toast($"Room code {_net.Code} copied", new Color(0.5f, 1f, 0.5f), 2f);
             }
 
