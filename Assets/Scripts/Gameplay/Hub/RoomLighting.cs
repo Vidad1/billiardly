@@ -21,7 +21,10 @@ namespace PocketHex.Gameplay
 
         private const float PoolLampZ = 1.15f;                                   // низ абажуров (Blender z)
         private static readonly Vector3[] Pendants = { new Vector3(-4.3f, 2.4f, 1.2f), new Vector3(4.75f, -2.1f, 1.35f), new Vector3(3.9f, 3.2f, 1.35f) };
-        private static readonly float[] Lanterns = { -3.6f, -0.75f, 0.75f, 3.6f };  // x фонарей на задней стене
+        private static readonly float[] Lanterns = { -3.6f, 3.6f };   // x фонарей у углов на стене с окнами (BACK_LANTERNS)
+        private const float SideLanternY = 0.35f;                      // фонарь на стене слева от бара (SIDE_LANTERN_Y)
+        private static readonly Vector3 PictureLamp = new Vector3(-5.78f, 0f, 1.65f);  // лампа над картиной
+        private static readonly Vector3 PictureCenter = new Vector3(-6f, 0f, 0.87f);   // центр картины
 
         /// <summary>Создать лампы под parent (в редакторе — при сборке сцены, в игре — если в сцене их нет).</summary>
         public static Transform Build(Transform parent)
@@ -43,8 +46,16 @@ namespace PocketHex.Gameplay
             foreach (var p in Pendants)
                 Add(root, "PendantLight", LightType.Point, HubLayout.B(p.x, p.y, p.z + 0.06f), 4.5f, 2.2f, Warm);
 
+            // фонари — неяркие (рядом окна, их свет и так виден на стене)
             foreach (float x in Lanterns)
-                Add(root, "LanternLight", LightType.Point, HubLayout.B(x, -4.4f, 1.21f), 2.6f, 1.1f, Lantern);
+                Add(root, "LanternLight", LightType.Point, HubLayout.B(x, -4.4f, 1.21f), 2.2f, 0.45f, Lantern);
+            Add(root, "LanternLight", LightType.Point, HubLayout.B(5.8f, SideLanternY, 1.21f), 2.2f, 0.45f, Lantern);
+
+            // слабая подсветка картины: узкий тёплый луч сверху на полотно
+            var pic = Add(root, "PictureLight", LightType.Spot, HubLayout.B(PictureLamp.x, PictureLamp.y, PictureLamp.z), 2.4f, 1.2f, Warm);
+            pic.transform.LookAt(HubLayout.B(PictureCenter.x, PictureCenter.y, PictureCenter.z));
+            pic.spotAngle = 95f;
+            pic.innerSpotAngle = 40f;
 
             return root;
         }
