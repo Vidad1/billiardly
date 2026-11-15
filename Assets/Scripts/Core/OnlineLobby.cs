@@ -24,6 +24,25 @@ namespace PocketHex.Core
         }
     }
 
+    /// <summary>Начало сетевого матча (хост рассылает всем): общее зерно случайности для раздачи и состав.</summary>
+    [Serializable]
+    public sealed class OnlineMatchStart
+    {
+        public int seed;
+        public List<LobbyMember> players = new List<LobbyMember>();
+
+        /// <summary>Состав матча: места = PlayerId, ники из комнаты.</summary>
+        public PlayerRoster BuildRoster()
+        {
+            var roster = new PlayerRoster(PlayerRoster.AbsoluteMaxPlayers);
+            foreach (var m in players.OrderBy(m => m.slot)) roster.AddAt(new PlayerId(m.slot), m.name);
+            return roster;
+        }
+
+        public static OnlineMatchStart From(OnlineLobby lobby, int seed) =>
+            new OnlineMatchStart { seed = seed, players = lobby.Players.Select(m => m.Clone()).ToList() };
+    }
+
     /// <summary>
     /// Состав сетевой комнаты (ведёт хост): места 0..3 по порядку входа, готовность, зрители.
     /// Без Unity — проверяется тестами. Хост рассылает снимок (<see cref="Snapshot"/>) всем игрокам.

@@ -52,19 +52,58 @@ namespace PocketHex.Gameplay
         /// <summary>Чей сейчас ход (для плашек действующих эффектов).</summary>
         public PlayerInfo CurrentShooter { get; set; }
 
-        public void Init(GameManager game, GameRules rules, System.Random rng, PocketFx fx)
+        /// <param name="seed">Зерно раздачи: в сети одно на всех — у всех выпадают одинаковые карты.</param>
+        public void Init(GameManager game, GameRules rules, System.Random rng, PocketFx fx, int seed)
         {
             _game = game;
             _rules = rules;
             _rng = rng;
+            _draftRng = new System.Random(seed);
             _fx = fx;
             _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id));
             game.Commands.Register<PickCardCommand>(HandlePick);
             game.Commands.Register<PlayCardCommand>(HandlePlay);
+            game.Commands.Register<EndCardsCommand>(HandleEndCards);
         }
+
+        private System.Random _draftRng;   // только для раздачи (в сети — одинаковое у всех)
+        private int _windowTurn = -1;       // ход, для которого открыто окно
+        private int _hostClosedTurn = -1;   // клиент сети: хост закрыл окно этого хода
+        private int _pickWait = -1;         // клиент сети: выбор отправлен — ждём, пока хост его разошлёт
+        private float _pickWaitUntil;
 
         private IReadOnlyList<PlayerInfo> Players => _game.Roster.Players;
         private IEnumerable<PlayerInfo> Humans => Players.Where(p => !p.IsBot);
+
+        /// <summary>Чьи карты показывать и кем управлять с этой клавиатуры: в сети — только свой игрок.</summary>
+        private IEnumerable<PlayerInfo> LocalHumans => _game.Online
+            ? (_game.LocalPlayer != null ? new[] { _game.LocalPlayer } : System.Array.Empty<PlayerInfo>())
+            : Humans;
+
+        public bool IsDone(PlayerId id) => _done.Contains(id);
+
+        /// <summary>Клиент сети: хост закрыл окно карт хода turn.</summary>
+        public bool HostClosedWindow(int turn)
+        {
+            _hostClosedTurn = turn;
+            return true;
+        }
+
+        /// <summary>Матч закончился досрочно — закрыть раздачу и окно.</summary>
+        public void Abort()
+        {
+            _drafting = null;
+            _windowOpen = false;
+            _choosingPocket = false;
+            _fx.Preview(-1);
+        }
+
+        private bool HandleEndCards(EndCardsCommand cmd)
+        {
+            if (!_windowOpen) return false;
+            _done.Add(cmd.Issuer);
+            return true;
+        }
 
         // ------------------------------------------------------------------ команды
 
@@ -93,15 +132,16 @@ namespace PocketHex.Gameplay
         /// <summary>Раздача: на каждый пустой слот — выбор 1 из 2. Боты выбирают сразу, люди — по очереди.</summary>
         public IEnumerator RunDraft()
         {
-            _cards.StartDraft(_rng);
+            _cards.StartDraft(_draftRng);
             foreach (var bot in Players.Where(p => p.IsBot))
                 while (_cards.PendingDraft.Contains(bot.Id))
                     if (!_game.Commands.Submit(new PickCardCommand(bot.Id, BotPick(bot)))) break;
 
+            // в сети все выбирают одновременно, каждый — своё; раздача кончается, когда выбрали все
             while (_cards.DraftInProgress)
             {
-                _drafting = Humans.FirstOrDefault(h => _cards.PendingDraft.Contains(h.Id));
-                if (_drafting == null) break;
+                _drafting = LocalHumans.FirstOrDefault(h => _cards.PendingDraft.Contains(h.Id));
+                if (_drafting == null && !_game.Online) break;
                 yield return null;
             }
 
@@ -146,6 +186,7 @@ namespace PocketHex.Gameplay
             _cards.StartTurn();
             if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
+            _windowTurn = _game.Match.TurnNumber;
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -156,16 +197,24 @@ namespace PocketHex.Gameplay
                 else if (p.IsBot) StartCoroutine(BotWindow(p, Random.Range(0.8f, Mathf.Min(3f, seconds * 0.6f))));
             }
 
-            while (_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))
+            while (true)
             {
+                // клиент сети: окно закрывает хост (у него точное время и все решения)
+                if (_game.Replica)
+                {
+                    if (_hostClosedTurn == _windowTurn) break;
+                }
+                else if (!(_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))) break;
+
                 // все люди уже сыграли или закончили — боты решают сразу, игра не ждёт таймер
                 if (Humans.Any() && Humans.All(h => _done.Contains(h.Id))) _hurryBots = true;
-                if (!_hold) _windowLeft -= Time.deltaTime;
+                if (!_hold) _windowLeft = Mathf.Max(0f, _windowLeft - Time.deltaTime);
                 yield return null;
             }
 
             if (_choosingPocket) ConfirmPocket(); // время вышло во время выбора лузы — ставим туда, где стоит выбор
             _windowOpen = false;
+            if (_game.Online && !_game.Replica) _game.Net.SendWindowClosed(_windowTurn);
             _fx.Preview(-1);
             if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
@@ -242,7 +291,7 @@ namespace PocketHex.Gameplay
         private PlayerInfo WindowFocus()
         {
             if (!_windowOpen || _shooter == null) return null;
-            var order = Humans.OrderBy(h => h == _shooter ? 0 : 1);
+            var order = LocalHumans.OrderBy(h => h == _shooter ? 0 : 1);
             return order.FirstOrDefault(h => !_done.Contains(h.Id) && _cards.HasPlayable(h.Id, _shooter.Id));
         }
 
@@ -299,7 +348,19 @@ namespace PocketHex.Gameplay
                 if (_selOwner != _drafting) { _selOwner = _drafting; _sel = 0; }
                 if (offer.Count == 0) return;
                 _sel = ((_sel + dir) % offer.Count + offer.Count) % offer.Count;
-                if (space && _game.Commands.Submit(new PickCardCommand(_drafting.Id, _sel))) _sel = 0;
+                // клиент сети: выбор уже отправлен — ждём ответа хоста, чтобы не взять две карты одним нажатием
+                int left = _cards.PicksLeft(_drafting.Id);
+                if (_pickWait >= 0 && (left != _pickWait || Time.unscaledTime > _pickWaitUntil)) _pickWait = -1;
+                if (space && _pickWait < 0 && _game.Submit(new PickCardCommand(_drafting.Id, _sel)))
+                {
+                    _sel = 0;
+                    if (_game.Replica)
+                    {
+                        _pickWait = left;
+                        _pickWaitUntil = Time.unscaledTime + 3f;
+                    }
+                }
+
                 return;
             }
 
@@ -323,7 +384,7 @@ namespace PocketHex.Gameplay
                 _sel = playable[k];
             }
 
-            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) _done.Add(focus.Id);
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) _game.Submit(new EndCardsCommand(focus.Id));
             else if (space && playable.Contains(_sel)) Use(focus, _cards.Hand(focus.Id)[_sel]);
         }
 
@@ -346,7 +407,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            _game.Commands.Submit(new PlayCardCommand(player.Id, card));
+            _game.Submit(new PlayCardCommand(player.Id, card));
         }
 
         private void ConfirmPocket()
@@ -355,7 +416,7 @@ namespace PocketHex.Gameplay
             _choosingPocket = false;
             _fx.Preview(-1);
             _game.SetOverview(false);
-            if (focus != null) _game.Commands.Submit(new PlayCardCommand(focus.Id, CardId.BrickWall, PocketOrder[_pocketSel]));
+            if (focus != null) _game.Submit(new PlayCardCommand(focus.Id, CardId.BrickWall, PocketOrder[_pocketSel]));
         }
 
         // ------------------------------------------------------------------ интерфейс (временный IMGUI)
@@ -371,6 +432,7 @@ namespace PocketHex.Gameplay
             if (_grey > 0.01f) Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.32f, 0.32f, 0.34f, 0.5f * _grey), 0f);
             if (!_game.Match.IsOver) DrawHands();
             if (_drafting != null) DrawDraft();
+            else if (_game.Online && DraftOpen) DrawDraftWaiting();
             if (_skipCard != null && Time.unscaledTime < _skipUntil) DrawSkip();
             if (_gallery) DrawGallery();
         }
@@ -408,7 +470,7 @@ namespace PocketHex.Gameplay
         /// <summary>Руки людей внизу справа. Над рукой того, кто выбирает, — таймер и «Choose a buff / debuff».</summary>
         private void DrawHands()
         {
-            var humans = Humans.ToList();
+            var humans = LocalHumans.ToList();
             if (humans.Count == 0) return;
             var focus = WindowFocus();
             float scale = humans.Count > 1 ? 0.62f : 0.82f;
@@ -512,6 +574,15 @@ namespace PocketHex.Gameplay
             }
 
             Gui.OutlinedLabel(new Rect(0, sy + sh + 10, Gui.Width, 20), Hint, 14, Color.white);
+        }
+
+        /// <summary>Сеть: свои карты взяты — ждём остальных.</summary>
+        private void DrawDraftWaiting()
+        {
+            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.35f), 0f);
+            var waiting = Players.Where(p => _cards.PendingDraft.Contains(p.Id)).Select(p => p.DisplayName);
+            Gui.OutlinedLabel(new Rect(0, 90, Gui.Width, 44), "Waiting for the others to pick cards…", 28, Color.white);
+            Gui.OutlinedLabel(new Rect(0, 136, Gui.Width, 28), string.Join(", ", waiting), 18, new Color(1f, 0.9f, 0.6f));
         }
 
         private void DrawSkip()

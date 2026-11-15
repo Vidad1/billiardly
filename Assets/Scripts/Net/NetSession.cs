@@ -254,6 +254,62 @@ namespace PocketHex.Net
             cm.RegisterNamedMessageHandler(MsgPose, OnPose);
             cm.RegisterNamedMessageHandler(MsgPoses, OnPoses);
             cm.RegisterNamedMessageHandler(MsgAct, OnAct);
+            foreach (var kv in _custom) RegisterCustom(kv.Key);
+        }
+
+        // ------------------------------------------------------------------ сообщения матча (байты; разбирает NetMatch)
+
+        private readonly Dictionary<string, Action<ulong, byte[]>> _custom = new Dictionary<string, Action<ulong, byte[]>>();
+
+        /// <summary>Подписаться на сообщение (обработчик получает отправителя и байты).</summary>
+        public void RegisterMessage(string name, Action<ulong, byte[]> handler)
+        {
+            _custom[name] = handler;
+            if (_nm != null && _nm.CustomMessagingManager != null) RegisterCustom(name);
+        }
+
+        public void UnregisterMessage(string name)
+        {
+            _custom.Remove(name);
+            if (_nm != null && _nm.CustomMessagingManager != null) _nm.CustomMessagingManager.UnregisterNamedMessageHandler(name);
+        }
+
+        private void RegisterCustom(string name) =>
+            _nm.CustomMessagingManager.RegisterNamedMessageHandler(name, (sender, reader) =>
+            {
+                reader.ReadValueSafe(out byte[] data);
+                if (_custom.TryGetValue(name, out var handler)) handler(sender, data);
+            });
+
+        /// <summary>Клиент → хост. Надёжно — по порядку (фрагментами, если большое).</summary>
+        public void SendToHost(string name, byte[] data, bool reliable = true)
+        {
+            if (State != Status.Online || IsHost || _nm == null || !_nm.IsConnectedClient) return;
+            Send(name, NetworkManager.ServerClientId, (ref FastBufferWriter w) => w.WriteValueSafe(data),
+                reliable ? NetworkDelivery.ReliableFragmentedSequenced : NetworkDelivery.UnreliableSequenced);
+        }
+
+        /// <summary>Хост → все клиенты (кроме except). Все надёжные сообщения матча идут одним каналом — порядок сохраняется.</summary>
+        public void SendToClients(string name, byte[] data, bool reliable = true, ulong except = ulong.MaxValue)
+        {
+            if (State != Status.Online || !IsHost) return;
+            SendToClients(name, (ref FastBufferWriter w) => w.WriteValueSafe(data),
+                reliable ? NetworkDelivery.ReliableFragmentedSequenced : NetworkDelivery.UnreliableSequenced,
+                except == ulong.MaxValue ? _nm.LocalClientId : except);
+        }
+
+        /// <summary>Номер места отправителя (или -1).</summary>
+        public int SlotOf(ulong clientId) => Lobby.Find(clientId)?.slot ?? -1;
+
+        /// <summary>Хост: матч начался (новые входящие — зрители) или закончился (все снова в комнате, Ready сброшен).</summary>
+        public void SetMatchRunning(bool running)
+        {
+            if (!IsHost || State != Status.Online) return;
+            if (running) Lobby.matchRunning = true;
+            else Lobby.EndMatch();
+            _myReady = false;
+            _myStartSeat = -1f;
+            LobbyUpdated();
         }
 
         private void OnClientConnected(ulong clientId)
@@ -296,6 +352,7 @@ namespace PocketHex.Net
         /// <summary>Нажал Ready у стола (startSeat — точка у стола, где стоит).</summary>
         public void SetReady(bool ready, float startSeat)
         {
+            if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat)) return;
             _myReady = ready;
             _myStartSeat = startSeat;
             PushState();
