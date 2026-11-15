@@ -51,7 +51,14 @@ namespace PocketHex.Core
         /// <summary>Действует только на один удар (а не на весь ход).</summary>
         public readonly bool OneShot;
 
-        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns, bool oneShot = false)
+        /// <summary>Сколько раз игрок может получить эту карту за игру (0 — без ограничений). Дальше она не выпадает.</summary>
+        public readonly int MaxPerGame;
+
+        /// <summary>Эффект складывается, если сыграть карту ещё раз (остальные — нельзя, пока действует первая).</summary>
+        public readonly bool Stacks;
+
+        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns,
+            bool oneShot = false, int maxPerGame = 0, bool stacks = false)
         {
             Id = id;
             Name = name;
@@ -59,6 +66,8 @@ namespace PocketHex.Core
             Kind = kind;
             Turns = turns;
             OneShot = oneShot;
+            MaxPerGame = maxPerGame;
+            Stacks = stacks;
         }
 
         public string DurationText => OneShot ? "1 SHOT" : Turns switch
@@ -77,16 +86,20 @@ namespace PocketHex.Core
     {
         public static readonly IReadOnlyList<CardDefinition> All = new[]
         {
-            new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", CardKind.Buff, CardDefinition.WholeGame),
-            new CardDefinition(CardId.ExtraTime, "Extra Time", "+5 seconds for every shot.", CardKind.Buff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", CardKind.Buff, CardDefinition.WholeGame,
+                maxPerGame: 2, stacks: true),
+            new CardDefinition(CardId.ExtraTime, "Extra Time", "+5 seconds for every shot.", CardKind.Buff, CardDefinition.WholeGame,
+                maxPerGame: 2, stacks: true),
             new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1, oneShot: true),
-            new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame,
+                maxPerGame: 1),
             new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1),
 
             new CardDefinition(CardId.BlindAim, "Blind Aim", "The shooter has no aim line.", CardKind.Debuff, 1),
             new CardDefinition(CardId.WeakArm, "Weak Arm", "Shooter's shots are 70% weaker.", CardKind.Debuff, 2),
             new CardDefinition(CardId.ShakyHands, "Shaky Hands", "Shooter's aim wobbles.", CardKind.Debuff, 1),
-            new CardDefinition(CardId.HurryUp, "Hurry Up", "Shooter gets 3 seconds less per shot.", CardKind.Debuff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.HurryUp, "Hurry Up", "Shooter gets 3 seconds less per shot.", CardKind.Debuff, CardDefinition.WholeGame,
+                maxPerGame: 2, stacks: true),
             new CardDefinition(CardId.SkipTurn, "Skip Turn", "The shooter skips this turn.", CardKind.Debuff, 0),
             new CardDefinition(CardId.BrickWall, "Brick Wall", "Block one pocket with a wall.", CardKind.Debuff, 1),
         };
@@ -176,10 +189,12 @@ namespace PocketHex.Core
     /// </summary>
     public static class CardDraft
     {
-        public static List<CardId> Offer(Random rng, int count)
+        /// <param name="allowed">Какие карты ещё могут выпасть этому игроку (лимит за игру); null — все.</param>
+        public static List<CardId> Offer(Random rng, int count, Func<CardId, bool> allowed = null)
         {
-            var buffs = CardCatalog.All.Where(c => c.Kind == CardKind.Buff).Select(c => c.Id).ToList();
-            var debuffs = CardCatalog.All.Where(c => c.Kind == CardKind.Debuff).Select(c => c.Id).ToList();
+            bool Ok(CardDefinition c) => allowed == null || allowed(c.Id);
+            var buffs = CardCatalog.All.Where(c => c.Kind == CardKind.Buff && Ok(c)).Select(c => c.Id).ToList();
+            var debuffs = CardCatalog.All.Where(c => c.Kind == CardKind.Debuff && Ok(c)).Select(c => c.Id).ToList();
             var result = new List<CardId>(count);
             bool buffFirst = rng.Next(2) == 0;
             for (int i = 0; i < count; i++)
@@ -208,8 +223,9 @@ namespace PocketHex.Core
     ///  • Раздача — перед игрой и затем каждые DraftEveryRounds кругов: на каждый пустой слот игрок
     ///    выбирает 1 из CardsOffered случайных карт (пропустить нельзя). Кто не потратил карты — пропускает раздачу.
     ///  • В начале хода тот, чей ход, играет бафф на себя, соперники — дебафф на него (каждый — не больше одной карты).
-    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими,
-    ///    но одинаковые карты на одного игрока не складываются (пока действует первая, вторую сыграть нельзя).
+    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими. Одинаковые карты
+    ///    складываются только у Extra Time, Hurry Up и Long Sight; у остальных вторую нельзя сыграть, пока действует первая.
+    ///  • Некоторые карты игрок может получить ограниченное число раз за игру (MaxPerGame) — потом они не выпадают.
     /// </summary>
     public sealed class MatchCards
     {
@@ -256,6 +272,20 @@ namespace PocketHex.Core
 
         private readonly Dictionary<PlayerId, int> _picksTotal = new Dictionary<PlayerId, int>();
 
+        // сколько раз игрок уже получал карту (для лимита «за игру»)
+        private readonly Dictionary<(PlayerId, CardId), int> _received = new Dictionary<(PlayerId, CardId), int>();
+
+        public int TimesReceived(PlayerId player, CardId card) => _received.TryGetValue((player, card), out var n) ? n : 0;
+
+        /// <summary>Может ли карта ещё выпасть игроку: у карт с лимитом — пока не получена MaxPerGame раз.</summary>
+        public bool CanReceive(PlayerId player, CardId card)
+        {
+            int max = CardCatalog.Get(card).MaxPerGame;
+            return max <= 0 || TimesReceived(player, card) < max;
+        }
+
+        private List<CardId> NewOffer(PlayerId player, Random rng) => CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c));
+
         /// <summary>
         /// Начать раздачу: каждому — по выбору на пустой слот. Кто не потратил ни одной карты (рука полна), пропускает.
         /// </summary>
@@ -270,7 +300,7 @@ namespace PocketHex.Core
                 int empty = _rules.HandSize - _hands[p].Count;
                 if (empty <= 0) continue;
                 _picksLeft[p] = _picksTotal[p] = empty;
-                _offers[p] = CardDraft.Offer(rng, _rules.CardsOffered);
+                _offers[p] = NewOffer(p, rng);
             }
         }
 
@@ -278,9 +308,11 @@ namespace PocketHex.Core
         public bool Pick(PlayerId player, int offerIndex)
         {
             if (!_offers.TryGetValue(player, out var offer) || offerIndex < 0 || offerIndex >= offer.Count) return false;
-            _hands[player].Add(offer[offerIndex]);
+            var card = offer[offerIndex];
+            _hands[player].Add(card);
+            _received[(player, card)] = TimesReceived(player, card) + 1;
             int left = --_picksLeft[player];
-            if (left > 0 && !HandFull(player)) _offers[player] = CardDraft.Offer(_rng ?? new Random(), _rules.CardsOffered);
+            if (left > 0 && !HandFull(player)) _offers[player] = NewOffer(player, _rng ?? new Random());
             else
             {
                 _offers.Remove(player);
@@ -299,8 +331,9 @@ namespace PocketHex.Core
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
             if (kind == CardKind.Buff ? player != shooter : player == shooter) return false;
-            // одинаковые эффекты не складываются: второй x2, второй Weak Arm и т.п. сыграть нельзя, пока действует первый
-            return !_effects.Any(e => e.Target == shooter && e.Card == card);
+            // Складываются только Extra Time, Hurry Up и Long Sight. Остальные одинаковые эффекты — нет:
+            // второй x2, второй Weak Arm и т.п. сыграть нельзя, пока действует первый.
+            return CardCatalog.Get(card).Stacks || !_effects.Any(e => e.Target == shooter && e.Card == card);
         }
 
         public bool HasPlayable(PlayerId player, PlayerId shooter) => Hand(player).Any(c => CanPlay(player, c, shooter));

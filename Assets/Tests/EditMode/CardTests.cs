@@ -177,6 +177,76 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Limits_PerGame()
+        {
+            Assert.AreEqual(2, CardCatalog.Get(CardId.LongSight).MaxPerGame);
+            Assert.AreEqual(2, CardCatalog.Get(CardId.ExtraTime).MaxPerGame);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.SafetyNet).MaxPerGame);
+            Assert.AreEqual(2, CardCatalog.Get(CardId.HurryUp).MaxPerGame);
+            foreach (var id in new[] { CardId.MagnetPockets, CardId.DoublePoints, CardId.BlindAim, CardId.WeakArm,
+                         CardId.ShakyHands, CardId.SkipTurn, CardId.BrickWall })
+                Assert.AreEqual(0, CardCatalog.Get(id).MaxPerGame, $"{id} — без ограничений");
+        }
+
+        [Test]
+        public void LimitedCards_StopAppearingAfterLimit()
+        {
+            // много раздач: игрок берёт ограниченную карту всякий раз, когда она выпадает, и сразу её «тратит»
+            var cards = new MatchCards(Rules, new[] { A });
+            var rng = new System.Random(4);
+            var limited = new[] { CardId.LongSight, CardId.ExtraTime, CardId.SafetyNet, CardId.HurryUp };
+            for (int round = 0; round < 300; round++)
+            {
+                cards.StartDraft(rng);
+                while (cards.PendingDraft.Contains(A))
+                {
+                    var offer = cards.Offer(A);
+                    foreach (var c in offer)
+                        if (!cards.CanReceive(A, c)) Assert.Fail($"{c} выпала сверх лимита");
+                    int pick = offer.ToList().FindIndex(c => limited.Contains(c));
+                    cards.Pick(A, pick >= 0 ? pick : 0);
+                }
+
+                foreach (var c in cards.Hand(A).ToList())
+                {
+                    cards.Play(A, c, CardCatalog.Get(c).Kind == CardKind.Buff ? A : B, pocket: 0);
+                    cards.StartTurn();
+                }
+
+                cards.EndTurn(A);
+                cards.EndTurn(B);
+            }
+
+            foreach (var c in limited)
+                Assert.AreEqual(CardCatalog.Get(c).MaxPerGame, cards.TimesReceived(A, c), $"{c} получена ровно столько раз, сколько разрешено");
+            Assert.Greater(cards.TimesReceived(A, CardId.DoublePoints) + cards.TimesReceived(A, CardId.MagnetPockets), 0);
+        }
+
+        [Test]
+        public void OnlyTimeAndSightCardsStack()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.LongSight);
+            cards.Give(A, CardId.LongSight);
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(B, CardId.HurryUp);
+            cards.Give(C, CardId.HurryUp);
+            cards.Give(B, CardId.BlindAim);
+
+            cards.Play(A, CardId.LongSight, A);
+            cards.Play(B, CardId.HurryUp, A);
+            cards.Play(C, CardId.HurryUp, A);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(A, CardId.LongSight, A), "второй Long Sight — можно, складывается");
+            cards.StartTurn();
+            cards.Play(A, CardId.ExtraTime, A);
+
+            var m = cards.ModifiersFor(A);
+            Assert.AreEqual(ShotModifiers.LongSightScale * ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
+            Assert.AreEqual(ShotModifiers.ExtraTimeSeconds - 2 * ShotModifiers.HurryUpSeconds, m.TimeBonusSeconds, 1e-4f);
+        }
+
+        [Test]
         public void TimeCards_WorkForWholeGame()
         {
             var cards = ThreePlayers();
