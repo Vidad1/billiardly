@@ -251,16 +251,18 @@ namespace PocketHex.Simulation
         public const string WallsRootName = "PocketWalls";
         public const float WallThickness = 0.03f;
 
-        /// <summary>Положение и размер стенки перед лузой (координаты стола): центр, направление вдоль стенки, длина.</summary>
-        public static (Vector2 center, Vector2 along, float length) WallGeometry(TableSettings spec, int pocket)
+        /// <summary>
+        /// Стенка перед лузой (координаты стола): стоит во «рту» лузы между губками, чуть внутрь стола —
+        /// так она не заходит ни в борта, ни в обод лузы. width — ширина «рта» (от губки до губки).
+        /// </summary>
+        public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket)
         {
             var mouth = TableColliders.PocketMouths(spec)[pocket];
             var along = (mouth.JawB - mouth.JawA).normalized;
             var outward = new Vector2(-along.y, along.x);
             var mid = (mouth.JawA + mouth.JawB) / 2f;
             if (Vector2.Dot(outward, mid) < 0f) outward = -outward; // наружу от центра стола
-            float length = Vector2.Distance(mouth.JawA, mouth.JawB) + 0.05f;
-            return (mid + outward * (WallThickness / 2f), along, length);
+            return (mid - outward * (WallThickness / 2f), along, Vector2.Distance(mouth.JawA, mouth.JawB));
         }
 
         private void ApplyWalls(int mask)
@@ -285,7 +287,8 @@ namespace PocketHex.Simulation
                 root.SetParent(transform, false);
             }
 
-            var (center, along, length) = WallGeometry(table, pocket);
+            var (center, along, width) = WallGeometry(table, pocket);
+            float length = width + 0.02f; // коллайдер чуть заходит в коллайдеры бортов — щелей нет (его не видно)
             var go = new GameObject($"Wall_{pocket}");
             go.transform.SetParent(root, false);
             go.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);

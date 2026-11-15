@@ -25,6 +25,8 @@ namespace PocketHex.Gameplay
         private Light[] _lights;
         private Transform[] _beams;
         private Material[] _beamMats;
+        private Transform[] _discs;
+        private Material _discMat;
         private bool _magnetOn;
         private float _magnetTime;
         private float _magnetFade; // 0..1 общая яркость
@@ -62,7 +64,8 @@ namespace PocketHex.Gameplay
         private GameObject CreateWall(int pocket, Material material, string name)
         {
             var spec = _table.Table;
-            var (center, along, length) = TablePhysics.WallGeometry(spec, pocket);
+            var (center, along, width) = TablePhysics.WallGeometry(spec, pocket);
+            float length = width - 0.006f; // ровно между губками, не заходя в борта
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             Destroy(go.GetComponent<Collider>()); // столкновения — в TablePhysics
@@ -95,11 +98,27 @@ namespace PocketHex.Gameplay
         private void CreateMagnetFx()
         {
             var pockets = TableColliders.PocketCenters(_table.Table);
+            var mouths = TableColliders.PocketMouths(_table.Table);
             _lights = new Light[pockets.Length];
             _beams = new Transform[pockets.Length];
             _beamMats = new Material[pockets.Length];
+            _discs = new Transform[pockets.Length];
+            _discMat = Transparent(new Color(Purple.r, Purple.g, Purple.b, 0f), additive: true);
+            _discMat.SetTexture("_BaseMap", RadiusTexture());
             for (int i = 0; i < pockets.Length; i++)
             {
+                // зона притяжения: круг радиусом MagnetRadius вокруг «рта» лузы, лежит на сукне (под бортами его не видно)
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                disc.name = "MagnetRadius_" + i;
+                Destroy(disc.GetComponent<Collider>());
+                disc.transform.SetParent(transform, false);
+                disc.transform.position = _table.ToWorld(mouths[i].Target, 0.002f);
+                disc.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                var dr = disc.GetComponent<MeshRenderer>();
+                dr.sharedMaterial = _discMat;
+                dr.shadowCastingMode = ShadowCastingMode.Off;
+                _discs[i] = disc.transform;
+
                 var light = new GameObject("MagnetLight_" + i).AddComponent<Light>();
                 light.transform.SetParent(transform, false);
                 light.transform.position = _table.ToWorld(pockets[i], 0.05f);
@@ -143,7 +162,31 @@ namespace PocketHex.Gameplay
                 _beams[i].position = new Vector3(p.x, _table.transform.position.y + height / 2f, p.z);
                 _beamMats[i].SetColor("_BaseColor", new Color(Purple.r, Purple.g, Purple.b, _magnetFade * (0.08f + 0.05f * pulse + 0.5f * burst)));
                 _beams[i].gameObject.SetActive(_magnetFade > 0.01f);
+
+                float size = _table.MagnetRadius * 2f * Mathf.Lerp(0.6f, 1f, rise);
+                _discs[i].localScale = new Vector3(size, size, 1f);
+                _discs[i].gameObject.SetActive(_magnetFade > 0.01f);
             }
+
+            _discMat.SetColor("_BaseColor", new Color(Purple.r, Purple.g, Purple.b, _magnetFade * (0.55f + 0.25f * pulse + 0.4f * burst)));
+        }
+
+        /// <summary>Круг зоны магнита: яркий ободок по краю и лёгкая заливка внутри.</summary>
+        private static Texture2D RadiusTexture()
+        {
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float r = new Vector2((x + 0.5f) / n * 2f - 1f, (y + 0.5f) / n * 2f - 1f).magnitude;
+                float rim = Mathf.Exp(-Mathf.Pow((r - 0.93f) / 0.035f, 2f));
+                float fill = r < 1f ? 0.22f * (1f - r * 0.6f) : 0f;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(rim + fill)));
+            }
+
+            tex.Apply();
+            return tex;
         }
 
         // ------------------------------------------------------------------ материалы

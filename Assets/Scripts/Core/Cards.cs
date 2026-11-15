@@ -166,18 +166,33 @@ namespace PocketHex.Core
         }
     }
 
-    /// <summary>Случайные карты для выбора: любая карта (бафф или дебафф) с равной вероятностью, без повторов.</summary>
+    /// <summary>
+    /// Случайные карты для выбора: баффы и дебаффы поровну (при выборе из двух — один бафф и один дебафф),
+    /// без повторов, в случайном порядке.
+    /// </summary>
     public static class CardDraft
     {
         public static List<CardId> Offer(Random rng, int count)
         {
-            var pool = CardCatalog.All.Select(c => c.Id).ToList();
+            var buffs = CardCatalog.All.Where(c => c.Kind == CardKind.Buff).Select(c => c.Id).ToList();
+            var debuffs = CardCatalog.All.Where(c => c.Kind == CardKind.Debuff).Select(c => c.Id).ToList();
             var result = new List<CardId>(count);
-            while (result.Count < count && pool.Count > 0)
+            bool buffFirst = rng.Next(2) == 0;
+            for (int i = 0; i < count; i++)
             {
-                int i = rng.Next(pool.Count);
-                result.Add(pool[i]);
-                pool.RemoveAt(i);
+                var pool = (i % 2 == 0) == buffFirst ? buffs : debuffs;
+                if (pool.Count == 0) pool = buffs.Count > 0 ? buffs : debuffs;
+                if (pool.Count == 0) break;
+                int k = rng.Next(pool.Count);
+                result.Add(pool[k]);
+                pool.RemoveAt(k);
+            }
+
+            // порядок на экране — случайный
+            for (int i = result.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (result[i], result[j]) = (result[j], result[i]);
             }
 
             return result;

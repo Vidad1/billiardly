@@ -140,9 +140,12 @@ namespace PocketHex.Gameplay
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
             _shooter = shooter;
+            _hurryBots = false;
+            // Новый ход: каждый снова может сыграть одну карту. Сбрасываем ДО проверки «есть ли что играть» —
+            // иначе отметка с прошлого хода не давала окну открыться, и карту можно было сыграть только раз за игру.
+            _cards.StartTurn();
             if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
-            _cards.StartTurn();
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -155,6 +158,8 @@ namespace PocketHex.Gameplay
 
             while (_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))
             {
+                // все люди уже сыграли или закончили — боты решают сразу, игра не ждёт таймер
+                if (Humans.Any() && Humans.All(h => _done.Contains(h.Id))) _hurryBots = true;
                 if (!_hold) _windowLeft -= Time.deltaTime;
                 yield return null;
             }
@@ -177,19 +182,17 @@ namespace PocketHex.Gameplay
             yield return new WaitForSeconds(2f);
         }
 
+        private bool _hurryBots;
+
         private IEnumerator BotWindow(PlayerInfo bot, float delay)
         {
-            yield return new WaitForSeconds(delay);
+            for (float t = 0f; t < delay && !_hurryBots; t += Time.deltaTime) yield return null;
             int played = 0;
             foreach (var card in BotChooseCards(bot))
             {
                 if (!_windowOpen || played >= 1) break; // не больше одной карты за ход
                 int pocket = card == CardId.BrickWall ? BestPocketForShooter() : -1;
-                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket)))
-                {
-                    played++;
-                    yield return new WaitForSeconds(0.5f);
-                }
+                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) played++;
             }
 
             _done.Add(bot.Id);

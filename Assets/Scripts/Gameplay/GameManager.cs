@@ -480,6 +480,18 @@ namespace PocketHex.Gameplay
             return $"забито {rest.Count}";
         }
 
+        /// <summary>Отладка: показать стенки у луз (маска через запятую: «0,3»), пустая строка — убрать.</summary>
+        public static string DebugWalls(string pockets)
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null) return "нет матча";
+            int mask = 0;
+            foreach (var p in (pockets ?? "").Split(','))
+                if (int.TryParse(p.Trim(), out int i) && i >= 0 && i < 6) mask |= 1 << i;
+            gm._fx.SetWalls(mask);
+            return $"стенки {mask}";
+        }
+
         /// <summary>Отладка: забить все шары, кроме одного (проверить конец матча).</summary>
         public static string DebugLeaveOneBall()
         {
