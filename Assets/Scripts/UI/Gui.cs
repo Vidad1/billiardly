@@ -42,5 +42,63 @@ namespace PocketHex.UI
         /// <summary>Прямоугольник по центру экрана.</summary>
         public static Rect Centered(float width, float height, float yOffset = 0) =>
             new Rect((Width - width) / 2, (Height - height) / 2 + yOffset, width, height);
+
+        // ------------------------------------------------------------------ мультяшные элементы
+
+        public static readonly Color Ink = new Color(0.14f, 0.11f, 0.16f);
+        public static readonly Color Panel = new Color(0.98f, 0.94f, 0.86f);
+
+        /// <summary>В линейном цветовом пространстве IMGUI высветляет цвета — переводим их заранее.</summary>
+        public static Color ToUi(Color c) =>
+            QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
+
+        /// <summary>Скруглённая плашка.</summary>
+        public static void Round(Rect r, Color c, float radius) =>
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, ToUi(c), 0f, radius);
+
+        /// <summary>Плашка в мультяшном стиле: тень, тёмная обводка, заливка.</summary>
+        public static void Card(Rect r, Color fill, float radius = 14f, float outline = 3f)
+        {
+            Round(new Rect(r.x, r.y + 4, r.width, r.height), new Color(0f, 0f, 0f, 0.25f), radius + outline);
+            Round(new Rect(r.x - outline, r.y - outline, r.width + outline * 2, r.height + outline * 2), Ink, radius + outline);
+            Round(r, fill, radius);
+        }
+
+        private static GUIStyle _outlined;
+
+        /// <summary>Жирный текст с тёмной обводкой (читается на любом фоне).</summary>
+        public static void OutlinedLabel(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            if (_outlined == null) _outlined = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false };
+            _outlined.fontSize = fontSize;
+            _outlined.alignment = anchor;
+            _outlined.normal.textColor = ToUi(Ink);
+            float o = Mathf.Max(1.5f, fontSize / 12f);
+            foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o), new Vector2(0, o + 1.5f) })
+                GUI.Label(new Rect(r.x + d.x, r.y + d.y, r.width, r.height), text, _outlined);
+            _outlined.normal.textColor = ToUi(color);
+            GUI.Label(r, text, _outlined);
+        }
+
+        private static GUIStyle _plain;
+
+        /// <summary>Обычный жирный текст заданного цвета.</summary>
+        public static void Text(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
+        {
+            if (_plain == null) _plain = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false };
+            _plain.fontSize = fontSize;
+            _plain.alignment = anchor;
+            _plain.normal.textColor = ToUi(color);
+            GUI.Label(r, text, _plain);
+        }
+
+        /// <summary>Мультяшная кнопка. Возвращает true при нажатии.</summary>
+        public static bool CartoonButton(Rect r, string text, Color fill)
+        {
+            bool hover = r.Contains(Event.current.mousePosition);
+            Card(r, hover ? Color.Lerp(fill, Color.white, 0.15f) : fill, 12f);
+            OutlinedLabel(r, text, 22, Color.white);
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
     }
 }

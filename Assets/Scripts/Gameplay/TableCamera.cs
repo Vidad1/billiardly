@@ -70,8 +70,7 @@ namespace PocketHex.Gameplay
         {
             _seatPosition = seatPosition;
             _seatFacing = facingAngle;
-            _hasSeat = true;
-            _mode = Mode.Seat;
+            _hasSeat = true; // режим не меняем: Tab и экран итогов могут держать «обзор»
             if (instant) _snap = true;
         }
 

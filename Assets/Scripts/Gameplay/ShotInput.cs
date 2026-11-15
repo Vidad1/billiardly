@@ -1,3 +1,4 @@
+using System.Collections;
 using PocketHex.Core;
 using PocketHex.Simulation;
 using PocketHex.Table;
@@ -8,52 +9,49 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Управление ударом игрока:
+    /// Удар игрока, чей сейчас ход (очерёдностью управляет GameManager):
     ///  • A/D или ←/→ — свободно скользить вокруг стола (Shift — медленно), камера едет следом;
     ///  • мышь — направление удара от битка;
     ///  • зажать ЛКМ — набор силы, отпустить — удар; E — отменить набранный удар;
-    ///  • Tab — обзор всего стола; R — расставить шары заново; пробел — ускорить ×4.
-    /// Ходы по очереди и бот появятся в блоке «Правила и ходы»; пока бьёт первый игрок.
+    ///  • Tab — обзор всего стола; пробел — ускорить ×4.
+    /// Ходом бота управляет PlayBotShot: кий плавно доворачивается и набирает силу у всех на виду.
     /// </summary>
     public sealed class ShotInput : MonoBehaviour
     {
         private const float ChargeSeconds = 1.4f;
         private const float SlideMetersPerSecond = 1.6f; // скорость обхода стола
         private const float AimLineLength = 0.48f;       // длина линии прицела, м
-        private const float MaxElevation = 11f;      // максимальный подъём кия у борта, градусы
+        private const float MaxElevation = 11f;          // максимальный подъём кия у борта, градусы
 
         private GameManager _game;
         private TablePhysics _table;
         private TableCamera _camera3D;
-        private PlayerInfo _player;
-        private PlayerCue _cue;
         private Camera _camera;
         private LineRenderer _aimLine;
+
+        private PlayerInfo _player;
+        private PlayerCue _cue;
+        private bool _humanControl;
+        private bool _active;
 
         private float _angle;
         private float _power;
         private bool _charging;
         private bool _waitRelease;
         private ShotOutcome _lastOutcome;
-        private int _shots;
 
         private int _seatTarget;
         private float _seatPos;
 
-        public void Init(GameManager game, PlayerInfo player, PlayerCue cue, TableCamera tableCamera)
+        public float SeatPosition => _seatPos;
+        public bool IsCharging => _charging;
+
+        public void Init(GameManager game, TableCamera tableCamera)
         {
             _game = game;
             _table = game.Table;
-            _player = player;
-            _cue = cue;
             _camera3D = tableCamera;
-            _seatTarget = player.SeatIndex;
-            _seatPos = player.SeatIndex;
-            _table.ShotFinished += o =>
-            {
-                _lastOutcome = o;
-                Debug.Log($"[Удар {_shots}] {o}");
-            };
+            _table.ShotFinished += o => _lastOutcome = o;
 
             _aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             _aimLine.transform.SetParent(transform, false);
@@ -62,52 +60,82 @@ namespace PocketHex.Gameplay
             _aimLine.numCapVertices = 2;
             _aimLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _aimLine.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 1f, 1f, 0.9f) };
+            _aimLine.enabled = false;
+        }
 
-            UpdateSeatCamera(instant: true);
+        /// <summary>Передать удар игроку: его кий, его позиция у стола; human = false — бьёт бот.</summary>
+        public void BeginTurn(PlayerInfo player, PlayerCue cue, bool human, float seatPosition, bool instantCamera)
+        {
+            _player = player;
+            _cue = cue;
+            _humanControl = human;
+            _active = true;
+            _charging = false;
+            _waitRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
+            _power = 0f;
+            _seatPos = Mathf.Repeat(seatPosition, SeatCount);
+            _seatTarget = Mathf.RoundToInt(_seatPos) % SeatCount;
+            AimFromSeat();
+            UpdateSeatCamera(instantCamera);
+            _camera3D?.SetMode(TableCamera.Mode.Seat);
+        }
+
+        /// <summary>Удар сделан или ход закончился: управление отключается, позиция у стола запоминается.</summary>
+        public void EndTurn()
+        {
+            _active = false;
+            _charging = false;
+            _power = 0f;
+            StopAllCoroutines();
         }
 
         private int SeatCount => _game.Seats.Count;
 
         private void Update()
         {
-            if (_table == null) return;
+            if (_table == null || _player == null) return;
             if (_camera == null) _camera = Camera.main;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
             Time.timeScale = kb != null && kb.spaceKey.isPressed ? 4f : 1f;
-            if (kb != null && kb.rKey.wasPressedThisFrame && !_table.ShotInProgress)
-            {
-                _table.Rack();
-                _lastOutcome = null;
-            }
-
             if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
 
-            HandleSeatSliding(kb);
+            bool human = _active && _humanControl;
+            if (human) HandleSeatSliding(kb);
+            UpdateSeatCamera(instant: false);
 
             var cueBall = _table.CueBall;
-            bool canAim = !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
-            _aimLine.enabled = canAim;
-            // Пока целимся — камера смотрит на биток, пока шары катятся — на центр стола.
-            if (_camera3D != null) _camera3D.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
+            bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
+            _aimLine.enabled = canAim && human;
+            if (_cue != null) _cue.SetVisible(canAim);
+            // Пока целятся — камера смотрит на биток, пока шары катятся — на центр стола.
+            _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
             if (!canAim)
             {
                 _charging = false;
-                if (cueBall != null && cueBall.Pocketed && !_table.ShotInProgress)
-                    _table.Respot(0, _table.Table.HeadSpot); // биток в лузе — вернуть на «дом»
                 return;
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            if (mouse != null && TryGetTablePoint(mouse.position.ReadValue(), out var point))
+            if (human && mouse != null && TryGetTablePoint(mouse.position.ReadValue(), out var point))
             {
                 var dir = point - cuePos;
                 if (dir.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(dir.y, dir.x);
             }
 
-            HandleCharge(kb, mouse);
+            if (human) HandleCharge(kb, mouse);
             UpdateVisuals(cuePos);
+        }
+
+        /// <summary>Начальное направление кия — от точки игрока через биток.</summary>
+        private void AimFromSeat()
+        {
+            var cueBall = _table.CueBall;
+            if (cueBall == null) return;
+            var seat = SeatLayout.Evaluate(_table.Table, SeatCount, _game.Config.seatMargin, _seatPos);
+            var d = _table.ToTable(cueBall.transform.position) - seat.Position;
+            if (d.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(d.y, d.x);
         }
 
         // ------------------------------------------------------------------ точки у стола
@@ -125,15 +153,11 @@ namespace PocketHex.Gameplay
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) dir += 1;
             }
 
-            if (dir != 0)
-            {
-                float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
-                _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
-                int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
-                if (nearest != _seatTarget && _game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
-            }
-
-            UpdateSeatCamera(instant: false);
+            if (dir == 0) return;
+            float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
+            _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
+            int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
+            if (nearest != _seatTarget && _game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
         }
 
         /// <summary>Расстояние между соседними точками по периметру, м.</summary>
@@ -162,39 +186,9 @@ namespace PocketHex.Gameplay
             if (_camera3D == null) return;
             var seat = SeatLayout.Evaluate(_table.Table, SeatCount, _game.Config.seatMargin, _seatPos);
             _camera3D.FollowSeat(seat.Position, seat.FacingAngle, instant);
-            if (instant) _camera3D.SetMode(TableCamera.Mode.Seat);
         }
 
-        /// <summary>Для автоматической проверки (DevBridge): показать шкалу силы с 20% (без удара).</summary>
-        public static string DebugCharge()
-        {
-            var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
-            input._charging = true;
-            input._power = 0.2f;
-            input._waitRelease = false;
-            return "набор с 20%";
-        }
-
-        /// <summary>Для автоматической проверки (DevBridge): сдвинуться на полточки (позиция между точками).</summary>
-        public static string DebugNudge()
-        {
-            var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
-            input._seatPos = Mathf.Repeat(input._seatPos + 0.5f, input.SeatCount);
-            return $"позиция {input._seatPos:0.00}";
-        }
-
-        /// <summary>Для автоматической проверки (DevBridge): перейти на точку вперёд.</summary>
-        public static string DebugSlide()
-        {
-            var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
-            input.StepSeat(1);
-            return $"точка {input._seatTarget}";
-        }
-
-        // ------------------------------------------------------------------ удар
+        // ------------------------------------------------------------------ удар человека
 
         private void HandleCharge(Keyboard kb, Mouse mouse)
         {
@@ -225,10 +219,51 @@ namespace PocketHex.Gameplay
             if (_charging && mouse.leftButton.wasReleasedThisFrame)
             {
                 _charging = false;
-                if (_game.Commands.Submit(new ShotCommand(_player.Id, _angle, _power))) _shots++;
+                _game.Commands.Submit(new ShotCommand(_player.Id, _angle, _power));
                 _power = 0f;
             }
         }
+
+        /// <summary>Отменить набор силы (например, когда вышло время хода).</summary>
+        public void CancelCharge()
+        {
+            _charging = false;
+            _power = 0f;
+        }
+
+        // ------------------------------------------------------------------ удар бота
+
+        /// <summary>Бот: плавно довернуть кий к нужному углу, набрать силу и ударить.</summary>
+        public void PlayBotShot(float angle, float power) => StartCoroutine(BotShotRoutine(angle, power));
+
+        private IEnumerator BotShotRoutine(float targetAngle, float targetPower)
+        {
+            yield return new WaitForSeconds(0.6f);
+            float start = _angle;
+            float delta = Mathf.DeltaAngle(start * Mathf.Rad2Deg, targetAngle * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
+            {
+                _angle = start + delta * Mathf.SmoothStep(0f, 1f, t);
+                yield return null;
+            }
+
+            _angle = targetAngle;
+            yield return new WaitForSeconds(0.25f);
+            _charging = true;
+            _power = 0f;
+            while (_power < targetPower)
+            {
+                _power = Mathf.Min(targetPower, _power + Time.deltaTime / ChargeSeconds);
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(0.15f);
+            _charging = false;
+            _game.Commands.Submit(new ShotCommand(_player.Id, _angle, _power));
+            _power = 0f;
+        }
+
+        // ------------------------------------------------------------------ кий и прицел
 
         private void UpdateVisuals(Vector2 cuePos)
         {
@@ -273,22 +308,47 @@ namespace PocketHex.Gameplay
             return true;
         }
 
-        /// <summary>Для автоматической проверки (DevBridge): сильный разбой без мыши.</summary>
+        // ------------------------------------------------------------------ отладка (DevBridge)
+
         public static string DebugBreakShot()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput (не в режиме игры?)";
+            if (input == null || input._player == null) return "нет ShotInput (не в режиме игры?)";
             bool ok = input._game.Commands.Submit(new ShotCommand(input._player.Id, 0.0, 1.0));
-            if (ok) input._shots++;
             return ok ? "разбой" : "удар отклонён";
         }
 
-        /// <summary>Для автоматической проверки: итог последнего удара.</summary>
         public static string DebugLastOutcome()
         {
             var input = FindAnyObjectByType<ShotInput>();
             if (input == null) return "нет ShotInput";
             return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "нет удара";
+        }
+
+        public static string DebugCharge()
+        {
+            var input = FindAnyObjectByType<ShotInput>();
+            if (input == null) return "нет ShotInput";
+            input._charging = true;
+            input._power = 0.2f;
+            input._waitRelease = false;
+            return "набор с 20%";
+        }
+
+        public static string DebugNudge()
+        {
+            var input = FindAnyObjectByType<ShotInput>();
+            if (input == null) return "нет ShotInput";
+            input._seatPos = Mathf.Repeat(input._seatPos + 0.5f, input.SeatCount);
+            return $"позиция {input._seatPos:0.00}";
+        }
+
+        public static string DebugSlide()
+        {
+            var input = FindAnyObjectByType<ShotInput>();
+            if (input == null) return "нет ShotInput";
+            input.StepSeat(1);
+            return $"точка {input._seatTarget}";
         }
 
         // ------------------------------------------------------------------ индикатор силы
@@ -301,7 +361,7 @@ namespace PocketHex.Gameplay
             (1f, new Color(0.93f, 0.22f, 0.2f)),     // красный
         };
 
-        private static Color PowerColor(float p)
+        public static Color PowerColor(float p)
         {
             for (int i = 1; i < PowerGradient.Length; i++)
             {
@@ -313,12 +373,6 @@ namespace PocketHex.Gameplay
 
             return PowerGradient[PowerGradient.Length - 1].c;
         }
-
-        // В линейном цветовом пространстве IMGUI высветляет цвета — переводим их заранее, чтобы были сочными.
-        private static Color Ui(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
-
-        private static void Round(Rect r, Color c, float radius) =>
-            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Ui(c), 0f, radius);
 
         /// <summary>Мультяшная шкала силы внизу экрана (без подписей): толстая обводка, блик, цвет от зелёного к красному.</summary>
         private void OnGUI()
@@ -332,21 +386,21 @@ namespace PocketHex.Gameplay
             if (_power >= 0.99f) x += Mathf.Sin(Time.unscaledTime * 40f) * 2.5f;
             var bar = new Rect(x, y, w, h);
 
-            Round(new Rect(x - 5, y - 1, w + 10, h + 12), new Color(0f, 0f, 0f, 0.28f), 22f);   // тень
-            Round(new Rect(x - 5, y - 5, w + 10, h + 10), new Color(0.14f, 0.11f, 0.16f), 22f); // обводка
-            Round(bar, new Color(0.3f, 0.27f, 0.33f), 17f);                                      // жёлоб
+            Gui.Round(new Rect(x - 5, y - 1, w + 10, h + 12), new Color(0f, 0f, 0f, 0.28f), 22f);   // тень
+            Gui.Round(new Rect(x - 5, y - 5, w + 10, h + 10), Gui.Ink, 22f);                         // обводка
+            Gui.Round(bar, new Color(0.3f, 0.27f, 0.33f), 17f);                                      // жёлоб
 
             if (_power > 0.001f)
             {
                 float fw = Mathf.Max(h, w * _power);
                 var color = PowerColor(_power);
-                Round(new Rect(x, y, fw, h), color, 17f);
-                Round(new Rect(x, y + h * 0.55f, fw, h * 0.45f), Color.Lerp(color, Color.black, 0.18f), 17f); // объём снизу
-                Round(new Rect(x + 8, y + 5, Mathf.Max(0, fw - 16), h * 0.26f), new Color(1f, 1f, 1f, 0.45f), 6f); // блик
+                Gui.Round(new Rect(x, y, fw, h), color, 17f);
+                Gui.Round(new Rect(x, y + h * 0.55f, fw, h * 0.45f), Color.Lerp(color, Color.black, 0.18f), 17f); // объём снизу
+                Gui.Round(new Rect(x + 8, y + 3, Mathf.Max(0, fw - 16), h * 0.26f), new Color(1f, 1f, 1f, 0.45f), 6f); // блик
             }
 
             for (int i = 1; i < 4; i++) // деления 25 / 50 / 75 %
-                Round(new Rect(x + w * i / 4f - 1.5f, y + 6, 3, h - 12), new Color(0.14f, 0.11f, 0.16f, 0.35f), 1.5f);
+                Gui.Round(new Rect(x + w * i / 4f - 1.5f, y + 4, 3, h - 8), new Color(0.14f, 0.11f, 0.16f, 0.35f), 1.5f);
         }
     }
 }
