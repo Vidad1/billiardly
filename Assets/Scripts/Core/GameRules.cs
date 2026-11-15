@@ -41,6 +41,9 @@ namespace PocketHex.Core
         /// <summary>Раздача карт — перед игрой и затем каждые N кругов (круг — по одному ходу каждого игрока).</summary>
         public int DraftEveryRounds = 3;
 
+        /// <summary>Сетевая игра: сколько секунд на каждый выбор карты при раздаче (потом берётся первая).</summary>
+        public double DraftPickSeconds = 15;
+
         /// <summary>Очков за забитый шар.</summary>
         public int PointsPerBall = 1;
 

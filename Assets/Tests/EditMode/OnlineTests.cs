@@ -75,6 +75,26 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Lobby_EndMatch_ResetsScoresAndRound()
+        {
+            var lobby = new OnlineLobby { matchRunning = true, matchRound = 4, currentSlot = 1 };
+            lobby.Join(0, "A", null).score = 5;
+            lobby.EndMatch();
+            Assert.AreEqual(0, lobby.Find(0).score);
+            Assert.AreEqual(0, lobby.matchRound);
+            Assert.AreEqual(-1, lobby.currentSlot);
+            Assert.IsFalse(lobby.matchRunning);
+        }
+
+        [Test]
+        public void Chat_Clean_RemovesControlsAndLimitsLength()
+        {
+            Assert.AreEqual("hi there", PocketHex.App.ChatBox.Clean("  hi \n\t  there  "));
+            Assert.AreEqual("", PocketHex.App.ChatBox.Clean("   "));
+            Assert.AreEqual(PocketHex.App.ChatBox.MaxLength, PocketHex.App.ChatBox.Clean(new string('x', 300)).Length);
+        }
+
+        [Test]
         public void Lobby_SurvivesJsonRoundTrip()
         {
             var lobby = new OnlineLobby();

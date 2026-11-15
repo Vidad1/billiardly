@@ -173,6 +173,8 @@ namespace PocketHex.Gameplay
                 }
 
             _match = new MatchState(_roster, _rules);
+            if (Online && !Replica)
+                NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, 0)), 1, _match.Current.Id.Value);
             _fx = gameObject.AddComponent<PocketFx>();
             _fx.Init(table);
             _cards = gameObject.AddComponent<CardController>();
@@ -389,6 +391,8 @@ namespace PocketHex.Gameplay
         private void ApplyResult(TurnResult result)
         {
             _match.Apply(result);
+            if (Online && !Replica)
+                NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, p.Score)), _match.RoundNumber, _match.IsOver ? -1 : _match.Current.Id.Value);
             _cards.Cards.EndShot(result.Player); // эффекты «на один удар» (магнит) закончились
             if (result.ExtraTurn) RefreshEffects(_match.Current);
             else
@@ -420,7 +424,7 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             var kb = Keyboard.current;
-            if (_match != null && kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over && !_cards.PickingPocket)
+            if (_match != null && kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over && !_cards.PickingPocket && !ChatBox.Captures)
                 SetPaused(!Paused);
 
             if (Online && !Replica && _match != null && !_match.IsOver) ActForLeftPlayers();
@@ -492,14 +496,17 @@ namespace PocketHex.Gameplay
             return true;
         }
 
-        /// <summary>Хост: за вышедших — взять первую карту раздачи и закончить с картами в окне.</summary>
+        /// <summary>
+        /// Хост: за вышедших — взять первую карту раздачи и закончить с картами в окне;
+        /// кто слишком долго выбирает карту при раздаче (дольше DraftPickSeconds) — за него берётся первая.
+        /// </summary>
         private void ActForLeftPlayers()
         {
             foreach (var p in _roster.Players)
             {
-                if (!p.Left) continue;
-                if (_cards.Cards.DraftInProgress && _cards.Cards.PendingDraft.Contains(p.Id)) Commands.Submit(new PickCardCommand(p.Id, 0));
-                if (_cards.WindowOpen && !_cards.IsDone(p.Id)) Commands.Submit(new EndCardsCommand(p.Id));
+                bool pending = _cards.Cards.DraftInProgress && _cards.Cards.PendingDraft.Contains(p.Id);
+                if (pending && (p.Left || _cards.PickTimeLeft(p.Id) <= 0f)) Commands.Submit(new PickCardCommand(p.Id, 0));
+                if (p.Left && _cards.WindowOpen && !_cards.IsDone(p.Id)) Commands.Submit(new EndCardsCommand(p.Id));
             }
         }
 

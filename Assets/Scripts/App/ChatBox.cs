@@ -1,0 +1,298 @@
+using System.Collections.Generic;
+using System.IO;
+using PocketHex.Net;
+using PocketHex.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace PocketHex.App
+{
+    /// <summary>
+    /// Чат сетевой комнаты (живёт рядом с NetSession, работает и в комнате, и в матче).
+    /// T — написать, Enter — отправить, Esc — отмена. Сообщения внизу слева, гаснут через 10 с;
+    /// пока пишешь — видны последние 8. Вход и выход игроков — серыми строками.
+    /// Сеть: клиент → хост «bl.say» (текст), хост проверяет и рассылает всем «bl.chat» (место + текст).
+    /// </summary>
+    public sealed class ChatBox : MonoBehaviour
+    {
+        public const int MaxLength = 100;
+        private const float ShowSeconds = 10f;
+        private const int MaxLines = 8, FontSize = 17;
+        private const string MsgSay = "bl.say", MsgChat = "bl.chat";
+
+        // те же цвета мест, что у игроков в матче (GameManager.playerColors по умолчанию)
+        private static readonly Color[] SlotColors =
+        {
+            new Color(0.93f, 0.42f, 0.2f),
+            new Color(0.25f, 0.5f, 0.85f),
+            new Color(0.4f, 0.75f, 0.35f),
+            new Color(0.95f, 0.78f, 0.25f),
+        };
+
+        private static readonly Color SystemColor = new Color(0.8f, 0.8f, 0.8f);
+
+        /// <summary>Сейчас пишут сообщение — управление игрой не реагирует на клавиши.</summary>
+        public static bool Typing { get; private set; }
+
+        private static int _closedFrame = -10;
+        private static readonly bool Trace = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-bl-trace") >= 0;
+
+        /// <summary>Клавиатура занята чатом (в том числе в кадр, когда его закрыли Enter или Esc).</summary>
+        public static bool Captures => Typing || Time.frameCount - _closedFrame <= 1;
+
+        private readonly List<(string who, Color color, string text, float time)> _lines = new List<(string, Color, string, float)>();
+        private readonly Dictionary<ulong, string> _known = new Dictionary<ulong, string>();
+        private NetSession _net;
+        private string _draft = "";
+        private bool _focusPending;
+        private int _openFrame;
+        private bool _knownReady;
+
+        private void Start()
+        {
+            _net = GetComponent<NetSession>();
+            _net.RegisterMessage(MsgSay, OnSay);
+            _net.RegisterMessage(MsgChat, OnChat);
+            _net.LobbyChanged += OnLobbyChanged;
+        }
+
+        private void OnDestroy()
+        {
+            if (_net != null) _net.LobbyChanged -= OnLobbyChanged;
+        }
+
+        private static bool InGame => SceneManager.GetActiveScene().name == SceneNames.Game;
+
+        private void Update()
+        {
+            if (!NetSession.IsOnline)
+            {
+                // вышли из комнаты — чат чистый для следующей
+                Typing = false;
+                _lines.Clear();
+                _known.Clear();
+                _knownReady = false;
+                return;
+            }
+
+            var kb = Keyboard.current;
+            if (!Typing && InGame && kb != null && kb.tKey.wasPressedThisFrame && Time.frameCount - _closedFrame > 1)
+            {
+                Typing = true;
+                _draft = "";
+                _focusPending = true;
+                _openFrame = Time.frameCount;
+            }
+        }
+
+        private void Close()
+        {
+            Typing = false;
+            _closedFrame = Time.frameCount;
+            GUI.FocusControl(null);
+        }
+
+        // ------------------------------------------------------------------ сеть
+
+        private void Send(string raw)
+        {
+            string text = Clean(raw);
+            if (text.Length == 0) return;
+            if (_net.IsHost)
+            {
+                var me = _net.Me;
+                if (me == null) return;
+                Deliver(me.slot, text);
+                Broadcast(me.slot, text);
+            }
+            else _net.SendToHost(MsgSay, Pack(w => w.Write(text)));
+        }
+
+        /// <summary>Хост: сообщение от игрока — проверить и разослать всем (и ему самому).</summary>
+        private void OnSay(ulong sender, byte[] data)
+        {
+            if (!_net.IsHost) return;
+            int slot = _net.SlotOf(sender);
+            if (slot < 0) return;
+            string text;
+            using (var r = new BinaryReader(new MemoryStream(data))) text = Clean(r.ReadString());
+            if (text.Length == 0) return;
+            Deliver(slot, text);
+            Broadcast(slot, text);
+        }
+
+        private void Broadcast(int slot, string text) =>
+            _net.SendToClients(MsgChat, Pack(w =>
+            {
+                w.Write((byte)slot);
+                w.Write(text);
+            })); // всем клиентам (хост показал у себя сам)
+
+        private void OnChat(ulong sender, byte[] data)
+        {
+            if (_net.IsHost) return;
+            using var r = new BinaryReader(new MemoryStream(data));
+            int slot = r.ReadByte();
+            Deliver(slot, Clean(r.ReadString()));
+        }
+
+        private void Deliver(int slot, string text)
+        {
+            var m = _net.Lobby.FindSlot(slot);
+            Add(m != null ? m.name : "?", SlotColors[Mathf.Abs(slot) % SlotColors.Length], text);
+        }
+
+        /// <summary>Кто вошёл и вышел — серой строкой в чат.</summary>
+        private void OnLobbyChanged()
+        {
+            var now = new Dictionary<ulong, string>();
+            foreach (var m in _net.Lobby.members) now[m.clientId] = m.name;
+            if (_knownReady)
+            {
+                foreach (var kv in now)
+                    if (!_known.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} joined the room");
+                foreach (var kv in _known)
+                    if (!now.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} left the room");
+            }
+
+            _known.Clear();
+            foreach (var kv in now) _known[kv.Key] = kv.Value;
+            _knownReady = true;
+        }
+
+        private void Add(string who, Color color, string text)
+        {
+            _lines.Add((who, color, text, Time.unscaledTime));
+            if (Trace) Debug.Log($"[Чат] {who ?? "*"}: {text}");
+            if (_lines.Count > 30) _lines.RemoveAt(0);
+        }
+
+        /// <summary>Без управляющих символов, без лишних пробелов, не длиннее 100 символов.</summary>
+        public static string Clean(string raw)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in raw ?? "")
+            {
+                if (sb.Length >= MaxLength) break;
+                if (char.IsControl(c)) continue;
+                if (c == ' ' && (sb.Length == 0 || sb[sb.Length - 1] == ' ')) continue;
+                sb.Append(c);
+            }
+
+            return sb.ToString().Trim();
+        }
+
+        private static byte[] Pack(System.Action<BinaryWriter> write)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms)) write(w);
+            return ms.ToArray();
+        }
+
+        // ------------------------------------------------------------------ интерфейс
+
+        private GUIStyle _field;
+
+        private void OnGUI()
+        {
+            if (!NetSession.IsOnline || !InGame) return;
+            Gui.Begin();
+            GUI.depth = -30; // поверх матча и карт
+
+            if (Typing) HandleKeys();
+
+            // строки: снизу вверх; пока пишешь — все последние, иначе — только свежие (с затуханием)
+            float x = 16f, y = Gui.Height - (Typing ? 92f : 62f);
+            int shown = 0;
+            for (int i = _lines.Count - 1; i >= 0 && shown < MaxLines; i--)
+            {
+                var line = _lines[i];
+                float age = Time.unscaledTime - line.time;
+                if (!Typing && age > ShowSeconds) break;
+                float alpha = Typing ? 1f : Mathf.Clamp01((ShowSeconds - age) / 1.5f);
+                y -= 24f;
+                float nameW = 0f;
+                if (line.who != null)
+                {
+                    string who = line.who + ": ";
+                    nameW = Gui.MeasureText(who, FontSize);
+                    Gui.OutlinedLabel(new Rect(x, y, nameW + 4, 24), who, FontSize, Fade(line.color, alpha), TextAnchor.MiddleLeft);
+                }
+
+                Gui.OutlinedLabel(new Rect(x + nameW, y, 760, 24), line.text, FontSize, Fade(line.who != null ? Color.white : SystemColor, alpha), TextAnchor.MiddleLeft);
+                shown++;
+            }
+
+            if (!Typing)
+            {
+                if (_lines.Count == 0 || Time.unscaledTime - _lines[_lines.Count - 1].time > ShowSeconds)
+                    Gui.Text(new Rect(x, Gui.Height - 62, 300, 24), "T — chat", 14, new Color(1f, 1f, 1f, 0.55f));
+                return;
+            }
+
+            var box = new Rect(x, Gui.Height - 84, 560, 38);
+            Gui.Round(box, new Color(0.08f, 0.07f, 0.1f, 0.75f), 10f);
+            _field ??= new GUIStyle(GUI.skin.textField)
+            {
+                fontSize = FontSize,
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(10, 10, 4, 4),
+            };
+            GUI.SetNextControlName("ChatInput");
+            _draft = GUI.TextField(new Rect(box.x + 4, box.y + 4, box.width - 8, box.height - 8), _draft ?? "", MaxLength, _field);
+            if (_focusPending)
+            {
+                GUI.FocusControl("ChatInput");
+                _focusPending = false;
+            }
+
+            Gui.Text(new Rect(box.xMax + 10, box.y, 260, box.height), "Enter — send  •  Esc — cancel", 13, new Color(1f, 1f, 1f, 0.7f));
+        }
+
+        private void HandleKeys()
+        {
+            var e = Event.current;
+            if (e.type != EventType.KeyDown) return;
+            // буква T, которой открыли чат, не должна попасть в сообщение
+            if (Time.frameCount <= _openFrame + 1 && (e.character == 't' || e.character == 'T') && string.IsNullOrEmpty(_draft))
+            {
+                e.Use();
+                return;
+            }
+
+            if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n')
+            {
+                Send(_draft);
+                _draft = "";
+                Close();
+                e.Use();
+            }
+            else if (e.keyCode == KeyCode.Escape)
+            {
+                _draft = "";
+                Close();
+                e.Use();
+            }
+        }
+
+        private static Color Fade(Color c, float a) => new Color(c.r, c.g, c.b, c.a * a);
+
+        // ------------------------------------------------------------------ отладка (DevBridge)
+
+        public static string DebugSay(string text)
+        {
+            var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
+            if (chat == null || !NetSession.IsOnline) return "нет сети";
+            chat.Send(text);
+            return "отправлено";
+        }
+
+        public static string DebugLines()
+        {
+            var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
+            if (chat == null) return "нет чата";
+            return string.Join(" | ", chat._lines.ConvertAll(l => $"{l.who ?? "*"}: {l.text}"));
+        }
+    }
+}

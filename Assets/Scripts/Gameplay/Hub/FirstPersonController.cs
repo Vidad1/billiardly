@@ -61,7 +61,8 @@ namespace PocketHex.Gameplay
             bool locked = Cursor.lockState == CursorLockMode.Locked;
 
             _camera.fieldOfView = GameSettings.FieldOfView;
-            if (ControlEnabled && locked && mouse != null)
+            bool control = ControlEnabled && !ChatBox.Typing; // пока пишут в чат — стоим
+            if (control && locked && mouse != null)
             {
                 var d = mouse.delta.ReadValue();
                 float sens = GameSettings.MouseSensitivity;
@@ -77,7 +78,7 @@ namespace PocketHex.Gameplay
             }
 
             var move = Vector3.zero;
-            if (ControlEnabled && kb != null)
+            if (control && kb != null)
             {
                 if (kb.wKey.isPressed) move.z += 1;
                 if (kb.sKey.isPressed) move.z -= 1;

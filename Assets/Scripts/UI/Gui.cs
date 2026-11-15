@@ -108,6 +108,15 @@ namespace PocketHex.UI
         }
 
         private static GUIStyle _plain;
+        private static GUIStyle _measure;
+
+        /// <summary>Ширина текста (тем же шрифтом, что Text и OutlinedLabel).</summary>
+        public static float MeasureText(string text, int fontSize)
+        {
+            if (_measure == null) _measure = PlainLabel();
+            _measure.fontSize = fontSize;
+            return _measure.CalcSize(new GUIContent(text)).x;
+        }
 
         /// <summary>Обычный жирный текст заданного цвета.</summary>
         public static void Text(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)

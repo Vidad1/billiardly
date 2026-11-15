@@ -1,3 +1,4 @@
+using PocketHex.App;
 using System.Collections;
 using PocketHex.Core;
 using PocketHex.Simulation;
@@ -139,7 +140,7 @@ namespace PocketHex.Gameplay
         {
             if (_table == null || _player == null) return;
             if (_camera == null) _camera = Camera.main;
-            var kb = Keyboard.current;
+            var kb = ChatBox.Captures ? null : Keyboard.current; // пока пишут в чат — клавиши не трогаем
             var mouse = Mouse.current;
 
             // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
