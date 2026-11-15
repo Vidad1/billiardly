@@ -19,6 +19,7 @@ namespace PocketHex.Gameplay
     {
         private const float ChargeSeconds = 1.4f;
         private const float SlideMetersPerSecond = 1.6f; // скорость обхода стола
+        private const float AimLineLength = 0.48f;       // длина линии прицела, м
         private const float MaxElevation = 11f;      // максимальный подъём кия у борта, градусы
 
         private GameManager _game;
@@ -164,6 +165,17 @@ namespace PocketHex.Gameplay
             if (instant) _camera3D.SetMode(TableCamera.Mode.Seat);
         }
 
+        /// <summary>Для автоматической проверки (DevBridge): показать шкалу силы с 20% (без удара).</summary>
+        public static string DebugCharge()
+        {
+            var input = FindAnyObjectByType<ShotInput>();
+            if (input == null) return "нет ShotInput";
+            input._charging = true;
+            input._power = 0.2f;
+            input._waitRelease = false;
+            return "набор с 20%";
+        }
+
         /// <summary>Для автоматической проверки (DevBridge): сдвинуться на полточки (позиция между точками).</summary>
         public static string DebugNudge()
         {
@@ -224,7 +236,7 @@ namespace PocketHex.Gameplay
             float r = spec.ballRadius;
             var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
-            _aimLine.SetPosition(1, _table.ToWorld(cuePos + dir * 0.6f, r));
+            _aimLine.SetPosition(1, _table.ToWorld(cuePos + dir * AimLineLength, r));
 
             if (_cue == null) return;
             float pull = 0.02f + 0.25f * _power;
@@ -279,19 +291,77 @@ namespace PocketHex.Gameplay
             return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "нет удара";
         }
 
+        // ------------------------------------------------------------------ индикатор силы
+
+        private static readonly (float t, Color c)[] PowerGradient =
+        {
+            (0f, new Color(0.36f, 0.84f, 0.36f)),    // зелёный
+            (0.4f, new Color(1f, 0.86f, 0.22f)),     // жёлтый
+            (0.7f, new Color(1f, 0.55f, 0.16f)),     // оранжевый
+            (1f, new Color(0.93f, 0.22f, 0.2f)),     // красный
+        };
+
+        private static Color PowerColor(float p)
+        {
+            for (int i = 1; i < PowerGradient.Length; i++)
+            {
+                if (p > PowerGradient[i].t) continue;
+                var a = PowerGradient[i - 1];
+                var b = PowerGradient[i];
+                return Color.Lerp(a.c, b.c, Mathf.InverseLerp(a.t, b.t, p));
+            }
+
+            return PowerGradient[PowerGradient.Length - 1].c;
+        }
+
+        // В линейном цветовом пространстве IMGUI высветляет цвета — переводим их заранее, чтобы были сочными.
+        private static Color Ui(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
+
+        private static void Round(Rect r, Color c, float radius) =>
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Ui(c), 0f, radius);
+
+        private GUIStyle _powerLabel;
+
+        /// <summary>Мультяшная шкала силы внизу экрана: толстая обводка, блик, цвет от зелёного к красному.</summary>
         private void OnGUI()
         {
-            if (_table == null) return;
+            if (_table == null || !_charging) return;
             Gui.Begin();
-            string state = _table.ShotInProgress ? "шары катятся…" : _charging ? "набор силы (E — отмена)" : "прицел";
-            string outcome = _lastOutcome == null ? "—" : _lastOutcome.ToString();
-            GUI.Box(new Rect(Gui.Width - 372, 12, 360, 150),
-                $"Удар\nТочка у стола: {_seatTarget + 1} из {SeatCount}   Состояние: {state}\nСила: {(int)(_power * 100)}%\nПоследний удар: {outcome}", Gui.Box);
 
-            if (!_charging) return;
-            var bar = new Rect(Gui.Width / 2 - 150, Gui.Height - 80, 300, 18);
-            GUI.Box(bar, GUIContent.none);
-            GUI.Box(new Rect(bar.x, bar.y, bar.width * _power, bar.height), GUIContent.none);
+            const float w = 380f, h = 34f;
+            float x = (Gui.Width - w) / 2f, y = Gui.Height - 96f;
+            // на максимуме шкала «дрожит»
+            if (_power >= 0.99f) x += Mathf.Sin(Time.unscaledTime * 40f) * 2.5f;
+            var bar = new Rect(x, y, w, h);
+
+            Round(new Rect(x - 5, y - 1, w + 10, h + 12), new Color(0f, 0f, 0f, 0.28f), 22f);   // тень
+            Round(new Rect(x - 5, y - 5, w + 10, h + 10), new Color(0.14f, 0.11f, 0.16f), 22f); // обводка
+            Round(bar, new Color(0.3f, 0.27f, 0.33f), 17f);                                      // жёлоб
+
+            if (_power > 0.001f)
+            {
+                float fw = Mathf.Max(h, w * _power);
+                var color = PowerColor(_power);
+                Round(new Rect(x, y, fw, h), color, 17f);
+                Round(new Rect(x, y + h * 0.55f, fw, h * 0.45f), Color.Lerp(color, Color.black, 0.18f), 17f); // объём снизу
+                Round(new Rect(x + 8, y + 5, Mathf.Max(0, fw - 16), h * 0.26f), new Color(1f, 1f, 1f, 0.45f), 6f); // блик
+            }
+
+            for (int i = 1; i < 4; i++) // деления 25 / 50 / 75 %
+                Round(new Rect(x + w * i / 4f - 1.5f, y + 6, 3, h - 12), new Color(0.14f, 0.11f, 0.16f, 0.35f), 1.5f);
+
+            if (_powerLabel == null)
+            {
+                _powerLabel = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            }
+
+            string text = $"СИЛА  {Mathf.RoundToInt(_power * 100)}%     E — отмена";
+            var labelRect = new Rect(x, y - 36, w, 30);
+            _powerLabel.normal.textColor = Ui(new Color(0.14f, 0.11f, 0.16f));
+            foreach (var o in new[] { new Vector2(-2, 0), new Vector2(2, 0), new Vector2(0, -2), new Vector2(0, 2), new Vector2(0, 3) })
+                GUI.Label(new Rect(labelRect.x + o.x, labelRect.y + o.y, labelRect.width, labelRect.height), text, _powerLabel);
+            _powerLabel.normal.textColor = Color.white;
+            GUI.Label(labelRect, text, _powerLabel);
         }
     }
 }

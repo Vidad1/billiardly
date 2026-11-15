@@ -127,6 +127,11 @@ namespace PocketHex.DevBridge
                 case "screenshot":
                     WriteResult(id, Screenshot(arg));
                     break;
+                case "gameshot":
+                    // Снимок окна Game вместе с интерфейсом (IMGUI) — файл появится в конце кадра.
+                    ScreenCapture.CaptureScreenshot(arg);
+                    WriteResult(id, $"requested {arg}");
+                    break;
                 case "invoke":
                     WriteResult(id, InvokeStatic(arg));
                     break;

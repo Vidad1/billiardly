@@ -130,7 +130,7 @@ namespace PocketHex.Gameplay
             string list = string.Join("\n", players.Select(p => $"• {p.DisplayName}{(p.IsBot ? " [бот]" : "")} — очки: {p.Score}"));
             GUI.Box(new Rect(12, 12, 300, 40 + players.Count * 24), $"Игроки\n{list}", Gui.Box);
             GUI.Label(new Rect(12, Gui.Height - 34, Gui.Width - 24, 30),
-                "A/D — обойти стол (Shift — медленно)  •  мышь — прицел  •  ЛКМ — сила/удар  •  E — отменить удар  •  Tab — обзор  •  R — расставить  •  Esc — итоги", Gui.Label);
+                "A/D — обойти стол  •  мышь — прицел  •  ЛКМ — удар  •  E — отмена  •  Tab — обзор  •  R — заново  •  Esc — итоги", Gui.Label);
 
             if (!_showResults) return;
             GUILayout.BeginArea(Gui.Centered(420, 260), Gui.Box);

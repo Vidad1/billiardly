@@ -418,24 +418,28 @@ def wall_lamp(x, y, z, facing_y=1):
 
 
 def life_ring(cx, z, y):
-    seg, rs, R0, r0 = 20, 8, 0.24, 0.07
+    """Спасательный круг: 4 красные и 4 белые секции; висит на деревянном колышке, продетом в отверстие."""
+    seg, rs, R0, r0 = 16, 10, 0.24, 0.07
     bm = bmesh.new()
     verts = []
     for i in range(seg):
         a = 2 * math.pi * i / seg
         verts.append([bm.verts.new((cx + (R0 + r0 * math.cos(b)) * math.cos(a), y + r0 * math.sin(b), z + (R0 + r0 * math.cos(b)) * math.sin(a)))
                       for b in [2 * math.pi * j / rs for j in range(rs)]])
+    sections = []
     for i in range(seg):
         for j in range(rs):
             bm.faces.new((verts[i][j], verts[(i + 1) % seg][j], verts[(i + 1) % seg][(j + 1) % rs], verts[i][(j + 1) % rs]))
+            sections.append((i // 2) % 2)  # секция шириной 2 сегмента: красная / белая
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)  # без этого тор рисуется «наизнанку»
     ob = add(bm, "RingRed", "LifeRing", smooth=True)
     ob.data.materials.append(M["RingWhite"])
-    for p in ob.data.polygons:
-        a = math.atan2(p.center.z - z, p.center.x - cx)
-        p.material_index = 0 if int((a + math.pi) / (2 * math.pi) * 8) % 2 == 0 else 1
-    rod((cx - 0.2, y, z + 0.22), (cx, y - 0.07, z + 0.42), 0.008, "Rope", "Rope", 4)
-    rod((cx + 0.2, y, z + 0.22), (cx, y - 0.07, z + 0.42), 0.008, "Rope", "Rope", 4)
-    ellipsoid(cx, y - 0.075, z + 0.43, 0.015, 0.015, 0.015, "Metal", "Hook", 6, 4)
+    for p, sec in zip(ob.data.polygons, sections):
+        p.material_index = sec
+    # колышек из стены проходит через отверстие круга у верхнего края
+    zp = z + (R0 - r0) - 0.017
+    rod((cx, y - 0.09, zp), (cx, y + 0.1, zp), 0.015, "WoodDark", "Peg", 8)
+    ellipsoid(cx, y + 0.105, zp, 0.024, 0.012, 0.024, "WoodDark", "PegKnob", 8, 5)
 
 
 def ship_wheel(x, y, z, facing_y=1):
@@ -451,6 +455,7 @@ def ship_wheel(x, y, z, facing_y=1):
     for i in range(seg):
         for j in range(rs):
             bm.faces.new((verts[i][j], verts[(i + 1) % seg][j], verts[(i + 1) % seg][(j + 1) % rs], verts[i][(j + 1) % rs]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     add(bm, "Wood", "WheelRim")
     for k in range(8):
         a = k * math.pi / 4
