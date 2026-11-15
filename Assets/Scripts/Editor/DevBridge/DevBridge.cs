@@ -179,6 +179,15 @@ namespace PocketHex.DevBridge
         /// <summary>Вызвать публичный статический метод без параметров: "Полное.Имя.Типа.Метод".</summary>
         private static string InvokeStatic(string fullName)
         {
+            // Type.Method или Type.Method(строка) — один строковый аргумент
+            string arg = null;
+            int open = fullName.IndexOf('(');
+            if (open > 0 && fullName.EndsWith(")"))
+            {
+                arg = fullName.Substring(open + 1, fullName.Length - open - 2);
+                fullName = fullName.Substring(0, open);
+            }
+
             int dot = fullName.LastIndexOf('.');
             if (dot <= 0) return "error expected Type.Method";
             string typeName = fullName.Substring(0, dot), methodName = fullName.Substring(dot + 1);
@@ -187,7 +196,7 @@ namespace PocketHex.DevBridge
                 var type = asm.GetType(typeName);
                 var method = type?.GetMethod(methodName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
                 if (method == null) continue;
-                var result = method.Invoke(null, null);
+                var result = method.Invoke(null, method.GetParameters().Length == 1 ? new object[] { arg } : null);
                 return $"ok {result}";
             }
 

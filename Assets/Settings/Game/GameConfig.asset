@@ -18,11 +18,9 @@ MonoBehaviour:
   cardWindowSeconds: 5
   seatCount: 8
   seatMargin: 0.25
-  cardsOffered: 3
+  cardsOffered: 2
   handSize: 3
-  commonWeight: 65
-  rareWeight: 28
-  epicWeight: 7
+  draftEveryRounds: 3
   pointsPerBall: 1
   foulPenalty: 1
   targetScore: 8

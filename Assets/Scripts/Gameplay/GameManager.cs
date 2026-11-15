@@ -15,9 +15,10 @@ namespace PocketHex.Gameplay
     /// <summary>
     /// Менеджер матча (объект GameManager в сцене Game): игроки, очередь ходов, таймер, правила, экран хода.
     ///
-    /// Перед каждым кругом — выбор карт. Ход: окно карт (5 с, баффы бьющего и дебаффы соперников) →
-    /// «прицел» (идёт таймер) → удар → «шары катятся» → подсчёт по MatchRules → следующий ход
-    /// (или ещё удар тому же игроку, если он забил). Матч до TargetScore очков или пока не забиты все шары.
+    /// Ход — серия ударов одного игрока до промаха. В начале хода — окно карт (5 с: баффы того, чей ход,
+    /// и дебаффы соперников), затем удары: «прицел» (таймер) → удар → «шары катятся» → подсчёт по MatchRules.
+    /// Забил — ещё удар в том же ходе (эффекты карт держатся весь ход). Раздача карт — перед игрой и каждые 3 круга.
+    /// Матч до TargetScore очков или пока не забиты все шары.
     /// </summary>
     public sealed class GameManager : MonoBehaviour
     {
@@ -71,6 +72,7 @@ namespace PocketHex.Gameplay
         private ShotSimulator _simulator;
         private Coroutine _botRoutine;
         private CardController _cards;
+        private PocketFx _fx;
         private ShotModifiers _mods = ShotModifiers.None;
         private int _draftedRound;
         private float _turnTimeTotal = 15f;
@@ -106,9 +108,11 @@ namespace PocketHex.Gameplay
             _input.Init(this, tableCamera);
 
             _match = new MatchState(_roster, _rules);
+            _fx = gameObject.AddComponent<PocketFx>();
+            _fx.Init(table);
             _cards = gameObject.AddComponent<CardController>();
-            _cards.Init(this, _rules, _rng);
-            BeginTurn();
+            _cards.Init(this, _rules, _rng, _fx);
+            BeginTurn(newTurn: true);
         }
 
         private PlayerRoster DefaultRoster()
@@ -140,12 +144,13 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ ход
 
-        private void BeginTurn() => StartCoroutine(TurnRoutine());
+        /// <param name="newTurn">true — начинается новый ход (раздача, окно карт); false — ещё удар в том же ходе.</param>
+        private void BeginTurn(bool newTurn) => StartCoroutine(TurnRoutine(newTurn));
 
-        /// <summary>Выбор карт (если начался новый круг) → окно карт → прицел.</summary>
-        private IEnumerator TurnRoutine()
+        /// <summary>Раздача (в нужном круге) → окно карт → прицел. Для следующего удара в том же ходе — сразу прицел.</summary>
+        private IEnumerator TurnRoutine(bool newTurn)
         {
-            if (_match.RoundNumber != _draftedRound)
+            if (newTurn && _cards.Cards.IsDraftRound(_match.RoundNumber) && _match.RoundNumber != _draftedRound)
             {
                 _draftedRound = _match.RoundNumber;
                 _phase = Phase.Draft;
@@ -153,29 +158,51 @@ namespace PocketHex.Gameplay
             }
 
             var player = _match.Current;
+            _cards.CurrentShooter = player;
             foreach (var cue in _cues.Values) cue.SetVisible(false);
             _input.AimLocked = true;
-            _input.SetModifiers(1f, 0f);
             _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
             _firstTurn = false;
-            ShowToast(player.IsBot ? $"{player.DisplayName}'s turn" : $"Your turn, {player.DisplayName}!", ColorOf(player));
+            RefreshEffects(player);
 
-            _phase = Phase.CardWindow;
-            yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
+            if (newTurn)
+            {
+                ShowToast(player.IsBot ? $"{player.DisplayName}'s turn" : $"Your turn, {player.DisplayName}!", ColorOf(player));
+                _phase = Phase.CardWindow;
+                yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
 
-            // Эффекты сыгранных карт — на этот удар.
-            _mods = _cards.Cards.Modifiers;
-            var effects = TableEffects.None;
-            effects.RollingScale = _mods.RollingScale;
-            effects.PocketPull = _mods.PocketPull;
-            effects.PowerScale = _mods.PowerScale;
-            table.Effects = effects;
-            _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
+                if (_cards.Cards.SkipPending(player.Id))
+                {
+                    _phase = Phase.Resolving;
+                    _input.EndTurn();
+                    yield return _cards.ShowSkip(player);
+                    ApplyResult(MatchRules.SkipTurn(player.Id));
+                    yield break;
+                }
+            }
+
+            RefreshEffects(player);
             _input.AimLocked = false;
-
             _turnTimeTotal = _turnTimeLeft = Mathf.Max(3f, (float)_rules.TurnTimeSeconds + _mods.TimeBonusSeconds);
             _phase = Phase.Aiming;
             if (player.IsBot) _botRoutine = StartCoroutine(BotTurn(player));
+        }
+
+        /// <summary>
+        /// Применить эффекты карт, действующие на ход игрока: физика стола (сила, магнит, стенки),
+        /// прицел (длина линии, дрожь) и картинка у луз. Вызывается и сразу после розыгрыша карты.
+        /// </summary>
+        public void RefreshEffects(PlayerInfo shooter)
+        {
+            _mods = shooter != null ? _cards.Cards.ModifiersFor(shooter.Id) : ShotModifiers.None;
+            var effects = TableEffects.None;
+            effects.PowerScale = _mods.PowerScale;
+            effects.PocketPull = _mods.MagnetPockets ? TablePhysics.MagnetPull : 0f;
+            effects.WallMask = _mods.WallMask;
+            table.Effects = effects;
+            _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
+            _fx.SetWalls(_mods.WallMask);
+            _fx.SetMagnet(_mods.MagnetPockets);
         }
 
         /// <summary>Ход бота: подумать (сложный — проиграть варианты на копии стола), обойти стол, ударить.</summary>
@@ -238,10 +265,13 @@ namespace PocketHex.Gameplay
         private void ApplyResult(TurnResult result)
         {
             _match.Apply(result);
-            _cards.EndShot();
-            _mods = ShotModifiers.None;
-            table.Effects = TableEffects.None;
-            _input.SetModifiers(1f, 0f);
+            if (!result.ExtraTurn)
+            {
+                // ход закончился: у временных эффектов на ход меньше, стол — обычный
+                _cards.Cards.EndTurn(result.Player);
+                RefreshEffects(null);
+            }
+
             ShowToast(result.Describe(), result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
                 result.PointsGained > 0 ? new Color(0.45f, 0.9f, 0.45f) : Color.white);
             StartCoroutine(AfterTurn(result));
@@ -260,7 +290,7 @@ namespace PocketHex.Gameplay
                 yield break;
             }
 
-            BeginTurn();
+            BeginTurn(newTurn: !result.ExtraTurn);
         }
 
         private void Update()
@@ -281,6 +311,9 @@ namespace PocketHex.Gameplay
             _phase = Phase.Resolving;
             ApplyResult(MatchRules.TimeOut(_match.Current.Id));
         }
+
+        /// <summary>Камера: обзор всего стола (выбор лузы для стенки) или обратно к виду от игрока.</summary>
+        public void SetOverview(bool on) => tableCamera?.SetMode(on ? TableCamera.Mode.Overview : TableCamera.Mode.Seat);
 
         public void ShowToast(string text, Color color)
         {
@@ -348,11 +381,7 @@ namespace PocketHex.Gameplay
             Gui.OutlinedLabel(circle, circleText, 24, tc);
 
             if (_phase == Phase.CardWindow && _cards.WindowOpen)
-            {
-                string hint = p.IsBot ? "Cards! Debuff the shooter" : "Cards! Buff yourself";
-                if (_roster.Players.Count(x => !x.IsBot) > 1) hint = "Cards! Buffs for the shooter, debuffs for rivals";
-                Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), hint, 17, new Color(1f, 0.88f, 0.4f));
-            }
+                Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), "Card time!", 17, new Color(1f, 0.88f, 0.4f));
 
             if (_phase == Phase.Aiming)
             {
@@ -428,6 +457,7 @@ namespace PocketHex.Gameplay
             var rest = gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).ToList();
             var outcome = new ShotOutcome { FirstContactBall = rest[0].Number };
             gm._mods = ShotModifiers.None;
+            gm._cards.CloseWindow();
             foreach (var b in rest)
             {
                 b.SendToPocket(0, gm.table.ToWorld(Vector2.zero, -1f));

@@ -53,37 +53,37 @@ namespace PocketHex.Core
         public override string ToString() => $"ChangeSeat({Issuer}, seat={SeatIndex})";
     }
 
-    /// <summary>Сыграть карту из руки на текущий удар.</summary>
+    /// <summary>Сыграть карту из руки в начале хода. Pocket — луза для Brick Wall.</summary>
     [Serializable]
     public sealed class PlayCardCommand : IGameCommand
     {
         public PlayerId Issuer { get; }
         public CardId Card { get; }
+        public int Pocket { get; }
 
-        public PlayCardCommand(PlayerId issuer, CardId card)
+        public PlayCardCommand(PlayerId issuer, CardId card, int pocket = -1)
         {
             Issuer = issuer;
             Card = card;
+            Pocket = pocket;
         }
 
-        public override string ToString() => $"PlayCard({Issuer}, {Card})";
+        public override string ToString() => $"PlayCard({Issuer}, {Card}{(Pocket >= 0 ? $", pocket {Pocket}" : "")})";
     }
 
-    /// <summary>Выбор карты перед кругом: OfferIndex −1 — пропустить; ReplaceIndex — какую карту отдать, если рука полна.</summary>
+    /// <summary>Выбор карты при раздаче (1 из предложенных).</summary>
     [Serializable]
     public sealed class PickCardCommand : IGameCommand
     {
         public PlayerId Issuer { get; }
         public int OfferIndex { get; }
-        public int ReplaceIndex { get; }
 
-        public PickCardCommand(PlayerId issuer, int offerIndex, int replaceIndex = -1)
+        public PickCardCommand(PlayerId issuer, int offerIndex)
         {
             Issuer = issuer;
             OfferIndex = offerIndex;
-            ReplaceIndex = replaceIndex;
         }
 
-        public override string ToString() => $"PickCard({Issuer}, offer={OfferIndex}, replace={ReplaceIndex})";
+        public override string ToString() => $"PickCard({Issuer}, offer={OfferIndex})";
     }
 }
