@@ -189,7 +189,8 @@ namespace PocketHex.Core
     ///  • Раздача — перед игрой и затем каждые DraftEveryRounds кругов: на каждый пустой слот игрок
     ///    выбирает 1 из CardsOffered случайных карт (пропустить нельзя). Кто не потратил карты — пропускает раздачу.
     ///  • В начале хода тот, чей ход, играет бафф на себя, соперники — дебафф на него (каждый — не больше одной карты).
-    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими.
+    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими,
+    ///    но одинаковые карты на одного игрока не складываются (пока действует первая, вторую сыграть нельзя).
     /// </summary>
     public sealed class MatchCards
     {
@@ -278,7 +279,9 @@ namespace PocketHex.Core
             if (_playedThisTurn.Contains(player)) return false; // не больше одной карты за ход
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
-            return kind == CardKind.Buff ? player == shooter : player != shooter;
+            if (kind == CardKind.Buff ? player != shooter : player == shooter) return false;
+            // одинаковые эффекты не складываются: второй x2, второй Weak Arm и т.п. сыграть нельзя, пока действует первый
+            return !_effects.Any(e => e.Target == shooter && e.Card == card);
         }
 
         public bool HasPlayable(PlayerId player, PlayerId shooter) => Hand(player).Any(c => CanPlay(player, c, shooter));

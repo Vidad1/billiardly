@@ -175,18 +175,40 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void TimeCards_StackForWholeGame()
+        public void TimeCards_WorkForWholeGame()
         {
             var cards = ThreePlayers();
             cards.Give(A, CardId.ExtraTime);
-            cards.Give(A, CardId.ExtraTime);
             cards.Give(B, CardId.HurryUp);
-            cards.Play(A, CardId.ExtraTime, A);
-            cards.StartTurn();
             cards.Play(A, CardId.ExtraTime, A);
             cards.Play(B, CardId.HurryUp, A);
             for (int i = 0; i < 5; i++) cards.EndTurn(A);
-            Assert.AreEqual(2 * ShotModifiers.ExtraTimeSeconds - ShotModifiers.HurryUpSeconds, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
+            Assert.AreEqual(ShotModifiers.ExtraTimeSeconds - ShotModifiers.HurryUpSeconds, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
+        }
+
+        [Test]
+        public void SameCard_DoesNotStack()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(B, CardId.WeakArm);
+            cards.Give(C, CardId.WeakArm);
+            cards.StartTurn();
+
+            Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
+            Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
+            Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, A), "второй Weak Arm на того же игрока нельзя");
+            cards.StartTurn();
+            Assert.IsFalse(cards.CanPlay(A, CardId.DoublePoints, A), "пока действует x2, второй x2 нельзя");
+            Assert.AreEqual(2, cards.ModifiersFor(A).PointsMultiplier);
+            Assert.IsTrue(cards.CanPlay(A, CardId.ExtraTime, A), "другую карту — можно");
+
+            cards.EndTurn(A); // x2 закончился
+            cards.StartTurn();
+            Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, A), "после окончания — снова можно");
+            Assert.IsTrue(cards.CanPlay(C, CardId.WeakArm, B), "на другого игрока — можно");
         }
 
         [Test]
@@ -256,9 +278,17 @@ namespace PocketHex.Tests
             Assert.AreEqual(FoulKind.CueBallPocketed, r.Foul);
             Assert.AreEqual(0, r.Penalty);
             Assert.IsTrue(r.RespotCueBall);
+            Assert.IsTrue(r.ExtraTurn);
             state.Apply(r);
             Assert.AreEqual(3, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[1], state.Current, "ход всё равно переходит");
+            Assert.AreEqual(roster.Players[0], state.Current, "с Safety Net ход не переходит");
+            Assert.AreEqual("Cue ball pocketed — Safety Net! Shoot again", r.Describe());
+
+            // забил шар и биток вместе — шар засчитан
+            var r2 = MatchRules.EvaluateShot(Rules, A, new[] { 7 }, true, 14, mods);
+            state.Apply(r2);
+            Assert.AreEqual(4, roster.Players[0].Score);
+            Assert.AreEqual(roster.Players[0], state.Current);
         }
 
         [Test]
