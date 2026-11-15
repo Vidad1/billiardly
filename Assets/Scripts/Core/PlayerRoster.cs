@@ -37,6 +37,18 @@ namespace PocketHex.Core
             return player;
         }
 
+        /// <summary>Добавляет игрока с заданным идентификатором (в сети — номер места в комнате).</summary>
+        public PlayerInfo AddAt(PlayerId id, string displayName, bool isBot = false)
+        {
+            if (IsFull) throw new InvalidOperationException("Все места заняты");
+            if (!id.IsValid || id.Value >= AbsoluteMaxPlayers || Find(id) != null) throw new ArgumentException($"Место {id} занято или неверно");
+            var player = new PlayerInfo(id, displayName, isBot);
+            _players.Add(player);
+            _players.Sort((a, b) => a.Id.Value.CompareTo(b.Id.Value));
+            PlayerAdded?.Invoke(player);
+            return player;
+        }
+
         public bool Remove(PlayerId id)
         {
             var player = Find(id);

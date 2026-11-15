@@ -1,0 +1,569 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using PocketHex.Core;
+using Unity.Collections;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+
+namespace PocketHex.Net
+{
+    /// <summary>Положение игрока в комнате (рассылается ~15 раз в секунду).</summary>
+    public struct HubPose
+    {
+        public float X, Z, Yaw, Walk;
+        public int Seat;     // стул или табурет, на котором сидит (-1 — стоит)
+        public float Time;   // когда получено (для сглаживания)
+    }
+
+    /// <summary>Что игрок сделал в комнате (видно остальным).</summary>
+    public enum HubAct : byte
+    {
+        Drink = 1,
+        Eat = 2,
+    }
+
+    /// <summary>
+    /// Сетевая комната: вход в Unity Services, создание комнаты с кодом (Relay) или вход по коду, обмен сообщениями.
+    ///
+    /// Устроено «звездой»: клиенты шлют свои данные хосту, хост ведёт состав комнаты (<see cref="OnlineLobby"/>)
+    /// и рассылает его всем. Сетевых объектов Netcode нет — только именованные сообщения:
+    ///  • bl.state  клиент → хост: ник, внешний вид, готовность (надёжно);
+    ///  • bl.lobby  хост → все: состав комнаты целиком (надёжно, при изменении и раз в 3 с);
+    ///  • bl.pose   клиент → хост: своё положение; bl.poses хост → все: положения всех (ненадёжно, 15 Гц);
+    ///  • bl.act    действие в комнате (выпил пива, съел краба) — через хост всем.
+    /// Живёт между сценами (DontDestroyOnLoad).
+    /// </summary>
+    public sealed class NetSession : MonoBehaviour
+    {
+        public enum Status { Offline, Connecting, Online }
+
+        private const string MsgState = "bl.state", MsgLobby = "bl.lobby", MsgPose = "bl.pose", MsgPoses = "bl.poses", MsgAct = "bl.act";
+        private const float PoseRate = 1f / 15f, LobbyRate = 3f, JoinTimeout = 20f;
+
+        public static NetSession Instance { get; private set; }
+
+        /// <summary>Сейчас идёт сетевая игра (комната создана или вход выполнен).</summary>
+        public static bool IsOnline => Instance != null && Instance.State == Status.Online;
+
+        public Status State { get; private set; } = Status.Offline;
+        public bool IsHost { get; private set; }
+        public string Code { get; private set; }
+        public string LastError { get; set; }
+        public OnlineLobby Lobby { get; private set; } = new OnlineLobby();
+
+        public ulong LocalClientId => _nm != null ? _nm.LocalClientId : 0;
+        public LobbyMember Me => State == Status.Online ? Lobby.Find(LocalClientId) : null;
+
+        /// <summary>Вошли в комнату и получили своё место — можно загружать комнату-хаб.</summary>
+        public event Action Joined;
+        public event Action LobbyChanged;
+        public event Action<int, HubAct, int> ActReceived;   // место игрока, действие, стул
+        /// <summary>Связь потеряна (не по нашей воле) — причина для экрана меню.</summary>
+        public event Action<string> Disconnected;
+
+        private NetworkManager _nm;
+        private ISession _session;
+        private readonly Dictionary<int, HubPose> _poses = new Dictionary<int, HubPose>();
+        private HubPose _localPose = new HubPose { Seat = -1 };
+        private bool _hasLocalPose;
+        private float _nextPose, _nextLobby, _joinDeadline;
+        private bool _leaving, _joinedFired;
+        private string _myName;
+        private Appearance _myLook;
+        private bool _myReady;
+        private float _myStartSeat = -1f;
+
+        public static NetSession GetOrCreate()
+        {
+            if (Instance != null) return Instance;
+            var go = new GameObject("[NetSession]");
+            DontDestroyOnLoad(go);
+            Instance = go.AddComponent<NetSession>();
+            return Instance;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            _trace = Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-trace") >= 0;
+            if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Сеть-трасса] действие: место {slot} {act} стул {seat}");
+        }
+
+        // -bl-trace: копия игры раз в 2 с пишет в лог, что видит в сети (для проверки без экрана)
+        private bool _trace;
+        private float _nextTrace;
+
+        // ------------------------------------------------------------------ вход и выход
+
+        public void Host(string name, Appearance look) => _ = Connect(null, name, look);
+
+        public void Join(string code, string name, Appearance look) => _ = Connect(code, name, look);
+
+        private async Task Connect(string code, string name, Appearance look)
+        {
+            if (State != Status.Offline) return;
+            State = Status.Connecting;
+            LastError = null;
+            _leaving = false;
+            _joinedFired = false;
+            _myName = PlayerProfile.CleanName(name);
+            _myLook = look?.Clone() ?? new Appearance();
+            _myReady = false;
+            _myStartSeat = -1f;
+            _poses.Clear();
+            Lobby = new OnlineLobby();
+            try
+            {
+                await SignIn();
+                EnsureNetworkManager();
+                if (code == null)
+                {
+                    var options = new SessionOptions { MaxPlayers = OnlineLobby.MaxMembers, IsPrivate = true }.WithRelayNetwork();
+                    _session = await MultiplayerService.Instance.CreateSessionAsync(options);
+                    IsHost = true;
+                }
+                else
+                {
+                    _session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant());
+                    IsHost = false;
+                }
+
+                if (_leaving) return; // нажали Back, пока подключались
+                Code = _session.Code;
+                State = Status.Online;
+                _joinDeadline = Time.unscaledTime + JoinTimeout;
+                if (IsHost)
+                {
+                    Lobby.Join(LocalClientId, _myName, _myLook);
+                    LobbyUpdated();
+                }
+                else if (_nm.IsConnectedClient) SendState();
+                Debug.Log($"[Сеть] {(IsHost ? "комната создана" : "вход в комнату")} {Code}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Сеть] не удалось {(code == null ? "создать комнату" : "войти")}: {e}");
+                LastError = Friendly(e, code != null);
+                await Shutdown();
+            }
+        }
+
+        /// <summary>Выйти из комнаты (хост — закрыть её для всех).</summary>
+        public void Leave() => _ = LeaveAsync();
+
+        private async Task LeaveAsync()
+        {
+            if (State == Status.Offline) return;
+            _leaving = true;
+            try
+            {
+                if (_session != null)
+                {
+                    if (IsHost) await _session.AsHost().DeleteAsync();
+                    else await _session.LeaveAsync();
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Сеть] выход: {e.Message}");
+            }
+
+            await Shutdown();
+        }
+
+        private Task Shutdown()
+        {
+            if (_nm != null && (_nm.IsListening || _nm.ShutdownInProgress)) _nm.Shutdown();
+            _session = null;
+            State = Status.Offline;
+            IsHost = false;
+            Code = null;
+            Lobby = new OnlineLobby();
+            _poses.Clear();
+            return Task.CompletedTask;
+        }
+
+        private static async Task SignIn()
+        {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+            {
+                // у каждой запущенной копии игры свой анонимный игрок — иначе две копии на одном компьютере
+                // считались бы одним человеком и вторая не смогла бы войти в комнату
+                var options = new InitializationOptions();
+                options.SetProfile("p" + Guid.NewGuid().ToString("N").Substring(0, 12));
+                await UnityServices.InitializeAsync(options);
+            }
+
+            if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+        }
+
+        private void EnsureNetworkManager()
+        {
+            if (_nm != null) return;
+            _nm = NetworkManager.Singleton;
+            if (_nm == null)
+            {
+                var go = new GameObject("[NetworkManager]");
+                go.SetActive(false);
+                var transport = go.AddComponent<UnityTransport>();
+                transport.DisconnectTimeoutMS = 10000; // пропавшего (вылет, обрыв) убираем через 10 с, а не через 30
+                _nm = go.AddComponent<NetworkManager>();
+                _nm.NetworkConfig = new NetworkConfig
+                {
+                    NetworkTransport = transport,
+                    EnableSceneManagement = false, // сцены каждый загружает сам
+                    ConnectionApproval = false,
+                    TickRate = 30,
+                };
+                go.SetActive(true);
+            }
+
+            _nm.OnClientStarted += RegisterHandlers;
+            _nm.OnClientConnectedCallback += OnClientConnected;
+            _nm.OnClientDisconnectCallback += OnClientDisconnected;
+            _nm.OnClientStopped += OnClientStopped;
+        }
+
+        private static string Friendly(Exception e, bool joining)
+        {
+            string m = e.Message ?? "";
+            if (joining && (m.Contains("not found") || m.Contains("NotFound") || m.Contains("404"))) return "Room not found. Check the code.";
+            if (m.Contains("full") || m.Contains("Full")) return "This room is full (4 players max).";
+            if (m.Contains("network") || m.Contains("Network") || m.Contains("connect")) return "No connection to the server. Check your internet.";
+            return joining ? "Couldn't join the room." : "Couldn't create a room.";
+        }
+
+        // ------------------------------------------------------------------ события Netcode
+
+        private void RegisterHandlers()
+        {
+            var cm = _nm.CustomMessagingManager;
+            cm.RegisterNamedMessageHandler(MsgState, OnState);
+            cm.RegisterNamedMessageHandler(MsgLobby, OnLobby);
+            cm.RegisterNamedMessageHandler(MsgPose, OnPose);
+            cm.RegisterNamedMessageHandler(MsgPoses, OnPoses);
+            cm.RegisterNamedMessageHandler(MsgAct, OnAct);
+        }
+
+        private void OnClientConnected(ulong clientId)
+        {
+            // клиент: соединение с хостом есть — представиться
+            if (!_nm.IsServer && clientId == _nm.LocalClientId) SendState();
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            if (!_nm.IsServer || clientId == _nm.LocalClientId) return;
+            var m = Lobby.Find(clientId);
+            if (m != null) _poses.Remove(m.slot);
+            if (Lobby.Leave(clientId)) LobbyUpdated();
+        }
+
+        private void OnClientStopped(bool wasHost)
+        {
+            if (State == Status.Offline || _leaving) return;
+            LostConnection(wasHost ? "The room was closed." : "Lost connection to the room (the host may have left).");
+        }
+
+        private void LostConnection(string reason)
+        {
+            Debug.LogWarning($"[Сеть] {reason}");
+            _ = Shutdown();
+            LastError = reason;
+            Disconnected?.Invoke(reason);
+        }
+
+        // ------------------------------------------------------------------ своё состояние
+
+        /// <summary>Сменился ник или внешний вид (кастомизация у зеркала).</summary>
+        public void SetLook(Appearance look)
+        {
+            _myLook = look?.Clone() ?? new Appearance();
+            PushState();
+        }
+
+        /// <summary>Нажал Ready у стола (startSeat — точка у стола, где стоит).</summary>
+        public void SetReady(bool ready, float startSeat)
+        {
+            _myReady = ready;
+            _myStartSeat = startSeat;
+            PushState();
+        }
+
+        public void SetLocalPose(Vector3 feet, float yaw, float walk, int seat)
+        {
+            _localPose = new HubPose { X = feet.x, Z = feet.z, Yaw = yaw, Walk = walk, Seat = seat };
+            _hasLocalPose = true;
+        }
+
+        public void SendAct(HubAct act, int seat)
+        {
+            if (State != Status.Online) return;
+            if (IsHost)
+            {
+                var me = Me;
+                if (me != null) BroadcastAct(me.slot, act, seat, except: _nm.LocalClientId);
+            }
+            else Send(MsgAct, NetworkManager.ServerClientId, (ref FastBufferWriter w) =>
+            {
+                w.WriteValueSafe((byte)act);
+                w.WriteValueSafe(seat);
+            }, NetworkDelivery.Reliable);
+        }
+
+        public bool TryGetPose(int slot, out HubPose pose) => _poses.TryGetValue(slot, out pose);
+
+        private void PushState()
+        {
+            if (State != Status.Online) return;
+            if (IsHost)
+            {
+                ApplyState(_nm.LocalClientId, CurrentState());
+                LobbyUpdated();
+            }
+            else SendState();
+        }
+
+        [Serializable]
+        private sealed class MemberState
+        {
+            public string name;
+            public Appearance look;
+            public bool ready;
+            public float startSeat;
+        }
+
+        private MemberState CurrentState() => new MemberState { name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat };
+
+        private void SendState()
+        {
+            if (_nm == null || !_nm.IsConnectedClient) return;
+            string json = JsonUtility.ToJson(CurrentState());
+            Send(MsgState, NetworkManager.ServerClientId, (ref FastBufferWriter w) => w.WriteValueSafe(json), NetworkDelivery.ReliableSequenced);
+        }
+
+        private void ApplyState(ulong clientId, MemberState s)
+        {
+            var m = Lobby.Join(clientId, s.name, s.look);
+            if (m == null) return; // мест нет (сессия и так пускает не больше 4)
+            Lobby.SetReady(clientId, s.ready, s.startSeat);
+        }
+
+        // ------------------------------------------------------------------ обработка сообщений
+
+        private void OnState(ulong sender, FastBufferReader r)
+        {
+            if (!_nm.IsServer) return;
+            r.ReadValueSafe(out string json);
+            var s = JsonUtility.FromJson<MemberState>(json);
+            if (s == null) return;
+            ApplyState(sender, s);
+            LobbyUpdated();
+        }
+
+        private void OnLobby(ulong sender, FastBufferReader r)
+        {
+            if (_nm.IsServer) return;
+            r.ReadValueSafe(out string json);
+            var lobby = JsonUtility.FromJson<OnlineLobby>(json);
+            if (lobby == null) return;
+            Lobby = lobby;
+            foreach (int slot in new List<int>(_poses.Keys))
+                if (Lobby.FindSlot(slot) == null) _poses.Remove(slot);
+            LobbyChanged?.Invoke();
+            FireJoined();
+        }
+
+        private void OnPose(ulong sender, FastBufferReader r)
+        {
+            if (!_nm.IsServer) return;
+            var m = Lobby.Find(sender);
+            if (m == null) return;
+            _poses[m.slot] = ReadPose(ref r);
+        }
+
+        private void OnPoses(ulong sender, FastBufferReader r)
+        {
+            if (_nm.IsServer) return;
+            r.ReadValueSafe(out byte count);
+            int mine = Me?.slot ?? -1;
+            for (int i = 0; i < count; i++)
+            {
+                r.ReadValueSafe(out byte slot);
+                var pose = ReadPose(ref r);
+                if (slot != mine) _poses[slot] = pose;
+            }
+        }
+
+        private void OnAct(ulong sender, FastBufferReader r)
+        {
+            if (_nm.IsServer)
+            {
+                r.ReadValueSafe(out byte act);
+                r.ReadValueSafe(out int seat);
+                var m = Lobby.Find(sender);
+                if (m == null) return;
+                ActReceived?.Invoke(m.slot, (HubAct)act, seat);
+                BroadcastAct(m.slot, (HubAct)act, seat, except: sender);
+            }
+            else
+            {
+                r.ReadValueSafe(out byte slot);
+                r.ReadValueSafe(out byte act);
+                r.ReadValueSafe(out int seat);
+                ActReceived?.Invoke(slot, (HubAct)act, seat);
+            }
+        }
+
+        private void BroadcastAct(int slot, HubAct act, int seat, ulong except) =>
+            SendToClients(MsgAct, (ref FastBufferWriter w) =>
+            {
+                w.WriteValueSafe((byte)slot);
+                w.WriteValueSafe((byte)act);
+                w.WriteValueSafe(seat);
+            }, NetworkDelivery.Reliable, except);
+
+        private static HubPose ReadPose(ref FastBufferReader r)
+        {
+            r.ReadValueSafe(out float x);
+            r.ReadValueSafe(out float z);
+            r.ReadValueSafe(out float yaw);
+            r.ReadValueSafe(out float walk);
+            r.ReadValueSafe(out sbyte seat);
+            return new HubPose { X = x, Z = z, Yaw = yaw, Walk = walk, Seat = seat, Time = UnityEngine.Time.unscaledTime };
+        }
+
+        private static void WritePose(ref FastBufferWriter w, HubPose p)
+        {
+            w.WriteValueSafe(p.X);
+            w.WriteValueSafe(p.Z);
+            w.WriteValueSafe(p.Yaw);
+            w.WriteValueSafe(p.Walk);
+            w.WriteValueSafe((sbyte)p.Seat);
+        }
+
+        /// <summary>Хост: состав изменился — разослать всем и сообщить своей игре.</summary>
+        private void LobbyUpdated()
+        {
+            if (!IsHost || State != Status.Online) return;
+            BroadcastLobby();
+            LobbyChanged?.Invoke();
+            FireJoined();
+        }
+
+        private void BroadcastLobby()
+        {
+            _nextLobby = Time.unscaledTime + LobbyRate;
+            string json = JsonUtility.ToJson(Lobby);
+            SendToClients(MsgLobby, (ref FastBufferWriter w) => w.WriteValueSafe(json), NetworkDelivery.ReliableFragmentedSequenced, _nm.LocalClientId);
+        }
+
+        private void FireJoined()
+        {
+            if (_joinedFired || Me == null) return;
+            _joinedFired = true;
+            Joined?.Invoke();
+        }
+
+        // ------------------------------------------------------------------ отправка
+
+        private delegate void Writer(ref FastBufferWriter w);
+
+        private void Send(string msg, ulong to, Writer write, NetworkDelivery delivery)
+        {
+            if (_nm == null || _nm.CustomMessagingManager == null) return;
+            var w = new FastBufferWriter(256, Allocator.Temp, 64 * 1024);
+            try
+            {
+                write(ref w);
+                _nm.CustomMessagingManager.SendNamedMessage(msg, to, w, delivery);
+            }
+            finally
+            {
+                w.Dispose();
+            }
+        }
+
+        /// <summary>Хост: всем подключённым клиентам, кроме except.</summary>
+        private void SendToClients(string msg, Writer write, NetworkDelivery delivery, ulong except)
+        {
+            if (_nm == null || !_nm.IsServer) return;
+            foreach (var id in _nm.ConnectedClientsIds)
+                if (id != except) Send(msg, id, write, delivery);
+        }
+
+        private void Update()
+        {
+            if (State == Status.Connecting || _nm == null) return;
+            if (State != Status.Online) return;
+
+            // клиент так и не получил место в комнате
+            if (!IsHost && Me == null && Time.unscaledTime > _joinDeadline)
+            {
+                LostConnection("Couldn't join the room.");
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            if (now >= _nextPose)
+            {
+                _nextPose = now + PoseRate;
+                if (IsHost)
+                {
+                    var me = Me;
+                    if (me != null && _hasLocalPose) _poses[me.slot] = _localPose;
+                    if (_poses.Count > 0)
+                        SendToClients(MsgPoses, (ref FastBufferWriter w) =>
+                        {
+                            w.WriteValueSafe((byte)_poses.Count);
+                            foreach (var kv in _poses)
+                            {
+                                w.WriteValueSafe((byte)kv.Key);
+                                WritePose(ref w, kv.Value);
+                            }
+                        }, NetworkDelivery.UnreliableSequenced, _nm.LocalClientId);
+                }
+                else if (_hasLocalPose && _nm.IsConnectedClient && Me != null)
+                    Send(MsgPose, NetworkManager.ServerClientId, (ref FastBufferWriter w) => WritePose(ref w, _localPose), NetworkDelivery.UnreliableSequenced);
+            }
+
+            if (IsHost && now >= _nextLobby) BroadcastLobby();
+            if (_trace && now >= _nextTrace)
+            {
+                _nextTrace = now + 2f;
+                Debug.Log("[Сеть-трасса] " + DebugState());
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (State == Status.Offline) return;
+            _leaving = true;
+            // закрыли игру — сразу сообщить: хост закрывает комнату, гость выходит из неё
+            if (_session != null) _ = IsHost ? _session.AsHost().DeleteAsync() : _session.LeaveAsync();
+            if (_nm != null && _nm.IsListening) _nm.Shutdown();
+        }
+
+        // ------------------------------------------------------------------ отладка (DevBridge)
+
+        public static string DebugState()
+        {
+            var s = Instance;
+            if (s == null) return "сети нет";
+            string members = string.Join(", ", s.Lobby.members.ConvertAll(m => $"{m.slot}:{m.name}{(m.ready ? $" ready@{m.startSeat:0.0}" : "")}{(m.clientId == s.LocalClientId ? " (я)" : "")}"));
+            string poses = string.Join(" ", System.Linq.Enumerable.Select(s._poses, kv => $"{kv.Key}:({kv.Value.X:0.0},{kv.Value.Z:0.0}{(kv.Value.Seat >= 0 ? " sit" + kv.Value.Seat : "")})"));
+            return $"{s.State} {(s.IsHost ? "хост" : "клиент")} код={s.Code} [{members}] позы=[{poses}] ошибка={s.LastError}";
+        }
+    }
+}

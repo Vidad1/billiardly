@@ -1,0 +1,102 @@
+using System.Linq;
+using NUnit.Framework;
+using PocketHex.Core;
+using UnityEngine;
+
+namespace PocketHex.Tests
+{
+    /// <summary>Сетевая комната (блок 10): места, ники, готовность, зрители, пересылка состава.</summary>
+    public class OnlineTests
+    {
+        [Test]
+        public void CleanName_KeepsSafeCharacters_LimitsLength()
+        {
+            Assert.AreEqual("Alex", PlayerProfile.CleanName("  Alex  "));
+            Assert.AreEqual("Mr Bean_2-x", PlayerProfile.CleanName("Mr   Bean_2-x!!"));
+            Assert.AreEqual("Player", PlayerProfile.CleanName("   "));
+            Assert.AreEqual("Player", PlayerProfile.CleanName(null));
+            Assert.AreEqual(PlayerProfile.MaxNameLength, PlayerProfile.CleanName(new string('a', 40)).Length);
+        }
+
+        [Test]
+        public void Lobby_GivesSlotsInJoinOrder_ReusesFreedSlot_MaxFour()
+        {
+            var lobby = new OnlineLobby();
+            Assert.AreEqual(0, lobby.Join(0, "Host", null).slot);
+            Assert.AreEqual(1, lobby.Join(5, "B", null).slot);
+            Assert.AreEqual(2, lobby.Join(7, "C", null).slot);
+            Assert.IsTrue(lobby.Leave(5));
+            Assert.AreEqual(1, lobby.Join(9, "D", null).slot, "освободившееся место занимает новый игрок");
+            Assert.AreEqual(3, lobby.Join(11, "E", null).slot);
+            Assert.IsNull(lobby.Join(12, "F", null), "больше 4 нельзя");
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, lobby.members.Select(m => m.slot).ToArray(), "список по местам");
+        }
+
+        [Test]
+        public void Lobby_RejoinUpdatesNameAndLook_DuplicateNamesGetNumber()
+        {
+            var lobby = new OnlineLobby();
+            lobby.Join(0, "Alex", null);
+            var b = lobby.Join(3, "Alex", null);
+            Assert.AreEqual("Alex 2", b.name);
+            var look = new Appearance { hat = "hat_cap" };
+            var again = lobby.Join(3, "Sam", look);
+            Assert.AreSame(b, again, "тот же игрок — то же место");
+            Assert.AreEqual("Sam", again.name);
+            Assert.AreEqual("hat_cap", again.look.hat);
+            look.hat = "hat_none";
+            Assert.AreEqual("hat_cap", again.look.hat, "вид копируется");
+        }
+
+        [Test]
+        public void Lobby_AllReady_NeedsTwoPlayers_IgnoresSpectators()
+        {
+            var lobby = new OnlineLobby();
+            lobby.Join(0, "A", null);
+            lobby.SetReady(0, true, 1f);
+            Assert.IsFalse(lobby.AllReady, "один игрок — не матч");
+
+            lobby.Join(1, "B", null);
+            Assert.IsFalse(lobby.AllReady);
+            lobby.SetReady(1, true, 4f);
+            Assert.IsTrue(lobby.AllReady);
+            Assert.AreEqual(4f, lobby.Find(1).startSeat);
+
+            lobby.matchRunning = true;
+            var late = lobby.Join(2, "Late", null);
+            Assert.IsTrue(late.spectator, "вошёл во время матча — смотрит");
+            lobby.SetReady(2, true, 0f);
+            Assert.IsFalse(late.ready, "зритель не может нажать Ready");
+            Assert.AreEqual(2, lobby.Players.Count());
+
+            lobby.EndMatch();
+            Assert.IsFalse(late.spectator, "после матча играет со всеми");
+            Assert.IsTrue(lobby.members.All(m => !m.ready && m.startSeat < 0f), "готовность сброшена");
+        }
+
+        [Test]
+        public void Lobby_SurvivesJsonRoundTrip()
+        {
+            var lobby = new OnlineLobby();
+            lobby.Join(0, "Host", new Appearance { shirt = "shirt_blue" });
+            lobby.Join(42, "Guest", null);
+            lobby.SetReady(42, true, 2.5f);
+            var copy = JsonUtility.FromJson<OnlineLobby>(JsonUtility.ToJson(lobby));
+            Assert.AreEqual(2, copy.Count);
+            Assert.AreEqual(42UL, copy.FindSlot(1).clientId);
+            Assert.IsTrue(copy.Find(42).ready);
+            Assert.AreEqual(2.5f, copy.Find(42).startSeat);
+            Assert.AreEqual("shirt_blue", copy.Find(0).look.shirt);
+        }
+
+        [Test]
+        public void Roster_AddAt_UsesNetworkSlot()
+        {
+            var roster = new PlayerRoster();
+            var p = roster.AddAt(new PlayerId(2), "Me");
+            Assert.AreEqual(2, p.Id.Value);
+            Assert.AreEqual(2, p.ColorIndex, "цвет по месту в комнате");
+            Assert.Throws<System.ArgumentException>(() => roster.AddAt(new PlayerId(2), "Again"));
+        }
+    }
+}
