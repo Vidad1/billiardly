@@ -42,6 +42,7 @@ namespace PocketHex.Gameplay
         private int _mySeat = -1;             // за каким стулом обеденного стола сидит игрок
         private bool _busyEating;
         private bool _settingsOpen;
+        private int _settingsClosedFrame = -10;
         private readonly Dictionary<PlayerId, float> _startSeats = new Dictionary<PlayerId, float>();
         private float _readyTime;
         private string _toast;
@@ -554,9 +555,11 @@ namespace PocketHex.Gameplay
                 return; // клавиатура у чата
             }
 
+            // Esc закрывает окно настроек — паузу этим же нажатием не трогаем
+            if (_settingsOpen || Time.frameCount - _settingsClosedFrame <= 1) return;
+
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
-                _settingsOpen = false;
                 LockCursor(Cursor.lockState != CursorLockMode.Locked);
             }
 
@@ -715,17 +718,21 @@ namespace PocketHex.Gameplay
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
-                if (_settingsOpen)
-                {
-                    if (GameSettings.Draw(Gui.Centered(420, 330))) _settingsOpen = false;
-                    return;
-                }
+                if (_settingsOpen) return; // открыто окно настроек (uGUI)
 
                 var r = Gui.Centered(320, 220);
                 Gui.Card(r, Gui.Panel, 18f);
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f))) _settingsOpen = true;
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f)))
+                {
+                    _settingsOpen = true;
+                    SettingsPanel.Open(() =>
+                    {
+                        _settingsOpen = false;
+                        _settingsClosedFrame = Time.frameCount;
+                    });
+                }
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), Online ? "Leave room" : "Menu", new Color(0.3f, 0.5f, 0.8f)))
                 {
                     if (Online) GameSession.Instance.LeaveOnline();

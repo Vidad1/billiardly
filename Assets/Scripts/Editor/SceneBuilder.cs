@@ -446,30 +446,64 @@ namespace PocketHex.EditorTools
 
         private static void EndScene(Scene scene, string path) => EditorSceneManager.SaveScene(scene, path);
 
-        private static void BuildMenuScene(GameConfig config)
+        private static void BuildMenuScene(GameConfig config) => BuildMenuSceneAdditive();
+
+        /// <summary>
+        /// Сцена главного меню (блок 11): та же комната, свет и стол, что в игре, камера меню и персонаж на столе.
+        /// Собирается отдельной сценой рядом с открытой — открытую (даже несохранённую) не трогает.
+        /// </summary>
+        [MenuItem("Billiardly/Собрать сцену главного меню", priority = 1)]
+        public static void BuildMenuSceneMenu() => Debug.Log("[Billiardly] " + BuildMenuSceneAdditive());
+
+        public static string BuildMenuSceneAdditive()
         {
-            var scene = BeginScene();
-            config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
-            var cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            SceneManager.SetActiveScene(scene); // свет и туман пишутся в активную сцену
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
+            var t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
+            var tablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/Table.prefab");
+            var volume = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumePath);
+
+            var table = BuildEnvironment(volume, tablePrefab);
+            if (table != null)
+            {
+                // в меню стол — просто декорация
+                foreach (var b in table.GetComponentsInChildren<Behaviour>())
+                    if (b is TablePhysics) b.enabled = false;
+            }
+
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            camGo.transform.SetPositionAndRotation(MenuBackdrop.CameraPosition, Quaternion.Euler(MenuBackdrop.CameraEuler));
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = MenuBackdrop.CameraFov;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = StyleKit.Hex("2F5E6E");
-            cam.gameObject.AddComponent<AudioListener>();
+            cam.backgroundColor = StyleKit.Fog;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 60f;
+            camGo.AddComponent<AudioListener>();
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+
+            var backdrop = new GameObject("MenuBackdrop").AddComponent<MenuBackdrop>();
+            var character = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/Character.prefab");
+            if (character != null) SetField(backdrop, "characterPrefab", character.GetComponent<CharacterAvatar>());
+            SetField(backdrop, "menuCamera", cam);
+
             var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
             SetField(menu, "config", config);
-            EndScene(scene, MenuScenePath);
+
+            string summary = $"сцена меню собрана: {MenuScenePath} (стол {(table != null ? "есть" : "нет")}, персонаж {(character != null ? "есть" : "нет")})";
+            EditorSceneManager.SaveScene(scene, MenuScenePath);
+            if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+            EditorSceneManager.CloseScene(scene, true);
+            return summary;
         }
 
-        private static void BuildGameScene(GameConfig config, TableSettings t, GameObject tablePrefab, GameObject cuePrefab, VolumeProfile volume)
+        /// <summary>Свет, туман, пост-обработка, комната и стол — общее для меню и игры. Возвращает стол.</summary>
+        private static GameObject BuildEnvironment(VolumeProfile volume, GameObject tablePrefab)
         {
-            var scene = BeginScene();
-            // Смена сцены выгружает «неиспользуемые» ассеты — берём ссылки заново.
-            config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
-            t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
-            tablePrefab = Reload(tablePrefab);
-            cuePrefab = Reload(cuePrefab);
-            volume = Reload(volume);
-
-            // Свет: тёплое «солнце» с чёткими тенями + трёхцветный фоновый свет и лёгкая дымка.
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = StyleKit.SunColor;
@@ -505,8 +539,24 @@ namespace PocketHex.EditorTools
             }
             else PlaceholderRoom(environment);
 
+            if (tablePrefab == null) return null;
             var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
             table.transform.position = Vector3.zero;
+            return table;
+        }
+
+        private static void BuildGameScene(GameConfig config, TableSettings t, GameObject tablePrefab, GameObject cuePrefab, VolumeProfile volume)
+        {
+            var scene = BeginScene();
+            // Смена сцены выгружает «неиспользуемые» ассеты — берём ссылки заново.
+            config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
+            t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
+            tablePrefab = Reload(tablePrefab);
+            cuePrefab = Reload(cuePrefab);
+            volume = Reload(volume);
+
+            // свет, туман, пост-обработка, комната и стол
+            var table = BuildEnvironment(volume, tablePrefab);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
