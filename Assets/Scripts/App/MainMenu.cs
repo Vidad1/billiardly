@@ -50,13 +50,6 @@ namespace PocketHex.App
         {
             var canvas = UiKit.CreateCanvas("MainMenuCanvas", 10).transform;
 
-            // лёгкое затемнение слева, чтобы меню читалось на фоне комнаты
-            var shade = UiKit.Image(UiKit.Rect(canvas, "Shade"), new Color(0.06f, 0.05f, 0.09f, 0.35f));
-            shade.rectTransform.anchorMin = Vector2.zero;
-            shade.rectTransform.anchorMax = new Vector2(0.42f, 1f);
-            shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
-            shade.raycastTarget = false;
-
             var title = UiKit.Text(canvas, "BILLIARDLY", 110, UiKit.Gold, TextAlignmentOptions.Left, 0.28f);
             title.rectTransform.At(new Vector2(0f, 1f), new Vector2(56, -40), new Vector2(760, 130));
             title.textWrappingMode = TextWrappingModes.NoWrap;

@@ -455,10 +455,25 @@ namespace PocketHex.EditorTools
         [MenuItem("Billiardly/Собрать сцену главного меню", priority = 1)]
         public static void BuildMenuSceneMenu() => Debug.Log("[Billiardly] " + BuildMenuSceneAdditive());
 
+        /// <summary>
+        /// Пересобрать сцену меню, даже если она сейчас открыта с несохранёнными правками (например, временной камерой автора —
+        /// её положение уже перенесено в MenuBackdrop). После сборки сцена меню открывается снова.
+        /// </summary>
+        public static string RebuildMenuSceneReplacingOpen()
+        {
+            if (SceneManager.GetActiveScene().path == MenuScenePath)
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // закрыть открытое меню без сохранения
+            string result = BuildMenuSceneAdditive();
+            EditorSceneManager.OpenScene(MenuScenePath, OpenSceneMode.Single);
+            return result;
+        }
+
         public static string BuildMenuSceneAdditive()
         {
             var previous = SceneManager.GetActiveScene();
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            // рядом с открытой сохранённой сценой — отдельной; если открыта пустая безымянная — прямо в ней
+            bool alone = string.IsNullOrEmpty(previous.path) && previous.rootCount == 0;
+            var scene = alone ? previous : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(scene); // свет и туман пишутся в активную сцену
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
             var t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
@@ -496,6 +511,7 @@ namespace PocketHex.EditorTools
 
             string summary = $"сцена меню собрана: {MenuScenePath} (стол {(table != null ? "есть" : "нет")}, персонаж {(character != null ? "есть" : "нет")})";
             EditorSceneManager.SaveScene(scene, MenuScenePath);
+            if (alone) return summary;
             if (previous.IsValid()) SceneManager.SetActiveScene(previous);
             EditorSceneManager.CloseScene(scene, true);
             return summary;
@@ -534,8 +550,7 @@ namespace PocketHex.EditorTools
             {
                 var roomGo = (GameObject)PrefabUtility.InstantiatePrefab(room);
                 roomGo.transform.SetParent(environment, false);
-                // Стены не отбрасывают тень: «солнце» освещает всю комнату, тени дают стол, шары и кии.
-                foreach (var r in roomGo.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                // Стены и мебель отбрасывают тень: солнце из окон даёт светлые пятна на полу, стулья и стол — тени.
             }
             else PlaceholderRoom(environment);
 

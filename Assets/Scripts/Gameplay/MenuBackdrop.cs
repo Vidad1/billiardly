@@ -9,18 +9,18 @@ namespace PocketHex.Gameplay
     /// </summary>
     public sealed class MenuBackdrop : MonoBehaviour
     {
-        // камера меню (перенесена из сцены Game, объект Cameraformainmenu)
-        public static readonly Vector3 CameraPosition = new Vector3(0.847f, 0.847f, 2.272f);
-        public static readonly Vector3 CameraEuler = new Vector3(15.51f, 167.76f, 0f);
+        // камера меню — её поставил автор (объект newcamerapoint в сцене MainMenu)
+        public static readonly Vector3 CameraPosition = new Vector3(1.132f, 0.922f, 3.020f);
+        public static readonly Vector3 CameraEuler = new Vector3(15.85f, 169.65f, 0f);
         public const float CameraFov = 60f;
 
-        /// <summary>Где сидит персонаж: верх дальнего длинного борта, лицом к камере, ноги вытянуты по сукну.</summary>
-        public static readonly Vector3 SeatPoint = new Vector3(-0.35f, 0.046f, -0.62f);
+        /// <summary>Где сидит персонаж: край ближнего к камере длинного борта, лицом к камере, ноги свисают и болтаются.</summary>
+        public static readonly Vector3 SeatPoint = new Vector3(0.2f, 0.046f, 0.62f);
 
         [SerializeField] private CharacterAvatar characterPrefab;
         [SerializeField] private Camera menuCamera;
-        [SerializeField] private float legsForward = 80f;
-        [SerializeField] private float legsSwing = 10f;
+        [SerializeField] private float legsForward = 55f;
+        [SerializeField] private float legsSwing = 15f;
 
         private CharacterAvatar _avatar;
         private Vector3 _camPos;
