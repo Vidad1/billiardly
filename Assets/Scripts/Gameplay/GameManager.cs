@@ -66,6 +66,8 @@ namespace PocketHex.Gameplay
         private Color _toastColor = Color.white;
         private readonly System.Random _rng = new System.Random();
         private bool _firstTurn = true;
+        private ShotSimulator _simulator;
+        private Coroutine _botRoutine;
 
         public CommandBus Commands { get; private set; }
         public TablePhysics Table => table;
@@ -102,8 +104,8 @@ namespace PocketHex.Gameplay
         private PlayerRoster DefaultRoster()
         {
             var roster = new PlayerRoster(config.maxPlayers);
-            roster.Add("Игрок 1");
-            roster.Add("Бот 1", isBot: true);
+            roster.Add("Player 1");
+            roster.Add("Bot 1", isBot: true).BotLevel = BotLevel.Hard;
             return roster;
         }
 
@@ -136,14 +138,39 @@ namespace PocketHex.Gameplay
             _firstTurn = false;
             _turnTimeLeft = (float)_rules.TurnTimeSeconds;
             _phase = Phase.Aiming;
-            ShowToast(player.IsBot ? $"Ход: {player.DisplayName}" : $"Ваш ход, {player.DisplayName}!", ColorOf(player));
+            ShowToast(player.IsBot ? $"{player.DisplayName}'s turn" : $"Your turn, {player.DisplayName}!", ColorOf(player));
 
-            if (player.IsBot)
-            {
-                var shot = SimpleBot.Choose(table, _rng);
-                _input.PlayBotShot(shot.Angle, shot.Power);
-            }
+            if (player.IsBot) _botRoutine = StartCoroutine(BotTurn(player));
         }
+
+        /// <summary>Ход бота: подумать (сложный — проиграть варианты на копии стола), обойти стол, ударить.</summary>
+        private IEnumerator BotTurn(PlayerInfo bot)
+        {
+            BotShot shot = default;
+            if (bot.BotLevel == BotLevel.Hard)
+            {
+                _simulator ??= ShotSimulator.CreateFor(table);
+                float budget = Mathf.Max(2f, (float)_rules.TurnTimeSeconds - 7f); // успеть обойти стол и ударить
+                float started = Time.realtimeSinceStartup;
+                yield return BotBrain.ChooseHard(table, _simulator, _rng, s => shot = s, maxSeconds: budget);
+                _lastBotThink = Time.realtimeSinceStartup - started;
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.4f);
+                shot = BotBrain.ChooseQuick(table, bot.BotLevel, _rng);
+            }
+
+            _botRoutine = null;
+            if (_phase != Phase.Aiming || _match.Current != bot) yield break;
+            _lastBotShot = shot;
+            _input.PlayBotShot(shot.Angle, shot.Power);
+        }
+
+        private BotShot _lastBotShot;
+        private float _lastBotThink;
+
+        private void OnDestroy() => _simulator?.Dispose();
 
         private bool HandleShot(ShotCommand cmd)
         {
@@ -207,6 +234,8 @@ namespace PocketHex.Gameplay
             if (_turnTimeLeft > 0f) return;
 
             // Время вышло: удар не сделан — ход переходит без штрафа.
+            if (_botRoutine != null) StopCoroutine(_botRoutine);
+            _botRoutine = null;
             _seatPositions[_match.Current.Id] = _input.SeatPosition;
             _input.CancelCharge();
             _input.EndTurn();
@@ -233,7 +262,7 @@ namespace PocketHex.Gameplay
             if (_phase != Phase.Over) DrawTurnBanner();
             DrawToast();
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30),
-                "A/D — обойти стол  •  мышь — прицел  •  ЛКМ — удар  •  E — отмена  •  Tab — обзор  •  Esc — таблица", 17, Color.white);
+                "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — scores", 17, Color.white);
 
             if (_phase == Phase.Over) DrawResults();
             else if (_showStandings) DrawStandingsPanel();
@@ -250,7 +279,7 @@ namespace PocketHex.Gameplay
                 var r = new Rect(x + (current ? 10 : 0), y + i * (rowH + 8), w, rowH);
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
-                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), p.DisplayName + (p.IsBot ? " (бот)" : ""), 18, Gui.Ink);
+                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : ""), 18, Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
             }
@@ -262,7 +291,7 @@ namespace PocketHex.Gameplay
             const float w = 300, h = 54;
             var r = new Rect((Gui.Width - w) / 2, 14, w, h);
             Gui.Card(r, ColorOf(p), 18f);
-            string who = $"Ход: {p.DisplayName}";
+            string who = $"Turn: {p.DisplayName}";
             Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 90, h), who, 22, Color.white, TextAnchor.MiddleLeft);
 
             // таймер: круглая плашка с секундами и полоска под баннером
@@ -294,7 +323,7 @@ namespace PocketHex.Gameplay
         {
             var r = Gui.Centered(420, 120 + _roster.Count * 40);
             Gui.Card(r, Gui.Panel, 18f);
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 50), "Таблица", 30, Color.white);
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 50), "Scores", 30, Color.white);
             DrawStandingRows(r);
         }
 
@@ -317,13 +346,13 @@ namespace PocketHex.Gameplay
             var r = Gui.Centered(460, 210 + _roster.Count * 40);
             Gui.Card(r, Gui.Panel, 20f, 4f);
             var winners = _match.Winners;
-            string title = winners.Count > 1 ? "Ничья!" : $"Победил {winners[0].DisplayName}!";
+            string title = winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
             Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, winners.Count > 1 ? Color.white : ColorOf(winners[0]));
             DrawStandingRows(r);
 
             float by = r.yMax - 66;
-            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Ещё раз", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
-            if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "В меню", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
+            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Play again", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
+            if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
         }
 
         // ------------------------------------------------------------------ отладка (DevBridge)
@@ -335,7 +364,7 @@ namespace PocketHex.Gameplay
             if (gm == null || gm._match == null) return "нет матча";
             string scores = string.Join(", ", gm._roster.Players.Select(p => $"{p.DisplayName}={p.Score}"));
             int left = gm.table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
-            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} шаров={left} [{scores}] «{gm._toast}»";
+            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} шаров={left} [{scores}] «{gm._toast}» бот ({gm._lastBotThink:0.0} с): {gm._lastBotShot}";
         }
 
         /// <summary>Отладка: текущий игрок «забивает» все оставшиеся шары — проверка конца матча и итогов.</summary>

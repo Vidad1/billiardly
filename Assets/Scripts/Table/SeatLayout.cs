@@ -59,6 +59,41 @@ namespace PocketHex.Table
             return new Seat(Mathf.RoundToInt(Mathf.Repeat(seat, count)) % count, p, Mathf.Atan2(-p.y, -p.x));
         }
 
+        /// <summary>
+        /// Обратная к Evaluate: дробная позиция на периметре, ближайшая к точке стола.
+        /// Бот так находит место «за битком», куда ему нужно встать.
+        /// </summary>
+        public static float SeatAt(TableSettings table, int count, float margin, Vector2 point)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            float perimeter = 4 * (hx + hy);
+
+            // ближайшая сторона прямоугольника
+            float dl = Mathf.Abs(point.x + hx), dr = Mathf.Abs(point.x - hx);
+            float db = Mathf.Abs(point.y + hy), dt = Mathf.Abs(point.y - hy);
+            float x = Mathf.Clamp(point.x, -hx, hx), y = Mathf.Clamp(point.y, -hy, hy);
+            float min = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(db, dt));
+
+            float s;
+            if (min == db) s = hy + (x + hx);                         // нижняя сторона: x от −hx к hx
+            else if (min == dr) s = hy + 2 * hx + (y + hy);           // правая: y от −hy к hy
+            else if (min == dt) s = 3 * hy + 2 * hx + (hx - x);       // верхняя: x от hx к −hx
+            else s = y <= 0 ? -y : perimeter - y;                      // левая (точка 0 — её середина)
+
+            return Mathf.Repeat(s / perimeter * count, count);
+        }
+
+        /// <summary>Точка, где луч из точки стола (изнутри) пересекает периметр точек.</summary>
+        public static Vector2 RayToPerimeter(TableSettings table, float margin, Vector2 from, Vector2 dir)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            float tx = Mathf.Abs(dir.x) > 1e-6f ? ((dir.x > 0 ? hx : -hx) - from.x) / dir.x : float.MaxValue;
+            float ty = Mathf.Abs(dir.y) > 1e-6f ? ((dir.y > 0 ? hy : -hy) - from.y) / dir.y : float.MaxValue;
+            return from + dir * Mathf.Min(tx, ty);
+        }
+
         private static Vector2 PointOnPerimeter(float hx, float hy, float s)
         {
             if (s < hy) return new Vector2(-hx, -s);

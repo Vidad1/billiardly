@@ -38,6 +38,15 @@ namespace PocketHex.Simulation
         public IReadOnlyList<ShotEvent> StepEvents => _stepEvents;
         public IReadOnlyList<ShotEvent> ShotEvents => _shotEvents;
         public bool ShotInProgress { get; private set; }
+
+        /// <summary>Итог последнего законченного удара (для песочницы бота — без события ShotFinished).</summary>
+        public ShotOutcome LastOutcome { get; private set; }
+
+        /// <summary>Временные эффекты стола на текущий удар (карты). Сбрасываются вызовом ResetEffects.</summary>
+        public TableEffects Effects = TableEffects.None;
+
+        /// <summary>Не вызывать события (стол-песочница бота).</summary>
+        public bool Silent { get; set; }
         public float SimulationTime => _time;
 
         public bool AutoStep
@@ -169,7 +178,8 @@ namespace PocketHex.Simulation
             Initialize();
             _stepEvents.Clear();
 
-            foreach (var b in _balls) b.ApplyCloth(dt, physics);
+            foreach (var b in _balls) b.ApplyCloth(dt, physics, Effects.RollingScale);
+            if (ShotInProgress && Effects.PocketPull > 0f) PullTowardPockets(dt);
             DetectBallContacts(dt);
 
             gameObject.scene.GetPhysicsScene().Simulate(dt);
@@ -181,7 +191,8 @@ namespace PocketHex.Simulation
             if (_stepEvents.Count > 0)
             {
                 _shotEvents.AddRange(_stepEvents);
-                foreach (var e in _stepEvents) EventRaised?.Invoke(e);
+                if (!Silent)
+                    foreach (var e in _stepEvents) EventRaised?.Invoke(e);
             }
 
             if (!ShotInProgress) return;
@@ -190,26 +201,59 @@ namespace PocketHex.Simulation
 
             foreach (var b in _balls) b.Stop();
             ShotInProgress = false;
-            ShotFinished?.Invoke(ShotOutcome.FromEvents(_shotEvents, _time - _shotStart, timedOut));
+            LastOutcome = ShotOutcome.FromEvents(_shotEvents, _time - _shotStart, timedOut);
+            if (!Silent) ShotFinished?.Invoke(LastOutcome);
+        }
+
+        /// <summary>
+        /// Притяжение луз: шар, катящийся рядом с лузой, подтягивается к ней.
+        /// Только у бортов, чтобы не менять игру в центре стола.
+        /// </summary>
+        private void PullTowardPockets(float dt)
+        {
+            float reach = table.ballRadius * 5f;
+            var pockets = TableColliders.PocketCenters(table);
+            foreach (var b in _balls)
+            {
+                if (b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
+                var p = ToTable(b.transform.position);
+                foreach (var pocket in pockets)
+                {
+                    var d = pocket - p;
+                    float dist = d.magnitude;
+                    if (dist > reach || dist < 1e-4f) continue;
+                    float k = 1f - dist / reach;
+                    b.AddPlanarVelocity(d / dist * (Effects.PocketPull * k * dt));
+                }
+            }
+        }
+
+        /// <summary>Скопировать расстановку и эффекты с другого стола (песочница бота).</summary>
+        public void CopyStateFrom(TablePhysics source)
+        {
+            Initialize();
+            var from = source.transform.position;
+            var to = transform.position;
+            foreach (var src in source.Balls)
+            {
+                var ball = Find(src.Number);
+                if (ball != null) ball.ApplyState(src.CaptureState(from), to);
+            }
+
+            Effects = source.Effects;
+            ShotInProgress = false;
+            _shotEvents.Clear();
+            _cushionContact.Clear();
+            UnityEngine.Physics.SyncTransforms();
         }
 
         /// <summary>Досчитать удар до остановки шаров мгновенно (тесты, бот, сервер).</summary>
         public ShotOutcome RunToRest()
         {
-            ShotOutcome result = null;
-            void Capture(ShotOutcome o) => result = o;
-            ShotFinished += Capture;
-            try
-            {
-                if (!ShotInProgress) return ShotOutcome.FromEvents(Array.Empty<ShotEvent>(), 0f, false);
-                int maxSteps = Mathf.CeilToInt(physics.maxShotSeconds * physics.stepsPerSecond) + 2;
-                for (int i = 0; i < maxSteps && result == null; i++) Step(physics.FixedStep);
-                return result;
-            }
-            finally
-            {
-                ShotFinished -= Capture;
-            }
+            if (!ShotInProgress) return ShotOutcome.FromEvents(Array.Empty<ShotEvent>(), 0f, false);
+            int maxSteps = Mathf.CeilToInt(physics.maxShotSeconds * physics.stepsPerSecond) + 2;
+            for (int i = 0; i < maxSteps && ShotInProgress; i++) Step(physics.FixedStep);
+            return LastOutcome;
         }
 
         // ------------------------------------------------------------------ события

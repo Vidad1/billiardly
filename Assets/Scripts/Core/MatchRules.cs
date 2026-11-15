@@ -32,25 +32,18 @@ namespace PocketHex.Core
         {
             switch (Foul)
             {
-                case FoulKind.CueBallPocketed: return Penalty > 0 ? $"Фол: биток в лузе  −{Penalty}" : "Фол: биток в лузе";
-                case FoulKind.TimeOut: return "Время вышло — ход переходит";
+                case FoulKind.CueBallPocketed: return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
+                case FoulKind.TimeOut: return "Time's up — next player";
             }
 
-            if (PointsGained <= 0) return "Мимо — ход переходит";
+            if (PointsGained <= 0) return "Miss — next player";
             string points = $"+{PointsGained} {PointsWord(PointsGained)}";
-            if (ReachedTarget) return $"{points}! Набрано {TargetScore} — победа";
-            return MatchOver ? $"{points}! Все шары забиты" : $"{points}! Ещё удар";
+            if (ReachedTarget) return $"{points}! {TargetScore} reached — victory";
+            return MatchOver ? $"{points}! All balls pocketed" : $"{points}! Shoot again";
         }
 
-        /// <summary>«очко / очка / очков» по правилам русского языка.</summary>
-        public static string PointsWord(int n)
-        {
-            int n100 = Math.Abs(n) % 100, n10 = n100 % 10;
-            if (n100 >= 11 && n100 <= 14) return "очков";
-            if (n10 == 1) return "очко";
-            if (n10 >= 2 && n10 <= 4) return "очка";
-            return "очков";
-        }
+        /// <summary>«point / points».</summary>
+        public static string PointsWord(int n) => Math.Abs(n) == 1 ? "point" : "points";
     }
 
     /// <summary>

@@ -238,10 +238,38 @@ namespace PocketHex.Gameplay
 
         private IEnumerator BotShotRoutine(float targetAngle, float targetPower)
         {
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(0.3f);
+
+            // Обойти стол: встать на линию удара позади битка (как сделал бы человек).
+            var cueBall = _table.CueBall;
+            if (cueBall != null && !cueBall.Pocketed)
+            {
+                var cuePos = _table.ToTable(cueBall.transform.position);
+                var back = -new Vector2(Mathf.Cos(targetAngle), Mathf.Sin(targetAngle));
+                float margin = _game.Config.seatMargin;
+                var spot = SeatLayout.RayToPerimeter(_table.Table, margin, cuePos, back);
+                float target = SeatLayout.SeatAt(_table.Table, SeatCount, margin, spot);
+                float walk = Mathf.DeltaAngle(_seatPos / SeatCount * 360f, target / SeatCount * 360f) / 360f * SeatCount;
+                float seatsPerSecond = SlideMetersPerSecond * 1.2f / SeatSpacing;
+                float duration = Mathf.Abs(walk) / seatsPerSecond;
+                float from = _seatPos;
+                for (float t = 0f; t < duration; t += Time.deltaTime)
+                {
+                    _seatPos = Mathf.Repeat(from + walk * Mathf.SmoothStep(0f, 1f, t / duration), SeatCount);
+                    AimFromSeat();
+                    yield return null;
+                }
+
+                _seatPos = Mathf.Repeat(from + walk, SeatCount);
+                AimFromSeat();
+                int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
+                if (_game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
+                yield return new WaitForSeconds(0.2f);
+            }
+
             float start = _angle;
             float delta = Mathf.DeltaAngle(start * Mathf.Rad2Deg, targetAngle * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
             {
                 _angle = start + delta * Mathf.SmoothStep(0f, 1f, t);
                 yield return null;

@@ -46,11 +46,11 @@ namespace PocketHex.App
         }
 
         /// <summary>Локальная игра на одном компьютере: люди по очереди + боты.</summary>
-        public void StartLocalMatch(int humans, int bots, int maxPlayers)
+        public void StartLocalMatch(int humans, int bots, int maxPlayers, BotLevel botLevel = BotLevel.Medium)
         {
             Roster = new PlayerRoster(maxPlayers);
-            for (int i = 0; i < humans && !Roster.IsFull; i++) Roster.Add($"Игрок {i + 1}");
-            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Бот {i + 1}", isBot: true);
+            for (int i = 0; i < humans && !Roster.IsFull; i++) Roster.Add($"Player {i + 1}");
+            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Bot {i + 1}", isBot: true).BotLevel = botLevel;
             SceneManager.LoadScene(SceneNames.Game);
         }
 
