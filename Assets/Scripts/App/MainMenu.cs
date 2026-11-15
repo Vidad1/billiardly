@@ -55,10 +55,8 @@ namespace PocketHex.App
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.characterSpacing = 4f;
             UiKit.Shadow(title, new Vector2(1.2f, -1.2f));
-            var subtitle = UiKit.Text(canvas, "BILLIARDS WITH ABILITY CARDS", 24, Color.white, TextAlignmentOptions.Left, 0.25f);
-            subtitle.rectTransform.At(new Vector2(0f, 1f), new Vector2(62, -164), new Vector2(700, 34));
 
-            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -232), new Vector2(380, 380));
+            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 380));
             _mainColumn.Column(16f, 0, TextAnchor.UpperLeft);
             UiKit.Button(_mainColumn, "MULTIPLAYER", UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SINGLEPLAYER", UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
@@ -74,7 +72,7 @@ namespace PocketHex.App
         {
             var box = UiKit.Panel(canvas, "Singleplayer", UiKit.Cream);
             _single = (RectTransform)box.parent;
-            _single.At(new Vector2(0f, 1f), new Vector2(56, -224), new Vector2(460, 380));
+            _single.At(new Vector2(0f, 1f), new Vector2(56, -192), new Vector2(460, 380));
             box.Column(14f, 22, TextAnchor.UpperCenter);
             UiKit.Text(box, "SINGLEPLAYER", 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
 
@@ -110,7 +108,7 @@ namespace PocketHex.App
         {
             var box = UiKit.Panel(canvas, "Multiplayer", UiKit.Cream);
             _multi = (RectTransform)box.parent;
-            _multi.At(new Vector2(0f, 1f), new Vector2(56, -206), new Vector2(500, 500));
+            _multi.At(new Vector2(0f, 1f), new Vector2(56, -186), new Vector2(500, 500));
             box.Column(10f, 22, TextAnchor.UpperCenter);
             UiKit.Text(box, "MULTIPLAYER", 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
             UiKit.Text(box, "UP TO 4 PLAYERS", 16, new Color(0.45f, 0.42f, 0.46f), TextAlignmentOptions.Center).Size(20f);
