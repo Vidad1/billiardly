@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections.Generic;
 using System.Linq;
 using PocketHex.App;
@@ -115,10 +116,14 @@ namespace PocketHex.Gameplay
 
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.upArrowKey.wasPressedThisFrame) _slot = (_slot + Slots.Length - 1) % Slots.Length;
-            if (kb.downArrowKey.wasPressedThisFrame) _slot = (_slot + 1) % Slots.Length;
+            if (kb.upArrowKey.wasPressedThisFrame) { _slot = (_slot + Slots.Length - 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
+            if (kb.downArrowKey.wasPressedThisFrame) { _slot = (_slot + 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
             int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
-            if (dir != 0) Step(dir);
+            if (dir != 0)
+            {
+                Step(dir);
+                Sfx.Play(SoundId.UiTick);
+            }
             if (kb.spaceKey.wasPressedThisFrame) BuyOrEquip();
         }
 
@@ -141,10 +146,12 @@ namespace PocketHex.Gameplay
                 if (!profile.TryBuy(item))
                 {
                     Status($"Not enough money for {item.Name}");
+                    Sfx.Play(SoundId.Denied);
                     return;
                 }
 
                 Status($"Bought {item.Name}!");
+                Sfx.Play(SoundId.Coins);
             }
             else Status($"{item.Name} equipped");
 

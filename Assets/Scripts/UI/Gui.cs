@@ -158,7 +158,9 @@ namespace PocketHex.UI
             bool hover = r.Contains(Event.current.mousePosition);
             Card(r, hover ? Color.Lerp(fill, Color.white, 0.15f) : fill, 12f);
             OutlinedLabel(r, text, 22, Color.white);
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            if (clicked) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiClick);
+            return clicked;
         }
     }
 }

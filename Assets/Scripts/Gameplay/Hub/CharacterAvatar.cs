@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections.Generic;
 using PocketHex.Core;
 using UnityEngine;
@@ -170,7 +171,11 @@ namespace PocketHex.Gameplay
             _sitBlend = Mathf.MoveTowards(_sitBlend, _sitting ? 1f : 0f, dt * 3f);
 
             float walk = Mathf.Clamp01(_speed / 1.2f) * (1f - _sitBlend);
+            float prevPhase = _phase;
             _phase += dt * (2f + 5.5f * Mathf.Clamp01(_speed / 1.2f));
+            // шаг: каждые полпериода качания ног, если идёт
+            if (walk > 0.15f && Mathf.Floor(prevPhase / Mathf.PI) != Mathf.Floor(_phase / Mathf.PI))
+                Sfx.Play(SoundId.Footstep, transform.position, Mathf.Lerp(0.55f, 1f, walk));
             float swing = Mathf.Sin(_phase) * 28f * walk;
 
             float legs = -_sitLegs * _sitBlend;

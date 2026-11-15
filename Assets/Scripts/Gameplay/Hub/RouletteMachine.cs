@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System;
 using System.Collections;
 using PocketHex.App;
@@ -119,6 +120,7 @@ namespace PocketHex.Gameplay
 
         private void ChangeBet(int dir)
         {
+            Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
             _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
             UpdateScreen();
@@ -150,6 +152,7 @@ namespace PocketHex.Gameplay
             if (!profile.TrySpend(_bet))
             {
                 Announce?.Invoke("Not enough money", new Color(1f, 0.5f, 0.4f));
+                Sfx.Play(SoundId.Denied);
                 return;
             }
 
@@ -166,6 +169,8 @@ namespace PocketHex.Gameplay
             int sector = RouletteRules.SectorOf(number);
             var center = _wheel.position;
             const float total = 6.5f, freeTime = 3.2f, dropTime = 1.8f;
+            Sfx.Play(SoundId.RouletteRoll, _wheel != null ? _wheel.position : (Vector3?)null);
+            bool settleSound = false;
             float wheelSpeed = 260f + (float)_rng.NextDouble() * 100f;  // град/с, колесо — по часовой (вид сверху)
             float ballSpeed = 520f + (float)_rng.NextDouble() * 100f;   // град/с, шарик — против
             float wheel = 0f;                                          // сколько колесо повернулось
@@ -207,6 +212,12 @@ namespace PocketHex.Gameplay
                         if (rel0 - relTarget < 120f) relTarget -= 360f; // ещё круг, если сектор совсем рядом
                     }
 
+                    if (!settleSound)
+                    {
+                        settleSound = true; // шарик сходит с дорожки и скачет по ячейкам
+                        Sfx.Play(SoundId.RouletteSettle, _wheel != null ? _wheel.position : (Vector3?)null);
+                    }
+
                     float s = Mathf.Clamp01((t - freeTime) / dropTime);
                     float ease = 1f - Mathf.Pow(1f - s, 3f);
                     ball = wheel + Mathf.Lerp(rel0, relTarget, ease);
@@ -227,8 +238,13 @@ namespace PocketHex.Gameplay
                 ProfileStore.Current.Add(win);
                 ProfileStore.Save();
                 Announce?.Invoke($"{name} — you win ${win:N0}!", new Color(0.5f, 1f, 0.5f));
+                Sfx.Play(SoundId.Coins);
             }
-            else Announce?.Invoke($"{name} — you lose ${amount:N0}", new Color(1f, 0.55f, 0.45f));
+            else
+            {
+                Announce?.Invoke($"{name} — you lose ${amount:N0}", new Color(1f, 0.55f, 0.45f));
+                Sfx.Play(SoundId.Lose);
+            }
 
             _message = name;
             _messageUntil = Time.time + 3f;

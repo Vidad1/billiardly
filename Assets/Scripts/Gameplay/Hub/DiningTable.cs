@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -82,6 +83,7 @@ namespace PocketHex.Gameplay
             }
 
             // «ням» — краб уменьшается во рту
+            Sfx.Play(SoundId.Eat, mouth());
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.35f)
             {
                 crab.t.position = mouth();
@@ -124,6 +126,7 @@ namespace PocketHex.Gameplay
                 yield return null;
             }
 
+            Sfx.Play(SoundId.Drink, mouth());
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
             {
                 mug.t.position = mouth() - faceDirection.normalized * 0.05f - Vector3.up * 0.06f;

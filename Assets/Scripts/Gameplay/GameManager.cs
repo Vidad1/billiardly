@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -142,6 +143,7 @@ namespace PocketHex.Gameplay
             if (tableCamera == null) tableCamera = FindAnyObjectByType<TableCamera>();
             _input = gameObject.AddComponent<ShotInput>();
             _input.Init(this, tableCamera);
+            gameObject.AddComponent<TableSounds>().Init(table);
 
             if (GameSession.Instance != null && GameSession.Instance.Online && NetSession.IsOnline)
             {
@@ -292,6 +294,7 @@ namespace PocketHex.Gameplay
             {
                 bool mine = Online ? player == LocalPlayer : !player.IsBot;
                 ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", ColorOf(player));
+                if (mine) Sfx.Play(SoundId.YourTurn);
                 _phase = Phase.CardWindow;
                 yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
 
@@ -366,6 +369,9 @@ namespace PocketHex.Gameplay
             _seatPositions[cmd.Issuer] = _input.SeatPosition;
             _input.EndTurn();
             _phase = Phase.Rolling;
+            // удар кия: чем сильнее, тем громче
+            var cueBall = table.CueBall;
+            Sfx.Play(SoundId.CueHit, cueBall != null ? cueBall.transform.position : (Vector3?)null, 0.3f + 0.7f * (float)cmd.Power);
             return true;
         }
 
@@ -391,6 +397,10 @@ namespace PocketHex.Gameplay
         private void ApplyResult(TurnResult result)
         {
             _match.Apply(result);
+            if (result.Shielded) Sfx.Play(SoundId.CardBuff);                         // Safety Net спас
+            else if (result.Foul == FoulKind.CueBallPocketed) Sfx.Play(SoundId.Foul);
+            else if (result.Foul == FoulKind.TimeOut) Sfx.Play(SoundId.Denied);
+            if (result.PointsGained > 0) Sfx.Play(SoundId.Score);
             if (Online && !Replica)
                 NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, p.Score)), _match.RoundNumber, _match.IsOver ? -1 : _match.Current.Id.Value);
             _cards.Cards.EndShot(result.Player); // эффекты «на один удар» (магнит) закончились
@@ -431,7 +441,11 @@ namespace PocketHex.Gameplay
 
             // в сети пауза только у себя на экране — время матча идёт
             if (_phase != Phase.Aiming || (Paused && !Online)) return;
+            float before = _turnTimeLeft;
             _turnTimeLeft -= Time.unscaledDeltaTime;
+            // последние 5 секунд своего удара — тиканье
+            if (_match.Current == LocalPlayer && before <= 5.5f && Mathf.Ceil(before) != Mathf.Ceil(_turnTimeLeft) && _turnTimeLeft > 0f)
+                Sfx.Play(SoundId.TimerTick);
             if (Replica)
             {
                 _turnTimeLeft = Mathf.Max(0f, _turnTimeLeft); // «время вышло» решает хост
@@ -528,6 +542,8 @@ namespace PocketHex.Gameplay
         private void FinishMatch()
         {
             _phase = Phase.Over;
+            var me = LocalPlayer;
+            Sfx.Play(me != null && _match.Winners.Contains(me) && _match.Winners.Count == 1 ? SoundId.Win : SoundId.MatchOver);
             foreach (var cue in _cues.Values) cue.SetVisible(false);
             tableCamera?.SetMode(TableCamera.Mode.Overview);
             GiveReward();

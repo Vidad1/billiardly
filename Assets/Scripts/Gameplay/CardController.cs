@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using PocketHex.App;
 using System.Collections;
 using System.Collections.Generic;
@@ -111,6 +112,7 @@ namespace PocketHex.Gameplay
         private bool HandlePick(PickCardCommand cmd)
         {
             if (!_cards.DraftInProgress || !_cards.Pick(cmd.Issuer, cmd.OfferIndex)) return false;
+            if (LocalHumans.Any(h => h.Id == cmd.Issuer)) Sfx.Play(SoundId.CardFlip); // свою карту взял — шорох карты
             _pickClock[cmd.Issuer] = Time.unscaledTime; // следующий выбор — снова полное время
             return true;
         }
@@ -132,6 +134,7 @@ namespace PocketHex.Gameplay
 
             var player = _game.Roster.Find(cmd.Issuer);
             var card = CardCatalog.Get(cmd.Card);
+            Sfx.Play(cmd.Card == CardId.BrickWall ? SoundId.BrickWall : card.Kind == CardKind.Buff ? SoundId.CardBuff : SoundId.CardDebuff);
             string text = card.Kind == CardKind.Buff
                 ? $"{player.DisplayName}: {card.Name}!"
                 : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
@@ -365,6 +368,7 @@ namespace PocketHex.Gameplay
                 var offer = _cards.Offer(_drafting.Id);
                 if (_selOwner != _drafting) { _selOwner = _drafting; _sel = 0; }
                 if (offer.Count == 0) return;
+                if (dir != 0) Sfx.Play(SoundId.UiTick);
                 _sel = ((_sel + dir) % offer.Count + offer.Count) % offer.Count;
                 // клиент сети: выбор уже отправлен — ждём ответа хоста, чтобы не взять две карты одним нажатием
                 int left = _cards.PicksLeft(_drafting.Id);
@@ -387,6 +391,7 @@ namespace PocketHex.Gameplay
 
             if (_choosingPocket)
             {
+                if (dir != 0) Sfx.Play(SoundId.UiTick);
                 _pocketSel = ((_pocketSel + dir) % PocketOrder.Length + PocketOrder.Length) % PocketOrder.Length;
                 _fx.Preview(PocketOrder[_pocketSel]);
                 if (space) ConfirmPocket();
@@ -398,6 +403,7 @@ namespace PocketHex.Gameplay
             if (_selOwner != focus || !playable.Contains(_sel)) { _selOwner = focus; _sel = playable.Count > 0 ? playable[0] : 0; }
             if (dir != 0 && playable.Count > 0)
             {
+                Sfx.Play(SoundId.UiTick);
                 int k = (playable.IndexOf(_sel) + dir + playable.Count) % playable.Count;
                 _sel = playable[k];
             }

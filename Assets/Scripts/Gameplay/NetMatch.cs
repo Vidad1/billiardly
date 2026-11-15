@@ -1,3 +1,4 @@
+using PocketHex.Audio;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -64,11 +65,26 @@ namespace PocketHex.Gameplay
             _net.RegisterMessage(MsgBalls, OnBalls);
             _net.RegisterMessage(MsgAim, OnAim);
             _net.LobbyChanged += OnLobbyChanged;
-            if (IsHost) _game.Commands.Executed += BroadcastCommand;
+            if (IsHost)
+            {
+                _game.Commands.Executed += BroadcastCommand;
+                _table.EventRaised += CollectSoundEvent; // удары шаров — гостям вместе с положениями (для звука)
+            }
+        }
+
+        // хост: удары шаров о шары и борта с прошлой рассылки положений
+        private readonly List<(byte type, Vector3 at, float speed)> _soundEvents = new List<(byte, Vector3, float)>();
+
+        private void CollectSoundEvent(ShotEvent e)
+        {
+            if (e.Type == ShotEventType.Pocketed || _soundEvents.Count >= 24) return; // лузу гость слышит сам по положениям
+            var ball = _table.Find(e.BallA);
+            if (ball != null) _soundEvents.Add(((byte)e.Type, ball.transform.position - _table.transform.position, e.ImpactSpeed));
         }
 
         private void OnDestroy()
         {
+            if (_table != null) _table.EventRaised -= CollectSoundEvent;
             if (_net == null) return;
             _net.UnregisterMessage(MsgMatch);
             _net.UnregisterMessage(MsgCommand);
@@ -241,6 +257,15 @@ namespace PocketHex.Gameplay
             if (IsHost) return;
             using var r = new BinaryReader(new MemoryStream(data));
             ApplyBalls(ReadBalls(r), snap: false);
+            if (r.BaseStream.Position >= r.BaseStream.Length) return;
+            int n = r.ReadByte();
+            var origin = _table.transform.position;
+            for (int i = 0; i < n; i++)
+            {
+                var type = (ShotEventType)r.ReadByte();
+                var at = origin + new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                TableSounds.Play(type, at, r.ReadSingle());
+            }
         }
 
         private void ApplyBalls(List<(int number, Vector3 local, Quaternion rot, bool pocketed, int pocket)> balls, bool snap)
@@ -257,6 +282,7 @@ namespace PocketHex.Gameplay
                     {
                         var pockets = Table.TableColliders.PocketCenters(_table.Table);
                         int i = Mathf.Clamp(b.pocket, 0, pockets.Length - 1);
+                        TableSounds.Play(ShotEventType.Pocketed, ball.transform.position, 1f);
                         ball.SendToPocket(i, _table.ToWorld(pockets[i], -_table.Table.ballRadius * 3f));
                     }
 
@@ -328,12 +354,23 @@ namespace PocketHex.Gameplay
             if (IsHost)
             {
                 // шары: пока катятся — 20 раз в секунду, в покое — раз в секунду (для зрителей и опоздавших)
-                bool moving = _table.ShotInProgress;
+                bool moving = _table.ShotInProgress || _soundEvents.Count > 0;
                 if ((moving && now >= _nextBalls) || now >= _nextIdleBalls)
                 {
                     _nextBalls = now + BallRate;
                     _nextIdleBalls = now + 1f;
-                    _net.SendToClients(MsgBalls, Pack(w => WriteBalls(w, withVelocity: false)), reliable: false);
+                    _net.SendToClients(MsgBalls, Pack(w =>
+                    {
+                        WriteBalls(w, withVelocity: false);
+                        w.Write((byte)_soundEvents.Count);
+                        foreach (var (type, at, speed) in _soundEvents)
+                        {
+                            w.Write(type);
+                            w.Write(at.x); w.Write(at.y); w.Write(at.z);
+                            w.Write(speed);
+                        }
+                    }), reliable: false);
+                    _soundEvents.Clear();
                 }
             }
             else
