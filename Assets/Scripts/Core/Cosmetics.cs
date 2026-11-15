@@ -203,6 +203,24 @@ namespace PocketHex.Core
         public List<string> owned = new List<string>();
         public Appearance look = new Appearance();
         public int wins;
+        public string nickname = "";
+
+        public const int MaxNameLength = 16;
+
+        /// <summary>Ник для сетевой игры: буквы, цифры, пробел, «_» и «-», не длиннее 16 символов.</summary>
+        public static string CleanName(string raw, string fallback = "Player")
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in raw ?? "")
+            {
+                if (sb.Length >= MaxNameLength) break;
+                if (char.IsLetterOrDigit(c) || c == '_' || c == '-' || (c == ' ' && sb.Length > 0 && sb[sb.Length - 1] != ' '))
+                    sb.Append(c);
+            }
+
+            var name = sb.ToString().Trim();
+            return name.Length > 0 ? name : fallback;
+        }
 
         /// <summary>Есть ли у игрока предмет (бесплатные — у всех).</summary>
         public bool Owns(CosmeticItem item) => item != null && (item.Free || owned.Contains(item.Id));

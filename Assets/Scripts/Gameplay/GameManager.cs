@@ -195,6 +195,9 @@ namespace PocketHex.Gameplay
 
         public Color ColorOf(PlayerInfo player) => playerColors[player.ColorIndex % playerColors.Length];
 
+        /// <summary>Цвет по номеру места (в сети место = PlayerId).</summary>
+        public Color ColorOfSlot(int slot) => playerColors[Mathf.Abs(slot) % playerColors.Length];
+
         private void SpawnCues()
         {
             var players = _roster.Players;

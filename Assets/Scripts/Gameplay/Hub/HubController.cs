@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PocketHex.App;
 using PocketHex.Core;
+using PocketHex.Net;
 using PocketHex.Table;
 using PocketHex.UI;
 using UnityEngine;
@@ -16,6 +17,9 @@ namespace PocketHex.Gameplay
     ///  • рулетка — «−» / «+» меняют ставку, кнопки цветов запускают колесо;
     ///  • бильярдный стол — Ready: боты подходят к столу, и начинается матч.
     /// Боты пока гуляют по комнате и сидят на стульях. Esc — отпустить курсор (меню).
+    ///
+    /// Сетевая игра: ботов нет, остальные люди видны как <see cref="RemotePlayer"/> (положение, посадка, еда и пиво),
+    /// у каждого — свой вид из профиля. Слева вверху — код комнаты и кто готов.
     /// </summary>
     public sealed class HubController : MonoBehaviour
     {
@@ -44,6 +48,12 @@ namespace PocketHex.Gameplay
         private float _toastUntil;
         private Color _toastColor = Color.white;
 
+        // сетевая комната
+        private NetSession _net;
+        private readonly Dictionary<int, RemotePlayer> _remotes = new Dictionary<int, RemotePlayer>();
+        private bool _remotesSynced, _allReadyShown;
+        private bool Online => _net != null;
+
         public bool Active { get; private set; }
 
         /// <summary>Внешний вид игрока (свой — из профиля, у остальных — случайный).</summary>
@@ -53,6 +63,7 @@ namespace PocketHex.Gameplay
         {
             _game = game;
             _prefab = prefab;
+            _net = GameSession.Instance != null && GameSession.Instance.Online && NetSession.IsOnline ? NetSession.Instance : null;
             _cam = Camera.main;
             Active = true;
             _seatTaken = new bool[HubLayout.Seats.Length];
@@ -118,6 +129,89 @@ namespace PocketHex.Gameplay
             BuildInteractables(cuePrefab);
             LockCursor(true);
             Toast("Walk up to the pool table to join the game", Color.white, 4f);
+
+            if (Online)
+            {
+                _net.LobbyChanged += SyncRemotes;
+                _net.ActReceived += OnRemoteAct;
+                SyncRemotes();
+                if (_net.IsHost) Toast($"Room code: {_net.Code} — share it with your friends", new Color(1f, 0.85f, 0.35f), 6f);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_net == null) return;
+            _net.LobbyChanged -= SyncRemotes;
+            _net.ActReceived -= OnRemoteAct;
+        }
+
+        // ------------------------------------------------------------------ другие люди (сеть)
+
+        /// <summary>Состав комнаты изменился: создать персонажей новичкам, обновить вид, убрать ушедших.</summary>
+        private void SyncRemotes()
+        {
+            if (!Online) return;
+            var present = new HashSet<int>();
+            foreach (var m in _net.Lobby.members)
+            {
+                if (m.clientId == _net.LocalClientId) continue;
+                present.Add(m.slot);
+                string lookJson = JsonUtility.ToJson(m.look);
+                if (!_remotes.TryGetValue(m.slot, out var r))
+                {
+                    var avatar = Instantiate(_prefab);
+                    avatar.name = "Remote_" + m.name;
+                    avatar.Apply(m.look);
+                    var capsule = avatar.gameObject.AddComponent<CapsuleCollider>(); // сквозь людей не пройти
+                    capsule.center = new Vector3(0f, 0.9f, 0f);
+                    capsule.height = 1.8f;
+                    capsule.radius = 0.22f;
+                    r = avatar.gameObject.AddComponent<RemotePlayer>();
+                    r.Init(avatar, m.slot);
+                    r.LookJson = lookJson;
+                    _remotes[m.slot] = r;
+                    _spawned.Add(avatar.gameObject);
+                    if (_remotesSynced) Toast($"{m.name} joined the room", _game.ColorOfSlot(m.slot), 3f);
+                }
+                else if (r.LookJson != lookJson)
+                {
+                    r.LookJson = lookJson;
+                    r.Avatar.Apply(m.look);
+                    r.ResetBounds();
+                }
+
+                r.Name = m.name;
+            }
+
+            foreach (var slot in _remotes.Keys.Where(k => !present.Contains(k)).ToList())
+            {
+                var r = _remotes[slot];
+                Toast($"{r.Name} left the room", new Color(1f, 0.6f, 0.5f), 3f);
+                _spawned.Remove(r.gameObject);
+                Destroy(r.gameObject);
+                _remotes.Remove(slot);
+            }
+
+            _remotesSynced = true;
+        }
+
+        private bool RemoteOn(int seat) => _remotes.Values.Any(r => r.Seat == seat);
+
+        /// <summary>Другой игрок выпил пива или съел краба — показываем у себя.</summary>
+        private void OnRemoteAct(int slot, HubAct act, int seat)
+        {
+            if (!_remotes.TryGetValue(slot, out var r) || !r.HasPose || _dining == null) return;
+            if (act == HubAct.Drink && seat >= 0 && _dining.MugFree(seat))
+            {
+                r.Avatar.HandToMouth(1.9f);
+                StartCoroutine(_dining.Drink(seat, () => r.Avatar.MouthPosition, r.transform.forward));
+            }
+            else if (act == HubAct.Eat && _dining.HasCrab)
+            {
+                r.Avatar.HandToMouth(1.1f);
+                StartCoroutine(_dining.Eat(() => r.Avatar.MouthPosition));
+            }
         }
 
         // ------------------------------------------------------------------ комната
@@ -161,6 +255,7 @@ namespace PocketHex.Gameplay
                 if (_game.LocalPlayer == null) return;
                 _looks[_game.LocalPlayer.Id] = ProfileStore.Current.look.Clone();
                 if (_self != null) _self.Apply(_looks[_game.LocalPlayer.Id]);
+                _net?.SetLook(ProfileStore.Current.look);
             };
             _spawned.Add(_panel.gameObject);
 
@@ -180,7 +275,7 @@ namespace PocketHex.Gameplay
                 var s = HubLayout.Seats[k];
                 var chair = Interactable.Create($"Seat_{k}", s.seat + Vector3.up * (s.height * 0.5f + 0.25f), new Vector3(0.5f, s.height + 0.5f, 0.5f), "Sit", () => SitDown(k));
                 chair.MaxDistance = 2.2f;
-                chair.Enabled = () => _mySeat < 0 && !_seatTaken[k];
+                chair.Enabled = () => _mySeat < 0 && !_seatTaken[k] && !RemoteOn(k);
                 _spawned.Add(chair.gameObject);
             }
 
@@ -238,6 +333,16 @@ namespace PocketHex.Gameplay
             _ready = true;
             _readyTime = Time.time;
             Toast("Ready! Waiting for the others…", new Color(0.5f, 1f, 0.5f), 3f);
+
+            if (Online)
+            {
+                // в сети каждый сам выбирает точку у стола; занятые другими (уже готовыми) обходим
+                var others = _net.Lobby.members.Where(m => m.clientId != _net.LocalClientId && m.ready && m.startSeat >= 0f).Select(m => m.startSeat).ToList();
+                float seat = SeatNear(_fp.transform.position, others);
+                if (_game.LocalPlayer != null) _startSeats[_game.LocalPlayer.Id] = seat;
+                _net.SetReady(true, seat);
+                return;
+            }
 
             // игрок начнёт матч с той точки, где нажал Ready; боты идут к ближайшей к себе свободной точке стола
             var taken = new List<float>();
@@ -299,7 +404,7 @@ namespace PocketHex.Gameplay
 
         private void SitDown(int seat)
         {
-            if (_seatTaken[seat]) return;
+            if (_seatTaken[seat] || RemoteOn(seat)) return;
             _seatTaken[seat] = true;
             _mySeat = seat;
             var s = HubLayout.Seats[seat];
@@ -363,6 +468,7 @@ namespace PocketHex.Gameplay
         private IEnumerator EatRoutine()
         {
             _busyEating = true;
+            _net?.SendAct(HubAct.Eat, _mySeat);
             yield return _dining.Eat(MyMouth, () => Toast("Yum! Delicious crab", new Color(1f, 0.6f, 0.4f), 1.5f));
             _busyEating = false;
         }
@@ -376,6 +482,7 @@ namespace PocketHex.Gameplay
         private IEnumerator DrinkRoutine(int seat)
         {
             _busyEating = true;
+            _net?.SendAct(HubAct.Drink, seat);
             yield return _dining.Drink(seat, MyMouth, _cam.transform.forward);
             Toast("Cheers!", new Color(1f, 0.85f, 0.35f), 1.2f);
             _busyEating = false;
@@ -398,6 +505,19 @@ namespace PocketHex.Gameplay
             if (!Active) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
+
+            if (Online)
+            {
+                _net.SetLocalPose(_fp.transform.position, _fp.Yaw, _fp.PlanarSpeed, _mySeat);
+                foreach (var r in _remotes.Values)
+                    if (_net.TryGetPose(r.Slot, out var pose)) r.SetTarget(pose);
+
+                if (_net.Lobby.AllReady && !_allReadyShown)
+                {
+                    _allReadyShown = true;
+                    Toast("Everyone is ready! Online matches arrive in the next update.", new Color(1f, 0.85f, 0.35f), 6f);
+                }
+            }
 
             if (_panel.IsOpen)
             {
@@ -444,8 +564,8 @@ namespace PocketHex.Gameplay
                 if (use && _hover != null) _hover.OnUse?.Invoke();
             }
 
-            // все у стола — начинаем
-            if (_ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
+            // все у стола — начинаем (в сети матч начнёт хост — следующий шаг)
+            if (!Online && _ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
                 StartCoroutine(StartMatch());
         }
 
@@ -540,9 +660,17 @@ namespace PocketHex.Gameplay
             if (Time.unscaledTime < _toastUntil) Gui.OutlinedLabel(new Rect(0, 110, Gui.Width, 44), _toast, 26, _toastColor);
             if (_ready)
             {
-                int arrived = _bots.Count(b => b.walker.ArrivedAtTable);
                 Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 34), "Ready", 26, new Color(0.5f, 1f, 0.5f));
-                Gui.OutlinedLabel(new Rect(0, 160, Gui.Width, 30), $"Players at the table: {arrived + 1}/{_bots.Count + 1}", 18, Color.white);
+                string atTable = Online
+                    ? $"Players ready: {_net.Lobby.ReadyCount}/{_net.Lobby.Players.Count()}" + (_net.Lobby.Players.Count() < 2 ? " — need at least 2 players" : "")
+                    : $"Players at the table: {_bots.Count(b => b.walker.ArrivedAtTable) + 1}/{_bots.Count + 1}";
+                Gui.OutlinedLabel(new Rect(0, 160, Gui.Width, 30), atTable, 18, Color.white);
+            }
+
+            if (Online)
+            {
+                DrawRoomPanel();
+                DrawNameTags();
             }
 
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), _mySeat >= 0
@@ -562,7 +690,49 @@ namespace PocketHex.Gameplay
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f))) _settingsOpen = true;
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), Online ? "Leave room" : "Menu", new Color(0.3f, 0.5f, 0.8f)))
+                {
+                    if (Online) GameSession.Instance.LeaveOnline();
+                    else GameSession.GoToMenu();
+                }
+            }
+        }
+
+        /// <summary>Слева вверху: код комнаты и список игроков (кто готов).</summary>
+        private void DrawRoomPanel()
+        {
+            var members = _net.Lobby.members;
+            var r = new Rect(16, 16, 320, 56 + members.Count * 30);
+            Gui.Card(r, Gui.Panel, 12f, 2f);
+            Gui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 30), $"Room code: {_net.Code}", 20, Gui.Ink);
+            float y = r.y + 40;
+            foreach (var m in members)
+            {
+                Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
+                string who = m.name + (m.clientId == _net.LocalClientId ? " (you)" : "") + (IsHostMember(m) ? " (host)" : "");
+                Gui.Text(new Rect(r.x + 32, y, r.width - 110, 30), who, 17, Gui.Ink);
+                string state = m.spectator ? "watching" : m.ready ? "ready" : "";
+                Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
+                y += 30;
+            }
+        }
+
+        /// <summary>Хост комнаты — у кого clientId сервера (0).</summary>
+        private static bool IsHostMember(LobbyMember m) => m.clientId == Unity.Netcode.NetworkManager.ServerClientId;
+
+        /// <summary>Ники над головами других игроков.</summary>
+        private void DrawNameTags()
+        {
+            foreach (var r in _remotes.Values)
+            {
+                if (!r.HasPose) continue;
+                var world = r.TagPosition;
+                var sp = _cam.WorldToScreenPoint(world);
+                float dist = Vector3.Distance(_cam.transform.position, world);
+                if (sp.z <= 0f || dist > 14f) continue;
+                var ui = new Vector2(sp.x, Screen.height - sp.y) / Gui.Scale; // пиксели экрана → координаты интерфейса
+                int size = Mathf.RoundToInt(Mathf.Lerp(20f, 13f, dist / 14f));
+                Gui.OutlinedLabel(new Rect(ui.x - 150, ui.y - 16, 300, 32), r.Name, size, _game.ColorOfSlot(r.Slot));
             }
         }
 
@@ -575,6 +745,12 @@ namespace PocketHex.Gameplay
             var h = Find();
             if (h == null) return "нет хаба";
             var pos = h._fp != null ? h._fp.transform.position : Vector3.zero;
+            if (h.Online)
+            {
+                string remotes = string.Join(", ", h._remotes.Values.Select(r => $"{r.Name}@{r.transform.position:F1}{(r.Seat >= 0 ? " sit" + r.Seat : "")}{(r.HasPose ? "" : " (нет позы)")}"));
+                return $"хаб={h.Active} игрок={pos:F2} готов={h._ready} сеть: {NetSession.DebugState()} люди=[{remotes}]";
+            }
+
             var bots = string.Join(", ", h._bots.Select(b => $"{b.player.DisplayName}@{b.avatar.transform.position:F1}{(b.avatar.Sitting ? " sit" : "")}{(b.walker.ArrivedAtTable ? " ready" : "")}"));
             return $"хаб={h.Active} игрок={pos:F2} цель={(h._hover != null ? h._hover.Prompt : "-")} деньги=${ProfileStore.Current.money} готов={h._ready} боты=[{bots}]";
         }
@@ -626,6 +802,15 @@ namespace PocketHex.Gameplay
             if (action == SeatedAction.Drink) h.Drink();
             else if (action == SeatedAction.Eat) h.Eat();
             return action.ToString();
+        }
+
+        /// <summary>Сесть на стул или табурет номер k.</summary>
+        public static string DebugSit(string k)
+        {
+            var h = Find();
+            if (h == null) return "нет хаба";
+            h.SitDown(int.Parse(k));
+            return DebugState();
         }
 
         public static string DebugReady()
