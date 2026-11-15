@@ -7,7 +7,9 @@ Pocket Hex — комната (хижина у моря) в low-poly стиле.
 Создаёт сцену PH_Room и экспортирует Assets/Models/Room.fbx:
   • Room           — вся статичная обстановка (один объект, несколько материалов);
   • RouletteWheel  — колесо рулетки (центр — ось вращения), 37 секторов: 0 зелёный, красные и чёрные;
-  • RouletteBall   — шарик рулетки.
+  • RouletteBall   — шарик рулетки;
+  • RoomCeiling    — потолок с балками (отдельно: камера обзора стола сверху его скрывает);
+  • PoolLamp       — лампа над бильярдным столом (тоже скрывается при обзоре сверху).
 Координаты Blender: X — вдоль стола, Y — поперёк (в Unity ось Z = −Y), Z — вверх; пол на Z = −0.78.
 """
 import bpy, bmesh, math, random
@@ -50,6 +52,7 @@ PALETTE = {
     "Felt": "2F6E4F", "RouletteRed": "C9352B", "RouletteBlack": "2A2630", "RouletteGreen": "2F8A55",
     "Mug": "E7DCC6", "Beer": "E9A93A",
     "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
+    "Ceiling": "B88A62", "CeilingB": "AD7F58", "Shade": "2F6E4F",
 }
 M = {}
 for k, v in PALETTE.items():
@@ -430,6 +433,59 @@ def wall_lamp(x, y, z, facing_y=1):
     lathe([(0.0, z + 0.03), (0.08, z + 0.03), (0.0, z + 0.11)], 8, cx, cy, "Metal", "LanternRoof")
 
 
+# ----------------------------------------------------------------------------- потолок и лампы
+
+CEILING_PARTS = []
+POOL_LAMP_PARTS = []
+
+
+def ceiling():
+    """Дощатый потолок на высоте стен, поперечные балки и толстый настил сверху (чтобы солнце не просвечивало)."""
+    x, k = -FX, 0
+    while x < FX:
+        x1 = min(x + 0.26, FX)
+        box(x + 0.004, x1 - 0.004, -FY, FY, TOP - 0.05, TOP, "Ceiling" if k % 2 else "CeilingB", "CeilingBoard", CEILING_PARTS)
+        x = x1
+        k += 1
+    box(-FX - 0.16, FX + 0.16, -FY - 0.16, FY + 0.16, TOP, TOP + 0.14, "WoodDark", "Roof", CEILING_PARTS)
+    for bx in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
+        box(bx - 0.09, bx + 0.09, -FY, FY, TOP - 0.24, TOP - 0.05, "WoodDark", "CeilingBeam", CEILING_PARTS)
+    for by in (-FY + 0.06, FY - 0.06):
+        box(-FX, FX, by - 0.06, by + 0.06, TOP - 0.2, TOP - 0.05, "WoodDark", "CeilingBeam", CEILING_PARTS)
+
+
+def shade(cx, cy, zb, r, material, parts):
+    """Абажур-купол с толщиной (виден и снаружи, и изнутри) и светящаяся лампочка внутри."""
+    lathe([(0.0, zb + 0.2 * r / 0.24), (0.07, zb + 0.2 * r / 0.24), (r * 0.9, zb + 0.035), (r, zb),
+           (r - 0.012, zb + 0.004), (r * 0.86, zb + 0.035), (0.06, zb + 0.18 * r / 0.24), (0.0, zb + 0.18 * r / 0.24)],
+          16, cx, cy, material, "Shade", parts=parts, smooth=True)
+    ellipsoid(cx, cy, zb + 0.07, 0.055, 0.055, 0.05, "LampGlow", "Bulb", parts=parts, smooth=True)
+
+
+def pool_lamp(cx, cy, zb):
+    """Классическая бильярдная лампа: планка с тремя зелёными абажурами на двух штангах до потолка."""
+    zbar = zb + 0.17
+    box(cx - 0.92, cx + 0.92, cy - 0.06, cy + 0.06, zbar, zbar + 0.07, "Wood", "LampBar", POOL_LAMP_PARTS)
+    for sx in (-1, 1):
+        box(cx + sx * 0.92 - 0.03, cx + sx * 0.92 + 0.03, cy - 0.07, cy + 0.07, zbar - 0.01, zbar + 0.08, "Brass", "LampCap", POOL_LAMP_PARTS)
+        rod((cx + sx * 0.6, cy, zbar + 0.07), (cx + sx * 0.6, cy, TOP - 0.24), 0.01, "Metal", "LampRod", 6, POOL_LAMP_PARTS)
+    for dx in (-0.62, 0.0, 0.62):
+        shade(cx + dx, cy, zb, 0.24, "Shade", POOL_LAMP_PARTS)
+        rod((cx + dx, cy, zb + 0.2), (cx + dx, cy, zbar), 0.012, "Brass", "ShadeStem", 6, POOL_LAMP_PARTS)
+
+
+def pendant(cx, cy, zb):
+    """Подвесная лампа на шнуре (обеденный стол, бар, рулетка)."""
+    rod((cx, cy, zb + 0.2), (cx, cy, TOP - 0.05), 0.008, "Metal", "Cord", 5)
+    lathe([(0.0, zb + 0.24), (0.035, zb + 0.24), (0.035, zb + 0.2), (0.0, zb + 0.2)], 8, cx, cy, "Brass", "Socket")
+    shade(cx, cy, zb, 0.19, "Brass", PARTS)
+
+
+# Где висят лампы (Blender): Unity-свет ставится в те же точки (RoomLights в Unity, x → −x, y → −z).
+POOL_LAMP_Z = 1.15                     # низ абажуров над сукном (сукно ≈ z 0)
+PENDANTS = [(-4.3, 2.4, 1.2), (4.75, -2.1, 1.35), (3.9, 3.2, 1.35)]
+
+
 def life_ring(cx, z, y):
     """Спасательный круг: 4 красные и 4 белые секции; висит на деревянном колышке, продетом в отверстие."""
     seg, rs, R0, r0 = 16, 10, 0.24, 0.07
@@ -793,6 +849,14 @@ barrel(5.35, 2.1, 0.8, 0.28)
 ball_shelves(-3.9, -1.7, FY)
 paddles(2.6, FY - 0.05, FZ + 1.6)
 
+# потолок и лампы
+ceiling()
+pool_lamp(0.0, 0.0, POOL_LAMP_Z)
+for px, py, pz in PENDANTS:
+    pendant(px, py, pz)
+SEPARATE.append(("RoomCeiling", CEILING_PARTS))
+SEPARATE.append(("PoolLamp", POOL_LAMP_PARTS))
+
 # плоские грани у всей обстановки (кроме уже сглаженных деталей)
 room_parts = list(PARTS)
 for o in sc.objects:
@@ -823,7 +887,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

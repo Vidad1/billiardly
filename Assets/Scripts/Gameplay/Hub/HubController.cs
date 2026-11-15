@@ -129,6 +129,8 @@ namespace PocketHex.Gameplay
             }
 
             BuildInteractables(cuePrefab);
+            // сетка для ботов: комната с мебелью и бортиками стола (боты обходят бочки, стулья, стойку…)
+            HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
             LockCursor(true);
             Toast("Walk up to the pool table to join the game", Color.white, 4f);
 
@@ -165,6 +167,7 @@ namespace PocketHex.Gameplay
 
         private void OnDestroy()
         {
+            HubNav.Clear();
             if (_net == null) return;
             _net.LobbyChanged -= SyncRemotes;
             _net.ActReceived -= OnRemoteAct;
@@ -810,6 +813,19 @@ namespace PocketHex.Gameplay
 
             var bots = string.Join(", ", h._bots.Select(b => $"{b.player.DisplayName}@{b.avatar.transform.position:F1}{(b.avatar.Sitting ? " sit" : "")}{(b.walker.ArrivedAtTable ? " ready" : "")}"));
             return $"хаб={h.Active} игрок={pos:F2} цель={(h._hover != null ? h._hover.Prompt : "-")} деньги=${ProfileStore.Current.money} готов={h._ready} боты=[{bots}]";
+        }
+
+        /// <summary>Отладка: какие боты (не сидящие) сейчас стоят внутри препятствия по сетке HubNav.</summary>
+        public static string DebugBotsInObstacles()
+        {
+            var h = Find();
+            if (h == null) return "нет хаба";
+            // садится или встаёт (ниже пола) и подходит вплотную к стулу — это нормально
+            bool nearSeat(Vector3 p) => HubLayout.Seats.Any(s => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.approach.x, s.approach.z)) < 0.45f);
+            var bad = h._bots.Where(b => !b.avatar.Sitting && b.avatar.transform.position.y > HubLayout.FloorY - 0.05f
+                                         && !nearSeat(b.avatar.transform.position) && HubNav.IsBlocked(b.avatar.transform.position))
+                .Select(b => $"{b.player.DisplayName}@{b.avatar.transform.position:F2}");
+            return string.Join(", ", bad);
         }
 
         /// <summary>Встать в точку и посмотреть на цель: «x,z,targetX,targetY,targetZ».</summary>

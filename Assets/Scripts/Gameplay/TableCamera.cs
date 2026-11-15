@@ -85,10 +85,24 @@ namespace PocketHex.Gameplay
 
         public void ToggleOverview() => SetMode(_mode == Mode.Overview ? Mode.Seat : Mode.Overview);
 
+        /// <summary>Отладка (DevBridge): как Tab — обзор стола сверху или обратно.</summary>
+        public static string DebugToggleOverview()
+        {
+            var c = FindAnyObjectByType<TableCamera>();
+            if (c == null) return "нет камеры стола";
+            c.ToggleOverview();
+            return c._mode.ToString();
+        }
+
         private void LateUpdate()
         {
             float t = Application.isPlaying ? 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime) : 1f;
             Apply(t);
+
+            // потолок и лампа над столом не загораживают вид, когда камера выше лампы (обзор сверху)
+            if (_camera == null) return;
+            int bit = 1 << RoomLighting.OverheadLayer;
+            _camera.cullingMask = transform.position.y > 1.1f ? _camera.cullingMask & ~bit : _camera.cullingMask | bit;
         }
 
         /// <summary>Совместимость: пересчитать положение сразу.</summary>
