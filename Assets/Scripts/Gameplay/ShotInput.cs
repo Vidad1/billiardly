@@ -326,7 +326,7 @@ namespace PocketHex.Gameplay
             if (_table == null || !_charging) return;
             Gui.Begin();
 
-            const float w = 190f, h = 34f;
+            const float w = 290f, h = 18f;
             float x = (Gui.Width - w) / 2f, y = Gui.Height - 96f;
             // на максимуме шкала «дрожит»
             if (_power >= 0.99f) x += Mathf.Sin(Time.unscaledTime * 40f) * 2.5f;
