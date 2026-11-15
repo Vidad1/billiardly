@@ -125,6 +125,7 @@ namespace PocketHex.Gameplay
             var mouse = Mouse.current;
 
             // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
+            if (GameManager.Paused) return; // окно «выйти из партии?» — время стоит, ввод не работает
             Time.timeScale = kb != null && kb.spaceKey.isPressed && _table.ShotInProgress ? 4f : 1f;
             if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
 

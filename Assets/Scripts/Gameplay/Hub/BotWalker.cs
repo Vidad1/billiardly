@@ -59,7 +59,25 @@ namespace PocketHex.Gameplay
                     yield return Walk(s.approach);
                     yield return Face(s.look);
                     yield return SitDown(s.seat, s.height, s.legs);
-                    yield return new WaitForSeconds(6f + (float)_rng.NextDouble() * 8f);
+                    float until = Time.time + 8f + (float)_rng.NextDouble() * 10f;
+                    while (Time.time < until)
+                    {
+                        yield return new WaitForSeconds(2f + (float)_rng.NextDouble() * 3f);
+                        // за обеденным столом бот ест крабов и пьёт пиво
+                        var dining = _hub.Dining;
+                        if (seat >= HubLayout.DiningSeats || dining == null) continue;
+                        if (_rng.NextDouble() < 0.5 && dining.MugFree(seat))
+                        {
+                            _avatar.HandToMouth(1.9f);
+                            yield return dining.Drink(seat, () => _avatar.MouthPosition, transform.forward);
+                        }
+                        else if (dining.HasCrab)
+                        {
+                            _avatar.HandToMouth(1.1f);
+                            yield return dining.Eat(() => _avatar.MouthPosition);
+                        }
+                    }
+
                     yield return StandUp();
                 }
                 else
