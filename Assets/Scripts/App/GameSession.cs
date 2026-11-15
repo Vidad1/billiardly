@@ -49,8 +49,8 @@ namespace PocketHex.App
         public void StartLocalMatch(int humans, int bots, int maxPlayers)
         {
             Roster = new PlayerRoster(maxPlayers);
-            for (int i = 0; i < humans && !Roster.IsFull; i++) Roster.Add($"Игрок {i + 1}");
-            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Бот {i + 1}", isBot: true);
+            for (int i = 0; i < humans && !Roster.IsFull; i++) Roster.Add($"Player {i + 1}");
+            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Bot {i + 1}", isBot: true);
             SceneManager.LoadScene(SceneNames.Game);
         }
 

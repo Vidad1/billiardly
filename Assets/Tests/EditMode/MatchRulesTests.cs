@@ -77,7 +77,7 @@ namespace PocketHex.Tests
             Assert.IsTrue(r.MatchOver);
             Assert.IsTrue(r.ReachedTarget);
             Assert.IsFalse(r.ExtraTurn);
-            Assert.AreEqual("+1 очко! Набрано 8 — победа", r.Describe());
+            Assert.AreEqual("+1 point! 8 reached — victory", r.Describe());
             state.Apply(r);
             Assert.IsTrue(state.IsOver);
             Assert.AreEqual(8, roster.Players[0].Score);
@@ -155,20 +155,17 @@ namespace PocketHex.Tests
             Assert.Throws<System.InvalidOperationException>(() => state.Apply(MatchRules.TimeOut(roster.Players[1].Id)));
         }
 
-        [TestCase(1, "очко")]
-        [TestCase(2, "очка")]
-        [TestCase(4, "очка")]
-        [TestCase(5, "очков")]
-        [TestCase(11, "очков")]
-        [TestCase(15, "очков")]
-        [TestCase(21, "очко")]
+        [TestCase(1, "point")]
+        [TestCase(2, "points")]
+        [TestCase(0, "points")]
+        [TestCase(15, "points")]
         public void PointsWord_Plural(int n, string word) => Assert.AreEqual(word, TurnResult.PointsWord(n));
 
         [Test]
         public void Describe_IsReadable()
         {
-            Assert.AreEqual("+1 очко! Ещё удар", MatchRules.EvaluateShot(Rules, new PlayerId(0), 0, new[] { 1 }, false, 10).Describe());
-            StringAssert.StartsWith("Фол: биток в лузе", MatchRules.EvaluateShot(Rules, new PlayerId(0), 0, new int[0], true, 10).Describe());
+            Assert.AreEqual("+1 point! Shoot again", MatchRules.EvaluateShot(Rules, new PlayerId(0), 0, new[] { 1 }, false, 10).Describe());
+            StringAssert.StartsWith("Foul: cue ball pocketed", MatchRules.EvaluateShot(Rules, new PlayerId(0), 0, new int[0], true, 10).Describe());
         }
     }
 }
