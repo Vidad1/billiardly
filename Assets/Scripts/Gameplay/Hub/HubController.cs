@@ -32,6 +32,9 @@ namespace PocketHex.Gameplay
         private Interactable _hover;
         private bool _ready, _starting;
         private CharacterAvatar _self;        // тело игрока — видно только в зеркале
+        private Interactable _tableJoin;
+        private TableGlow _glow;
+        private Vector2 _tableHalf;
         private DiningTable _dining;
         private int _mySeat = -1;             // за каким стулом обеденного стола сидит игрок
         private bool _busyEating;
@@ -115,7 +118,7 @@ namespace PocketHex.Gameplay
 
             BuildInteractables(cuePrefab);
             LockCursor(true);
-            Toast("Walk to the table and press E when you're ready", Color.white, 4f);
+            Toast("Walk up to the pool table to join the game", Color.white, 4f);
         }
 
         // ------------------------------------------------------------------ комната
@@ -141,10 +144,15 @@ namespace PocketHex.Gameplay
             Wall(new Vector3(hx + 0.05f, y, 0f), new Vector3(0.1f, h, hz * 2f + 0.2f));
             Wall(new Vector3(-hx - 0.05f, y, 0f), new Vector3(0.1f, h, hz * 2f + 0.2f));
 
-            var table = Interactable.Create("ReadyTable", new Vector3(0f, -0.2f, 0f), new Vector3(hx * 2f + 0.3f, 0.9f, hz * 2f + 0.3f), "Ready", OnReady);
-            table.MaxDistance = 3.2f;
-            table.Enabled = () => !_ready;
-            _spawned.Add(table.gameObject);
+            _tableJoin = Interactable.Create("JoinTable", new Vector3(0f, -0.2f, 0f), new Vector3(hx * 2f + 0.3f, 0.9f, hz * 2f + 0.3f), "Join the game", OnReady);
+            _tableJoin.MaxDistance = 1.8f;
+            _tableJoin.Enabled = () => !_ready;
+            _tableHalf = new Vector2(hx, hz);
+            _spawned.Add(_tableJoin.gameObject);
+
+            // подсветка под столом — гаснет, когда начнётся матч
+            _glow = new GameObject("TableGlow").AddComponent<TableGlow>();
+            _glow.Init(new Vector2(hx, hz), HubLayout.FloorY);
 
             // зеркало у вешалки — кастомизация
             var mirror = Interactable.Create("Mirror", HubLayout.Mirror + HubLayout.MirrorFacing * 0.12f, new Vector3(0.25f, 0.8f, 0.8f), "Customize", OpenCustomization);
@@ -170,24 +178,16 @@ namespace PocketHex.Gameplay
             _dining = new GameObject("DiningTable").AddComponent<DiningTable>();
             _dining.Init(FindByName);
             _spawned.Add(_dining.gameObject);
-            for (int seat = 0; seat < HubLayout.DiningSeats; seat++)
+            // сесть можно на любой стул обеденного стола и на табурет у бара
+            for (int seat = 0; seat < HubLayout.Seats.Length; seat++)
             {
                 int k = seat;
                 var s = HubLayout.Seats[k];
-                var chair = Interactable.Create($"Chair_{k}", s.seat + Vector3.up * 0.55f, new Vector3(0.5f, 0.9f, 0.5f), "Sit", () => SitDown(k));
+                var chair = Interactable.Create($"Seat_{k}", s.seat + Vector3.up * (s.height * 0.5f + 0.25f), new Vector3(0.5f, s.height + 0.5f, 0.5f), "Sit", () => SitDown(k));
                 chair.MaxDistance = 2.2f;
                 chair.Enabled = () => _mySeat < 0 && !_seatTaken[k];
                 _spawned.Add(chair.gameObject);
-                var mug = Interactable.Create($"Mug_{k}", _dining.MugPosition(k) + Vector3.up * 0.04f, new Vector3(0.1f, 0.1f, 0.1f), "Drink beer", Drink);
-                mug.MaxDistance = 1.6f;
-                mug.Enabled = () => _mySeat == k && !_busyEating && _dining.MugFree(k);
-                _spawned.Add(mug.gameObject);
             }
-
-            var plate = Interactable.Create("Plate", _dining.PlateCenter, new Vector3(0.5f, 0.14f, 0.5f), "Eat crab", Eat);
-            plate.MaxDistance = 1.9f;
-            plate.Enabled = () => _mySeat >= 0 && !_busyEating && _dining.HasCrab;
-            _spawned.Add(plate.gameObject);
 
             // рулетка
             var wheel = FindByName("RouletteWheel");
@@ -309,14 +309,14 @@ namespace PocketHex.Gameplay
             _mySeat = seat;
             var s = HubLayout.Seats[seat];
             float yaw = Mathf.Atan2(s.look.x, s.look.z) * Mathf.Rad2Deg;
-            _fp.SitAt(s.seat, 1.15f, yaw);
+            _fp.SitAt(s.seat, s.height + 0.65f, yaw);
             if (_self != null)
             {
                 _self.transform.localPosition = Vector3.down * CharacterAvatar.SitDrop(s.height);
                 _self.Sit(s.legs);
             }
 
-            Toast("Look at the plate or your beer and press E  •  Space — stand up", Color.white, 3.5f);
+            Toast(seat < HubLayout.DiningSeats ? "Look at the crabs or your beer and press E" : "Look at your beer and press E", Color.white, 3f);
         }
 
         private void StandUp()
@@ -339,6 +339,24 @@ namespace PocketHex.Gameplay
             var flat = _cam.transform.forward;
             flat.y = 0f;
             return _cam.transform.position + flat.normalized * 0.2f - Vector3.up * 0.12f;
+        }
+
+        private enum SeatedAction { None, Eat, Drink }
+
+        /// <summary>
+        /// Сидя не нужно точно целиться: E делает то, на что игрок смотрит ближе всего — тарелка с крабами или своя кружка.
+        /// </summary>
+        private SeatedAction CurrentSeatedAction()
+        {
+            if (_mySeat < 0 || _busyEating) return SeatedAction.None;
+            var eye = _cam.transform.position;
+            var look = _cam.transform.forward;
+            float Angle(Vector3 p) => Vector3.Angle(look, p - eye);
+            float drink = _dining.HasMug(_mySeat) && _dining.MugFree(_mySeat) ? Angle(_dining.MugPosition(_mySeat) + Vector3.up * 0.05f) : 999f;
+            float eat = _mySeat < HubLayout.DiningSeats && _dining.HasCrab ? Angle(_dining.PlateCenter) : 999f;
+            float best = Mathf.Min(drink, eat);
+            if (best > 40f) return SeatedAction.None;
+            return drink <= eat ? SeatedAction.Drink : SeatedAction.Eat;
         }
 
         private void Eat()
@@ -413,13 +431,36 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            SetHover(FindTarget());
             bool use = (kb != null && kb.eKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
-            if (use && _hover != null) _hover.OnUse?.Invoke();
+            if (_mySeat >= 0)
+            {
+                // сидя: E — съесть краба или выпить пива (что ближе к взгляду)
+                SetHover(null);
+                if (use)
+                {
+                    var action = CurrentSeatedAction();
+                    if (action == SeatedAction.Drink) Drink();
+                    else if (action == SeatedAction.Eat) Eat();
+                }
+            }
+            else
+            {
+                SetHover(FindTarget() ?? NearTable());
+                if (use && _hover != null) _hover.OnUse?.Invoke();
+            }
 
             // все у стола — начинаем
             if (_ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
                 StartCoroutine(StartMatch());
+        }
+
+        /// <summary>«Join the game» — только когда игрок стоит рядом с бильярдным столом (ближе метра к бортам).</summary>
+        private Interactable NearTable()
+        {
+            if (_ready || _tableJoin == null) return null;
+            var p = _fp.transform.position;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x) - _tableHalf.x), dz = Mathf.Max(0f, Mathf.Abs(p.z) - _tableHalf.y);
+            return dx * dx + dz * dz < 1f ? _tableJoin : null;
         }
 
         /// <summary>Что под прицелом: первый Interactable на луче из глаз (стена или мебель перекрывают).</summary>
@@ -432,6 +473,7 @@ namespace PocketHex.Gameplay
             {
                 if (h.collider.transform.IsChildOf(_fp.transform)) continue;
                 var it = h.collider.GetComponent<Interactable>();
+                if (it == _tableJoin) return NearTable(); // стол — только если стоишь рядом
                 if (it != null) return h.distance <= it.MaxDistance && it.IsEnabled ? it : null;
                 if (!h.collider.isTrigger) return null;
             }
@@ -460,6 +502,7 @@ namespace PocketHex.Gameplay
                     go.SetActive(false);
             var tableCamera = _cam.GetComponent<TableCamera>();
             if (tableCamera != null) tableCamera.enabled = true;
+            if (_glow != null) _glow.FadeOut();
             _game.BeginMatch();
         }
 
@@ -493,11 +536,18 @@ namespace PocketHex.Gameplay
             Gui.Round(new Rect(c.x - 4, c.y - 4, 8, 8), new Color(0f, 0f, 0f, 0.5f), 4f);
             Gui.Round(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), _hover != null ? new Color(1f, 0.85f, 0.3f) : Color.white, 2.5f);
             if (_hover != null) Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"E — {_hover.Prompt}", 20, Color.white);
+            else if (_mySeat >= 0)
+            {
+                var action = CurrentSeatedAction();
+                if (action != SeatedAction.None)
+                    Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), action == SeatedAction.Drink ? "E — Drink beer" : "E — Eat crab", 20, Color.white);
+            }
 
             if (Time.unscaledTime < _toastUntil) Gui.OutlinedLabel(new Rect(0, 110, Gui.Width, 44), _toast, 26, _toastColor);
             if (_ready)
             {
                 int arrived = _bots.Count(b => b.walker.ArrivedAtTable);
+                Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 34), "Ready", 26, new Color(0.5f, 1f, 0.5f));
                 Gui.OutlinedLabel(new Rect(0, 160, Gui.Width, 30), $"Players at the table: {arrived + 1}/{_bots.Count + 1}", 18, Color.white);
             }
 
@@ -571,6 +621,17 @@ namespace PocketHex.Gameplay
             var dir = new Vector3(v[0], v[1], v[2]) - h._cam.transform.position;
             h._fp.SetYawPitch(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg);
             return DebugState();
+        }
+
+        /// <summary>Нажать E, сидя (съесть краба или выпить пива — что ближе к взгляду).</summary>
+        public static string DebugSeatedUse()
+        {
+            var h = Find();
+            if (h == null || h._mySeat < 0) return "не сидит";
+            var action = h.CurrentSeatedAction();
+            if (action == SeatedAction.Drink) h.Drink();
+            else if (action == SeatedAction.Eat) h.Eat();
+            return action.ToString();
         }
 
         public static string DebugReady()

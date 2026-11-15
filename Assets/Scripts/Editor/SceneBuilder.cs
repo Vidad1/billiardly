@@ -477,8 +477,8 @@ namespace PocketHex.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = StyleKit.Fog;
-            RenderSettings.fogStartDistance = 6f;
-            RenderSettings.fogEndDistance = 30f;
+            RenderSettings.fogStartDistance = GameManager.FogStart;
+            RenderSettings.fogEndDistance = GameManager.FogEnd;
             RenderSettings.skybox = null;
 
             var volumeGo = new GameObject("Global Volume");

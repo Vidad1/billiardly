@@ -65,13 +65,14 @@ namespace PocketHex.Gameplay
                         yield return new WaitForSeconds(2f + (float)_rng.NextDouble() * 3f);
                         // за обеденным столом бот ест крабов и пьёт пиво
                         var dining = _hub.Dining;
-                        if (seat >= HubLayout.DiningSeats || dining == null) continue;
-                        if (_rng.NextDouble() < 0.5 && dining.MugFree(seat))
+                        if (dining == null) continue;
+                        bool atDinner = seat < HubLayout.DiningSeats;
+                        if ((!atDinner || _rng.NextDouble() < 0.5) && dining.MugFree(seat))
                         {
                             _avatar.HandToMouth(1.9f);
                             yield return dining.Drink(seat, () => _avatar.MouthPosition, transform.forward);
                         }
-                        else if (dining.HasCrab)
+                        else if (atDinner && dining.HasCrab)
                         {
                             _avatar.HandToMouth(1.1f);
                             yield return dining.Eat(() => _avatar.MouthPosition);
