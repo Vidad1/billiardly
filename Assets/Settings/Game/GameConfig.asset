@@ -25,3 +25,4 @@ MonoBehaviour:
   epicWeight: 7
   pointsPerBall: 1
   foulPenalty: 1
+  targetScore: 8

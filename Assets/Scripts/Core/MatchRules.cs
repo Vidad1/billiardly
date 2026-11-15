@@ -9,7 +9,6 @@ namespace PocketHex.Core
     {
         None,
         CueBallPocketed, // биток упал в лузу
-        NoContact,       // биток не коснулся ни одного шара
         TimeOut,         // время хода вышло (без штрафа, ход просто переходит)
     }
 
@@ -23,6 +22,9 @@ namespace PocketHex.Core
         public bool ExtraTurn;
         public bool RespotCueBall;
         public bool MatchOver;
+        /// <summary>Матч окончен, потому что игрок набрал нужное число очков.</summary>
+        public bool ReachedTarget;
+        public int TargetScore;
         public int[] Pocketed = Array.Empty<int>();
 
         /// <summary>Короткое сообщение для игрока.</summary>
@@ -31,12 +33,12 @@ namespace PocketHex.Core
             switch (Foul)
             {
                 case FoulKind.CueBallPocketed: return Penalty > 0 ? $"Фол: биток в лузе  −{Penalty}" : "Фол: биток в лузе";
-                case FoulKind.NoContact: return Penalty > 0 ? $"Фол: не задет ни один шар  −{Penalty}" : "Фол: не задет ни один шар";
                 case FoulKind.TimeOut: return "Время вышло — ход переходит";
             }
 
             if (PointsGained <= 0) return "Мимо — ход переходит";
             string points = $"+{PointsGained} {PointsWord(PointsGained)}";
+            if (ReachedTarget) return $"{points}! Набрано {TargetScore} — победа";
             return MatchOver ? $"{points}! Все шары забиты" : $"{points}! Ещё удар";
         }
 
@@ -54,14 +56,17 @@ namespace PocketHex.Core
     /// <summary>
     /// Правила «каждый сам за себя»:
     ///  • любой забитый прицельный шар — очки бьющему, и он бьёт ещё раз;
-    ///  • фол (биток в лузе или не задет ни один шар) — штраф, очков за удар нет, ход переходит;
-    ///    если биток в лузе — следующий игрок ставит его на «дом»;
+    ///  • не забил (в том числе не задел ни одного шара) — ход просто переходит, без штрафа;
+    ///  • фол — только биток в лузе: штраф, очков за удар нет, ход переходит,
+    ///    следующий игрок ставит биток на «дом»;
     ///  • время вышло — ход переходит без штрафа;
-    ///  • матч заканчивается, когда забиты все прицельные шары.
+    ///  • матч заканчивается, когда кто-то набрал TargetScore очков (по умолчанию 8)
+    ///    или забиты все прицельные шары.
     /// </summary>
     public static class MatchRules
     {
-        public static TurnResult EvaluateShot(GameRules rules, PlayerId player, int firstContactBall,
+        /// <param name="playerScore">Очки бьющего до удара — чтобы понять, набрал ли он TargetScore.</param>
+        public static TurnResult EvaluateShot(GameRules rules, PlayerId player, int playerScore,
             IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft)
         {
             var result = new TurnResult
@@ -69,19 +74,24 @@ namespace PocketHex.Core
                 Player = player,
                 Pocketed = pocketedObjectBalls?.ToArray() ?? Array.Empty<int>(),
                 MatchOver = objectBallsLeft <= 0,
+                TargetScore = rules.TargetScore,
             };
 
-            if (cueBallPocketed) result.Foul = FoulKind.CueBallPocketed;
-            else if (firstContactBall < 0) result.Foul = FoulKind.NoContact;
-
-            if (result.Foul != FoulKind.None)
+            if (cueBallPocketed)
             {
+                result.Foul = FoulKind.CueBallPocketed;
                 result.Penalty = rules.FoulPenalty;
-                result.RespotCueBall = cueBallPocketed;
+                result.RespotCueBall = true;
             }
             else
             {
                 result.PointsGained = result.Pocketed.Length * rules.PointsPerBall;
+                if (rules.TargetScore > 0 && result.PointsGained > 0 && playerScore + result.PointsGained >= rules.TargetScore)
+                {
+                    result.ReachedTarget = true;
+                    result.MatchOver = true;
+                }
+
                 result.ExtraTurn = result.Pocketed.Length > 0 && !result.MatchOver;
             }
 

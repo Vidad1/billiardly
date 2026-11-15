@@ -37,6 +37,8 @@ namespace PocketHex.UI
             _button = new GUIStyle(GUI.skin.button) { fontSize = 20 };
             _box = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.UpperLeft, padding = new RectOffset(12, 12, 10, 10) };
             _box.normal.textColor = Color.white;
+            _title.hover = _title.normal;
+            _label.hover = _label.normal;
         }
 
         /// <summary>Прямоугольник по центру экрана.</summary>
@@ -66,17 +68,42 @@ namespace PocketHex.UI
 
         private static GUIStyle _outlined;
 
+        /// <summary>
+        /// Стиль текста без состояний: у стандартной метки при наведении мыши свой цвет (hover),
+        /// и обводка в 5 копий перекрашивалась в него — текст «двоился». Ставим один цвет на все состояния.
+        /// </summary>
+        private static GUIStyle PlainLabel() => new GUIStyle(GUI.skin.label)
+        {
+            fontStyle = FontStyle.Bold,
+            wordWrap = false,
+            hover = new GUIStyleState(),
+            active = new GUIStyleState(),
+            focused = new GUIStyleState(),
+            onNormal = new GUIStyleState(),
+            onHover = new GUIStyleState(),
+            onActive = new GUIStyleState(),
+            onFocused = new GUIStyleState(),
+        };
+
+        private static void SetColor(GUIStyle style, Color c)
+        {
+            style.normal.textColor = c;
+            style.hover.textColor = c;
+            style.active.textColor = c;
+            style.focused.textColor = c;
+        }
+
         /// <summary>Жирный текст с тёмной обводкой (читается на любом фоне).</summary>
         public static void OutlinedLabel(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
-            if (_outlined == null) _outlined = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false };
+            if (_outlined == null) _outlined = PlainLabel();
             _outlined.fontSize = fontSize;
             _outlined.alignment = anchor;
-            _outlined.normal.textColor = ToUi(Ink);
+            SetColor(_outlined, ToUi(Ink));
             float o = Mathf.Max(1.5f, fontSize / 12f);
             foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o), new Vector2(0, o + 1.5f) })
                 GUI.Label(new Rect(r.x + d.x, r.y + d.y, r.width, r.height), text, _outlined);
-            _outlined.normal.textColor = ToUi(color);
+            SetColor(_outlined, ToUi(color));
             GUI.Label(r, text, _outlined);
         }
 
@@ -85,10 +112,10 @@ namespace PocketHex.UI
         /// <summary>Обычный жирный текст заданного цвета.</summary>
         public static void Text(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
-            if (_plain == null) _plain = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false };
+            if (_plain == null) _plain = PlainLabel();
             _plain.fontSize = fontSize;
             _plain.alignment = anchor;
-            _plain.normal.textColor = ToUi(color);
+            SetColor(_plain, ToUi(color));
             GUI.Label(r, text, _plain);
         }
 

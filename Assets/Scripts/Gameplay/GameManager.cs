@@ -168,7 +168,7 @@ namespace PocketHex.Gameplay
             if (_phase != Phase.Rolling) return;
             _phase = Phase.Resolving;
             int left = table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
-            var result = MatchRules.EvaluateShot(_rules, _match.Current.Id, outcome.FirstContactBall,
+            var result = MatchRules.EvaluateShot(_rules, _match.Current.Id, _match.Current.Score,
                 outcome.PocketedBalls, outcome.CueBallPocketed, left);
             ApplyResult(result);
         }
@@ -251,7 +251,8 @@ namespace PocketHex.Gameplay
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
                 Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), p.DisplayName + (p.IsBot ? " (бот)" : ""), 18, Gui.Ink);
-                Gui.Text(new Rect(r.x, r.y, w - 12, rowH), p.Score.ToString(), 22, Gui.Ink, TextAnchor.MiddleRight);
+                string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
+                Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
             }
         }
 

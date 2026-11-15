@@ -36,6 +36,8 @@ namespace PocketHex.App
         [Header("Очки")]
         public int pointsPerBall = 1;
         public int foulPenalty = 1;
+        [Tooltip("До скольких очков идёт игра (0 — пока не забиты все шары)")]
+        [Min(0)] public int targetScore = 8;
 
         public GameRules ToRules() => new GameRules
         {
@@ -51,6 +53,7 @@ namespace PocketHex.App
             EpicWeight = epicWeight,
             PointsPerBall = pointsPerBall,
             FoulPenalty = foulPenalty,
+            TargetScore = targetScore,
         };
 
         private void OnValidate()

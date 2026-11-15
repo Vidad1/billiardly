@@ -57,6 +57,9 @@ namespace PocketHex.Core
         /// <summary>Штраф за фол (вычитается из очков).</summary>
         public int FoulPenalty = 1;
 
+        /// <summary>До скольких очков идёт игра (0 — пока не забиты все шары).</summary>
+        public int TargetScore = 8;
+
         public int WeightOf(CardRarity rarity)
         {
             switch (rarity)
@@ -80,6 +83,7 @@ namespace PocketHex.Core
             if (MinPlayers < 1 || MaxPlayers > 4 || MinPlayers > MaxPlayers) return "Игроков должно быть от 1 до 4";
             if (TurnTimeSeconds <= 0) return "Время хода должно быть больше нуля";
             if (CardWindowSeconds < 0) return "Окно карт не может быть отрицательным";
+            if (TargetScore < 0) return "Цель по очкам не может быть отрицательной";
             if (SeatCount < 1) return "Нужна хотя бы одна точка у стола";
             if (CardsOffered < 1 || HandSize < 1) return "Неверные настройки карт";
             if (CommonWeight < 0 || RareWeight < 0 || EpicWeight < 0) return "Веса редкости не могут быть отрицательными";
