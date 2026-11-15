@@ -150,15 +150,20 @@ namespace PocketHex.Core
         public IReadOnlyList<PlayerInfo> Standings =>
             _roster.Players.Select((p, i) => (p, i)).OrderByDescending(t => t.p.Score).ThenBy(t => t.i).Select(t => t.p).ToList();
 
-        /// <summary>Победители (несколько — если ничья по очкам).</summary>
+        /// <summary>Победители (несколько — если ничья по очкам). Вышедшие из матча не побеждают, если остался кто-то ещё.</summary>
         public IReadOnlyList<PlayerInfo> Winners
         {
             get
             {
-                int best = _roster.Players.Max(p => p.Score);
-                return _roster.Players.Where(p => p.Score == best).ToList();
+                var stayed = _roster.Players.Where(p => !p.Left).ToList();
+                if (stayed.Count == 0) stayed = _roster.Players.ToList();
+                int best = stayed.Max(p => p.Score);
+                return stayed.Where(p => p.Score == best).ToList();
             }
         }
+
+        /// <summary>Закончить матч досрочно (в сети за столом остался один игрок).</summary>
+        public void End() => IsOver = true;
 
         /// <summary>Применить итог хода: очки (не ниже нуля), конец матча, переход хода.</summary>
         public void Apply(TurnResult result)

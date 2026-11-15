@@ -51,6 +51,9 @@ namespace PocketHex.Core
 
         public int Score;
 
+        /// <summary>Вышел из сетевого матча: его ходы пропускаются, в победители не попадает.</summary>
+        public bool Left;
+
         /// <summary>Индекс точки у стола, где сейчас стоит игрок.</summary>
         public int SeatIndex;
 

@@ -71,6 +71,17 @@ namespace PocketHex.Core
         public override string ToString() => $"PlayCard({Issuer}, {Card}{(Pocket >= 0 ? $", pocket {Pocket}" : "")})";
     }
 
+    /// <summary>Игрок закончил с картами в этом окне (Enter) — окно ждёт только остальных.</summary>
+    [Serializable]
+    public sealed class EndCardsCommand : IGameCommand
+    {
+        public PlayerId Issuer { get; }
+
+        public EndCardsCommand(PlayerId issuer) => Issuer = issuer;
+
+        public override string ToString() => $"EndCards({Issuer})";
+    }
+
     /// <summary>Выбор карты при раздаче (1 из предложенных).</summary>
     [Serializable]
     public sealed class PickCardCommand : IGameCommand

@@ -99,6 +99,7 @@ namespace PocketHex.Gameplay
             _charging = false;
             _waitRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
             _power = 0f;
+            _hasRemoteAim = false;
             _seatPos = Mathf.Repeat(seatPosition, SeatCount);
             _seatTarget = Mathf.RoundToInt(_seatPos) % SeatCount;
             AimFromSeat();
@@ -143,10 +144,12 @@ namespace PocketHex.Gameplay
 
             // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
             if (GameManager.Paused) return; // окно «выйти из партии?» — время стоит, ввод не работает
-            Time.timeScale = kb != null && kb.spaceKey.isPressed && _table.ShotInProgress ? 4f : 1f;
+            // в сети не ускоряем: шары считает хост, у всех должно идти одно время
+            Time.timeScale = kb != null && kb.spaceKey.isPressed && _table.ShotInProgress && !_game.Online ? 4f : 1f;
             if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
+            if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
             bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // A / D сейчас выбирают карту
             if (human && !cardsBusy) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
@@ -206,7 +209,47 @@ namespace PocketHex.Gameplay
             float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
             _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
             int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
-            if (nearest != _seatTarget && _game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
+            if (nearest != _seatTarget && _game.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
+        }
+
+        // ------------------------------------------------------------------ сеть: прицел другого человека
+
+        private bool _hasRemoteAim;
+        private float _remoteSeat, _remoteAngle, _remotePower;
+
+        /// <summary>Прицел того, кто бьёт на другом компьютере (приходит ~15 раз в секунду).</summary>
+        public void SetRemoteAim(float seat, float angle, float power)
+        {
+            if (!_active || _humanControl) return;
+            if (!_hasRemoteAim)
+            {
+                _seatPos = Mathf.Repeat(seat, SeatCount);
+                _angle = angle;
+            }
+
+            _hasRemoteAim = true;
+            _remoteSeat = seat;
+            _remoteAngle = angle;
+            _remotePower = power;
+        }
+
+        /// <summary>Плавно повторять чужой прицел: где стоит, куда целится, сколько набрал силы.</summary>
+        private void FollowRemoteAim()
+        {
+            float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+            float walk = Mathf.DeltaAngle(_seatPos / SeatCount * 360f, _remoteSeat / SeatCount * 360f) / 360f * SeatCount;
+            _seatPos = Mathf.Repeat(_seatPos + walk * k, SeatCount);
+            _angle += Mathf.DeltaAngle(_angle * Mathf.Rad2Deg, _remoteAngle * Mathf.Rad2Deg) * Mathf.Deg2Rad * k;
+            _power = _remotePower;
+        }
+
+        /// <summary>Свой прицел — для отправки остальным (если сейчас бьёт этот игрок).</summary>
+        public bool TryGetLocalAim(out float seat, out float angle, out float power)
+        {
+            seat = _seatPos;
+            angle = _angle;
+            power = _charging ? _power : 0f;
+            return _active && _humanControl;
         }
 
         /// <summary>Зритель ходит вокруг стола, пока бьёт другой игрок.</summary>
@@ -233,7 +276,7 @@ namespace PocketHex.Gameplay
         private void StepSeat(int dir)
         {
             int next = ((Mathf.RoundToInt(_seatPos) + dir) % SeatCount + SeatCount) % SeatCount;
-            if (_game.Commands.Submit(new ChangeSeatCommand(_player.Id, next)))
+            if (_game.Submit(new ChangeSeatCommand(_player.Id, next)))
             {
                 _seatTarget = next;
                 _seatPos = next;
@@ -278,7 +321,7 @@ namespace PocketHex.Gameplay
             if (_charging && mouse.leftButton.wasReleasedThisFrame)
             {
                 _charging = false;
-                _game.Commands.Submit(new ShotCommand(_player.Id, EffectiveAngle, _power));
+                _game.Submit(new ShotCommand(_player.Id, EffectiveAngle, _power));
                 _power = 0f;
             }
         }

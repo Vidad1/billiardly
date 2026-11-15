@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PocketHex.App;
 using PocketHex.Core;
+using PocketHex.Net;
 using PocketHex.Simulation;
 using PocketHex.Table;
 using PocketHex.UI;
@@ -87,8 +88,32 @@ namespace PocketHex.Gameplay
         public GameRules Rules => _rules;
         public CardController Cards => _cards;
 
-        /// <summary>Игрок за этим компьютером (первый человек в составе) — его профиль, деньги и внешний вид.</summary>
-        public PlayerInfo LocalPlayer => _roster?.Players.FirstOrDefault(p => !p.IsBot);
+        /// <summary>Игрок за этим компьютером — его профиль, деньги и внешний вид. В сети — по месту в комнате.</summary>
+        public PlayerInfo LocalPlayer => _localId.IsValid ? _roster?.Find(_localId) : _roster?.Players.FirstOrDefault(p => !p.IsBot);
+
+        // сеть
+        private NetMatch _net;
+        private PlayerId _localId = PlayerId.None;
+        private int _seed = System.Environment.TickCount;
+
+        /// <summary>Игра по сети (хост или клиент).</summary>
+        public bool Online => _net != null;
+
+        /// <summary>Сейчас фаза прицела (можно бить).</summary>
+        public bool AimingNow => _phase == Phase.Aiming;
+
+        /// <summary>Клиент сетевой игры: матч ведёт хост, здесь — его копия.</summary>
+        public bool Replica => _net != null && !_net.IsHost;
+
+        public NetMatch Net => _net;
+
+        /// <summary>Отправить команду своего игрока: локально — исполнить, клиент сети — отправить хосту.</summary>
+        public bool Submit(IGameCommand cmd)
+        {
+            if (!Replica) return Commands.Submit(cmd);
+            _net.SendCommand(cmd);
+            return true;
+        }
 
         private HubController _hub;
         public const float FogStart = 12f, FogEnd = 60f;
@@ -118,6 +143,13 @@ namespace PocketHex.Gameplay
             _input = gameObject.AddComponent<ShotInput>();
             _input.Init(this, tableCamera);
 
+            if (GameSession.Instance != null && GameSession.Instance.Online && NetSession.IsOnline)
+            {
+                _localId = _roster.Players[0].Id; // в составе пока только этот игрок (место в комнате)
+                _net = gameObject.AddComponent<NetMatch>();
+                _net.Init(this, NetSession.Instance);
+            }
+
             if (characterPrefab != null)
             {
                 // сначала комната: ходим, настраиваем внешний вид, играем в рулетку; матч — после Ready у стола
@@ -144,10 +176,23 @@ namespace PocketHex.Gameplay
             _fx = gameObject.AddComponent<PocketFx>();
             _fx.Init(table);
             _cards = gameObject.AddComponent<CardController>();
-            _cards.Init(this, _rules, _rng, _fx);
+            _cards.Init(this, _rules, _rng, _fx, _seed);
             DressCues();
+            gameObject.AddComponent<AutoPilot>().Init(this);
             if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
             BeginTurn(newTurn: true);
+        }
+
+        /// <summary>Сеть: хост начал матч — полный состав (места = PlayerId) и общее зерно раздачи.</summary>
+        public void SetOnlineRoster(PlayerRoster roster, int seed)
+        {
+            foreach (var cue in _cues.Values)
+                if (cue != null) Destroy(cue.gameObject);
+            _cues.Clear();
+            _seatPositions.Clear();
+            _roster = roster;
+            _seed = seed;
+            SpawnCues();
         }
 
         /// <summary>Скин кия и голова игрока над турняком (вид — из профиля или случайный у ботов).</summary>
@@ -236,13 +281,15 @@ namespace PocketHex.Gameplay
             if (player == LocalPlayer && _input.HasViewer) _seatPositions[player.Id] = _input.ViewSeat;
             PlaceIdleCues(player);
             _input.AimLocked = true;
-            _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
+            bool human = Online ? player == LocalPlayer : !player.IsBot; // в сети управляет только свой игрок
+            _input.BeginTurn(player, _cues[player.Id], human, _seatPositions[player.Id], instantCamera: _firstTurn);
             _firstTurn = false;
             RefreshEffects(player);
 
             if (newTurn)
             {
-                ShowToast(player.IsBot ? $"{player.DisplayName}'s turn" : $"Your turn, {player.DisplayName}!", ColorOf(player));
+                bool mine = Online ? player == LocalPlayer : !player.IsBot;
+                ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", ColorOf(player));
                 _phase = Phase.CardWindow;
                 yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
 
@@ -312,7 +359,8 @@ namespace PocketHex.Gameplay
         private bool HandleShot(ShotCommand cmd)
         {
             if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id) return false;
-            if (!table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
+            // у клиента сети физику не считаем: шары покажет хост, итог удара придёт от него
+            if (!Replica && !table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
             _seatPositions[cmd.Issuer] = _input.SeatPosition;
             _input.EndTurn();
             _phase = Phase.Rolling;
@@ -330,6 +378,7 @@ namespace PocketHex.Gameplay
         private void OnShotFinished(ShotOutcome outcome)
         {
             if (_phase != Phase.Rolling) return;
+            if (Online && !Replica) _net.SendShotResult(_match.TurnNumber, outcome); // вместе с положением шаров
             _phase = Phase.Resolving;
             int left = table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
             var result = MatchRules.EvaluateShot(_rules, _match.Current.Id,
@@ -361,10 +410,7 @@ namespace PocketHex.Gameplay
 
             if (_match.IsOver)
             {
-                _phase = Phase.Over;
-                foreach (var cue in _cues.Values) cue.SetVisible(false);
-                tableCamera?.SetMode(TableCamera.Mode.Overview);
-                GiveReward();
+                FinishMatch();
                 yield break;
             }
 
@@ -377,11 +423,26 @@ namespace PocketHex.Gameplay
             if (_match != null && kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over && !_cards.PickingPocket)
                 SetPaused(!Paused);
 
-            if (_phase != Phase.Aiming || Paused) return;
-            _turnTimeLeft -= Time.unscaledDeltaTime;
-            if (_turnTimeLeft > 0f) return;
+            if (Online && !Replica && _match != null && !_match.IsOver) ActForLeftPlayers();
 
-            // Время вышло: удар не сделан — ход переходит без штрафа.
+            // в сети пауза только у себя на экране — время матча идёт
+            if (_phase != Phase.Aiming || (Paused && !Online)) return;
+            _turnTimeLeft -= Time.unscaledDeltaTime;
+            if (Replica)
+            {
+                _turnTimeLeft = Mathf.Max(0f, _turnTimeLeft); // «время вышло» решает хост
+                return;
+            }
+
+            if (Online && _match.Current.Left) _turnTimeLeft = 0f; // вышедший не бьёт — ход сразу переходит
+            if (_turnTimeLeft > 0f) return;
+            if (Online) _net.SendTimeOut(_match.TurnNumber);
+            DoTimeOut();
+        }
+
+        /// <summary>Время вышло: удар не сделан — ход переходит без штрафа.</summary>
+        private void DoTimeOut()
+        {
             if (_botRoutine != null) StopCoroutine(_botRoutine);
             _botRoutine = null;
             _seatPositions[_match.Current.Id] = _input.SeatPosition;
@@ -391,13 +452,105 @@ namespace PocketHex.Gameplay
             ApplyResult(MatchRules.TimeOut(_match.Current.Id));
         }
 
+        // ------------------------------------------------------------------ сеть: то, что решает хост
+
+        /// <summary>Клиент: хост сказал «время вышло» (true — применено; false — игра ещё не дошла до этого хода).</summary>
+        public bool ReplicaTimeOut(int turn)
+        {
+            if (_match == null || _phase != Phase.Aiming || _match.TurnNumber != turn) return false;
+            DoTimeOut();
+            return true;
+        }
+
+        /// <summary>Клиент: итог удара от хоста — поставить шары как у хоста и посчитать ход.</summary>
+        public bool ReplicaShotResult(int turn, ShotOutcome outcome, System.Action applyBalls)
+        {
+            if (_match == null || _match.TurnNumber != turn) return false;
+            if (_phase == Phase.Aiming)
+            {
+                // удар до нас не дошёл (или хост закончил ход сам) — итог хоста всё равно главный
+                if (_botRoutine != null) StopCoroutine(_botRoutine);
+                _botRoutine = null;
+                _input.CancelCharge();
+                _input.EndTurn();
+                _phase = Phase.Rolling;
+            }
+
+            if (_phase != Phase.Rolling) return false;
+            applyBalls();
+            OnShotFinished(outcome);
+            return true;
+        }
+
+        /// <summary>Игрок вышел из сетевого матча: его ходы пропускаются.</summary>
+        public bool MarkLeft(int slot)
+        {
+            var p = _roster.Find(new PlayerId(slot));
+            if (p == null || p.Left) return true;
+            p.Left = true;
+            ShowToast($"{p.DisplayName} left the match", new Color(1f, 0.6f, 0.5f));
+            return true;
+        }
+
+        /// <summary>Хост: за вышедших — взять первую карту раздачи и закончить с картами в окне.</summary>
+        private void ActForLeftPlayers()
+        {
+            foreach (var p in _roster.Players)
+            {
+                if (!p.Left) continue;
+                if (_cards.Cards.DraftInProgress && _cards.Cards.PendingDraft.Contains(p.Id)) Commands.Submit(new PickCardCommand(p.Id, 0));
+                if (_cards.WindowOpen && !_cards.IsDone(p.Id)) Commands.Submit(new EndCardsCommand(p.Id));
+            }
+        }
+
+        /// <summary>Закончить матч досрочно (в сети за столом остался один игрок).</summary>
+        public bool ForceEnd()
+        {
+            if (_match == null) return false;
+            if (_phase == Phase.Over) return true;
+            StopAllCoroutines();
+            _botRoutine = null;
+            _match.End();
+            _input.EndTurn();
+            _cards.Abort();
+            RefreshEffects(null);
+            FinishMatch();
+            return true;
+        }
+
+        private void FinishMatch()
+        {
+            _phase = Phase.Over;
+            foreach (var cue in _cues.Values) cue.SetVisible(false);
+            tableCamera?.SetMode(TableCamera.Mode.Overview);
+            GiveReward();
+            if (Online && !Replica) NetSession.Instance.SetMatchRunning(false); // все снова в комнате
+        }
+
+        /// <summary>Прицел того, кто сейчас бьёт (пришёл по сети).</summary>
+        public void RemoteAim(int slot, float seat, float angle, float power)
+        {
+            if (_match == null || _phase == Phase.Over) return;
+            var current = _match.Current;
+            if (current.Id.Value != slot || current == LocalPlayer) return;
+            _input.SetRemoteAim(seat, angle, power);
+        }
+
+        /// <summary>Свой прицел (если сейчас бьёт этот игрок) — для отправки остальным.</summary>
+        public bool TryGetLocalAim(out float seat, out float angle, out float power)
+        {
+            seat = angle = power = 0f;
+            if (_match == null || _match.Current != LocalPlayer || (_phase != Phase.Aiming && _phase != Phase.CardWindow)) return false;
+            return _input.TryGetLocalAim(out seat, out angle, out power);
+        }
+
         /// <summary>Пауза (окно «выйти из партии?»): время стоит, ввод отключён.</summary>
         public static bool Paused { get; private set; }
 
         private void SetPaused(bool paused)
         {
             Paused = paused;
-            Time.timeScale = paused ? 0f : 1f;
+            Time.timeScale = paused && !Online ? 0f : 1f; // в сети время не останавливаем — матч идёт у всех
             if (paused) _input.CancelCharge();
         }
 
@@ -418,6 +571,9 @@ namespace PocketHex.Gameplay
         }
 
         private void RestartMatch() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        /// <summary>«Back to room»: снова комната-хаб (в сети — та же комната, все остаются в ней).</summary>
+        public void BackToRoom() => RestartMatch();
 
         /// <summary>Победителю за этим компьютером — $30 в профиль.</summary>
         private void GiveReward()
@@ -458,11 +614,14 @@ namespace PocketHex.Gameplay
             var r = Gui.Centered(440, 200);
             Gui.Card(r, Gui.Panel, 20f, 4f);
             Gui.OutlinedLabel(new Rect(r.x, r.y + 20, r.width, 44), "Leave this match?", 30, Color.white);
-            Gui.Text(new Rect(r.x, r.y + 64, r.width, 30), "The game will end and you'll go back to the room.", 16, Gui.Ink, TextAnchor.MiddleCenter);
+            string note = !Online ? "The game will end and you'll go back to the room."
+                : Replica ? "You'll leave the room and go back to the menu." : "The room will close for everyone.";
+            Gui.Text(new Rect(r.x, r.y + 64, r.width, 30), note, 16, Gui.Ink, TextAnchor.MiddleCenter);
             if (Gui.CartoonButton(new Rect(r.x + 40, r.yMax - 70, 160, 46), "Yes", new Color(0.85f, 0.35f, 0.3f)))
             {
                 SetPaused(false);
-                RestartMatch();
+                if (Online) GameSession.Instance.LeaveOnline();
+                else RestartMatch();
             }
 
             if (Gui.CartoonButton(new Rect(r.xMax - 200, r.yMax - 70, 160, 46), "No", new Color(0.36f, 0.72f, 0.4f))) SetPaused(false);
@@ -488,7 +647,9 @@ namespace PocketHex.Gameplay
                 var r = new Rect(x + (current ? 10 : 0), y + i * (rowH + 8), w, rowH);
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
-                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : ""), 18, Gui.Ink);
+                string label = p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : "")
+                               + (p.Left ? " (left)" : Online && p == LocalPlayer ? " (you)" : "");
+                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), label, 18, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
             }
@@ -545,7 +706,7 @@ namespace PocketHex.Gameplay
             foreach (var p in _match.Standings)
             {
                 Gui.Round(new Rect(r.x + 24, y + 4, 12, 26), ColorOf(p), 6f);
-                Gui.Text(new Rect(r.x + 46, y, r.width - 140, 34), $"{place}. {p.DisplayName}", 20, Gui.Ink);
+                Gui.Text(new Rect(r.x + 46, y, r.width - 140, 34), $"{place}. {p.DisplayName}{(p.Left ? " (left)" : "")}", 20, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 Gui.Text(new Rect(r.x, y, r.width - 28, 34), p.Score.ToString(), 24, Gui.Ink, TextAnchor.MiddleRight);
                 y += 40;
                 place++;
@@ -576,7 +737,8 @@ namespace PocketHex.Gameplay
             if (gm == null || gm._match == null) return "нет матча";
             string scores = string.Join(", ", gm._roster.Players.Select(p => $"{p.DisplayName}={p.Score}"));
             int left = gm.table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
-            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} шаров={left} [{scores}] «{gm._toast}» бот ({gm._lastBotThink:0.0} с): {gm._lastBotShot}";
+            string net = gm._net != null ? $" сеть: {gm._net.DebugState()}" : "";
+            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} круг={gm._match.RoundNumber} шаров={left} [{scores}] «{gm._toast}»{net}";
         }
 
         /// <summary>Отладка: текущий игрок «забивает» все оставшиеся шары — проверка конца матча и итогов.</summary>
@@ -610,6 +772,15 @@ namespace PocketHex.Gameplay
                 if (int.TryParse(p.Trim(), out int i) && i >= 0 && i < 6) mask |= 1 << i;
             gm._fx.SetWalls(mask);
             return $"стенки {mask}";
+        }
+
+        /// <summary>Отладка: «Back to room» на экране итогов.</summary>
+        public static string DebugBackToRoom()
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null || gm._phase != Phase.Over) return "матч не окончен";
+            gm.RestartMatch();
+            return "в комнату";
         }
 
         /// <summary>Отладка: как нажать Esc в партии.</summary>

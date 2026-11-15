@@ -51,7 +51,7 @@ namespace PocketHex.Gameplay
         // сетевая комната
         private NetSession _net;
         private readonly Dictionary<int, RemotePlayer> _remotes = new Dictionary<int, RemotePlayer>();
-        private bool _remotesSynced, _allReadyShown;
+        private bool _remotesSynced;
         private bool Online => _net != null;
 
         public bool Active { get; private set; }
@@ -132,11 +132,33 @@ namespace PocketHex.Gameplay
 
             if (Online)
             {
+                _net.SetReady(false, -1f); // вернулись в комнату после матча — снова не готов
                 _net.LobbyChanged += SyncRemotes;
                 _net.ActReceived += OnRemoteAct;
+                if (_game.Net != null) _game.Net.MatchStarting += OnOnlineMatchStart;
                 SyncRemotes();
                 if (_net.IsHost) Toast($"Room code: {_net.Code} — share it with your friends", new Color(1f, 0.85f, 0.35f), 6f);
+                else if (_net.Me != null && _net.Me.spectator) Toast("A match is in progress — you'll play in the next one", new Color(1f, 0.85f, 0.35f), 6f);
             }
+        }
+
+        /// <summary>Хост начал сетевой матч: полный состав, внешность и точки у стола — от хоста.</summary>
+        private void OnOnlineMatchStart(OnlineMatchStart start)
+        {
+            if (_starting || !Active) return;
+            var roster = start.BuildRoster();
+            _game.SetOnlineRoster(roster, start.seed);
+            foreach (var m in start.players)
+            {
+                var id = new PlayerId(m.slot);
+                bool me = m.clientId == _net.LocalClientId;
+                _looks[id] = me ? ProfileStore.Current.look.Clone() : m.look.Clone();
+                if (me && _startSeats.ContainsKey(id)) continue; // своя точка — где нажал Ready
+                _startSeats[id] = m.startSeat >= 0f ? m.startSeat : SeatNear(_fp.transform.position, _startSeats.Values.ToList());
+            }
+
+            if (_mySeat >= 0) StandUp();
+            StartCoroutine(StartMatch());
         }
 
         private void OnDestroy()
@@ -144,6 +166,7 @@ namespace PocketHex.Gameplay
             if (_net == null) return;
             _net.LobbyChanged -= SyncRemotes;
             _net.ActReceived -= OnRemoteAct;
+            if (_game != null && _game.Net != null) _game.Net.MatchStarting -= OnOnlineMatchStart;
         }
 
         // ------------------------------------------------------------------ другие люди (сеть)
@@ -512,11 +535,11 @@ namespace PocketHex.Gameplay
                 foreach (var r in _remotes.Values)
                     if (_net.TryGetPose(r.Slot, out var pose)) r.SetTarget(pose);
 
-                if (_net.Lobby.AllReady && !_allReadyShown)
-                {
-                    _allReadyShown = true;
-                    Toast("Everyone is ready! Online matches arrive in the next update.", new Color(1f, 0.85f, 0.35f), 6f);
-                }
+                // отладка: автопилот (-bl-autoplay) сам нажимает Ready через пару секунд в комнате
+                if (AutoPilot.Enabled && !_ready && !_starting && Time.timeSinceLevelLoad > 3f) OnReady();
+
+                // хост: все у стола — начинаем матч у всех
+                if (_net.IsHost && _net.Lobby.AllReady && !_starting && _game.Net != null) _game.Net.HostStartMatch();
             }
 
             if (_panel.IsOpen)
