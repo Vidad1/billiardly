@@ -119,6 +119,24 @@ namespace PocketHex.UI
             GUI.Label(r, text, _plain);
         }
 
+        private static GUIStyle _paragraph;
+
+        /// <summary>Текст с переносом строк.</summary>
+        public static void Paragraph(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.UpperCenter, bool bold = false)
+        {
+            if (_paragraph == null)
+            {
+                _paragraph = PlainLabel();
+                _paragraph.wordWrap = true;
+            }
+
+            _paragraph.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            _paragraph.fontSize = fontSize;
+            _paragraph.alignment = anchor;
+            SetColor(_paragraph, ToUi(color));
+            GUI.Label(r, text, _paragraph);
+        }
+
         /// <summary>Мультяшная кнопка. Возвращает true при нажатии.</summary>
         public static bool CartoonButton(Rect r, string text, Color fill)
         {

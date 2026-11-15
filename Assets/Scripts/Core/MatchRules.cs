@@ -22,9 +22,19 @@ namespace PocketHex.Core
         public bool ExtraTurn;
         public bool RespotCueBall;
         public bool MatchOver;
-        /// <summary>Матч окончен, потому что игрок набрал нужное число очков.</summary>
+        /// <summary>Матч окончен, потому что игрок набрал нужное число очков (ставит MatchState.Apply).</summary>
         public bool ReachedTarget;
         public int TargetScore;
+
+        /// <summary>Очки забрал «вор» (карта Point Thief).</summary>
+        public PlayerId StolenBy = PlayerId.None;
+        public string StolenByName;
+
+        /// <summary>Фол без штрафа (карта Safety Net).</summary>
+        public bool Shielded;
+
+        /// <summary>Очки удвоены картой.</summary>
+        public int PointsMultiplier = 1;
         public int[] Pocketed = Array.Empty<int>();
 
         /// <summary>Короткое сообщение для игрока.</summary>
@@ -32,12 +42,21 @@ namespace PocketHex.Core
         {
             switch (Foul)
             {
-                case FoulKind.CueBallPocketed: return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
+                case FoulKind.CueBallPocketed:
+                    if (Shielded) return "Foul: cue ball pocketed — Safety Net!";
+                    return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
                 case FoulKind.TimeOut: return "Time's up — next player";
             }
 
             if (PointsGained <= 0) return "Miss — next player";
             string points = $"+{PointsGained} {PointsWord(PointsGained)}";
+            if (StolenBy.IsValid)
+            {
+                string stolen = $"{points} stolen by {StolenByName}!";
+                return ReachedTarget ? $"{stolen} {TargetScore} reached" : MatchOver ? stolen : $"{stolen} Shoot again";
+            }
+
+            if (PointsMultiplier > 1) points += $" (x{PointsMultiplier})";
             if (ReachedTarget) return $"{points}! {TargetScore} reached — victory";
             return MatchOver ? $"{points}! All balls pocketed" : $"{points}! Shoot again";
         }
@@ -58,10 +77,11 @@ namespace PocketHex.Core
     /// </summary>
     public static class MatchRules
     {
-        /// <param name="playerScore">Очки бьющего до удара — чтобы понять, набрал ли он TargetScore.</param>
-        public static TurnResult EvaluateShot(GameRules rules, PlayerId player, int playerScore,
-            IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft)
+        /// <param name="mods">Карты, сыгранные на этот удар (удвоение очков, страховка от фола, вор очков).</param>
+        public static TurnResult EvaluateShot(GameRules rules, PlayerId player,
+            IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft, ShotModifiers mods = null)
         {
+            mods ??= ShotModifiers.None;
             var result = new TurnResult
             {
                 Player = player,
@@ -73,18 +93,15 @@ namespace PocketHex.Core
             if (cueBallPocketed)
             {
                 result.Foul = FoulKind.CueBallPocketed;
-                result.Penalty = rules.FoulPenalty;
+                result.Shielded = mods.FoulShield;
+                result.Penalty = mods.FoulShield ? 0 : rules.FoulPenalty;
                 result.RespotCueBall = true;
             }
             else
             {
-                result.PointsGained = result.Pocketed.Length * rules.PointsPerBall;
-                if (rules.TargetScore > 0 && result.PointsGained > 0 && playerScore + result.PointsGained >= rules.TargetScore)
-                {
-                    result.ReachedTarget = true;
-                    result.MatchOver = true;
-                }
-
+                result.PointsMultiplier = Math.Max(1, mods.PointsMultiplier);
+                result.PointsGained = result.Pocketed.Length * rules.PointsPerBall * result.PointsMultiplier;
+                if (result.PointsGained > 0 && mods.Thieves.Count > 0) result.StolenBy = mods.Thieves[0];
                 result.ExtraTurn = result.Pocketed.Length > 0 && !result.MatchOver;
             }
 
@@ -98,20 +115,26 @@ namespace PocketHex.Core
     public sealed class MatchState
     {
         private readonly PlayerRoster _roster;
+        private readonly GameRules _rules;
         private readonly List<TurnResult> _history = new List<TurnResult>();
+        private readonly int _first;
         private int _current;
 
-        public MatchState(PlayerRoster roster, int firstPlayerIndex = 0)
+        public MatchState(PlayerRoster roster, GameRules rules = null, int firstPlayerIndex = 0)
         {
             _roster = roster ?? throw new ArgumentNullException(nameof(roster));
             if (roster.Count == 0) throw new ArgumentException("Нет игроков", nameof(roster));
-            _current = Math.Max(0, Math.Min(firstPlayerIndex, roster.Count - 1));
+            _rules = rules ?? new GameRules();
+            _current = _first = Math.Max(0, Math.Min(firstPlayerIndex, roster.Count - 1));
             foreach (var p in roster.Players) p.Score = 0;
         }
 
         public PlayerInfo Current => _roster.Players[_current];
         public int CurrentIndex => _current;
         public int TurnNumber { get; private set; } = 1;
+
+        /// <summary>Номер круга: растёт, когда очередь возвращается к первому игроку (перед кругом — выбор карт).</summary>
+        public int RoundNumber { get; private set; } = 1;
         public bool IsOver { get; private set; }
         public IReadOnlyList<TurnResult> History => _history;
 
@@ -136,8 +159,21 @@ namespace PocketHex.Core
             if (result.Player != Current.Id) throw new InvalidOperationException("Сейчас ход другого игрока");
 
             var player = Current;
-            player.Score = Math.Max(0, player.Score + result.PointsGained - result.Penalty);
+            var recipient = result.StolenBy.IsValid ? _roster.Find(result.StolenBy) ?? player : player;
+            if (recipient != player) result.StolenByName = recipient.DisplayName;
+            else result.StolenBy = PlayerId.None;
+
+            recipient.Score += result.PointsGained;
+            player.Score = Math.Max(0, player.Score - result.Penalty);
             _history.Add(result);
+
+            result.TargetScore = _rules.TargetScore;
+            if (_rules.TargetScore > 0 && result.PointsGained > 0 && recipient.Score >= _rules.TargetScore)
+            {
+                result.ReachedTarget = true;
+                result.MatchOver = true;
+                result.ExtraTurn = false;
+            }
 
             if (result.MatchOver)
             {
@@ -145,7 +181,12 @@ namespace PocketHex.Core
                 return;
             }
 
-            if (!result.ExtraTurn) _current = (_current + 1) % _roster.Count;
+            if (!result.ExtraTurn)
+            {
+                _current = (_current + 1) % _roster.Count;
+                if (_current == _first) RoundNumber++;
+            }
+
             TurnNumber++;
         }
     }

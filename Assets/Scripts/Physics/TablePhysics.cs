@@ -162,7 +162,7 @@ namespace PocketHex.Simulation
             if (cue == null || cue.Pocketed || ShotInProgress || AnyMoving) return false;
 
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            float speed = physics.SpeedForPower(power);
+            float speed = physics.SpeedForPower(power) * (Effects.PowerScale > 0f ? Effects.PowerScale : 1f);
             cue.SetMotion(dir * speed, dir * (speed * physics.spinPerTopSpin * Mathf.Clamp(topSpin, -1f, 1f)));
 
             _shotEvents.Clear();
@@ -211,7 +211,7 @@ namespace PocketHex.Simulation
         /// </summary>
         private void PullTowardPockets(float dt)
         {
-            float reach = table.ballRadius * 5f;
+            float reach = table.ballRadius * 8f;
             var pockets = TableColliders.PocketCenters(table);
             foreach (var b in _balls)
             {
@@ -222,7 +222,7 @@ namespace PocketHex.Simulation
                     var d = pocket - p;
                     float dist = d.magnitude;
                     if (dist > reach || dist < 1e-4f) continue;
-                    float k = 1f - dist / reach;
+                    float k = 1f - (dist / reach) * (dist / reach);
                     b.AddPlanarVelocity(d / dist * (Effects.PocketPull * k * dt));
                 }
             }

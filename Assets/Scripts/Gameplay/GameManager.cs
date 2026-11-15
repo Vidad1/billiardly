@@ -15,15 +15,17 @@ namespace PocketHex.Gameplay
     /// <summary>
     /// Менеджер матча (объект GameManager в сцене Game): игроки, очередь ходов, таймер, правила, экран хода.
     ///
-    /// Ход: «прицел» (идёт таймер) → удар → «шары катятся» → подсчёт по MatchRules → следующий ход
-    /// (или ещё удар тому же игроку, если он забил). Матч заканчивается, когда забиты все шары.
-    /// Окна выбора и розыгрыша карт встанут перед прицелом в блоке «Карты».
+    /// Перед каждым кругом — выбор карт. Ход: окно карт (5 с, баффы бьющего и дебаффы соперников) →
+    /// «прицел» (идёт таймер) → удар → «шары катятся» → подсчёт по MatchRules → следующий ход
+    /// (или ещё удар тому же игроку, если он забил). Матч до TargetScore очков или пока не забиты все шары.
     /// </summary>
     public sealed class GameManager : MonoBehaviour
     {
         private enum Phase
         {
             Starting,
+            Draft,
+            CardWindow,
             Aiming,
             Rolling,
             Resolving,
@@ -68,6 +70,10 @@ namespace PocketHex.Gameplay
         private bool _firstTurn = true;
         private ShotSimulator _simulator;
         private Coroutine _botRoutine;
+        private CardController _cards;
+        private ShotModifiers _mods = ShotModifiers.None;
+        private int _draftedRound;
+        private float _turnTimeTotal = 15f;
 
         public CommandBus Commands { get; private set; }
         public TablePhysics Table => table;
@@ -75,6 +81,8 @@ namespace PocketHex.Gameplay
         public PlayerRoster Roster => _roster;
         public GameConfig Config => config;
         public MatchState Match => _match;
+        public GameRules Rules => _rules;
+        public CardController Cards => _cards;
 
         private void Start()
         {
@@ -97,7 +105,9 @@ namespace PocketHex.Gameplay
             _input = gameObject.AddComponent<ShotInput>();
             _input.Init(this, tableCamera);
 
-            _match = new MatchState(_roster);
+            _match = new MatchState(_roster, _rules);
+            _cards = gameObject.AddComponent<CardController>();
+            _cards.Init(this, _rules, _rng);
             BeginTurn();
         }
 
@@ -130,16 +140,41 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ ход
 
-        private void BeginTurn()
+        private void BeginTurn() => StartCoroutine(TurnRoutine());
+
+        /// <summary>Выбор карт (если начался новый круг) → окно карт → прицел.</summary>
+        private IEnumerator TurnRoutine()
         {
+            if (_match.RoundNumber != _draftedRound)
+            {
+                _draftedRound = _match.RoundNumber;
+                _phase = Phase.Draft;
+                yield return _cards.RunDraft();
+            }
+
             var player = _match.Current;
             foreach (var cue in _cues.Values) cue.SetVisible(false);
+            _input.AimLocked = true;
+            _input.SetModifiers(1f, 0f);
             _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
             _firstTurn = false;
-            _turnTimeLeft = (float)_rules.TurnTimeSeconds;
-            _phase = Phase.Aiming;
             ShowToast(player.IsBot ? $"{player.DisplayName}'s turn" : $"Your turn, {player.DisplayName}!", ColorOf(player));
 
+            _phase = Phase.CardWindow;
+            yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
+
+            // Эффекты сыгранных карт — на этот удар.
+            _mods = _cards.Cards.Modifiers;
+            var effects = TableEffects.None;
+            effects.RollingScale = _mods.RollingScale;
+            effects.PocketPull = _mods.PocketPull;
+            effects.PowerScale = _mods.PowerScale;
+            table.Effects = effects;
+            _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
+            _input.AimLocked = false;
+
+            _turnTimeTotal = _turnTimeLeft = Mathf.Max(3f, (float)_rules.TurnTimeSeconds + _mods.TimeBonusSeconds);
+            _phase = Phase.Aiming;
             if (player.IsBot) _botRoutine = StartCoroutine(BotTurn(player));
         }
 
@@ -150,7 +185,7 @@ namespace PocketHex.Gameplay
             if (bot.BotLevel == BotLevel.Hard)
             {
                 _simulator ??= ShotSimulator.CreateFor(table);
-                float budget = Mathf.Max(2f, (float)_rules.TurnTimeSeconds - 7f); // успеть обойти стол и ударить
+                float budget = Mathf.Max(1.5f, _turnTimeLeft - 6f); // успеть обойти стол и ударить
                 float started = Time.realtimeSinceStartup;
                 yield return BotBrain.ChooseHard(table, _simulator, _rng, s => shot = s, maxSeconds: budget);
                 _lastBotThink = Time.realtimeSinceStartup - started;
@@ -195,14 +230,18 @@ namespace PocketHex.Gameplay
             if (_phase != Phase.Rolling) return;
             _phase = Phase.Resolving;
             int left = table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
-            var result = MatchRules.EvaluateShot(_rules, _match.Current.Id, _match.Current.Score,
-                outcome.PocketedBalls, outcome.CueBallPocketed, left);
+            var result = MatchRules.EvaluateShot(_rules, _match.Current.Id,
+                outcome.PocketedBalls, outcome.CueBallPocketed, left, _mods);
             ApplyResult(result);
         }
 
         private void ApplyResult(TurnResult result)
         {
             _match.Apply(result);
+            _cards.EndShot();
+            _mods = ShotModifiers.None;
+            table.Effects = TableEffects.None;
+            _input.SetModifiers(1f, 0f);
             ShowToast(result.Describe(), result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
                 result.PointsGained > 0 ? new Color(0.45f, 0.9f, 0.45f) : Color.white);
             StartCoroutine(AfterTurn(result));
@@ -243,7 +282,7 @@ namespace PocketHex.Gameplay
             ApplyResult(MatchRules.TimeOut(_match.Current.Id));
         }
 
-        private void ShowToast(string text, Color color)
+        public void ShowToast(string text, Color color)
         {
             _toast = text;
             _toastColor = color;
@@ -299,11 +338,25 @@ namespace PocketHex.Gameplay
             var circle = new Rect(r.xMax - 64, r.y + 5, 52, 44);
             Gui.Round(circle, Gui.Ink, 22f);
             Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
-            Gui.OutlinedLabel(circle, _phase == Phase.Aiming ? Mathf.CeilToInt(t).ToString() : "…", 24, tc);
+            string circleText = _phase switch
+            {
+                Phase.Aiming => Mathf.CeilToInt(t).ToString(),
+                Phase.CardWindow when _cards.WindowOpen => Mathf.CeilToInt(_cards.WindowLeft).ToString(),
+                _ => "…",
+            };
+            if (_phase == Phase.CardWindow) tc = new Color(1f, 0.85f, 0.3f);
+            Gui.OutlinedLabel(circle, circleText, 24, tc);
+
+            if (_phase == Phase.CardWindow && _cards.WindowOpen)
+            {
+                string hint = p.IsBot ? "Cards! Debuff the shooter" : "Cards! Buff yourself";
+                if (_roster.Players.Count(x => !x.IsBot) > 1) hint = "Cards! Buffs for the shooter, debuffs for rivals";
+                Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), hint, 17, new Color(1f, 0.88f, 0.4f));
+            }
 
             if (_phase == Phase.Aiming)
             {
-                float k = Mathf.Clamp01(t / (float)_rules.TurnTimeSeconds);
+                float k = Mathf.Clamp01(t / _turnTimeTotal);
                 var track = new Rect(r.x + 16, r.yMax + 8, w - 32, 10);
                 Gui.Round(new Rect(track.x - 3, track.y - 3, track.width + 6, track.height + 6), Gui.Ink, 8f);
                 Gui.Round(new Rect(track.x, track.y, Mathf.Max(10, track.width * k), track.height), ShotInput.PowerColor(1f - k), 5f);
@@ -374,6 +427,7 @@ namespace PocketHex.Gameplay
             if (gm == null || gm._phase != Phase.Aiming) return "нужна фаза прицела";
             var rest = gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).ToList();
             var outcome = new ShotOutcome { FirstContactBall = rest[0].Number };
+            gm._mods = ShotModifiers.None;
             foreach (var b in rest)
             {
                 b.SendToPocket(0, gm.table.ToWorld(Vector2.zero, -1f));

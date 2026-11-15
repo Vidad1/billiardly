@@ -43,8 +43,34 @@ namespace PocketHex.Gameplay
         private int _seatTarget;
         private float _seatPos;
 
+        // эффекты карт на текущий удар
+        private float _aimLineScale = 1f;
+        private float _wobbleDegrees;
+
         public float SeatPosition => _seatPos;
         public bool IsCharging => _charging;
+
+        /// <summary>Пока идёт окно карт: можно целиться и ходить, но не бить.</summary>
+        public bool AimLocked { get; set; }
+
+        /// <summary>Эффекты карт: длина линии прицела и «дрожь» прицела.</summary>
+        public void SetModifiers(float aimLineScale, float wobbleDegrees)
+        {
+            _aimLineScale = aimLineScale;
+            _wobbleDegrees = wobbleDegrees;
+        }
+
+        /// <summary>Угол с учётом дрожи рук (карта Shaky Hands): прицел плавно «гуляет».</summary>
+        private float EffectiveAngle
+        {
+            get
+            {
+                if (_wobbleDegrees <= 0f) return _angle;
+                float t = Time.time;
+                float w = (Mathf.Sin(t * 2.1f) + 0.6f * Mathf.Sin(t * 5.3f + 1.3f)) / 1.6f;
+                return _angle + w * _wobbleDegrees * Mathf.Deg2Rad;
+            }
+        }
 
         public void Init(GameManager game, TableCamera tableCamera)
         {
@@ -124,7 +150,8 @@ namespace PocketHex.Gameplay
                 if (dir.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(dir.y, dir.x);
             }
 
-            if (human) HandleCharge(kb, mouse);
+            if (human && !AimLocked) HandleCharge(kb, mouse);
+            else if (AimLocked) _waitRelease = mouse != null && mouse.leftButton.isPressed;
             UpdateVisuals(cuePos);
         }
 
@@ -219,7 +246,7 @@ namespace PocketHex.Gameplay
             if (_charging && mouse.leftButton.wasReleasedThisFrame)
             {
                 _charging = false;
-                _game.Commands.Submit(new ShotCommand(_player.Id, _angle, _power));
+                _game.Commands.Submit(new ShotCommand(_player.Id, EffectiveAngle, _power));
                 _power = 0f;
             }
         }
@@ -287,7 +314,7 @@ namespace PocketHex.Gameplay
 
             yield return new WaitForSeconds(0.15f);
             _charging = false;
-            _game.Commands.Submit(new ShotCommand(_player.Id, _angle, _power));
+            _game.Commands.Submit(new ShotCommand(_player.Id, EffectiveAngle, _power));
             _power = 0f;
         }
 
@@ -297,14 +324,15 @@ namespace PocketHex.Gameplay
         {
             var spec = _table.Table;
             float r = spec.ballRadius;
-            var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
+            float angle = EffectiveAngle;
+            var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
-            _aimLine.SetPosition(1, _table.ToWorld(cuePos + dir * AimLineLength, r));
+            _aimLine.SetPosition(1, _table.ToWorld(cuePos + dir * (AimLineLength * _aimLineScale), r));
 
             if (_cue == null) return;
             float pull = 0.02f + 0.25f * _power;
             var tip = _table.ToWorld(cuePos - dir * (r + pull), r);
-            _cue.PlaceAt(tip, Quaternion.Euler(0f, 90f - _angle * Mathf.Rad2Deg, 0f));
+            _cue.PlaceAt(tip, Quaternion.Euler(0f, 90f - angle * Mathf.Rad2Deg, 0f));
             _cue.SetElevation(ElevationFor(cuePos, dir, pull));
         }
 
