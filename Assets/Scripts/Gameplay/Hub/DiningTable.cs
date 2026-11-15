@@ -28,10 +28,11 @@ namespace PocketHex.Gameplay
                 if (c != null) _crabs.Add((c, c.position, c.rotation, c.localScale));
             }
 
-            for (int k = 0; k < HubLayout.DiningSeats; k++)
+            // кружка у каждого сиденья: за обеденным столом — DiningMug_k, у барной стойки — BarMug_k
+            for (int seat = 0; seat < HubLayout.Seats.Length; seat++)
             {
-                var m = find($"DiningMug_{k}");
-                if (m != null) _mugs[k] = (m, m.position, m.rotation);
+                var m = find(seat < HubLayout.DiningSeats ? $"DiningMug_{seat}" : $"BarMug_{seat - HubLayout.DiningSeats}");
+                if (m != null) _mugs[seat] = (m, m.position, m.rotation);
             }
 
             // у отдельных предметов не должно быть коллайдеров (их поставил импорт модели) — иначе они мешают лучу прицела
@@ -56,6 +57,8 @@ namespace PocketHex.Gameplay
         }
 
         public bool MugFree(int seat) => _mugs.TryGetValue(seat, out var m) && !_busy.Contains(m.t);
+
+        public bool HasMug(int seat) => _mugs.ContainsKey(seat);
 
         public Vector3 MugPosition(int seat) => _mugs.TryGetValue(seat, out var m) ? m.pos : HubLayout.DiningTable;
 

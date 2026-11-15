@@ -18,7 +18,7 @@ namespace PocketHex.Gameplay
     public sealed class CardController : MonoBehaviour
     {
         private const float CardW = 120f, CardH = 164f;
-        private const string Hint = "use ← or →, press Space to choose";
+        private const string Hint = "use A / D or ← / →, press Space to choose";
 
         /// <summary>Порядок луз при выборе стрелками — по кругу вокруг стола.</summary>
         private static readonly int[] PocketOrder = { 0, 4, 1, 2, 5, 3 };
@@ -275,6 +275,9 @@ namespace PocketHex.Gameplay
             if (_color != null) _color.saturation.value = Mathf.Lerp(_baseSaturation, -100f, _grey);
         }
 
+        /// <summary>Клавиатура занята картами (A / D выбирают карту, а не ходят вокруг стола).</summary>
+        public bool KeyboardBusy => _cards != null && (_drafting != null || WindowFocus() != null);
+
         /// <summary>Игрок сейчас выбирает лузу для стенки (Esc тогда не открывает выход из партии).</summary>
         public bool PickingPocket => _choosingPocket;
 
@@ -285,7 +288,9 @@ namespace PocketHex.Gameplay
             if (GameManager.Paused) return;
             var kb = Keyboard.current;
             if (kb == null) return;
-            int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+            // выбор карты: стрелки или A / D
+            int dir = (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame ? 1 : 0)
+                      - (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame ? 1 : 0);
             bool space = kb.spaceKey.wasPressedThisFrame;
 
             if (_drafting != null)
@@ -451,7 +456,7 @@ namespace PocketHex.Gameplay
 
                 if (focused)
                 {
-                    string hint = _choosingPocket ? "use ← or → to pick a pocket, press Space to build" : Hint + "  •  Enter — done";
+                    string hint = _choosingPocket ? "use A / D or ← / → to pick a pocket, press Space to build" : Hint + "  •  Enter — done";
                     Gui.OutlinedLabel(new Rect(x - 40, y + h + 6, rowW + 40, 18), hint, 12, Color.white, TextAnchor.MiddleRight);
                 }
             }

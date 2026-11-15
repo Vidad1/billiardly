@@ -91,6 +91,7 @@ namespace PocketHex.Gameplay
         public PlayerInfo LocalPlayer => _roster?.Players.FirstOrDefault(p => !p.IsBot);
 
         private HubController _hub;
+        public const float FogStart = 12f, FogEnd = 60f;
         private string _reward;
 
         private void Start()
@@ -99,6 +100,9 @@ namespace PocketHex.Gameplay
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
             _rules = config.ToRules();
+            // туман вдвое слабее, чем был при сборке сцены
+            RenderSettings.fogStartDistance = FogStart;
+            RenderSettings.fogEndDistance = FogEnd;
 
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);
@@ -142,6 +146,7 @@ namespace PocketHex.Gameplay
             _cards = gameObject.AddComponent<CardController>();
             _cards.Init(this, _rules, _rng, _fx);
             DressCues();
+            if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
             BeginTurn(newTurn: true);
         }
 
@@ -164,7 +169,8 @@ namespace PocketHex.Gameplay
             foreach (var p in _roster.Players)
             {
                 var cue = _cues[p.Id];
-                if (p == current || _phase == Phase.Over)
+                // свой кий, пока бьёт соперник, не показываем: игрок держит его сам и смотрит со своей точки
+                if (p == current || p == LocalPlayer || _phase == Phase.Over)
                 {
                     cue.SetVisible(false);
                     continue;
@@ -223,6 +229,8 @@ namespace PocketHex.Gameplay
 
             var player = _match.Current;
             _cards.CurrentShooter = player;
+            // свой ход начинаешь там, куда дошёл вокруг стола, пока бил соперник
+            if (player == LocalPlayer && _input.HasViewer) _seatPositions[player.Id] = _input.ViewSeat;
             PlaceIdleCues(player);
             _input.AimLocked = true;
             _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
@@ -429,8 +437,10 @@ namespace PocketHex.Gameplay
             DrawScoreboard();
             if (_phase != Phase.Over) DrawTurnBanner();
             DrawToast();
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30),
-                "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — leave", 17, Color.white);
+            bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
+            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), myTurn
+                ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — leave"
+                : "A/D — walk around the table  •  Tab — overview  •  Esc — leave", 17, Color.white);
 
             DrawRound();
             if (_phase == Phase.Over) DrawResults();

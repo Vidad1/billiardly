@@ -117,6 +117,23 @@ namespace PocketHex.Gameplay
 
         private int SeatCount => _game.Seats.Count;
 
+        // Зритель — игрок за этим компьютером. Когда бьёт кто-то другой (бот), камера стоит у его собственной точки,
+        // и он может ходить вокруг стола (A / D); там же он начнёт свой следующий ход.
+        private PlayerInfo _viewer;
+        private float _viewSeat;
+
+        public bool HasViewer => _viewer != null;
+        public float ViewSeat => _viewSeat;
+
+        public void SetViewer(PlayerInfo viewer, float seat)
+        {
+            _viewer = viewer;
+            _viewSeat = Mathf.Repeat(seat, Mathf.Max(1, SeatCount));
+        }
+
+        /// <summary>Камера сейчас у зрителя (бьёт не человек за этим компьютером, или шары катятся).</summary>
+        private bool Watching => _viewer != null && !(_active && _humanControl);
+
         private void Update()
         {
             if (_table == null || _player == null) return;
@@ -130,7 +147,10 @@ namespace PocketHex.Gameplay
             if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
-            if (human) HandleSeatSliding(kb);
+            bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // A / D сейчас выбирают карту
+            if (human && !cardsBusy) HandleSeatSliding(kb);
+            if (human && _player == _viewer) _viewSeat = _seatPos;
+            if (Watching && !cardsBusy) SlideView(kb);
             UpdateSeatCamera(instant: false);
 
             var cueBall = _table.CueBall;
@@ -189,6 +209,16 @@ namespace PocketHex.Gameplay
             if (nearest != _seatTarget && _game.Commands.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
         }
 
+        /// <summary>Зритель ходит вокруг стола, пока бьёт другой игрок.</summary>
+        private void SlideView(Keyboard kb)
+        {
+            if (kb == null) return;
+            int dir = (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
+            if (dir == 0) return;
+            float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
+            _viewSeat = Mathf.Repeat(_viewSeat + dir * speed * Time.unscaledDeltaTime, SeatCount);
+        }
+
         /// <summary>Расстояние между соседними точками по периметру, м.</summary>
         private float SeatSpacing
         {
@@ -213,7 +243,7 @@ namespace PocketHex.Gameplay
         private void UpdateSeatCamera(bool instant)
         {
             if (_camera3D == null) return;
-            var seat = SeatLayout.Evaluate(_table.Table, SeatCount, _game.Config.seatMargin, _seatPos);
+            var seat = SeatLayout.Evaluate(_table.Table, SeatCount, _game.Config.seatMargin, Watching ? _viewSeat : _seatPos);
             _camera3D.FollowSeat(seat.Position, seat.FacingAngle, instant);
         }
 

@@ -400,7 +400,6 @@ def bar(x_in, y0, y1):
     cols = ["Bottle", "Bottle2", "Bottle3"]
     for k, yy in enumerate([y0 + 0.3, y0 + 0.55, y1 - 0.5, y1 - 0.3]):
         bottle(x_in + 0.25, yy, FZ + h, cols[k % 3])
-    mug(x_in + 0.2, (y0 + y1) / 2, FZ + h)
     for shelf_z in (FZ + 1.5, FZ + 1.95):
         box(FX - 0.32, FX - 0.08, y0 + 0.2, y1 - 0.2, shelf_z - 0.03, shelf_z, "WoodDark", "Shelf")
         yy = y0 + 0.35
@@ -410,7 +409,13 @@ def bar(x_in, y0, y1):
             yy += 0.22
             k += 1
     for k, yy in enumerate(range(3)):
-        stool(x_in - 0.45, y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2))
+        sy = y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2)
+        stool(x_in - 0.45, sy)
+        # кружка пива на стойке перед табуретом — отдельный объект (из неё пьют)
+        n = len(PARTS)
+        mug(x_in + 0.06, sy, FZ + h)
+        SEPARATE.append((f"BarMug_{k}", PARTS[n:]))
+        del PARTS[n:]
 
 
 def wall_lamp(x, y, z, facing_y=1):
@@ -818,7 +823,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall") or o.name.startswith(("DiningCrab_", "DiningMug_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},
