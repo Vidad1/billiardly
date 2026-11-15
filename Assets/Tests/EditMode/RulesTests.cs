@@ -54,6 +54,24 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Seats_EvaluateMatchesBuildAndWraps()
+        {
+            var seats = SeatLayout.Build(_table, 8, 0.25f);
+            for (int i = 0; i < seats.Count; i++)
+            {
+                var s = SeatLayout.Evaluate(_table, 8, 0.25f, i);
+                Assert.AreEqual(i, s.Index);
+                Assert.Less(Vector2.Distance(seats[i].Position, s.Position), 1e-4f);
+            }
+
+            // Между точками — на периметре, а за последней точкой — снова первая.
+            var mid = SeatLayout.Evaluate(_table, 8, 0.25f, 1.5f).Position;
+            Assert.Greater(Vector2.Distance(mid, seats[1].Position), 0.1f);
+            Assert.Less(Vector2.Distance(SeatLayout.Evaluate(_table, 8, 0.25f, 8f).Position, seats[0].Position), 1e-4f);
+            Assert.AreEqual(7, SeatLayout.Evaluate(_table, 8, 0.25f, -1f).Index);
+        }
+
+        [Test]
         public void Roster_AssignsIdsAndLimits()
         {
             var roster = new PlayerRoster(4);

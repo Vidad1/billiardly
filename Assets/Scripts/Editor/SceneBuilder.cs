@@ -78,6 +78,15 @@ namespace PocketHex.EditorTools
             Debug.Log("[Pocket Hex] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
         }
 
+        /// <summary>Подменить материалы моделей на материалы проекта (после переэкспорта из Blender) — без пересборки сцен.</summary>
+        [MenuItem("Pocket Hex/Обновить материалы моделей", priority = 10)]
+        public static void RefreshModelMaterials()
+        {
+            foreach (var name in new[] { "Table", "Cue", "Ball", "Room" }) LoadModel(name);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Pocket Hex] Материалы моделей обновлены.");
+        }
+
         [MenuItem("Pocket Hex/Открыть сцену Game", priority = 20)]
         public static void OpenGame()
         {
@@ -465,6 +474,7 @@ namespace PocketHex.EditorTools
             SetField(manager, "table", table.GetComponent<TablePhysics>());
             SetField(manager, "cuesRoot", cues);
             SetField(manager, "cuePrefab", cuePrefab.GetComponent<PlayerCue>());
+            SetField(manager, "tableCamera", tableCam);
 
             tableCam.Fit();
             EndScene(scene, GameScenePath);

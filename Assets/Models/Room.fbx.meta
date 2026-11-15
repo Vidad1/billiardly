@@ -12,6 +12,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Barrel2
+    second: {fileID: 2100000, guid: 25061e062f65d4dc194c690a3a52d22f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Beer
+    second: {fileID: 2100000, guid: 904d325c7d3794315a50cdbf9364ce22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Bottle
     second: {fileID: 2100000, guid: 8d89b7d4238434f01ba8d98dd7f8217a, type: 2}
   - first:
@@ -19,6 +29,81 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Bottle2
     second: {fileID: 2100000, guid: 043efc439624147d0abc3b096a253962, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Bottle3
+    second: {fileID: 2100000, guid: 363c9d63ac1c34ba08cb4ae7289de070, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brass
+    second: {fileID: 2100000, guid: 02cc698df51fd4e8c85751b517cb174a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Crab
+    second: {fileID: 2100000, guid: 113aee1f2f7f3433c9ff59a1ed7a67dd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CrabDark
+    second: {fileID: 2100000, guid: 5280d8f930f9b4b57a6dbc535ddbf383, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco0
+    second: {fileID: 2100000, guid: f679abe33d12f40cc9dc88d0713d960f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco1
+    second: {fileID: 2100000, guid: 24d0b2843b1d04eae8f09fdfe7be63da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco2
+    second: {fileID: 2100000, guid: c67ab355f1e2a4f7c8330c5456a0e7ac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco3
+    second: {fileID: 2100000, guid: 56479086b83a946d88d2d0d79f98be01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco4
+    second: {fileID: 2100000, guid: 969f023e69a0641ba8316b42695a0a40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco5
+    second: {fileID: 2100000, guid: a8145fe71693e40d69dcd9e8bdb37713, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco6
+    second: {fileID: 2100000, guid: b552ce25214ad4736becb44ed4e3f205, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco7
+    second: {fileID: 2100000, guid: 3d254fa872686414cbbd3a22c63af7c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deco8
+    second: {fileID: 2100000, guid: 28397220a2e9841d281b6c6cfa08e46e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Eye
+    second: {fileID: 2100000, guid: 5c5c57b1500be4b69a1c412b42d6d4c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Felt
+    second: {fileID: 2100000, guid: e6cc2ade3c6fa4f08a47f59c817dc5bf, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -32,6 +117,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: FloorC
+    second: {fileID: 2100000, guid: aaa1386ba77e64674a94283bfa57e81a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LampGlow
     second: {fileID: 2100000, guid: 4d7ff83f8f79346f6b08c780b284ff9a, type: 2}
   - first:
@@ -39,6 +129,21 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Metal
     second: {fileID: 2100000, guid: 992376c7460004d63b8ae8ed1c0f16ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mug
+    second: {fileID: 2100000, guid: 7098b865830214627a85566b1fa7e6d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Painting
+    second: {fileID: 2100000, guid: 750015e90ba4f4e5a9b25fd503e8226a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plate
+    second: {fileID: 2100000, guid: c885c2ec40de64c8a96396d57ba59ff6, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -54,6 +159,21 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Rope
     second: {fileID: 2100000, guid: d3939984e00544171bfac8036d451234, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RouletteBlack
+    second: {fileID: 2100000, guid: 2156044cf0fe04de6a1d9386244fd019, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RouletteGreen
+    second: {fileID: 2100000, guid: 97cbcd0a28aca44b3af8dfe93b74e97b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RouletteRed
+    second: {fileID: 2100000, guid: 0a02fd14f2e4f482aa67fe56f45e4af1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -84,6 +204,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: WallB
     second: {fileID: 2100000, guid: 052db4bb2116441d795cefe89047a79b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WallC
+    second: {fileID: 2100000, guid: 843237c7cb3364018842d28351934ab2, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

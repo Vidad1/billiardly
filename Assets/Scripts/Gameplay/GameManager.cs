@@ -21,6 +21,8 @@ namespace PocketHex.Gameplay
         [SerializeField] private TablePhysics table;
         [SerializeField] private Transform cuesRoot;
         [SerializeField] private PlayerCue cuePrefab;
+        [Tooltip("Камера стола (если не задана — найдётся в сцене)")]
+        [SerializeField] private TableCamera tableCamera;
 
         [Header("Цвета игроков")]
         [SerializeField] private Color[] playerColors =
@@ -57,9 +59,10 @@ namespace PocketHex.Gameplay
             _seats = SeatLayout.Build(table.Table, config.seatCount, config.seatMargin);
             SpawnCues();
 
+            if (tableCamera == null) tableCamera = FindAnyObjectByType<TableCamera>();
             var first = _roster.Players.FirstOrDefault();
             if (first != null)
-                gameObject.AddComponent<DebugShotInput>().Init(this, first.Id, _cues[first.Id]);
+                gameObject.AddComponent<ShotInput>().Init(this, first, _cues[first.Id], tableCamera);
         }
 
         private PlayerRoster DefaultRoster()
@@ -83,6 +86,8 @@ namespace PocketHex.Gameplay
                 cue.Init(player, ColorOf(player));
                 _cues[player.Id] = cue;
                 PlaceAtSeat(player);
+                // Пока нет очерёдности ходов, виден только кий бьющего игрока (кии у точек висели бы в воздухе).
+                cue.SetVisible(i == 0);
             }
         }
 
@@ -125,7 +130,7 @@ namespace PocketHex.Gameplay
             string list = string.Join("\n", players.Select(p => $"• {p.DisplayName}{(p.IsBot ? " [бот]" : "")} — очки: {p.Score}"));
             GUI.Box(new Rect(12, 12, 300, 40 + players.Count * 24), $"Игроки\n{list}", Gui.Box);
             GUI.Label(new Rect(12, Gui.Height - 34, Gui.Width - 24, 30),
-                "Мышь — прицел, зажать ЛКМ — сила, отпустить — удар  •  R — расставить  •  Пробел — ускорить  •  Esc — итоги", Gui.Label);
+                "A/D — обойти стол  •  мышь — прицел  •  ЛКМ — удар  •  E — отмена  •  Tab — обзор  •  R — заново  •  Esc — итоги", Gui.Label);
 
             if (!_showResults) return;
             GUILayout.BeginArea(Gui.Centered(420, 260), Gui.Box);

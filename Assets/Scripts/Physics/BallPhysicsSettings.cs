@@ -17,7 +17,7 @@ namespace PocketHex.Simulation
         [Tooltip("Трение скольжения: как быстро шар после удара переходит в качение")]
         [Range(0.01f, 1f)] public float slidingFriction = 0.2f;
         [Tooltip("Сопротивление качению: как далеко катится шар")]
-        [Range(0.001f, 0.1f)] public float rollingFriction = 0.012f;
+        [Range(0.001f, 0.1f)] public float rollingFriction = 0.02f;
         [Tooltip("Затухание вращения вокруг вертикальной оси (рад/с²)")]
         [Min(0f)] public float spinDeceleration = 12f;
         [Tooltip("Ниже этой скорости шар останавливается (м/с)")]
@@ -30,8 +30,8 @@ namespace PocketHex.Simulation
         [Range(0f, 1f)] public float cushionFriction = 0.15f;
 
         [Header("Удар")]
-        [Tooltip("Скорость битка при силе 100% (м/с). Сильный разбой ≈ 8–9 м/с")]
-        [Min(0.5f)] public float maxShotSpeed = 8f;
+        [Tooltip("Скорость битка при силе 100% (м/с). Реальный сильный разбой ≈ 8–9 м/с, для игры удобнее 6–7")]
+        [Min(0.5f)] public float maxShotSpeed = 6.5f;
         [Min(0f)] public float minShotSpeed = 0.12f;
         [Tooltip("Сколько вращения даёт удар выше/ниже центра при TopSpin = ±1 (доля от скорости)")]
         [Range(0f, 2.5f)] public float spinPerTopSpin = 1.25f;

@@ -118,11 +118,19 @@ namespace PocketHex.DevBridge
                     EditorSceneManager.OpenScene(arg, OpenSceneMode.Single);
                     WriteResult(id, $"opened {arg}");
                     break;
+                case "save":
+                    WriteResult(id, EditorSceneManager.SaveOpenScenes() ? "saved" : "error save failed");
+                    break;
                 case "menu":
                     WriteResult(id, EditorApplication.ExecuteMenuItem(arg) ? "ok" : "error menu item not found");
                     break;
                 case "screenshot":
                     WriteResult(id, Screenshot(arg));
+                    break;
+                case "gameshot":
+                    // Снимок окна Game вместе с интерфейсом (IMGUI) — файл появится в конце кадра.
+                    ScreenCapture.CaptureScreenshot(arg);
+                    WriteResult(id, $"requested {arg}");
                     break;
                 case "invoke":
                     WriteResult(id, InvokeStatic(arg));
