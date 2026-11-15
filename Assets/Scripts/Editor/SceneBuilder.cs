@@ -582,9 +582,9 @@ namespace PocketHex.EditorTools
             RenderSettings.ambientGroundColor = StyleKit.AmbientGround;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = StyleKit.Fog;
-            RenderSettings.fogStartDistance = GameManager.FogStart;
-            RenderSettings.fogEndDistance = GameManager.FogEnd;
+            RenderSettings.fogColor = RoomLighting.FogColor;
+            RenderSettings.fogStartDistance = RoomLighting.FogStart;
+            RenderSettings.fogEndDistance = RoomLighting.FogEnd;
             RenderSettings.skybox = null;
 
             var volumeGo = new GameObject("Global Volume");
