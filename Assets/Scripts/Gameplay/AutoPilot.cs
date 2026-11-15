@@ -13,6 +13,10 @@ namespace PocketHex.Gameplay
     public sealed class AutoPilot : MonoBehaviour
     {
         private static bool _forced;
+
+        // в проекте статические поля живут между запусками Play — автопилот, включённый для проверки, выключаем
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => _forced = false;
         private static bool CommandLine(string key) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), key) >= 0;
 
         public static bool Enabled => _forced || CommandLine("-bl-autoplay");
