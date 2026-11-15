@@ -141,6 +141,7 @@ namespace PocketHex.Gameplay
             SpawnCues();
 
             if (tableCamera == null) tableCamera = FindAnyObjectByType<TableCamera>();
+            RoomLighting.SetupScene(); // потолок — на слой Overhead, лампы — если сцена собрана без них
             _input = gameObject.AddComponent<ShotInput>();
             _input.Init(this, tableCamera);
             gameObject.AddComponent<TableSounds>().Init(table);

@@ -96,7 +96,7 @@ namespace PocketHex.Gameplay
             if (_main == null || _mirrorCam == null) return;
             var eye = _main.transform.position;
             float side = Vector3.Dot(eye - _center, _normal);
-            bool visible = side > 0.05f && (eye - _center).sqrMagnitude < 8f * 8f && _surface.isVisible;
+            bool visible = side > 0.05f && (eye - _center).sqrMagnitude < 16f * 16f && _surface.isVisible; // вся комната
             if (!visible)
             {
                 _mirrorCam.enabled = false;

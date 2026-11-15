@@ -28,6 +28,7 @@ namespace PocketHex.Gameplay
 
         private void Start()
         {
+            RoomLighting.SetupScene();
             if (menuCamera == null) menuCamera = Camera.main;
             if (menuCamera != null)
             {

@@ -160,9 +160,13 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Маршрут: ближайшая к старту точка кольца → по кольцу (короче) → ближайшая к цели → цель.</summary>
+        /// <summary>
+        /// Маршрут: в комнате — в обход всех препятствий по сетке (HubNav);
+        /// без сетки — ближайшая к старту точка кольца → по кольцу (короче) → ближайшая к цели → цель.
+        /// </summary>
         public static List<Vector3> Route(Vector3 from, Vector3 to)
         {
+            if (HubNav.Ready) return HubNav.FindPath(from, to);
             var ring = HubLayout.Ring;
             var route = new List<Vector3>();
             // если отрезок не проходит близко к бильярдному столу — идём напрямую

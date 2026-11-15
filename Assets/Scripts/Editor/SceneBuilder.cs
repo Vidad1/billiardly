@@ -517,6 +517,54 @@ namespace PocketHex.EditorTools
             return summary;
         }
 
+        /// <summary>
+        /// Добавить (заменить) лампы комнаты в сохранённые сцены Game и MainMenu, не пересобирая их.
+        /// Открытую несохранённую сцену не трогает.
+        /// </summary>
+        [MenuItem("Billiardly/Обновить лампы в сценах", priority = 14)]
+        public static void UpdateRoomLightsMenu() => Debug.Log("[Billiardly] " + UpdateRoomLights());
+
+        public static string UpdateRoomLights()
+        {
+            var report = new System.Text.StringBuilder();
+            foreach (var path in new[] { GameScenePath, MenuScenePath })
+            {
+                var scene = SceneManager.GetSceneByPath(path);
+                bool opened = false;
+                if (!scene.isLoaded)
+                {
+                    scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                    opened = true;
+                }
+                else if (scene.isDirty)
+                {
+                    report.Append($"{path}: открыта с несохранёнными правками — пропущена; ");
+                    continue;
+                }
+
+                Transform environment = null;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    if (root.name == RoomLighting.RootName) Object.DestroyImmediate(root);
+                    else if (root.name == "Environment") environment = root.transform;
+                }
+
+                if (environment != null)
+                    for (int i = environment.childCount - 1; i >= 0; i--)
+                        if (environment.GetChild(i).name == RoomLighting.RootName) Object.DestroyImmediate(environment.GetChild(i).gameObject);
+
+                var lights = RoomLighting.Build(environment);
+                if (environment == null) SceneManager.MoveGameObjectToScene(lights.gameObject, scene);
+                int count = lights.childCount;
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+                report.Append($"{path}: лампы {count}; ");
+            }
+
+            return report.ToString();
+        }
+
         /// <summary>Свет, туман, пост-обработка, комната и стол — общее для меню и игры. Возвращает стол.</summary>
         private static GameObject BuildEnvironment(VolumeProfile volume, GameObject tablePrefab)
         {
@@ -553,6 +601,8 @@ namespace PocketHex.EditorTools
                 // Стены и мебель отбрасывают тень: солнце из окон даёт светлые пятна на полу, стулья и стол — тени.
             }
             else PlaceholderRoom(environment);
+
+            RoomLighting.Build(environment); // лампы под потолком
 
             if (tablePrefab == null) return null;
             var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
