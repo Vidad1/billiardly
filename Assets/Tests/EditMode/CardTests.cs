@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Карты (блок 8): каталог, выбор по редкости, рука, розыгрыш, сложение эффектов, влияние на правила.</summary>
+    /// <summary>Карты: каталог, раздача 1 из 2, розыгрыш, длительность в ходах, сложение эффектов, правила, физика.</summary>
     public class CardTests
     {
         private static readonly GameRules Rules = new GameRules();
@@ -16,116 +16,190 @@ namespace PocketHex.Tests
         private static MatchCards ThreePlayers() => new MatchCards(Rules, new[] { A, B, C });
 
         [Test]
-        public void Catalog_SixBuffsSixDebuffs_EnglishText()
+        public void Catalog_BuffsAndDebuffs_EnglishText()
         {
-            Assert.AreEqual(6, CardCatalog.All.Count(c => c.Kind == CardKind.Buff));
+            Assert.AreEqual(5, CardCatalog.All.Count(c => c.Kind == CardKind.Buff));
             Assert.AreEqual(6, CardCatalog.All.Count(c => c.Kind == CardKind.Debuff));
             Assert.AreEqual(CardCatalog.All.Count, CardCatalog.All.Select(c => c.Id).Distinct().Count());
             foreach (var c in CardCatalog.All)
             {
-                Assert.IsTrue((c.Name + c.Description + c.Icon).All(ch => ch < 128), $"надписи карт — на английском: {c.Name}");
+                Assert.IsTrue((c.Name + c.Description + c.DurationText).All(ch => ch < 128), $"надписи карт — на английском: {c.Name}");
                 Assert.AreSame(c, CardCatalog.Get(c.Id));
             }
-
-            foreach (var rarity in new[] { CardRarity.Common, CardRarity.Rare, CardRarity.Epic })
-                Assert.IsTrue(CardCatalog.All.Any(c => c.Rarity == rarity), $"нет карт редкости {rarity}");
         }
 
         [Test]
-        public void Offer_DistinctCards()
+        public void Catalog_Durations()
+        {
+            Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.LongSight).Turns);
+            Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.ExtraTime).Turns);
+            Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.SafetyNet).Turns);
+            Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.HurryUp).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.MagnetPockets).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.DoublePoints).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
+            Assert.AreEqual(2, CardCatalog.Get(CardId.WeakArm).Turns);
+            Assert.AreEqual(0, CardCatalog.Get(CardId.SkipTurn).Turns);
+        }
+
+        [Test]
+        public void Offer_TwoDistinctCards_BothKindsAppear()
         {
             var rng = new System.Random(3);
+            bool buff = false, debuff = false;
             for (int i = 0; i < 200; i++)
             {
-                var offer = CardDraft.Offer(Rules, rng, 3);
-                Assert.AreEqual(3, offer.Count);
-                Assert.AreEqual(3, offer.Distinct().Count());
+                var offer = CardDraft.Offer(rng, 2);
+                Assert.AreEqual(2, offer.Count);
+                Assert.AreNotEqual(offer[0], offer[1]);
+                buff |= offer.Any(c => CardCatalog.Get(c).Kind == CardKind.Buff);
+                debuff |= offer.Any(c => CardCatalog.Get(c).Kind == CardKind.Debuff);
             }
+
+            Assert.IsTrue(buff && debuff);
         }
 
         [Test]
-        public void Rarity_FollowsWeights()
-        {
-            var rng = new System.Random(11);
-            const int n = 20000;
-            var rolls = Enumerable.Range(0, n).Select(_ => CardDraft.RollRarity(Rules, rng)).ToList();
-            Assert.AreEqual(0.65, rolls.Count(r => r == CardRarity.Common) / (double)n, 0.02);
-            Assert.AreEqual(0.28, rolls.Count(r => r == CardRarity.Rare) / (double)n, 0.02);
-            Assert.AreEqual(0.07, rolls.Count(r => r == CardRarity.Epic) / (double)n, 0.01);
-        }
-
-        [Test]
-        public void Draft_PickSkip_FullHandNeedsReplace()
+        public void FirstDraft_ThreePicksFillHand_NoSkip()
         {
             var cards = ThreePlayers();
-            for (int round = 0; round < 3; round++)
+            cards.StartDraft(new System.Random(1));
+            Assert.AreEqual(3, cards.PicksLeft(A));
+            for (int i = 0; i < 3; i++)
             {
-                cards.StartDraft(new System.Random(round));
-                Assert.IsTrue(cards.Pick(A, 0));
-                Assert.IsTrue(cards.SkipDraft(B));
-                Assert.IsTrue(cards.Pick(C, 1));
-                Assert.IsFalse(cards.DraftInProgress);
+                Assert.AreEqual(2, cards.Offer(A).Count, "каждый раз — 2 карты на выбор");
+                Assert.IsTrue(cards.Pick(A, i % 2));
             }
 
             Assert.AreEqual(3, cards.Hand(A).Count);
-            Assert.AreEqual(0, cards.Hand(B).Count);
-            Assert.IsTrue(cards.HandFull(A));
+            Assert.IsFalse(cards.PendingDraft.Contains(A));
+            Assert.IsFalse(cards.Pick(A, 0), "рука полна — выборов больше нет");
+            Assert.IsTrue(cards.DraftInProgress, "B и C ещё выбирают");
+        }
 
-            cards.StartDraft(new System.Random(9));
-            var offered = cards.Offer(A)[2];
-            Assert.IsFalse(cards.Pick(A, 2), "рука полна — без замены нельзя");
-            var kept = cards.Hand(A).Skip(1).ToList();
-            Assert.IsTrue(cards.Pick(A, 2, replaceIndex: 0));
-            Assert.AreEqual(3, cards.Hand(A).Count);
-            CollectionAssert.AreEqual(kept.Append(offered).ToList(), cards.Hand(A).ToList());
-            Assert.IsFalse(cards.Pick(A, 0), "второй раз в том же круге выбрать нельзя");
+        [Test]
+        public void LaterDraft_RefillsEmptySlots_FullHandSkips()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(A, CardId.WeakArm);
+            cards.Give(A, CardId.BlindAim); // A ничего не потратил
+            cards.Give(B, CardId.ExtraTime); // у B два пустых слота
+            cards.StartDraft(new System.Random(2));
+            Assert.IsFalse(cards.PendingDraft.Contains(A), "не потратил карты — пропускает раздачу");
+            Assert.AreEqual(2, cards.PicksLeft(B));
+            Assert.AreEqual(3, cards.PicksLeft(C));
+        }
+
+        [Test]
+        public void DraftRounds_EveryThreeRounds()
+        {
+            var cards = ThreePlayers();
+            var draft = Enumerable.Range(1, 10).Where(cards.IsDraftRound).ToArray();
+            CollectionAssert.AreEqual(new[] { 1, 4, 7, 10 }, draft);
         }
 
         [Test]
         public void Play_BuffOnlyShooter_DebuffOnlyRivals()
         {
             var cards = ThreePlayers();
-            cards.Give(A, CardId.PowerBoost);
-            cards.Give(B, CardId.PowerBoost);
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(B, CardId.DoublePoints);
             cards.Give(B, CardId.WeakArm);
             cards.Give(A, CardId.WeakArm);
 
-            Assert.IsTrue(cards.CanPlay(A, CardId.PowerBoost, shooter: A));
-            Assert.IsFalse(cards.CanPlay(B, CardId.PowerBoost, shooter: A), "бафф — только себе");
+            Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, shooter: A));
+            Assert.IsFalse(cards.CanPlay(B, CardId.DoublePoints, shooter: A), "бафф — только себе");
             Assert.IsTrue(cards.CanPlay(B, CardId.WeakArm, shooter: A));
             Assert.IsFalse(cards.CanPlay(A, CardId.WeakArm, shooter: A), "дебафф — только сопернику");
             Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, shooter: A), "карты нет в руке");
 
-            Assert.IsTrue(cards.Play(A, CardId.PowerBoost, A));
+            Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
             Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
             Assert.IsFalse(cards.Play(B, CardId.WeakArm, A), "карта уже сыграна");
-            Assert.AreEqual(2, cards.Active.Count);
-            Assert.AreEqual(1.25f * 0.7f, cards.Modifiers.PowerScale, 1e-4f);
-            CollectionAssert.DoesNotContain(cards.Hand(A).ToList(), CardId.PowerBoost);
-
-            cards.ClearActive();
-            Assert.AreEqual(1f, cards.Modifiers.PowerScale);
+            var m = cards.ModifiersFor(A);
+            Assert.AreEqual(2, m.PointsMultiplier);
+            Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f);
+            Assert.AreEqual(1f, cards.ModifiersFor(B).PowerScale, "эффекты — только на того, чей ход");
         }
 
         [Test]
-        public void Modifiers_Stack()
+        public void Durations_CountTargetTurns()
         {
-            var m = ShotModifiers.From(new[]
-            {
-                new PlayedCard(CardId.PowerBoost, A), new PlayedCard(CardId.PowerBoost, A),
-                new PlayedCard(CardId.ShakyHands, B), new PlayedCard(CardId.ShakyHands, C),
-                new PlayedCard(CardId.DoublePoints, A), new PlayedCard(CardId.DoublePoints, A),
-                new PlayedCard(CardId.ExtraTime, A), new PlayedCard(CardId.HurryUp, B),
-                new PlayedCard(CardId.LongSight, A), new PlayedCard(CardId.ShortSight, B),
-                new PlayedCard(CardId.IceTable, B), new PlayedCard(CardId.PointThief, C), new PlayedCard(CardId.PointThief, B),
-            });
-            Assert.AreEqual(1.5625f, m.PowerScale, 1e-4f);
-            Assert.AreEqual(5f, m.AimWobbleDegrees, 1e-4f);
-            Assert.AreEqual(4, m.PointsMultiplier);
-            Assert.AreEqual(1f, m.TimeBonusSeconds, 1e-4f);
-            Assert.AreEqual(0.7f, m.AimLineScale, 1e-4f);
-            Assert.AreEqual(ShotModifiers.IceRollingScale, m.RollingScale, 1e-4f);
-            CollectionAssert.AreEqual(new[] { C, B }, m.Thieves);
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(A, CardId.LongSight);
+            cards.Give(B, CardId.WeakArm);
+            cards.Play(A, CardId.DoublePoints, A);
+            cards.Play(A, CardId.LongSight, A);
+            cards.Play(B, CardId.WeakArm, A);
+
+            cards.EndTurn(B); // чужой ход ничего не меняет
+            Assert.AreEqual(3, cards.EffectsOn(A).Count());
+
+            cards.EndTurn(A); // 1-й ход A прошёл
+            var m = cards.ModifiersFor(A);
+            Assert.AreEqual(1, m.PointsMultiplier, "Double Points — на один ход");
+            Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f, "Weak Arm — ещё один ход");
+            Assert.AreEqual(ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
+
+            cards.EndTurn(A); // 2-й ход A прошёл
+            m = cards.ModifiersFor(A);
+            Assert.AreEqual(1f, m.PowerScale, 1e-4f, "Weak Arm закончился после двух ходов");
+            for (int i = 0; i < 10; i++) cards.EndTurn(A);
+            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight — всю игру");
+        }
+
+        [Test]
+        public void TimeCards_StackForWholeGame()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(B, CardId.HurryUp);
+            cards.Play(A, CardId.ExtraTime, A);
+            cards.Play(A, CardId.ExtraTime, A);
+            cards.Play(B, CardId.HurryUp, A);
+            for (int i = 0; i < 5; i++) cards.EndTurn(A);
+            Assert.AreEqual(2 * ShotModifiers.ExtraTimeSeconds - ShotModifiers.HurryUpSeconds, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
+        }
+
+        [Test]
+        public void BlindAim_HidesLine_EvenWithLongSight()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.LongSight);
+            cards.Give(B, CardId.BlindAim);
+            cards.Play(A, CardId.LongSight, A);
+            cards.Play(B, CardId.BlindAim, A);
+            Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale);
+            cards.EndTurn(A);
+            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "через ход линия вернулась");
+        }
+
+        [Test]
+        public void SkipTurn_PendingUntilTurnEnds()
+        {
+            var cards = ThreePlayers();
+            cards.Give(B, CardId.SkipTurn);
+            Assert.IsTrue(cards.Play(B, CardId.SkipTurn, A));
+            Assert.IsTrue(cards.SkipPending(A));
+            Assert.IsFalse(cards.SkipPending(B));
+            cards.EndTurn(A);
+            Assert.IsFalse(cards.SkipPending(A));
+        }
+
+        [Test]
+        public void BrickWall_NeedsPocket_SetsMask()
+        {
+            var cards = ThreePlayers();
+            cards.Give(B, CardId.BrickWall);
+            Assert.IsFalse(cards.Play(B, CardId.BrickWall, A), "без лузы нельзя");
+            Assert.IsTrue(cards.Play(B, CardId.BrickWall, A, pocket: 4));
+            Assert.AreEqual(1 << 4, cards.ModifiersFor(A).WallMask);
+            cards.EndTurn(A);
+            Assert.AreEqual(0, cards.ModifiersFor(A).WallMask, "стенка — на один ход");
         }
 
         private static (PlayerRoster roster, MatchState state) Match3()
@@ -141,7 +215,7 @@ namespace PocketHex.Tests
         public void DoublePoints_DoublesScore()
         {
             var (roster, state) = Match3();
-            var mods = ShotModifiers.From(new[] { new PlayedCard(CardId.DoublePoints, A) });
+            var mods = ShotModifiers.From(new[] { new CardEffect { Card = CardId.DoublePoints, Target = A, TurnsLeft = 1 } });
             var r = MatchRules.EvaluateShot(Rules, A, new[] { 4, 5 }, false, 13, mods);
             state.Apply(r);
             Assert.AreEqual(4, roster.Players[0].Score);
@@ -153,7 +227,7 @@ namespace PocketHex.Tests
         {
             var (roster, state) = Match3();
             roster.Players[0].Score = 3;
-            var mods = ShotModifiers.From(new[] { new PlayedCard(CardId.SafetyNet, A) });
+            var mods = ShotModifiers.From(new[] { new CardEffect { Card = CardId.SafetyNet, Target = A, TurnsLeft = CardDefinition.WholeGame } });
             var r = MatchRules.EvaluateShot(Rules, A, new int[0], true, 15, mods);
             Assert.AreEqual(FoulKind.CueBallPocketed, r.Foul);
             Assert.AreEqual(0, r.Penalty);
@@ -164,42 +238,29 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void PointThief_TakesPoints_ShooterKeepsTurn()
+        public void SkipTurnResult_PassesTurn()
         {
             var (roster, state) = Match3();
-            var mods = ShotModifiers.From(new[] { new PlayedCard(CardId.PointThief, C) });
-            var r = MatchRules.EvaluateShot(Rules, A, new[] { 2, 3 }, false, 13, mods);
+            var r = MatchRules.SkipTurn(A);
             state.Apply(r);
-            Assert.AreEqual(0, roster.Players[0].Score);
-            Assert.AreEqual(2, roster.Players[2].Score);
-            Assert.AreEqual(roster.Players[0], state.Current, "забил — бьёт ещё раз, даже если очки украли");
-            Assert.AreEqual("+2 points stolen by C! Shoot again", r.Describe());
+            Assert.AreEqual(roster.Players[1], state.Current);
+            Assert.AreEqual("Turn skipped!", r.Describe());
         }
 
         [Test]
-        public void PointThief_CanWinTheMatch()
-        {
-            var (roster, state) = Match3();
-            roster.Players[2].Score = 7;
-            var mods = ShotModifiers.From(new[] { new PlayedCard(CardId.PointThief, C) });
-            var r = MatchRules.EvaluateShot(Rules, A, new[] { 2 }, false, 13, mods);
-            state.Apply(r);
-            Assert.IsTrue(state.IsOver);
-            Assert.AreEqual(roster.Players[2], state.Winners.Single());
-        }
-
-        [Test]
-        public void RoundNumber_GrowsAfterEveryoneShot()
+        public void RoundNumber_GrowsAfterEveryoneHadATurn()
         {
             var (_, state) = Match3();
             Assert.AreEqual(1, state.RoundNumber);
-            state.Apply(MatchRules.EvaluateShot(Rules, A, new[] { 1 }, false, 14)); // забил — ещё удар, круг тот же
+            state.Apply(MatchRules.EvaluateShot(Rules, A, new[] { 1 }, false, 14)); // забил — ход продолжается
             state.Apply(MatchRules.EvaluateShot(Rules, A, new int[0], false, 14));
             state.Apply(MatchRules.EvaluateShot(Rules, B, new int[0], false, 14));
             Assert.AreEqual(1, state.RoundNumber);
             state.Apply(MatchRules.EvaluateShot(Rules, C, new int[0], false, 14));
             Assert.AreEqual(2, state.RoundNumber, "очередь вернулась к первому — новый круг");
         }
+
+        // ------------------------------------------------------------------ физика
 
         [Test]
         public void MagnetPockets_PullsBallIn()
@@ -225,21 +286,68 @@ namespace PocketHex.Tests
                 return (outcome.CueBallPocketed, Vector2.Dot(mouth - rig.Pos(ball), dir));
             }
 
-            // подобрать силу: шар останавливается в 2–5 см до «рта» лузы
+            // подобрать силу: шар останавливается в 3–6 см до «рта» лузы (внутри радиуса магнита — двух диаметров)
             float lo = 0f, hi = 0.3f, power = 0f;
             for (int i = 0; i < 30; i++)
             {
                 power = (lo + hi) / 2f;
                 var (pocketed, left) = Run(power, 0f);
-                if (pocketed || left < 0.02f) hi = power;
-                else if (left > 0.05f) lo = power;
+                if (pocketed || left < 0.03f) hi = power;
+                else if (left > 0.06f) lo = power;
                 else break;
             }
 
             var without = Run(power, 0f);
             Assert.IsFalse(without.pocketed, $"без магнита шар не доходит (осталось {without.left:0.000} м)");
-            var with = Run(power, ShotModifiers.MagnetPull);
+            var with = Run(power, TablePhysics.MagnetPull);
             Assert.IsTrue(with.pocketed, $"с магнитом шар падает (осталось {with.left:0.000} м)");
+        }
+
+        [Test]
+        public void MagnetPockets_DoesNotReachFar()
+        {
+            // Шар катится мимо, далеко от луз (центр стола) — магнит его не трогает.
+            float Run(float pull)
+            {
+                using var rig = new TableRig(x: 50f);
+                var ball = rig.Add(0, new Vector2(-0.6f, 0f));
+                rig.Init();
+                var fx = TableEffects.None;
+                fx.PocketPull = pull;
+                rig.Table.Effects = fx;
+                rig.Table.Strike(0f, 0.15f);
+                rig.Table.RunToRest();
+                return rig.Pos(ball).y;
+            }
+
+            Assert.AreEqual(Run(0f), Run(TablePhysics.MagnetPull), 1e-4f);
+        }
+
+        [Test]
+        public void BrickWall_BlocksPocket()
+        {
+            // Прямой удар в угловую лузу: без стенки — шар в лузе, со стенкой — отскакивает.
+            var spec = ScriptableObject.CreateInstance<TableSettings>();
+            var mouth = TableColliders.PocketMouths(spec)[1].Target;
+            Object.DestroyImmediate(spec);
+            var dir = mouth.normalized;
+            float angle = Mathf.Atan2(dir.y, dir.x);
+
+            bool Run(int wallMask)
+            {
+                using var rig = new TableRig(x: 50f);
+                rig.Add(0, mouth - dir * 0.4f);
+                rig.Init();
+                var fx = TableEffects.None;
+                fx.WallMask = wallMask;
+                rig.Table.Effects = fx;
+                rig.Table.Strike(angle, 0.18f);
+                return rig.Table.RunToRest().CueBallPocketed;
+            }
+
+            Assert.IsTrue(Run(0), "без стенки шар падает");
+            Assert.IsFalse(Run(1 << 1), "стенка закрывает лузу");
+            Assert.IsTrue(Run(1 << 3), "стенка у другой лузы не мешает");
         }
 
         [Test]
@@ -249,10 +357,10 @@ namespace PocketHex.Tests
             var ball = rig.Add(0, Vector2.zero);
             rig.Init();
             var fx = TableEffects.None;
-            fx.PowerScale = 0.7f;
+            fx.PowerScale = ShotModifiers.WeakArmScale;
             rig.Table.Effects = fx;
             rig.Table.Strike(0f, 0.5f);
-            Assert.AreEqual(rig.Settings.SpeedForPower(0.5f) * 0.7f, ball.PlanarVelocity.magnitude, 1e-3f);
+            Assert.AreEqual(rig.Settings.SpeedForPower(0.5f) * ShotModifiers.WeakArmScale, ball.PlanarVelocity.magnitude, 1e-3f);
         }
     }
 }

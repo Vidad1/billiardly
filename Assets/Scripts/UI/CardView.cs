@@ -4,71 +4,82 @@ using UnityEngine;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Рисует карту в мультяшном стиле (временный IMGUI): лента редкости сверху, значок в круге,
-    /// название, описание, внизу — «BUFF» / «DEBUFF». Бафф — зелёноватая карта, дебафф — розоватая.
+    /// Рисует карту в мультяшном стиле (временный IMGUI): зелёная — бафф, красная — дебафф.
+    /// Сверху «BUFF» / «DEBUFF», в центре иконка в круге, ниже название, описание и длительность.
+    /// Стандартный размер — 120×164, масштаб задаётся шириной прямоугольника.
     /// </summary>
     public static class CardView
     {
-        public static readonly Color BuffFill = new Color(0.86f, 0.95f, 0.82f);
-        public static readonly Color DebuffFill = new Color(0.99f, 0.86f, 0.84f);
+        public static readonly Color BuffFill = new Color(0.5f, 0.78f, 0.4f);
+        public static readonly Color DebuffFill = new Color(0.9f, 0.4f, 0.36f);
+        private static readonly Color BuffDark = new Color(0.25f, 0.5f, 0.22f);
+        private static readonly Color DebuffDark = new Color(0.6f, 0.18f, 0.17f);
+        private static readonly Color Paper = new Color(0.99f, 0.96f, 0.9f);
 
-        public static Color RarityColor(CardRarity rarity) => rarity switch
+        public static Color KindColor(CardKind kind) => kind == CardKind.Buff ? BuffFill : DebuffFill;
+        private static Color DarkColor(CardKind kind) => kind == CardKind.Buff ? BuffDark : DebuffDark;
+
+        /// <summary>
+        /// Нарисовать карту. selected — выбранная стрелками (чуть больше и с жёлтой рамкой),
+        /// dim — недоступная сейчас (серая). Возвращает true при клике мышью (если clickable).
+        /// </summary>
+        public static bool Draw(Rect r, CardDefinition card, bool selected = false, bool dim = false, bool clickable = false)
         {
-            CardRarity.Rare => new Color(0.27f, 0.55f, 0.92f),
-            CardRarity.Epic => new Color(0.66f, 0.36f, 0.9f),
-            _ => new Color(0.55f, 0.55f, 0.58f),
-        };
-
-        public static Color KindColor(CardKind kind) =>
-            kind == CardKind.Buff ? new Color(0.3f, 0.68f, 0.32f) : new Color(0.88f, 0.33f, 0.3f);
-
-        /// <summary>Нарисовать карту. Возвращает true, если по ней кликнули (только когда interactive).</summary>
-        public static bool Draw(Rect r, CardDefinition card, bool interactive, bool dim = false, bool selected = false)
-        {
-            bool hover = interactive && r.Contains(Event.current.mousePosition);
-            var rect = hover ? new Rect(r.x, r.y - 6, r.width, r.height) : r;
-            float s = r.width / 120f; // масштаб относительно «стандартной» карты 120×164
-
+            var rect = r;
             if (selected)
-                Gui.Round(new Rect(rect.x - 8 * s, rect.y - 8 * s, rect.width + 16 * s, rect.height + 16 * s), new Color(1f, 0.85f, 0.25f), 18 * s);
-            Gui.Card(rect, card.Kind == CardKind.Buff ? BuffFill : DebuffFill, 12f * s, Mathf.Max(2f, 3f * s));
+            {
+                float grow = 0.12f;
+                rect = new Rect(r.x - r.width * grow / 2, r.y - r.height * grow, r.width * (1 + grow), r.height * (1 + grow));
+            }
 
-            // лента редкости
-            var rarity = RarityColor(card.Rarity);
-            var ribbon = new Rect(rect.x + 6 * s, rect.y + 6 * s, rect.width - 12 * s, 18 * s);
-            Gui.Round(ribbon, rarity, 7 * s);
-            Gui.Text(ribbon, card.Rarity.ToString().ToUpperInvariant(), Mathf.RoundToInt(11 * s), Color.white, TextAnchor.MiddleCenter);
+            float s = rect.width / 120f;
+            if (selected)
+                Gui.Round(new Rect(rect.x - 6 * s, rect.y - 6 * s, rect.width + 12 * s, rect.height + 12 * s), new Color(1f, 0.85f, 0.25f), 18 * s);
 
-            // значок
-            float d = 44 * s;
-            var icon = new Rect(rect.center.x - d / 2, rect.y + 30 * s, d, d);
-            Gui.Round(new Rect(icon.x - 3 * s, icon.y - 3 * s, d + 6 * s, d + 6 * s), Gui.Ink, (d + 6 * s) / 2);
-            Gui.Round(icon, KindColor(card.Kind), d / 2);
-            Gui.OutlinedLabel(icon, card.Icon, Mathf.RoundToInt((card.Icon.Length > 3 ? 12 : 16) * s), Color.white);
+            var fill = KindColor(card.Kind);
+            if (dim) fill = Color.Lerp(fill, new Color(0.55f, 0.55f, 0.58f), 0.8f);
+            Gui.Card(rect, fill, 12f * s, Mathf.Max(2f, 3f * s));
 
-            // название и описание
-            Gui.Paragraph(new Rect(rect.x + 4 * s, rect.y + 80 * s, rect.width - 8 * s, 22 * s), card.Name, Mathf.RoundToInt(14 * s), Gui.Ink,
-                TextAnchor.MiddleCenter, bold: true);
-            Gui.Paragraph(new Rect(rect.x + 7 * s, rect.y + 102 * s, rect.width - 14 * s, 44 * s), card.Description, Mathf.RoundToInt(11 * s),
-                new Color(0.25f, 0.22f, 0.27f));
+            // тип карты
+            Gui.OutlinedLabel(new Rect(rect.x, rect.y + 3 * s, rect.width, 20 * s), card.Kind == CardKind.Buff ? "BUFF" : "DEBUFF",
+                Mathf.RoundToInt(12 * s), Color.white);
 
-            // тип
-            Gui.Text(new Rect(rect.x, rect.yMax - 20 * s, rect.width, 16 * s), card.Kind == CardKind.Buff ? "BUFF" : "DEBUFF",
-                Mathf.RoundToInt(10 * s), KindColor(card.Kind), TextAnchor.MiddleCenter);
+            // иконка
+            float d = 54 * s;
+            var circle = new Rect(rect.center.x - d / 2, rect.y + 24 * s, d, d);
+            Gui.Round(new Rect(circle.x - 3 * s, circle.y - 3 * s, d + 6 * s, d + 6 * s), Gui.Ink, (d + 6 * s) / 2);
+            Gui.Round(circle, dim ? new Color(0.4f, 0.4f, 0.43f) : DarkColor(card.Kind), d / 2);
+            var icon = CardIcons.Get(card.Id);
+            float id = d * 0.82f;
+            var iconColor = dim ? new Color(1f, 1f, 1f, 0.55f) : Color.white;
+            GUI.DrawTexture(new Rect(circle.center.x - id / 2, circle.center.y - id / 2, id, id), icon, ScaleMode.ScaleToFit, true, 0f, iconColor, 0f, 0f);
 
-            if (dim) Gui.Round(rect, new Color(0.1f, 0.08f, 0.12f, 0.45f), 12f * s);
-            return interactive && GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            // название
+            Gui.OutlinedLabel(new Rect(rect.x + 2 * s, rect.y + 82 * s, rect.width - 4 * s, 20 * s), card.Name, Mathf.RoundToInt(14 * s), Color.white);
+
+            // описание на светлой плашке + длительность
+            var paper = new Rect(rect.x + 7 * s, rect.y + 104 * s, rect.width - 14 * s, rect.height - 111 * s);
+            Gui.Round(paper, dim ? new Color(0.85f, 0.85f, 0.85f) : Paper, 8 * s);
+            Gui.Paragraph(new Rect(paper.x + 3 * s, paper.y + 2 * s, paper.width - 6 * s, paper.height - 16 * s), card.Description,
+                Mathf.RoundToInt(10 * s), new Color(0.22f, 0.2f, 0.25f), TextAnchor.MiddleCenter);
+            Gui.Text(new Rect(paper.x, paper.yMax - 15 * s, paper.width, 13 * s), card.DurationText, Mathf.RoundToInt(9 * s),
+                DarkColor(card.Kind), TextAnchor.MiddleCenter);
+
+            return clickable && GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
 
-        /// <summary>Маленькая плашка сыгранной карты: значок и название (над столом, пока идёт удар).</summary>
-        public static void Badge(Rect r, CardDefinition card, Color playerColor)
+        /// <summary>Маленькая плашка действующего эффекта: иконка, название, сколько осталось.</summary>
+        public static void Badge(Rect r, CardEffect effect, Color playerColor)
         {
-            Gui.Card(r, card.Kind == CardKind.Buff ? BuffFill : DebuffFill, 10f, 2f);
+            var card = effect.Definition;
+            Gui.Card(r, KindColor(card.Kind), 10f, 2f);
             Gui.Round(new Rect(r.x + 5, r.y + 5, 6, r.height - 10), playerColor, 3f);
-            var icon = new Rect(r.x + 16, r.y + 4, r.height - 8, r.height - 8);
-            Gui.Round(icon, KindColor(card.Kind), icon.height / 2);
-            Gui.OutlinedLabel(icon, card.Icon, card.Icon.Length > 3 ? 8 : 11, Color.white);
-            Gui.Text(new Rect(icon.xMax + 6, r.y, r.width - icon.width - 26, r.height), card.Name, 13, Gui.Ink);
+            var circle = new Rect(r.x + 15, r.y + 3, r.height - 6, r.height - 6);
+            Gui.Round(circle, DarkColor(card.Kind), circle.height / 2);
+            GUI.DrawTexture(new Rect(circle.x + 2, circle.y + 2, circle.width - 4, circle.height - 4), CardIcons.Get(card.Id));
+            string left = effect.Permanent ? "∞" : effect.TurnsLeft.ToString();
+            Gui.OutlinedLabel(new Rect(circle.xMax + 5, r.y, r.width - circle.width - 48, r.height), card.Name, 13, Color.white, TextAnchor.MiddleLeft);
+            Gui.OutlinedLabel(new Rect(r.xMax - 30, r.y, 24, r.height), left, 14, Color.white);
         }
     }
 }

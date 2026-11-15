@@ -10,10 +10,10 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Удар игрока, чей сейчас ход (очерёдностью управляет GameManager):
-    ///  • A/D или ←/→ — свободно скользить вокруг стола (Shift — медленно), камера едет следом;
+    ///  • A/D — свободно скользить вокруг стола (Shift — медленно), камера едет следом (стрелки — выбор карт);
     ///  • мышь — направление удара от битка;
     ///  • зажать ЛКМ — набор силы, отпустить — удар; E — отменить набранный удар;
-    ///  • Tab — обзор всего стола; пробел — ускорить ×4.
+    ///  • Tab — обзор всего стола; пробел, пока катятся шары, — ускорить ×4.
     /// Ходом бота управляет PlayBotShot: кий плавно доворачивается и набирает силу у всех на виду.
     /// </summary>
     public sealed class ShotInput : MonoBehaviour
@@ -124,7 +124,8 @@ namespace PocketHex.Gameplay
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
-            Time.timeScale = kb != null && kb.spaceKey.isPressed ? 4f : 1f;
+            // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
+            Time.timeScale = kb != null && kb.spaceKey.isPressed && _table.ShotInProgress ? 4f : 1f;
             if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
@@ -133,7 +134,7 @@ namespace PocketHex.Gameplay
 
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
-            _aimLine.enabled = canAim && human;
+            _aimLine.enabled = canAim && human && _aimLineScale > 0f; // Blind Aim — линии нет
             if (_cue != null) _cue.SetVisible(canAim);
             // Пока целятся — камера смотрит на биток, пока шары катятся — на центр стола.
             _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
@@ -176,8 +177,8 @@ namespace PocketHex.Gameplay
             int dir = 0;
             if (kb != null && !_charging)
             {
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) dir -= 1;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) dir += 1;
+                if (kb.aKey.isPressed) dir -= 1; // стрелки заняты выбором карт
+                if (kb.dKey.isPressed) dir += 1;
             }
 
             if (dir == 0) return;

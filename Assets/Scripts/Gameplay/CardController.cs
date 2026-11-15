@@ -4,43 +4,58 @@ using System.Linq;
 using PocketHex.Core;
 using PocketHex.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Карты в матче (добавляется к GameManager): выбор перед кругом, окно розыгрыша перед ударом,
-    /// решения ботов и временный интерфейс (рука, выбор, сыгранные карты).
-    /// Состояние карт меняется только командами PickCardCommand / PlayCardCommand — в сети их будет исполнять хост.
+    /// Карты в матче (добавляется к GameManager): раздача, окно розыгрыша в начале хода, решения ботов
+    /// и временный интерфейс. Управление: ← / → — выбрать карту (выбранная чуть больше), пробел — взять / сыграть,
+    /// Enter — закончить розыгрыш. Состояние меняется только командами PickCardCommand / PlayCardCommand.
     /// </summary>
     public sealed class CardController : MonoBehaviour
     {
         private const float CardW = 120f, CardH = 164f;
+        private const string Hint = "use ← or →, press Space to choose";
+
+        /// <summary>Порядок луз при выборе стрелками — по кругу вокруг стола.</summary>
+        private static readonly int[] PocketOrder = { 0, 4, 1, 2, 5, 3 };
 
         private GameManager _game;
         private GameRules _rules;
         private System.Random _rng;
         private MatchCards _cards;
+        private PocketFx _fx;
 
-        // выбор перед кругом
+        private int _sel;                 // выбранная стрелками карта
+        private PlayerInfo _selOwner;     // чья рука/выбор сейчас под стрелками
+        private bool _choosingPocket;     // Brick Wall: выбор лузы
+        private int _pocketSel;
+
         private PlayerInfo _drafting;
-        private int _pendingOffer = -1;
-
-        // окно розыгрыша
         private PlayerInfo _shooter;
         private bool _windowOpen;
         private float _windowLeft;
         private readonly HashSet<PlayerId> _done = new HashSet<PlayerId>();
+
+        private CardDefinition _skipCard;
+        private string _skipText;
+        private float _skipUntil;
 
         public MatchCards Cards => _cards;
         public bool WindowOpen => _windowOpen;
         public float WindowLeft => _windowLeft;
         public bool DraftOpen => _cards != null && _cards.DraftInProgress;
 
-        public void Init(GameManager game, GameRules rules, System.Random rng)
+        /// <summary>Чей сейчас ход (для плашек действующих эффектов).</summary>
+        public PlayerInfo CurrentShooter { get; set; }
+
+        public void Init(GameManager game, GameRules rules, System.Random rng, PocketFx fx)
         {
             _game = game;
             _rules = rules;
             _rng = rng;
+            _fx = fx;
             _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id));
             game.Commands.Register<PickCardCommand>(HandlePick);
             game.Commands.Register<PlayCardCommand>(HandlePlay);
@@ -51,70 +66,74 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ команды
 
-        private bool HandlePick(PickCardCommand cmd)
-        {
-            if (!_cards.DraftInProgress) return false;
-            return cmd.OfferIndex < 0 ? _cards.SkipDraft(cmd.Issuer) : _cards.Pick(cmd.Issuer, cmd.OfferIndex, cmd.ReplaceIndex);
-        }
+        private bool HandlePick(PickCardCommand cmd) => _cards.DraftInProgress && _cards.Pick(cmd.Issuer, cmd.OfferIndex);
 
         private bool HandlePlay(PlayCardCommand cmd)
         {
             if (!_windowOpen || _shooter == null) return false;
-            if (!_cards.Play(cmd.Issuer, cmd.Card, _shooter.Id)) return false;
+            if (!_cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket)) return false;
+
             var player = _game.Roster.Find(cmd.Issuer);
             var card = CardCatalog.Get(cmd.Card);
             string text = card.Kind == CardKind.Buff
                 ? $"{player.DisplayName}: {card.Name}!"
                 : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
             _game.ShowToast(text, CardView.KindColor(card.Kind));
+            _game.RefreshEffects(_shooter);
+
+            if (cmd.Card == CardId.SkipTurn) _windowLeft = 0f; // ход всё равно пропускается — остальные карты не тратим
             if (!_cards.HasPlayable(cmd.Issuer, _shooter.Id)) _done.Add(cmd.Issuer);
             return true;
         }
 
-        // ------------------------------------------------------------------ выбор перед кругом
+        // ------------------------------------------------------------------ раздача
 
-        /// <summary>Каждому — CardsOffered карт на выбор. Боты выбирают сразу, люди — по очереди на экране выбора.</summary>
+        /// <summary>Раздача: на каждый пустой слот — выбор 1 из 2. Боты выбирают сразу, люди — по очереди.</summary>
         public IEnumerator RunDraft()
         {
             _cards.StartDraft(_rng);
-            foreach (var bot in Players.Where(p => p.IsBot)) BotPick(bot);
+            foreach (var bot in Players.Where(p => p.IsBot))
+                while (_cards.PendingDraft.Contains(bot.Id))
+                    if (!_game.Commands.Submit(new PickCardCommand(bot.Id, BotPick(bot)))) break;
 
             while (_cards.DraftInProgress)
             {
                 _drafting = Humans.FirstOrDefault(h => _cards.PendingDraft.Contains(h.Id));
-                if (_drafting == null) break; // остались только боты (не должно случаться)
+                if (_drafting == null) break;
                 yield return null;
             }
 
             _drafting = null;
-            _pendingOffer = -1;
         }
 
-        private void BotPick(PlayerInfo bot)
+        /// <summary>Какую из предложенных карт возьмёт бот.</summary>
+        private int BotPick(PlayerInfo bot)
         {
             var offer = _cards.Offer(bot.Id);
-            if (offer.Count == 0) return;
-            // самая редкая карта (при равенстве — случайная)
-            int best = Enumerable.Range(0, offer.Count)
-                .OrderByDescending(i => (int)CardCatalog.Get(offer[i]).Rarity).ThenBy(_ => _rng.Next()).First();
-
-            var hand = _cards.Hand(bot.Id);
-            if (!_cards.HandFull(bot.Id))
-            {
-                _game.Commands.Submit(new PickCardCommand(bot.Id, best));
-                return;
-            }
-
-            int weakest = Enumerable.Range(0, hand.Count).OrderBy(i => (int)CardCatalog.Get(hand[i]).Rarity).First();
-            bool better = CardCatalog.Get(offer[best]).Rarity > CardCatalog.Get(hand[weakest]).Rarity;
-            _game.Commands.Submit(better ? new PickCardCommand(bot.Id, best, weakest) : new PickCardCommand(bot.Id, -1));
+            if (bot.BotLevel == BotLevel.Easy || offer.Count < 2) return _rng.Next(offer.Count);
+            return Enumerable.Range(0, offer.Count).OrderByDescending(i => BotValue(offer[i])).First();
         }
+
+        private static float BotValue(CardId card) => card switch
+        {
+            CardId.SkipTurn => 5f,
+            CardId.DoublePoints => 4f,
+            CardId.SafetyNet => 4f,
+            CardId.ExtraTime => 3f,
+            CardId.WeakArm => 3f,
+            CardId.BrickWall => 3f,
+            CardId.MagnetPockets => 3f,
+            CardId.HurryUp => 2.5f,
+            CardId.ShakyHands => 2f,
+            CardId.BlindAim => 1.5f,
+            _ => 0.5f, // Long Sight боту почти не нужен
+        };
 
         // ------------------------------------------------------------------ окно розыгрыша
 
         /// <summary>
-        /// Окно перед ударом: бьющий играет баффы, соперники — дебаффы. Если ни у кого нет подходящих карт — окна нет.
-        /// Закрывается по времени или когда все нажали «Done» (боты решают сами).
+        /// Окно в начале хода: тот, чей ход, играет баффы, соперники — дебаффы. Нет подходящих карт ни у кого — окна нет.
+        /// Закрывается по времени или когда все закончили (Enter; боты решают сами).
         /// </summary>
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
@@ -124,30 +143,35 @@ namespace PocketHex.Gameplay
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
+            _selOwner = null;
             foreach (var p in Players)
             {
                 if (!_cards.HasPlayable(p.Id, shooter.Id)) _done.Add(p.Id);
-                else if (p.IsBot) StartCoroutine(BotWindow(p, Random.Range(0.6f, Mathf.Min(2.6f, seconds * 0.6f))));
+                else if (p.IsBot) StartCoroutine(BotWindow(p, Random.Range(0.8f, Mathf.Min(3f, seconds * 0.6f))));
             }
 
-            while (_windowLeft > 0f && !Players.All(p => _done.Contains(p.Id)))
+            while (_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))
             {
-                _windowLeft -= Time.deltaTime;
+                if (!_hold) _windowLeft -= Time.deltaTime;
                 yield return null;
             }
 
+            if (_choosingPocket) ConfirmPocket(); // время вышло во время выбора лузы — ставим туда, где стоит выбор
             _windowOpen = false;
-            if (_cards.Active.Count > 0) yield return new WaitForSeconds(0.5f);
+            _fx.Preview(-1);
+            if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
 
-        /// <summary>Закончить окно досрочно (отладка, тайм-аут хода).</summary>
+        /// <summary>Закончить окно досрочно (отладка).</summary>
         public void CloseWindow() => _windowLeft = 0f;
 
-        /// <summary>Удар сыгран — карты сгорают.</summary>
-        public void EndShot()
+        /// <summary>Большая карта «Skip Turn» на экране того, кто пропускает ход.</summary>
+        public IEnumerator ShowSkip(PlayerInfo target)
         {
-            _cards.ClearActive();
-            _shooter = null;
+            _skipCard = CardCatalog.Get(CardId.SkipTurn);
+            _skipText = $"{target.DisplayName} skips this turn!";
+            _skipUntil = Time.unscaledTime + 2f;
+            yield return new WaitForSeconds(2f);
         }
 
         private IEnumerator BotWindow(PlayerInfo bot, float delay)
@@ -157,10 +181,11 @@ namespace PocketHex.Gameplay
             foreach (var card in BotChooseCards(bot))
             {
                 if (!_windowOpen || played >= 2) break;
-                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card)))
+                int pocket = card == CardId.BrickWall ? BestPocketForShooter() : -1;
+                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket)))
                 {
                     played++;
-                    yield return new WaitForSeconds(0.45f);
+                    yield return new WaitForSeconds(0.5f);
                 }
             }
 
@@ -171,9 +196,9 @@ namespace PocketHex.Gameplay
         private List<CardId> BotChooseCards(PlayerInfo bot)
         {
             var result = new List<CardId>();
-            float p = bot.BotLevel switch { BotLevel.Easy => 0.35f, BotLevel.Hard => 0.6f, _ => 0.5f };
-            float shotQuality = BotBrain.PositionQuality(_game.Table); // насколько удобный удар у бьющего
-            bool shooterThreat = _rules.TargetScore > 0 && _shooter.Score >= _rules.TargetScore - 2;
+            float p = bot.BotLevel switch { BotLevel.Easy => 0.35f, BotLevel.Hard => 0.65f, _ => 0.5f };
+            float shotQuality = BotBrain.PositionQuality(_game.Table); // насколько удобный удар у того, чей ход
+            bool threat = _rules.TargetScore > 0 && _shooter.Score >= _rules.TargetScore - 2;
             bool Roll(float chance) => _rng.NextDouble() < chance;
 
             foreach (var card in _cards.Hand(bot.Id).ToList())
@@ -181,19 +206,111 @@ namespace PocketHex.Gameplay
                 if (!_cards.CanPlay(bot.Id, card, _shooter.Id)) continue;
                 bool play = card switch
                 {
-                    CardId.LongSight => false, // боту линия прицела не нужна
-                    CardId.ExtraTime => bot.BotLevel == BotLevel.Hard && Roll(p * 0.5f),
-                    CardId.DoublePoints => shotQuality > 0.6f || (bot.BotLevel == BotLevel.Easy && Roll(p)),
-                    CardId.MagnetPockets => Roll(p),
-                    CardId.SafetyNet => Roll(p * 0.6f),
-                    CardId.PowerBoost => Roll(p * 0.5f),
-                    CardId.PointThief => shotQuality > 0.6f || shooterThreat,
-                    _ => shooterThreat ? Roll(0.9f) : Roll(p), // остальные дебаффы
+                    CardId.LongSight => Roll(0.1f),                       // боту линия прицела не нужна
+                    CardId.ExtraTime => Roll(p),                          // действует всю игру — чем раньше, тем лучше
+                    CardId.SafetyNet => Roll(p),
+                    CardId.DoublePoints => shotQuality > 0.6f || Roll(p * 0.3f),
+                    CardId.MagnetPockets => shotQuality > 0.3f ? Roll(p) : Roll(p * 0.3f),
+                    CardId.BlindAim => !_shooter.IsBot && Roll(p),         // боту линия не нужна — против бота бесполезно
+                    CardId.SkipTurn => threat || shotQuality > 0.8f || Roll(p * 0.4f),
+                    CardId.BrickWall => shotQuality > 0.6f || threat ? Roll(0.8f) : Roll(p * 0.3f),
+                    _ => threat ? Roll(0.9f) : Roll(p),
                 };
                 if (play) result.Add(card);
             }
 
-            return result;
+            // Skip Turn — первым: остальные дебаффы на пропущенный ход тратить незачем
+            return result.OrderByDescending(c => c == CardId.SkipTurn).ToList();
+        }
+
+        /// <summary>Луза, в которую тот, чей ход, скорее всего будет бить (для стенки).</summary>
+        private int BestPocketForShooter()
+        {
+            var candidates = BotBrain.Candidates(_game.Table);
+            return candidates.Count > 0 ? candidates[0].Pocket : _rng.Next(6);
+        }
+
+        // ------------------------------------------------------------------ клавиатура
+
+        /// <summary>Чья рука сейчас под стрелками: в окне — тот, чей ход (если человек), затем соперники-люди по очереди.</summary>
+        private PlayerInfo WindowFocus()
+        {
+            if (!_windowOpen || _shooter == null) return null;
+            var order = Humans.OrderBy(h => h == _shooter ? 0 : 1);
+            return order.FirstOrDefault(h => !_done.Contains(h.Id) && _cards.HasPlayable(h.Id, _shooter.Id));
+        }
+
+        private void Update()
+        {
+            if (_cards == null) return;
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+            bool space = kb.spaceKey.wasPressedThisFrame;
+
+            if (_drafting != null)
+            {
+                var offer = _cards.Offer(_drafting.Id);
+                if (_selOwner != _drafting) { _selOwner = _drafting; _sel = 0; }
+                if (offer.Count == 0) return;
+                _sel = ((_sel + dir) % offer.Count + offer.Count) % offer.Count;
+                if (space && _game.Commands.Submit(new PickCardCommand(_drafting.Id, _sel))) _sel = 0;
+                return;
+            }
+
+            var focus = WindowFocus();
+            if (focus == null) return;
+
+            if (_choosingPocket)
+            {
+                _pocketSel = ((_pocketSel + dir) % PocketOrder.Length + PocketOrder.Length) % PocketOrder.Length;
+                _fx.Preview(PocketOrder[_pocketSel]);
+                if (space) ConfirmPocket();
+                else if (kb.backspaceKey.wasPressedThisFrame) { _choosingPocket = false; _fx.Preview(-1); _game.SetOverview(false); }
+                return;
+            }
+
+            var playable = PlayableIndices(focus);
+            if (_selOwner != focus || !playable.Contains(_sel)) { _selOwner = focus; _sel = playable.Count > 0 ? playable[0] : 0; }
+            if (dir != 0 && playable.Count > 0)
+            {
+                int k = (playable.IndexOf(_sel) + dir + playable.Count) % playable.Count;
+                _sel = playable[k];
+            }
+
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) _done.Add(focus.Id);
+            else if (space && playable.Contains(_sel)) Use(focus, _cards.Hand(focus.Id)[_sel]);
+        }
+
+        private List<int> PlayableIndices(PlayerInfo player)
+        {
+            var hand = _cards.Hand(player.Id);
+            return Enumerable.Range(0, hand.Count).Where(i => _cards.CanPlay(player.Id, hand[i], _shooter.Id)).ToList();
+        }
+
+        private void Use(PlayerInfo player, CardId card)
+        {
+            if (card == CardId.BrickWall)
+            {
+                _choosingPocket = true;
+                _game.SetOverview(true); // сверху видно все лузы
+                int best = BestPocketForShooter();
+                _pocketSel = System.Array.IndexOf(PocketOrder, best);
+                if (_pocketSel < 0) _pocketSel = 0;
+                _fx.Preview(PocketOrder[_pocketSel]);
+                return;
+            }
+
+            _game.Commands.Submit(new PlayCardCommand(player.Id, card));
+        }
+
+        private void ConfirmPocket()
+        {
+            var focus = _selOwner;
+            _choosingPocket = false;
+            _fx.Preview(-1);
+            _game.SetOverview(false);
+            if (focus != null) _game.Commands.Submit(new PlayCardCommand(focus.Id, CardId.BrickWall, PocketOrder[_pocketSel]));
         }
 
         // ------------------------------------------------------------------ интерфейс (временный IMGUI)
@@ -205,28 +322,75 @@ namespace PocketHex.Gameplay
             GUI.depth = -5; // поверх экрана хода
 
             if (!_game.Match.IsOver) DrawHands();
-            DrawActive();
+            DrawEffects();
             if (_drafting != null) DrawDraft();
+            if (_skipCard != null && Time.unscaledTime < _skipUntil) DrawSkip();
+            if (_gallery) DrawGallery();
         }
 
-        /// <summary>Руки людей внизу справа. В окне розыгрыша подходящие карты подсвечены и кликабельны.</summary>
+        private static bool _gallery;
+        private static bool _hold;
+
+        /// <summary>Отладка: остановить/запустить таймер окна карт (чтобы успеть проверить командами).</summary>
+        public static string DebugHold()
+        {
+            _hold = !_hold;
+            return _hold ? "окно держится" : "окно идёт";
+        }
+
+        /// <summary>Отладка: показать все карты разом (проверить иконки).</summary>
+        public static string DebugGallery()
+        {
+            _gallery = !_gallery;
+            return _gallery ? "галерея включена" : "галерея выключена";
+        }
+
+        private void DrawGallery()
+        {
+            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.1f, 0.1f, 0.12f, 0.9f), 0f);
+            var all = CardCatalog.All;
+            const float w = 150, h = 205, gap = 18;
+            for (int i = 0; i < all.Count; i++)
+            {
+                int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
+                float rowW = (row == 0 ? 6 : all.Count - 6) * (w + gap) - gap;
+                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 60 + row * (h + 70), w, h), all[i], selected: i == 1, dim: i == 3);
+            }
+        }
+
+        /// <summary>Руки людей внизу справа. Над рукой того, кто выбирает, — таймер и «Choose a buff / debuff».</summary>
         private void DrawHands()
         {
             var humans = Humans.ToList();
             if (humans.Count == 0) return;
+            var focus = WindowFocus();
             float scale = humans.Count > 1 ? 0.62f : 0.82f;
-            float w = CardW * scale, h = CardH * scale, gap = 10f;
+            float w = CardW * scale, h = CardH * scale, gap = 14f;
             float rowW = _rules.HandSize * (w + gap) - gap;
 
             for (int k = 0; k < humans.Count; k++)
             {
                 var player = humans[k];
-                float x = Gui.Width - 18 - rowW;
-                float y = Gui.Height - 46 - h - k * (h + 34);
-                bool window = _windowOpen && _shooter != null && !_done.Contains(player.Id);
+                float x = Gui.Width - 22 - rowW;
+                float y = Gui.Height - 52 - h - k * (h + 60);
+                bool focused = player == focus;
 
-                string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
-                Gui.OutlinedLabel(new Rect(x, y - 26, rowW, 22), caption, 15, _game.ColorOf(player), TextAnchor.MiddleLeft);
+                if (focused)
+                {
+                    bool buff = player == _shooter;
+                    var circle = new Rect(x, y - 52, 40, 40);
+                    Gui.Round(new Rect(circle.x - 3, circle.y - 3, 46, 46), Gui.Ink, 23f);
+                    Gui.Round(circle, new Color(1f, 0.85f, 0.3f), 20f);
+                    Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), 20, Color.white);
+                    string title = _choosingPocket ? "Pick a pocket" : buff ? "Choose a buff" : "Choose a debuff";
+                    Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - 50, 40), title, 22,
+                        buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);
+                }
+                else
+                {
+                    string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
+                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, _game.ColorOf(player), TextAnchor.MiddleLeft);
+                }
 
                 var hand = _cards.Hand(player.Id);
                 for (int i = 0; i < _rules.HandSize; i++)
@@ -238,83 +402,80 @@ namespace PocketHex.Gameplay
                         continue;
                     }
 
-                    var card = hand[i];
-                    bool playable = window && _cards.CanPlay(player.Id, card, _shooter.Id);
-                    if (CardView.Draw(r, CardCatalog.Get(card), playable, dim: _windowOpen && !playable))
-                        _game.Commands.Submit(new PlayCardCommand(player.Id, card));
+                    bool playable = _windowOpen && _shooter != null && _cards.CanPlay(player.Id, hand[i], _shooter.Id);
+                    bool selected = focused && !_choosingPocket && i == _sel;
+                    CardView.Draw(r, CardCatalog.Get(hand[i]), selected, dim: _windowOpen && !playable);
                 }
 
-                if (window && Gui.CartoonButton(new Rect(x - 104, y + h - 44, 92, 40), "Done", new Color(0.45f, 0.45f, 0.5f)))
-                    _done.Add(player.Id);
+                if (focused)
+                {
+                    string hint = _choosingPocket ? "use ← or → to pick a pocket, press Space to build" : Hint + "  •  Enter — done";
+                    Gui.OutlinedLabel(new Rect(x - 40, y + h + 6, rowW + 40, 18), hint, 12, Color.white, TextAnchor.MiddleRight);
+                }
             }
         }
 
-        /// <summary>Сыгранные на этот удар карты — плашками под баннером хода.</summary>
-        private void DrawActive()
+        /// <summary>Действующие эффекты того, чей ход, — плашками под баннером хода (цифра — сколько ходов осталось).</summary>
+        private void DrawEffects()
         {
-            var active = _cards.Active;
-            if (active.Count == 0) return;
-            const float w = 168, h = 30, gap = 8;
-            float total = active.Count * (w + gap) - gap;
+            var shooter = CurrentShooter;
+            if (shooter == null || _game.Match.IsOver) return;
+            var effects = _cards.EffectsOn(shooter.Id).ToList();
+            if (effects.Count == 0) return;
+            const float w = 190, h = 30, gap = 8;
+            float total = effects.Count * (w + gap) - gap;
             float x = (Gui.Width - total) / 2f, y = 104;
-            for (int i = 0; i < active.Count; i++)
+            for (int i = 0; i < effects.Count; i++)
             {
-                var by = _game.Roster.Find(active[i].By);
-                CardView.Badge(new Rect(x + i * (w + gap), y, w, h), active[i].Definition, by != null ? _game.ColorOf(by) : Color.white);
+                var by = _game.Roster.Find(effects[i].By);
+                CardView.Badge(new Rect(x + i * (w + gap), y, w, h), effects[i], by != null ? _game.ColorOf(by) : Color.white);
             }
         }
 
-        /// <summary>Экран выбора карты перед кругом (для человека, чья очередь выбирать).</summary>
+        /// <summary>Экран раздачи: 2 карты, выбор стрелками, пробел — взять. Пропустить нельзя.</summary>
         private void DrawDraft()
         {
             var player = _drafting;
             var offer = _cards.Offer(player.Id);
-            var hand = _cards.Hand(player.Id);
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.55f), 0f);
 
-            bool replacing = _pendingOffer >= 0;
-            string title = replacing ? "Hand is full — pick a card to give up" : $"{player.DisplayName}, pick a card";
-            Gui.OutlinedLabel(new Rect(0, 70, Gui.Width, 50), title, 32, replacing ? Color.white : _game.ColorOf(player));
-            Gui.OutlinedLabel(new Rect(0, 116, Gui.Width, 30), $"Round {_game.Match.RoundNumber}", 18, new Color(1f, 0.9f, 0.6f));
+            int total = _cards.PicksTotal(player.Id), left = _cards.PicksLeft(player.Id);
+            Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), $"{player.DisplayName}, pick a card", 32, _game.ColorOf(player));
+            Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 28), $"Card {total - left + 1} of {total}", 18, new Color(1f, 0.9f, 0.6f));
 
-            const float scale = 1.45f, gap = 34f;
+            const float scale = 1.5f, gap = 60f;
             float w = CardW * scale, h = CardH * scale;
-            float total = offer.Count * (w + gap) - gap;
-            float x = (Gui.Width - total) / 2f, y = 168;
+            float rowW = offer.Count * (w + gap) - gap;
+            float x = (Gui.Width - rowW) / 2f, y = 200;
             for (int i = 0; i < offer.Count; i++)
+                if (CardView.Draw(new Rect(x + i * (w + gap), y, w, h), CardCatalog.Get(offer[i]), selected: i == _sel, clickable: true))
+                    _sel = i;
+
+            // слоты руки: что уже взято
+            var hand = _cards.Hand(player.Id);
+            const float hs = 0.5f;
+            float sw = CardW * hs, sh = CardH * hs, sgap = 10f;
+            float slotsW = _rules.HandSize * (sw + sgap) - sgap;
+            float sx = (Gui.Width - slotsW) / 2f, sy = y + h + 30;
+            for (int i = 0; i < _rules.HandSize; i++)
             {
-                var r = new Rect(x + i * (w + gap), y, w, h);
-                if (!CardView.Draw(r, CardCatalog.Get(offer[i]), !replacing, dim: replacing && i != _pendingOffer, selected: i == _pendingOffer)) continue;
-                if (_cards.HandFull(player.Id)) _pendingOffer = i;
-                else _game.Commands.Submit(new PickCardCommand(player.Id, i));
+                var r = new Rect(sx + i * (sw + sgap), sy, sw, sh);
+                if (i < hand.Count) CardView.Draw(r, CardCatalog.Get(hand[i]));
+                else Gui.Round(r, new Color(1f, 1f, 1f, 0.15f), 8f);
             }
 
-            float by = y + h + 34;
-            if (!replacing)
-            {
-                if (Gui.CartoonButton(new Rect((Gui.Width - 160) / 2f, by, 160, 46), "Skip", new Color(0.45f, 0.45f, 0.5f)))
-                    _game.Commands.Submit(new PickCardCommand(player.Id, -1));
-                return;
-            }
+            Gui.OutlinedLabel(new Rect(0, sy + sh + 10, Gui.Width, 20), Hint, 14, Color.white);
+        }
 
-            // рука: кликнуть карту, которую отдать
-            const float hs = 0.9f;
-            float hw = CardW * hs, hh = CardH * hs, hgap = 16f;
-            float htotal = hand.Count * (hw + hgap) - hgap;
-            float hx = (Gui.Width - htotal) / 2f;
-            Gui.OutlinedLabel(new Rect(0, by - 6, Gui.Width, 26), "Your hand", 17, Color.white);
-            for (int i = 0; i < hand.Count; i++)
-            {
-                var r = new Rect(hx + i * (hw + hgap), by + 24, hw, hh);
-                if (CardView.Draw(r, CardCatalog.Get(hand[i]), true))
-                {
-                    _game.Commands.Submit(new PickCardCommand(player.Id, _pendingOffer, i));
-                    _pendingOffer = -1;
-                }
-            }
-
-            if (Gui.CartoonButton(new Rect(hx + htotal + 30, by + 24 + hh - 46, 130, 46), "Cancel", new Color(0.45f, 0.45f, 0.5f)))
-                _pendingOffer = -1;
+        private void DrawSkip()
+        {
+            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.45f), 0f);
+            const float scale = 1.7f;
+            float w = CardW * scale, h = CardH * scale;
+            float pop = Mathf.Clamp01((2f - (_skipUntil - Time.unscaledTime)) * 6f);
+            var r = new Rect((Gui.Width - w * pop) / 2f, (Gui.Height - h * pop) / 2f - 30, w * pop, h * pop);
+            if (pop > 0.2f) CardView.Draw(r, _skipCard);
+            Gui.OutlinedLabel(new Rect(0, Gui.Height / 2f + h / 2f - 10, Gui.Width, 50), _skipText, 30, CardView.DebuffFill);
         }
 
         // ------------------------------------------------------------------ отладка (DevBridge)
@@ -324,45 +485,67 @@ namespace PocketHex.Gameplay
             var c = FindAnyObjectByType<CardController>();
             if (c == null || c._cards == null) return "нет карт";
             var hands = string.Join(" | ", c.Players.Select(p => $"{p.DisplayName}: {string.Join(",", c._cards.Hand(p.Id))}"));
-            var active = string.Join(",", c._cards.Active.Select(a => a.Card));
-            return $"выбор={c.DraftOpen} окно={c._windowOpen} ({c._windowLeft:0.0}) руки [{hands}] сыграны [{active}]";
+            var effects = string.Join(",", c._cards.Effects.Select(e => $"{e.Card}→{e.Target}({(e.Permanent ? "∞" : e.TurnsLeft.ToString())})"));
+            var focus = c.WindowFocus();
+            return $"раздача={c.DraftOpen} окно={c._windowOpen} ({c._windowLeft:0.0}) фокус={focus?.DisplayName} выбор={c._sel} руки [{hands}] эффекты [{effects}]";
         }
 
-        /// <summary>Человек берёт первую предложенную карту (проверка выбора без мыши).</summary>
-        public static string DebugPickFirst()
+        /// <summary>Человек берёт выбранную карту раздачи.</summary>
+        public static string DebugPick()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null || c._drafting == null) return "сейчас не выбор";
+            if (c == null || c._drafting == null) return "сейчас не раздача";
             var p = c._drafting;
-            bool ok = c._game.Commands.Submit(new PickCardCommand(p.Id, 0, c._cards.HandFull(p.Id) ? 0 : -1));
-            return ok ? $"{p.DisplayName} взял карту" : "отклонено";
+            return c._game.Commands.Submit(new PickCardCommand(p.Id, c._sel)) ? $"{p.DisplayName} взял карту" : "отклонено";
         }
 
-        /// <summary>Дать каждому игроку по карте каждого вида — проверить окно розыгрыша.</summary>
-        public static string DebugGiveCards()
+        /// <summary>Сдвинуть выбор стрелкой (dir = 1 — вправо).</summary>
+        public static string DebugArrow()
         {
             var c = FindAnyObjectByType<CardController>();
             if (c == null) return "нет карт";
-            foreach (var p in c.Players)
+            if (c._drafting != null) c._sel = (c._sel + 1) % Mathf.Max(1, c._cards.Offer(c._drafting.Id).Count);
+            else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c._fx.Preview(PocketOrder[c._pocketSel]); }
+            else
             {
-                c._cards.Give(p.Id, CardId.DoublePoints);
-                c._cards.Give(p.Id, CardId.ShakyHands);
-                c._cards.Give(p.Id, CardId.LongSight);
+                var focus = c.WindowFocus();
+                if (focus != null)
+                {
+                    var playable = c.PlayableIndices(focus);
+                    if (playable.Count > 0) c._sel = playable[(playable.IndexOf(c._sel) + 1 + playable.Count) % playable.Count];
+                }
             }
 
             return DebugState();
         }
 
-        /// <summary>Человек играет первую подходящую карту.</summary>
-        public static string DebugPlayFirst()
+        /// <summary>«Пробел» в окне: сыграть выбранную карту (или подтвердить лузу).</summary>
+        public static string DebugSpace()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null || !c._windowOpen) return "окно закрыто";
-            foreach (var p in c.Humans)
-            foreach (var card in c._cards.Hand(p.Id).ToList())
-                if (c._game.Commands.Submit(new PlayCardCommand(p.Id, card)))
-                    return $"{p.DisplayName}: {card}";
-            return "нечего играть";
+            if (c == null) return "нет карт";
+            if (c._drafting != null) return DebugPick();
+            if (c._choosingPocket) { c.ConfirmPocket(); return DebugState(); }
+            var focus = c.WindowFocus();
+            if (focus == null) return "окно закрыто";
+            var playable = c.PlayableIndices(focus);
+            if (!playable.Contains(c._sel)) return "нечего играть";
+            c.Use(focus, c._cards.Hand(focus.Id)[c._sel]);
+            return DebugState();
+        }
+
+        /// <summary>Дать карты людям (проверка окна), через запятую.</summary>
+        public static string DebugGive(string cards)
+        {
+            var c = FindAnyObjectByType<CardController>();
+            if (c == null) return "нет карт";
+            foreach (var name in cards.Split(','))
+            {
+                if (!System.Enum.TryParse<CardId>(name.Trim(), out var id)) return $"нет карты {name}";
+                foreach (var p in c.Players.Where(p => !p.IsBot)) c._cards.Give(p.Id, id);
+            }
+
+            return DebugState();
         }
     }
 }

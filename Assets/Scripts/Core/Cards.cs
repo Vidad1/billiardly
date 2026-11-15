@@ -4,73 +4,87 @@ using System.Linq;
 
 namespace PocketHex.Core
 {
-    /// <summary>Все карты игры. Новые карты добавляются в конец (номер карты уходит в сеть и в сохранения).</summary>
+    // Термины:
+    //  • удар — один удар кием;
+    //  • ход — серия ударов одного игрока, пока он не промахнётся (забил три подряд и промазал — это один ход);
+    //  • круг — по одному ходу каждого игрока.
+
+    /// <summary>Все карты игры. Номер карты уходит в сеть и в сохранения, поэтому номера не переиспользуются.</summary>
     public enum CardId
     {
-        // баффы — играет тот, кто бьёт, на себя
+        // баффы — играет тот, чей ход, на себя
         LongSight = 0,
-        PowerBoost = 1,
         ExtraTime = 2,
         MagnetPockets = 3,
         SafetyNet = 4,
         DoublePoints = 5,
 
-        // дебаффы — играют соперники на того, кто бьёт
-        ShortSight = 100,
+        // дебаффы — играют соперники на того, чей ход
+        BlindAim = 100,
         WeakArm = 101,
         ShakyHands = 102,
         HurryUp = 103,
-        IceTable = 104,
-        PointThief = 105,
+        SkipTurn = 105,
+        BrickWall = 106,
     }
 
     public enum CardKind
     {
-        Buff,   // себе, перед своим ударом
-        Debuff, // тому, кто бьёт
+        Buff,   // зелёная: себе, в начале своего хода
+        Debuff, // красная: тому, чей ход
     }
 
-    /// <summary>Описание карты: название, текст, редкость, значок (надписи — на английском).</summary>
+    /// <summary>Описание карты (надписи — на английском).</summary>
     public sealed class CardDefinition
     {
+        /// <summary>Длительность «вся игра».</summary>
+        public const int WholeGame = -1;
+
         public readonly CardId Id;
         public readonly string Name;
         public readonly string Description;
-        public readonly string Icon;
-        public readonly CardRarity Rarity;
         public readonly CardKind Kind;
 
-        public CardDefinition(CardId id, string name, string description, string icon, CardRarity rarity, CardKind kind)
+        /// <summary>Сколько ходов цели действует: 1, 2…; WholeGame — до конца игры; 0 — срабатывает сразу.</summary>
+        public readonly int Turns;
+
+        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns)
         {
             Id = id;
             Name = name;
             Description = description;
-            Icon = icon;
-            Rarity = rarity;
             Kind = kind;
+            Turns = turns;
         }
 
-        public override string ToString() => $"{Name} ({Rarity} {Kind})";
+        public string DurationText => Turns switch
+        {
+            WholeGame => "WHOLE GAME",
+            0 => "INSTANT",
+            1 => "1 TURN",
+            _ => $"{Turns} TURNS",
+        };
+
+        public override string ToString() => $"{Name} ({Kind}, {DurationText})";
     }
 
-    /// <summary>Набор карт версии 1: 6 баффов и 6 дебаффов.</summary>
+    /// <summary>Набор карт: 5 баффов и 6 дебаффов.</summary>
     public static class CardCatalog
     {
         public static readonly IReadOnlyList<CardDefinition> All = new[]
         {
-            new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", "<->", CardRarity.Common, CardKind.Buff),
-            new CardDefinition(CardId.PowerBoost, "Power Boost", "Your shots are 25% stronger.", "PWR+", CardRarity.Common, CardKind.Buff),
-            new CardDefinition(CardId.ExtraTime, "Extra Time", "+8 seconds to aim.", "+8s", CardRarity.Common, CardKind.Buff),
-            new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull rolling balls in.", "(U)", CardRarity.Rare, CardKind.Buff),
-            new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty if the cue ball drops.", "NET", CardRarity.Rare, CardKind.Buff),
-            new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", "x2", CardRarity.Epic, CardKind.Buff),
+            new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", CardKind.Buff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.ExtraTime, "Extra Time", "+5 seconds for every shot.", CardKind.Buff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1),
+            new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1),
 
-            new CardDefinition(CardId.ShortSight, "Short Sight", "Shooter's aim line gets short.", ">-<", CardRarity.Common, CardKind.Debuff),
-            new CardDefinition(CardId.WeakArm, "Weak Arm", "Shooter's shots are 30% weaker.", "PWR-", CardRarity.Common, CardKind.Debuff),
-            new CardDefinition(CardId.ShakyHands, "Shaky Hands", "Shooter's aim wobbles.", "~~", CardRarity.Common, CardKind.Debuff),
-            new CardDefinition(CardId.HurryUp, "Hurry Up", "Shooter loses 7 seconds.", "-7s", CardRarity.Rare, CardKind.Debuff),
-            new CardDefinition(CardId.IceTable, "Ice Table", "Balls roll much farther.", "ICE", CardRarity.Rare, CardKind.Debuff),
-            new CardDefinition(CardId.PointThief, "Point Thief", "If the shooter pots, you get the points.", "$", CardRarity.Epic, CardKind.Debuff),
+            new CardDefinition(CardId.BlindAim, "Blind Aim", "The shooter has no aim line.", CardKind.Debuff, 1),
+            new CardDefinition(CardId.WeakArm, "Weak Arm", "Shooter's shots are 70% weaker.", CardKind.Debuff, 2),
+            new CardDefinition(CardId.ShakyHands, "Shaky Hands", "Shooter's aim wobbles.", CardKind.Debuff, 1),
+            new CardDefinition(CardId.HurryUp, "Hurry Up", "Shooter gets 3 seconds less per shot.", CardKind.Debuff, CardDefinition.WholeGame),
+            new CardDefinition(CardId.SkipTurn, "Skip Turn", "The shooter skips this turn.", CardKind.Debuff, 0),
+            new CardDefinition(CardId.BrickWall, "Brick Wall", "Block one pocket with a wall.", CardKind.Debuff, 1),
         };
 
         private static readonly Dictionary<CardId, CardDefinition> ById = All.ToDictionary(c => c.Id);
@@ -78,175 +92,187 @@ namespace PocketHex.Core
         public static CardDefinition Get(CardId id) => ById[id];
     }
 
-    /// <summary>Сыгранная карта: кто сыграл.</summary>
-    public readonly struct PlayedCard
+    /// <summary>Действующий эффект карты: на кого, кто сыграл, сколько ходов цели осталось.</summary>
+    public sealed class CardEffect
     {
-        public readonly CardId Card;
-        public readonly PlayerId By;
+        public CardId Card;
+        public PlayerId Target;
+        public PlayerId By;
 
-        public PlayedCard(CardId card, PlayerId by)
-        {
-            Card = card;
-            By = by;
-        }
+        /// <summary>Осталось ходов цели (CardDefinition.WholeGame — до конца игры).</summary>
+        public int TurnsLeft;
+
+        /// <summary>Для Brick Wall — номер лузы.</summary>
+        public int Pocket = -1;
 
         public CardDefinition Definition => CardCatalog.Get(Card);
+        public bool Permanent => TurnsLeft == CardDefinition.WholeGame;
     }
 
     /// <summary>
-    /// Итог всех карт на один удар. Эффекты складываются: множители перемножаются, прибавки суммируются.
+    /// Итог всех эффектов на ход игрока. Складываются: множители перемножаются, прибавки суммируются.
     /// </summary>
     public sealed class ShotModifiers
     {
         public float PowerScale = 1f;
+
+        /// <summary>Длина линии прицела; 0 — линии нет (Blind Aim).</summary>
         public float AimLineScale = 1f;
+
         public float AimWobbleDegrees;
         public float TimeBonusSeconds;
         public int PointsMultiplier = 1;
         public bool FoulShield;
-        public float PocketPull;
-        public float RollingScale = 1f;
+        public bool MagnetPockets;
 
-        /// <summary>Воры очков в порядке розыгрыша (очки забирает первый).</summary>
-        public readonly List<PlayerId> Thieves = new List<PlayerId>();
+        /// <summary>Лузы, закрытые стенкой (биты 0..5).</summary>
+        public int WallMask;
 
         public static readonly ShotModifiers None = new ShotModifiers();
 
         // Сила эффектов — здесь, чтобы баланс правился в одном месте.
         public const float LongSightScale = 2f;
-        public const float PowerBoostScale = 1.25f;
-        public const float ExtraTimeSeconds = 8f;
-        public const float MagnetPull = 2.5f;
-        public const float ShortSightScale = 0.35f;
-        public const float WeakArmScale = 0.7f;
+        public const float ExtraTimeSeconds = 5f;
+        public const float WeakArmScale = 0.3f;   // на 70% слабее
+        public const float MinPowerScale = 0.1f;
         public const float ShakyDegrees = 2.5f;
-        public const float HurryUpSeconds = 7f;
-        public const float IceRollingScale = 0.45f;
+        public const float HurryUpSeconds = 3f;
 
-        public static ShotModifiers From(IEnumerable<PlayedCard> cards)
+        public static ShotModifiers From(IEnumerable<CardEffect> effects)
         {
             var m = new ShotModifiers();
-            if (cards == null) return m;
-            foreach (var c in cards)
+            bool blind = false;
+            if (effects == null) return m;
+            foreach (var e in effects)
             {
-                switch (c.Card)
+                switch (e.Card)
                 {
                     case CardId.LongSight: m.AimLineScale *= LongSightScale; break;
-                    case CardId.PowerBoost: m.PowerScale *= PowerBoostScale; break;
                     case CardId.ExtraTime: m.TimeBonusSeconds += ExtraTimeSeconds; break;
-                    case CardId.MagnetPockets: m.PocketPull += MagnetPull; break;
+                    case CardId.MagnetPockets: m.MagnetPockets = true; break;
                     case CardId.SafetyNet: m.FoulShield = true; break;
                     case CardId.DoublePoints: m.PointsMultiplier *= 2; break;
-                    case CardId.ShortSight: m.AimLineScale *= ShortSightScale; break;
+                    case CardId.BlindAim: blind = true; break;
                     case CardId.WeakArm: m.PowerScale *= WeakArmScale; break;
                     case CardId.ShakyHands: m.AimWobbleDegrees += ShakyDegrees; break;
                     case CardId.HurryUp: m.TimeBonusSeconds -= HurryUpSeconds; break;
-                    case CardId.IceTable: m.RollingScale *= IceRollingScale; break;
-                    case CardId.PointThief: m.Thieves.Add(c.By); break;
+                    case CardId.BrickWall when e.Pocket >= 0: m.WallMask |= 1 << e.Pocket; break;
                 }
             }
 
+            if (blind) m.AimLineScale = 0f;
+            m.PowerScale = Math.Max(MinPowerScale, m.PowerScale);
             return m;
         }
     }
 
-    /// <summary>Случайные карты для выбора с учётом весов редкости (65 / 28 / 7 по умолчанию).</summary>
+    /// <summary>Случайные карты для выбора: любая карта (бафф или дебафф) с равной вероятностью, без повторов.</summary>
     public static class CardDraft
     {
-        /// <summary>count разных карт: сначала выбирается редкость по весам, затем карта этой редкости.</summary>
-        public static List<CardId> Offer(GameRules rules, Random rng, int count)
+        public static List<CardId> Offer(Random rng, int count)
         {
+            var pool = CardCatalog.All.Select(c => c.Id).ToList();
             var result = new List<CardId>(count);
-            var rarities = new[] { CardRarity.Common, CardRarity.Rare, CardRarity.Epic };
-            int guard = 0;
-            while (result.Count < count && result.Count < CardCatalog.All.Count && guard++ < 1000)
+            while (result.Count < count && pool.Count > 0)
             {
-                var rarity = RollRarity(rules, rng, rarities);
-                var pool = CardCatalog.All.Where(c => c.Rarity == rarity && !result.Contains(c.Id)).ToList();
-                if (pool.Count == 0) continue;
-                result.Add(pool[rng.Next(pool.Count)].Id);
+                int i = rng.Next(pool.Count);
+                result.Add(pool[i]);
+                pool.RemoveAt(i);
             }
 
             return result;
         }
-
-        public static CardRarity RollRarity(GameRules rules, Random rng, IReadOnlyList<CardRarity> rarities = null)
-        {
-            rarities ??= new[] { CardRarity.Common, CardRarity.Rare, CardRarity.Epic };
-            int total = rarities.Sum(rules.WeightOf);
-            if (total <= 0) return CardRarity.Common;
-            int roll = rng.Next(total);
-            foreach (var r in rarities)
-            {
-                roll -= rules.WeightOf(r);
-                if (roll < 0) return r;
-            }
-
-            return rarities[rarities.Count - 1];
-        }
     }
 
     /// <summary>
-    /// Карты в матче: руки игроков, выбор перед кругом, розыгрыш перед ударом.
-    ///  • перед каждым кругом каждому предлагается CardsOffered карт, он берёт одну (или пропускает);
-    ///    если рука полна (HandSize) — новую карту можно взять только вместо старой;
-    ///  • перед ударом бьющий играет баффы на себя, остальные — дебаффы на него; всё складывается;
-    ///  • после удара сыгранные карты сгорают.
+    /// Карты в матче.
+    ///  • Раздача — перед игрой и затем каждые DraftEveryRounds кругов: на каждый пустой слот игрок
+    ///    выбирает 1 из CardsOffered случайных карт (пропустить нельзя). Кто не потратил карты — пропускает раздачу.
+    ///  • В начале хода тот, чей ход, играет баффы на себя, соперники — дебаффы на него.
+    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими.
     /// </summary>
     public sealed class MatchCards
     {
         private readonly GameRules _rules;
         private readonly Dictionary<PlayerId, List<CardId>> _hands = new Dictionary<PlayerId, List<CardId>>();
         private readonly Dictionary<PlayerId, List<CardId>> _offers = new Dictionary<PlayerId, List<CardId>>();
-        private readonly List<PlayedCard> _active = new List<PlayedCard>();
+        private readonly Dictionary<PlayerId, int> _picksLeft = new Dictionary<PlayerId, int>();
+        private readonly List<CardEffect> _effects = new List<CardEffect>();
+        private readonly List<PlayerId> _order = new List<PlayerId>();
+        private readonly HashSet<PlayerId> _skipPending = new HashSet<PlayerId>();
+        private Random _rng;
 
         public MatchCards(GameRules rules, IEnumerable<PlayerId> players)
         {
             _rules = rules ?? throw new ArgumentNullException(nameof(rules));
-            foreach (var p in players) _hands[p] = new List<CardId>();
+            foreach (var p in players)
+            {
+                _hands[p] = new List<CardId>();
+                _order.Add(p);
+            }
         }
 
         public IReadOnlyList<CardId> Hand(PlayerId player) => _hands.TryGetValue(player, out var h) ? h : (IReadOnlyList<CardId>)Array.Empty<CardId>();
         public bool HandFull(PlayerId player) => Hand(player).Count >= _rules.HandSize;
-        public IReadOnlyList<PlayedCard> Active => _active;
+        public IReadOnlyList<CardEffect> Effects => _effects;
 
-        // ------------------------------------------------------------------ выбор перед кругом
+        /// <summary>Раздача в этом круге: в первом и затем каждые DraftEveryRounds (1, 4, 7… при 3).</summary>
+        public bool IsDraftRound(int round) => round == 1 || (round - 1) % _rules.DraftEveryRounds == 0;
+
+        // ------------------------------------------------------------------ раздача
 
         public bool DraftInProgress => _offers.Count > 0;
 
-        /// <summary>Чьи предложения ещё ждут выбора.</summary>
-        public IEnumerable<PlayerId> PendingDraft => _offers.Keys;
+        /// <summary>Чьи выборы ещё не закончены (в порядке очереди).</summary>
+        public IEnumerable<PlayerId> PendingDraft => _order.Where(_offers.ContainsKey);
 
         public IReadOnlyList<CardId> Offer(PlayerId player) => _offers.TryGetValue(player, out var o) ? o : (IReadOnlyList<CardId>)Array.Empty<CardId>();
 
+        /// <summary>Сколько ещё карт выбрать игроку в этой раздаче (включая текущую).</summary>
+        public int PicksLeft(PlayerId player) => _picksLeft.TryGetValue(player, out var n) ? n : 0;
+
+        /// <summary>Сколько всего выборов было у игрока в этой раздаче.</summary>
+        public int PicksTotal(PlayerId player) => _picksTotal.TryGetValue(player, out var n) ? n : 0;
+
+        private readonly Dictionary<PlayerId, int> _picksTotal = new Dictionary<PlayerId, int>();
+
+        /// <summary>
+        /// Начать раздачу: каждому — по выбору на пустой слот. Кто не потратил ни одной карты (рука полна), пропускает.
+        /// </summary>
         public void StartDraft(Random rng)
         {
+            _rng = rng;
             _offers.Clear();
-            foreach (var p in _hands.Keys) _offers[p] = CardDraft.Offer(_rules, rng, _rules.CardsOffered);
+            _picksLeft.Clear();
+            _picksTotal.Clear();
+            foreach (var p in _order)
+            {
+                int empty = _rules.HandSize - _hands[p].Count;
+                if (empty <= 0) continue;
+                _picksLeft[p] = _picksTotal[p] = empty;
+                _offers[p] = CardDraft.Offer(rng, _rules.CardsOffered);
+            }
         }
 
-        /// <summary>Взять карту offerIndex. Если рука полна — replaceIndex: какую карту из руки отдать.</summary>
-        public bool Pick(PlayerId player, int offerIndex, int replaceIndex = -1)
+        /// <summary>Взять карту offerIndex из текущего предложения; если слоты ещё есть — сразу новое предложение.</summary>
+        public bool Pick(PlayerId player, int offerIndex)
         {
             if (!_offers.TryGetValue(player, out var offer) || offerIndex < 0 || offerIndex >= offer.Count) return false;
-            var hand = _hands[player];
-            if (hand.Count >= _rules.HandSize)
+            _hands[player].Add(offer[offerIndex]);
+            int left = --_picksLeft[player];
+            if (left > 0 && !HandFull(player)) _offers[player] = CardDraft.Offer(_rng ?? new Random(), _rules.CardsOffered);
+            else
             {
-                if (replaceIndex < 0 || replaceIndex >= hand.Count) return false;
-                hand.RemoveAt(replaceIndex);
+                _offers.Remove(player);
+                _picksLeft.Remove(player);
             }
 
-            hand.Add(offer[offerIndex]);
-            _offers.Remove(player);
             return true;
         }
 
-        /// <summary>Ничего не брать в этом круге.</summary>
-        public bool SkipDraft(PlayerId player) => _offers.Remove(player);
+        // ------------------------------------------------------------------ розыгрыш
 
-        // ------------------------------------------------------------------ розыгрыш перед ударом
-
-        /// <summary>Может ли игрок сыграть карту на удар shooter: бафф — только сам бьющий, дебафф — только соперник.</summary>
+        /// <summary>Может ли игрок сыграть карту на ход shooter: бафф — только сам, дебафф — только соперник.</summary>
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
@@ -254,21 +280,48 @@ namespace PocketHex.Core
             return kind == CardKind.Buff ? player == shooter : player != shooter;
         }
 
-        /// <summary>Есть ли у игрока хоть одна карта, которую можно сыграть на этот удар.</summary>
         public bool HasPlayable(PlayerId player, PlayerId shooter) => Hand(player).Any(c => CanPlay(player, c, shooter));
 
-        public bool Play(PlayerId player, CardId card, PlayerId shooter)
+        /// <summary>Сыграть карту на ход shooter. pocket — для Brick Wall (0..5).</summary>
+        public bool Play(PlayerId player, CardId card, PlayerId shooter, int pocket = -1)
         {
             if (!CanPlay(player, card, shooter)) return false;
+            if (card == CardId.BrickWall && (pocket < 0 || pocket > 5)) return false;
             _hands[player].Remove(card);
-            _active.Add(new PlayedCard(card, player));
+
+            var def = CardCatalog.Get(card);
+            if (card == CardId.SkipTurn)
+            {
+                _skipPending.Add(shooter);
+                _lastPlayed = new CardEffect { Card = card, Target = shooter, By = player, TurnsLeft = 0 };
+                return true;
+            }
+
+            _lastPlayed = new CardEffect { Card = card, Target = shooter, By = player, TurnsLeft = def.Turns, Pocket = pocket };
+            _effects.Add(_lastPlayed);
             return true;
         }
 
-        public ShotModifiers Modifiers => ShotModifiers.From(_active);
+        private CardEffect _lastPlayed;
 
-        /// <summary>Удар сыгран — карты сгорают.</summary>
-        public void ClearActive() => _active.Clear();
+        /// <summary>Последняя сыгранная карта (для сообщений).</summary>
+        public CardEffect LastPlayed => _lastPlayed;
+
+        /// <summary>Должен ли игрок пропустить ход (сыграли Skip Turn). Сбрасывается вызовом EndTurn.</summary>
+        public bool SkipPending(PlayerId player) => _skipPending.Contains(player);
+
+        /// <summary>Эффекты, которые действуют на ход игрока.</summary>
+        public IEnumerable<CardEffect> EffectsOn(PlayerId player) => _effects.Where(e => e.Target == player);
+
+        public ShotModifiers ModifiersFor(PlayerId player) => ShotModifiers.From(EffectsOn(player));
+
+        /// <summary>Ход игрока закончился: у его временных эффектов на ход меньше, истёкшие снимаются.</summary>
+        public void EndTurn(PlayerId player)
+        {
+            _skipPending.Remove(player);
+            foreach (var e in _effects.Where(e => e.Target == player && !e.Permanent)) e.TurnsLeft--;
+            _effects.RemoveAll(e => e.Target == player && !e.Permanent && e.TurnsLeft <= 0);
+        }
 
         /// <summary>Положить карту в руку напрямую (тесты, отладка).</summary>
         public void Give(PlayerId player, CardId card)

@@ -130,9 +130,10 @@ namespace PocketHex.Tests
             Assert.IsNull(rules.Validate());
             Assert.AreEqual(15.0, rules.TurnTimeSeconds, 1e-9);
             Assert.AreEqual(5.0, rules.CardWindowSeconds, 1e-9);
-            Assert.AreEqual(3, rules.CardsOffered);
+            Assert.AreEqual(2, rules.CardsOffered);
             Assert.AreEqual(3, rules.HandSize);
-            Assert.AreEqual(0.07, rules.ChanceOf(CardRarity.Epic), 1e-9);
+            Assert.AreEqual(3, rules.DraftEveryRounds);
+            Assert.AreEqual(8, rules.TargetScore);
         }
     }
 }

@@ -26,12 +26,12 @@ namespace PocketHex.App
         [Min(0)] public float seatMargin = 0.25f;
 
         [Header("Карты")]
-        [Range(1, 6)] public int cardsOffered = 3;
+        [Tooltip("Сколько карт на выбор за раз (берётся одна)")]
+        [Range(1, 6)] public int cardsOffered = 2;
+        [Tooltip("Слотов в руке")]
         [Range(1, 6)] public int handSize = 3;
-        [Tooltip("Веса выпадения карт по редкости")]
-        [Min(0)] public int commonWeight = 65;
-        [Min(0)] public int rareWeight = 28;
-        [Min(0)] public int epicWeight = 7;
+        [Tooltip("Раздача — перед игрой и затем каждые N кругов")]
+        [Range(1, 10)] public int draftEveryRounds = 3;
 
         [Header("Очки")]
         public int pointsPerBall = 1;
@@ -48,9 +48,7 @@ namespace PocketHex.App
             SeatCount = seatCount,
             CardsOffered = cardsOffered,
             HandSize = handSize,
-            CommonWeight = commonWeight,
-            RareWeight = rareWeight,
-            EpicWeight = epicWeight,
+            DraftEveryRounds = draftEveryRounds,
             PointsPerBall = pointsPerBall,
             FoulPenalty = foulPenalty,
             TargetScore = targetScore,

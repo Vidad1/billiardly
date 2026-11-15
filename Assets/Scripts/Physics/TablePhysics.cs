@@ -42,8 +42,24 @@ namespace PocketHex.Simulation
         /// <summary>Итог последнего законченного удара (для песочницы бота — без события ShotFinished).</summary>
         public ShotOutcome LastOutcome { get; private set; }
 
-        /// <summary>Временные эффекты стола на текущий удар (карты). Сбрасываются вызовом ResetEffects.</summary>
-        public TableEffects Effects = TableEffects.None;
+        /// <summary>Притяжение лузы (Magnet Pockets), м/с².</summary>
+        public const float MagnetPull = 4f;
+
+        /// <summary>Радиус притяжения от «рта» лузы — два диаметра шара.</summary>
+        public float MagnetRadius => table.ballRadius * 4f;
+
+        private TableEffects _effects = TableEffects.None;
+
+        /// <summary>Временные эффекты стола на текущий ход (карты). Стенки перед лузами включаются сразу.</summary>
+        public TableEffects Effects
+        {
+            get => _effects;
+            set
+            {
+                _effects = value;
+                ApplyWalls(value.WallMask);
+            }
+        }
 
         /// <summary>Не вызывать события (стол-песочница бота).</summary>
         public bool Silent { get; set; }
@@ -206,26 +222,80 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Притяжение луз: шар, катящийся рядом с лузой, подтягивается к ней.
-        /// Только у бортов, чтобы не менять игру в центре стола.
+        /// Притяжение луз (Magnet Pockets): катящийся шар в пределах двух диаметров от «рта» лузы
+        /// подтягивается к ней. Закрытые стенкой лузы не тянут.
         /// </summary>
         private void PullTowardPockets(float dt)
         {
-            float reach = table.ballRadius * 8f;
+            float reach = MagnetRadius;
             var pockets = TableColliders.PocketCenters(table);
+            var mouths = TableColliders.PocketMouths(table);
             foreach (var b in _balls)
             {
                 if (b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
                 var p = ToTable(b.transform.position);
-                foreach (var pocket in pockets)
+                for (int i = 0; i < pockets.Length; i++)
                 {
-                    var d = pocket - p;
-                    float dist = d.magnitude;
-                    if (dist > reach || dist < 1e-4f) continue;
-                    float k = 1f - (dist / reach) * (dist / reach);
-                    b.AddPlanarVelocity(d / dist * (Effects.PocketPull * k * dt));
+                    if ((_effects.WallMask & (1 << i)) != 0) continue;
+                    float dist = Vector2.Distance(mouths[i].Target, p);
+                    if (dist > reach) continue;
+                    var d = pockets[i] - p;
+                    if (d.sqrMagnitude < 1e-8f) continue;
+                    b.AddPlanarVelocity(d.normalized * (_effects.PocketPull * dt));
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ стенки перед лузами (Brick Wall)
+
+        public const string WallsRootName = "PocketWalls";
+        public const float WallThickness = 0.03f;
+
+        /// <summary>Положение и размер стенки перед лузой (координаты стола): центр, направление вдоль стенки, длина.</summary>
+        public static (Vector2 center, Vector2 along, float length) WallGeometry(TableSettings spec, int pocket)
+        {
+            var mouth = TableColliders.PocketMouths(spec)[pocket];
+            var along = (mouth.JawB - mouth.JawA).normalized;
+            var outward = new Vector2(-along.y, along.x);
+            var mid = (mouth.JawA + mouth.JawB) / 2f;
+            if (Vector2.Dot(outward, mid) < 0f) outward = -outward; // наружу от центра стола
+            float length = Vector2.Distance(mouth.JawA, mouth.JawB) + 0.05f;
+            return (mid + outward * (WallThickness / 2f), along, length);
+        }
+
+        private void ApplyWalls(int mask)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                bool on = (mask & (1 << i)) != 0;
+                var wall = FindWall(i, create: on);
+                if (wall != null && wall.gameObject.activeSelf != on) wall.gameObject.SetActive(on);
+            }
+        }
+
+        private BoxCollider FindWall(int pocket, bool create)
+        {
+            var root = transform.Find(WallsRootName);
+            var existing = root != null ? root.Find($"Wall_{pocket}") : null;
+            if (existing != null || !create) return existing != null ? existing.GetComponent<BoxCollider>() : null;
+
+            if (root == null)
+            {
+                root = new GameObject(WallsRootName).transform;
+                root.SetParent(transform, false);
+            }
+
+            var (center, along, length) = WallGeometry(table, pocket);
+            var go = new GameObject($"Wall_{pocket}");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);
+            go.transform.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
+            var box = go.AddComponent<BoxCollider>();
+            box.size = new Vector3(length, 0.1f, WallThickness);
+            box.contactOffset = 0.01f;
+            Initialize();
+            box.sharedMaterial = _cushionMaterial;
+            return box;
         }
 
         /// <summary>Скопировать расстановку и эффекты с другого стола (песочница бота).</summary>
