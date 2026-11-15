@@ -450,8 +450,7 @@ def ceiling():
     box(-FX - 0.16, FX + 0.16, -FY - 0.16, FY + 0.16, TOP, TOP + 0.14, "WoodDark", "Roof", CEILING_PARTS)
     for bx in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
         box(bx - 0.09, bx + 0.09, -FY, FY, TOP - 0.24, TOP - 0.05, "WoodDark", "CeilingBeam", CEILING_PARTS)
-    for by in (-FY + 0.06, FY - 0.06):
-        box(-FX, FX, by - 0.06, by + 0.06, TOP - 0.2, TOP - 0.05, "WoodDark", "CeilingBeam", CEILING_PARTS)
+    # вдоль стен балок нет: там верхний брус самих стен (две балки в одном месте мерцают)
 
 
 def shade(cx, cy, zb, r, material, parts):
@@ -484,6 +483,33 @@ def pendant(cx, cy, zb):
 # Где висят лампы (Blender): Unity-свет ставится в те же точки (RoomLights в Unity, x → −x, y → −z).
 POOL_LAMP_Z = 1.15                     # низ абажуров над сукном (сукно ≈ z 0)
 PENDANTS = [(-4.3, 2.4, 1.2), (4.75, -2.1, 1.35), (3.9, 3.2, 1.35)]
+
+
+def wall_lamp_x(x, y, z, facing_x=-1):
+    """Фонарь на боковой стене (x = ±FX), смотрит в комнату вдоль X."""
+    box(x, x + 0.04 * facing_x, y - 0.06, y + 0.06, z - 0.1, z + 0.1, "Metal", "LampPlate")
+    rod((x + 0.02 * facing_x, y, z), (x + 0.16 * facing_x, y, z), 0.012, "Metal", "LampArm", 5)
+    cx, cy = x + 0.2 * facing_x, y
+    lathe([(0.0, z - 0.16), (0.07, z - 0.16), (0.07, z - 0.14), (0.0, z - 0.14)], 8, cx, cy, "Metal", "LanternBase")
+    lathe([(0.0, z - 0.14), (0.045, z - 0.14), (0.05, z - 0.04), (0.04, z + 0.02), (0.0, z + 0.03)], 8, cx, cy, "LampGlow", "LanternGlass", smooth=True)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        rod((cx + 0.06 * math.cos(a), cy + 0.06 * math.sin(a), z - 0.15), (cx + 0.055 * math.cos(a), cy + 0.055 * math.sin(a), z + 0.03), 0.006, "Metal", "Cage", 4)
+    lathe([(0.0, z + 0.03), (0.08, z + 0.03), (0.0, z + 0.11)], 8, cx, cy, "Metal", "LanternRoof")
+
+
+def corner_posts():
+    """Угловые стойки: снаружи стены по углам не смыкаются (щель 12×12 см, сквозь неё светило солнце)."""
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xa, xb = sorted((sx * (FX + 0.17), sx * (FX - 0.035)))
+            ya, yb = sorted((sy * (FY + 0.17), sy * (FY - 0.035)))
+            box(xa, xb, ya, yb, FZ - 0.1, TOP, "WallTrim", "CornerPost")
+
+
+# фонари: два у углов на стене с окнами и один на боковой стене слева от бара (если смотреть на бар)
+BACK_LANTERNS = (-3.6, 3.6)
+SIDE_LANTERN_Y = 0.35
 
 
 def life_ring(cx, z, y):
@@ -683,6 +709,7 @@ def painting(x_wall, yc, zc, w, h):
     # маленькая лампа-подсветка над картиной
     rod((x_wall + 0.02, yc, zc + h / 2 + 0.2), (x_wall + 0.2, yc, zc + h / 2 + 0.2), 0.012, "Metal", "PicLampArm", 5)
     lathe([(0.0, zc + h / 2 + 0.16), (0.12, zc + h / 2 + 0.16), (0.08, zc + h / 2 + 0.22), (0.0, zc + h / 2 + 0.22)], 10, x_wall + 0.22, yc, "Brass", "PicLamp")
+    lathe([(0.0, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.16), (0.0, zc + h / 2 + 0.16)], 10, x_wall + 0.22, yc, "LampGlow", "PicLampGlow")
 
 
 def paddles(x, y, z):
@@ -820,10 +847,9 @@ box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
 life_ring(0.0, FZ + 1.75, -FY + 0.085)
 ship_wheel(-4.4, -FY + 0.02, FZ + 1.6)
 cue_rack(4.4, -FY + 0.0)
-for lx in (-3.6, -0.75, 0.75, 3.6):
+for lx in BACK_LANTERNS:
     wall_lamp(lx, -FY, FZ + 2.05, +1)
-for ly in (-2.0, 2.0):
-    wall_lamp(-FX, ly, FZ + 2.05, 1) if False else None
+wall_lamp_x(FX, SIDE_LANTERN_Y, FZ + 2.05, -1)
 
 # левая сторона: обеденный уголок, вешалка и зеркало (у зеркала — кастомизация в игре)
 dining_set(-4.3, 2.4)
@@ -849,7 +875,8 @@ barrel(5.35, 2.1, 0.8, 0.28)
 ball_shelves(-3.9, -1.7, FY)
 paddles(2.6, FY - 0.05, FZ + 1.6)
 
-# потолок и лампы
+# углы и потолок с лампами
+corner_posts()
 ceiling()
 pool_lamp(0.0, 0.0, POOL_LAMP_Z)
 for px, py, pz in PENDANTS:
