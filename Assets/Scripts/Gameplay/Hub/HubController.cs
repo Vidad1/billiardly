@@ -33,7 +33,6 @@ namespace PocketHex.Gameplay
         private bool _ready, _starting;
         private CharacterAvatar _self;        // тело игрока — видно только в зеркале
         private Interactable _tableJoin;
-        private TableGlow _glow;
         private Vector2 _tableHalf;
         private DiningTable _dining;
         private int _mySeat = -1;             // за каким стулом обеденного стола сидит игрок
@@ -149,10 +148,6 @@ namespace PocketHex.Gameplay
             _tableJoin.Enabled = () => !_ready;
             _tableHalf = new Vector2(hx, hz);
             _spawned.Add(_tableJoin.gameObject);
-
-            // подсветка по контуру стола — гаснет, когда начнётся матч
-            _glow = new GameObject("TableGlow").AddComponent<TableGlow>();
-            _glow.Init(spec);
 
             // зеркало у вешалки — кастомизация
             var mirror = Interactable.Create("Mirror", HubLayout.Mirror + HubLayout.MirrorFacing * 0.12f, new Vector3(0.25f, 0.8f, 0.8f), "Customize", OpenCustomization);
@@ -502,7 +497,6 @@ namespace PocketHex.Gameplay
                     go.SetActive(false);
             var tableCamera = _cam.GetComponent<TableCamera>();
             if (tableCamera != null) tableCamera.enabled = true;
-            if (_glow != null) _glow.FadeOut();
             _game.BeginMatch();
         }
 
