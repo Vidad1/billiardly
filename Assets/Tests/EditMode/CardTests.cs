@@ -44,20 +44,21 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void Offer_TwoDistinctCards_BothKindsAppear()
+        public void Offer_OneBuffOneDebuff()
         {
             var rng = new System.Random(3);
-            bool buff = false, debuff = false;
+            bool buffLeft = false, debuffLeft = false;
             for (int i = 0; i < 200; i++)
             {
                 var offer = CardDraft.Offer(rng, 2);
                 Assert.AreEqual(2, offer.Count);
-                Assert.AreNotEqual(offer[0], offer[1]);
-                buff |= offer.Any(c => CardCatalog.Get(c).Kind == CardKind.Buff);
-                debuff |= offer.Any(c => CardCatalog.Get(c).Kind == CardKind.Debuff);
+                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Buff), "один бафф");
+                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Debuff), "один дебафф");
+                if (CardCatalog.Get(offer[0]).Kind == CardKind.Buff) buffLeft = true;
+                else debuffLeft = true;
             }
 
-            Assert.IsTrue(buff && debuff);
+            Assert.IsTrue(buffLeft && debuffLeft, "бафф бывает и слева, и справа");
         }
 
         [Test]
