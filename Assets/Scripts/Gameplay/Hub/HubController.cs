@@ -150,9 +150,9 @@ namespace PocketHex.Gameplay
             _tableHalf = new Vector2(hx, hz);
             _spawned.Add(_tableJoin.gameObject);
 
-            // подсветка под столом — гаснет, когда начнётся матч
+            // подсветка по контуру стола — гаснет, когда начнётся матч
             _glow = new GameObject("TableGlow").AddComponent<TableGlow>();
-            _glow.Init(new Vector2(hx, hz), HubLayout.FloorY);
+            _glow.Init(spec);
 
             // зеркало у вешалки — кастомизация
             var mirror = Interactable.Create("Mirror", HubLayout.Mirror + HubLayout.MirrorFacing * 0.12f, new Vector3(0.25f, 0.8f, 0.8f), "Customize", OpenCustomization);

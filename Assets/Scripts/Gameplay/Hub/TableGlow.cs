@@ -1,35 +1,38 @@
 using System.Collections;
+using PocketHex.Table;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Слабая жёлтая подсветка снизу бильярдного стола по всему контуру (пока все в комнате) —
+    /// Слабая жёлтая подсветка по контуру бильярдного стола (пока все в комнате) —
     /// подсказывает, куда идти, чтобы начать игру. Гаснет, когда начинается матч.
-    /// Это светящаяся полоса на полу вдоль края стола и несколько тёплых огоньков под столешницей.
+    /// Это светящиеся полосы на верхе деревянных бортов (между лузами, чтобы не висеть над вырезами)
+    /// и несколько тёплых огоньков над бортами.
     /// </summary>
     public sealed class TableGlow : MonoBehaviour
     {
         private static readonly Color Warm = new Color(1f, 0.82f, 0.35f);
 
+        // размеры модели стола (Table.fbx): верх бортов, ширина борта, края вырезов луз
+        private const float RailTopY = 0.047f;      // верх бортов чуть выше 0.046
+        private const float CushionDepth = 0.045f;   // резиновый борт от края сукна до дерева
+        private const float CornerGap = 0.075f;      // вырез угловой лузы на длинном борту (от угла сукна)
+        private const float CornerGapEnd = 0.07f;    // вырез угловой лузы на коротком борту
+        private const float SideGap = 0.095f;        // половина выреза боковой лузы
+
         private Material _mat;
         private Light[] _lights;
         private float _alpha = 1f;
 
-        /// <param name="half">Половина размеров стола (по внешнему краю бортов), м.</param>
-        public void Init(Vector2 half, float floorY)
+        public void Init(TableSettings spec)
         {
-            const float pad = 0.45f;
-            var size = new Vector2(half.x + pad, half.y + pad) * 2f;
+            float hl = spec.HalfLength, hw = spec.HalfWidth;
+            float inner = CushionDepth + 0.012f;
+            float band = spec.railWidth - CushionDepth - 0.022f;       // ширина полосы на дереве борта
+            float midX = hl + inner + band / 2f, midZ = hw + inner + band / 2f;
 
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "TableGlowFloor";
-            Destroy(quad.GetComponent<Collider>());
-            quad.transform.SetParent(transform, false);
-            quad.transform.position = new Vector3(0f, floorY + 0.025f, 0f);
-            quad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            quad.transform.localScale = new Vector3(size.x, size.y, 1f);
             _mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "TableGlow" };
             _mat.SetFloat("_Surface", 1f);
             _mat.SetFloat("_Blend", 2f);
@@ -39,33 +42,52 @@ namespace PocketHex.Gameplay
             _mat.SetFloat("_ZWrite", 0f);
             _mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             _mat.renderQueue = (int)RenderQueue.Transparent;
-            _mat.SetTexture("_BaseMap", BandTexture(half, size));
-            var r = quad.GetComponent<MeshRenderer>();
-            r.sharedMaterial = _mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
+            _mat.SetTexture("_BaseMap", BandTexture());
 
-            // тёплые огоньки под краем столешницы
+            // длинные борта: по два отрезка (между угловой и боковой лузой), короткие — по одному
+            float from = SideGap, to = hl - CornerGap;
+            float len = to - from, cx = (from + to) / 2f;
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                Strip(new Vector3(sx * cx, RailTopY, sz * midZ), len, band, 0f);
+            foreach (float sx in new[] { -1f, 1f })
+                Strip(new Vector3(sx * midX, RailTopY, 0f), (hw - CornerGapEnd) * 2f, band, 90f);
+
+            // тёплые огоньки над бортами — подсвечивают дерево и край сукна
             var spots = new[]
             {
-                new Vector3(half.x * 0.6f, 0f, half.y), new Vector3(-half.x * 0.6f, 0f, half.y),
-                new Vector3(half.x * 0.6f, 0f, -half.y), new Vector3(-half.x * 0.6f, 0f, -half.y),
-                new Vector3(half.x, 0f, 0f), new Vector3(-half.x, 0f, 0f),
+                new Vector3(cx, 0f, midZ), new Vector3(-cx, 0f, midZ),
+                new Vector3(cx, 0f, -midZ), new Vector3(-cx, 0f, -midZ),
+                new Vector3(midX, 0f, 0f), new Vector3(-midX, 0f, 0f),
             };
             _lights = new Light[spots.Length];
             for (int i = 0; i < spots.Length; i++)
             {
                 var l = new GameObject("TableGlowLight").AddComponent<Light>();
                 l.transform.SetParent(transform, false);
-                l.transform.position = new Vector3(spots[i].x * 0.92f, floorY + 0.35f, spots[i].z * 0.85f);
+                l.transform.position = spots[i] + Vector3.up * 0.16f;
                 l.type = LightType.Point;
                 l.color = Warm;
-                l.range = 1.1f;
+                l.range = 0.7f;
                 l.shadows = LightShadows.None;
                 _lights[i] = l;
             }
 
             Apply();
+        }
+
+        private void Strip(Vector3 center, float length, float width, float yaw)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = "TableGlowStrip";
+            Destroy(quad.GetComponent<Collider>());
+            quad.transform.SetParent(transform, false);
+            quad.transform.SetPositionAndRotation(center, Quaternion.Euler(90f, yaw, 0f));
+            quad.transform.localScale = new Vector3(length, width, 1f);
+            var r = quad.GetComponent<MeshRenderer>();
+            r.sharedMaterial = _mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
         /// <summary>Погасить (начался матч).</summary>
@@ -91,24 +113,22 @@ namespace PocketHex.Gameplay
         private void Apply()
         {
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 1.6f);
-            _mat.SetColor("_BaseColor", new Color(Warm.r, Warm.g, Warm.b, 0.42f * _alpha * pulse));
-            foreach (var l in _lights) l.intensity = 0.35f * _alpha * pulse;
+            _mat.SetColor("_BaseColor", new Color(Warm.r, Warm.g, Warm.b, 0.75f * _alpha * pulse));
+            foreach (var l in _lights) l.intensity = 0.3f * _alpha * pulse;
         }
 
-        /// <summary>Полоса света вдоль контура стола: ярче у края, мягко гаснет внутрь и наружу.</summary>
-        private static Texture2D BandTexture(Vector2 half, Vector2 size)
+        /// <summary>Светящаяся полоса: ярче посередине, мягко гаснет к краям и к концам отрезка.</summary>
+        private static Texture2D BandTexture()
         {
-            const int w = 256, h = 160;
+            const int w = 128, h = 16;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "TableGlowBand" };
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
-                var p = new Vector2(((x + 0.5f) / w - 0.5f) * size.x, ((y + 0.5f) / h - 0.5f) * size.y);
-                // расстояние до прямоугольника стола (со скруглёнными углами)
-                var q = new Vector2(Mathf.Abs(p.x) - (half.x - 0.1f), Mathf.Abs(p.y) - (half.y - 0.1f));
-                float d = new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - 0.1f;
-                float a = d > 0f ? Mathf.Exp(-d / 0.16f) : Mathf.Exp(d / 0.22f) * 0.8f;
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(a)));
+                float across = Mathf.Abs((y + 0.5f) / h - 0.5f) * 2f;           // 0 — середина, 1 — край
+                float along = Mathf.Min((x + 0.5f) / w, 1f - (x + 0.5f) / w);   // 0 — конец отрезка
+                float a = Mathf.Exp(-across * across * 3.5f) * Mathf.SmoothStep(0f, 1f, along / 0.06f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
             }
 
             tex.Apply();
