@@ -222,8 +222,8 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Притяжение луз (Magnet Pockets): катящийся шар в пределах двух диаметров от «рта» лузы
-        /// подтягивается к ней. Закрытые стенкой лузы не тянут.
+        /// Притяжение луз (Magnet Pockets): катящийся прицельный шар в пределах двух диаметров от «рта» лузы
+        /// подтягивается к ней. Биток и закрытые стенкой лузы — не тянут.
         /// </summary>
         private void PullTowardPockets(float dt)
         {
@@ -232,7 +232,8 @@ namespace PocketHex.Simulation
             var mouths = TableColliders.PocketMouths(table);
             foreach (var b in _balls)
             {
-                if (b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
+                // Биток магнит не тянет: иначе он сам падает в лузу — фол, и забитые шары не засчитываются.
+                if (b.IsCueBall || b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
                 var p = ToTable(b.transform.position);
                 for (int i = 0; i < pockets.Length; i++)
                 {

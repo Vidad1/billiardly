@@ -403,31 +403,78 @@ namespace PocketHex.Tests
 
         // ------------------------------------------------------------------ физика
 
-        [Test]
-        public void MagnetPockets_PullsBallIn()
+        /// <summary>Удар: биток гонит шар №5 в угловую лузу. Возвращает итог удара и сколько шару не хватило до «рта» лузы.</summary>
+        private static (ShotOutcome outcome, float left) MagnetShot(float power, float pull)
         {
-            // Шар катится в угловую лузу так медленно, что останавливается чуть не дойдя. С магнитом — падает.
             var spec = ScriptableObject.CreateInstance<TableSettings>();
             var mouth = TableColliders.PocketMouths(spec)[2].Target;
             Object.DestroyImmediate(spec);
             var dir = mouth.normalized;
-            var start = mouth - dir * 0.5f;
+            using var rig = new TableRig(x: 50f);
+            var ball = rig.Add(5, mouth - dir * 0.35f);
+            rig.Add(0, mouth - dir * 0.65f);
+            rig.Init();
+            var fx = TableEffects.None;
+            fx.PocketPull = pull;
+            rig.Table.Effects = fx;
+            rig.Table.Strike(Mathf.Atan2(dir.y, dir.x), power);
+            var outcome = rig.Table.RunToRest();
+            return (outcome, Vector2.Dot(mouth - rig.Pos(ball), dir));
+        }
+
+        [Test]
+        public void MagnetPockets_PullsBallIn_AndItCounts()
+        {
+            // подобрать силу: без магнита шар №5 останавливается в 3–6 см до «рта» лузы
+            float lo = 0f, hi = 0.4f, power = 0f;
+            for (int i = 0; i < 30; i++)
+            {
+                power = (lo + hi) / 2f;
+                var (o, left) = MagnetShot(power, 0f);
+                if (o.PocketedBalls.Contains(5) || left < 0.03f) hi = power;
+                else if (left > 0.06f) lo = power;
+                else break;
+            }
+
+            var without = MagnetShot(power, 0f);
+            Assert.IsEmpty(without.outcome.PocketedBalls, $"без магнита шар не доходит (осталось {without.left:0.000} м)");
+            var with = MagnetShot(power, TablePhysics.MagnetPull);
+            CollectionAssert.Contains(with.outcome.PocketedBalls, 5, $"с магнитом шар падает (осталось {with.left:0.000} м)");
+            Assert.IsFalse(with.outcome.CueBallPocketed);
+
+            // по правилам: очки засчитаны, ход продолжается, магнит снимается после удара
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.MagnetPockets);
+            cards.Play(A, CardId.MagnetPockets, A);
+            var r = MatchRules.EvaluateShot(Rules, A, with.outcome.PocketedBalls, with.outcome.CueBallPocketed, 14, cards.ModifiersFor(A));
+            Assert.AreEqual(1, r.PointsGained);
+            Assert.IsTrue(r.ExtraTurn, "забил с магнитом — бьёт ещё раз");
+            cards.EndShot(A);
+            Assert.IsFalse(cards.ModifiersFor(A).MagnetPockets, "следующий удар — без магнита");
+        }
+
+        [Test]
+        public void MagnetPockets_DoesNotPullCueBall()
+        {
+            // Биток катится к лузе и останавливается чуть не дойдя — с магнитом всё равно не падает (иначе фол).
+            var spec = ScriptableObject.CreateInstance<TableSettings>();
+            var mouth = TableColliders.PocketMouths(spec)[2].Target;
+            Object.DestroyImmediate(spec);
+            var dir = mouth.normalized;
             float angle = Mathf.Atan2(dir.y, dir.x);
 
             (bool pocketed, float left) Run(float power, float pull)
             {
                 using var rig = new TableRig(x: 50f);
-                var ball = rig.Add(0, start);
+                var cue = rig.Add(0, mouth - dir * 0.5f);
                 rig.Init();
                 var fx = TableEffects.None;
                 fx.PocketPull = pull;
                 rig.Table.Effects = fx;
                 rig.Table.Strike(angle, power);
-                var outcome = rig.Table.RunToRest();
-                return (outcome.CueBallPocketed, Vector2.Dot(mouth - rig.Pos(ball), dir));
+                return (rig.Table.RunToRest().CueBallPocketed, Vector2.Dot(mouth - rig.Pos(cue), dir));
             }
 
-            // подобрать силу: шар останавливается в 3–6 см до «рта» лузы (внутри радиуса магнита — двух диаметров)
             float lo = 0f, hi = 0.3f, power = 0f;
             for (int i = 0; i < 30; i++)
             {
@@ -439,9 +486,9 @@ namespace PocketHex.Tests
             }
 
             var without = Run(power, 0f);
-            Assert.IsFalse(without.pocketed, $"без магнита шар не доходит (осталось {without.left:0.000} м)");
             var with = Run(power, TablePhysics.MagnetPull);
-            Assert.IsTrue(with.pocketed, $"с магнитом шар падает (осталось {with.left:0.000} м)");
+            Assert.IsFalse(with.pocketed, "магнит не тянет биток");
+            Assert.AreEqual(without.left, with.left, 1e-4f);
         }
 
         [Test]
