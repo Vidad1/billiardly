@@ -15,6 +15,7 @@ namespace PocketHex.App
         private int _humans = 1;
         private int _bots = 1;
         private BotLevel _botLevel = BotLevel.Medium;
+        private bool _settings;
 
         private void OnGUI()
         {
@@ -25,7 +26,13 @@ namespace PocketHex.App
             GUI.Label(new Rect(0, 130, Gui.Width, 30), "billiards with ability cards",
                 new GUIStyle(Gui.Label) { alignment = TextAnchor.MiddleCenter });
 
-            GUILayout.BeginArea(Gui.Centered(420, 350, 70), Gui.Box);
+            if (_settings)
+            {
+                if (GameSettings.Draw(Gui.Centered(420, 330, 70))) _settings = false;
+                return;
+            }
+
+            GUILayout.BeginArea(Gui.Centered(420, 400, 80), Gui.Box);
             GUILayout.Label("Local game (one computer)", Gui.Label);
             GUILayout.Space(8);
             _humans = Stepper("Humans", _humans, 0, config.maxPlayers);
@@ -49,6 +56,8 @@ namespace PocketHex.App
             GUILayout.Space(6);
             GUILayout.Button("Online (coming soon)", Gui.Button, GUILayout.Height(36));
             GUI.enabled = true;
+            GUILayout.Space(6);
+            if (GUILayout.Button("Settings", Gui.Button, GUILayout.Height(36))) _settings = true;
             GUILayout.Space(6);
             if (GUILayout.Button("Quit", Gui.Button, GUILayout.Height(36))) GameSession.Quit();
             GUILayout.EndArea();

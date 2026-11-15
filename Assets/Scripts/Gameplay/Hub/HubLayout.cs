@@ -32,8 +32,14 @@ namespace PocketHex.Gameplay
         public static readonly Vector3 BetBlack = B(4.275f, 3.19f, 0.132f);
         public static readonly Vector3 BetGreen = B(4.275f, 2.94f, 0.132f);
 
-        /// <summary>Пульт ставки (экран, «−», «+») на ближнем к комнате крае стола рулетки, лицом в +Z.</summary>
-        public static readonly Vector3 RouletteConsole = B(4.275f, 2.76f, 0.2f);
+        /// <summary>Пульт ставки (экран, «−», «+») на дальнем крае стола рулетки (за полями ставок), лицом к игроку (+Z).</summary>
+        public static readonly Vector3 RouletteConsole = B(4.275f, 3.635f, 0.205f);
+
+        /// <summary>Обеденный стол с крабами (Blender: центр (−4.3, 2.4), столешница на высоте FZ + 0.76).</summary>
+        public static readonly Vector3 DiningTable = B(-4.3f, 2.4f, FloorY + 0.76f);
+
+        /// <summary>Сколько первых сидений из Seats — стулья обеденного стола (стул k ↔ кружка DiningMug_k).</summary>
+        public const int DiningSeats = 4;
 
         // ---------------------------------------------------------------- маршруты ботов
 
@@ -51,7 +57,7 @@ namespace PocketHex.Gameplay
             (B(-5.0f, 0f), Vector3.right),        // картина (левая стена в Blender)
             (B(-2.1f, -3.9f), Vector3.forward),   // окно
             (B(2.1f, -3.9f), Vector3.forward),    // окно
-            (B(-5.25f, -2.9f), Vector3.right),    // зеркало
+            (B(-4.95f, -2.9f), Vector3.right),    // зеркало (перед комодом)
             (B(0f, -3.7f), Vector3.forward),      // спасательный круг
             (B(4.1f, -0.4f), Vector3.left),       // у бара
         };

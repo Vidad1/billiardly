@@ -145,6 +145,18 @@ namespace PocketHex.Gameplay
 
         public void Stand() => _sitting = false;
 
+        private float _gestureUntil, _gestureStart;
+
+        /// <summary>Поднести правую руку ко рту (едят краба / пьют пиво) на seconds секунд.</summary>
+        public void HandToMouth(float seconds)
+        {
+            _gestureStart = Time.time;
+            _gestureUntil = Time.time + seconds;
+        }
+
+        /// <summary>Где рот (для краба и кружки), мировые координаты.</summary>
+        public Vector3 MouthPosition => _head != null ? _head.TransformPoint(new Vector3(0f, 0.11f, 0.14f)) : transform.position + Vector3.up * 1.55f;
+
         /// <summary>Сколько опустить корень, чтобы таз оказался на сиденье высотой seatTop (от пола).</summary>
         public static float SitDrop(float seatTopAboveFloor) => HipHeight - seatTopAboveFloor - 0.04f;
 
@@ -164,8 +176,12 @@ namespace PocketHex.Gameplay
 
             float arms = -_sitArms * _sitBlend;
             float breathe = Mathf.Sin(Time.time * 1.7f + _seed) * 2f;
+            // жест «ко рту»: правая рука поднимается и опускается
+            float g = Time.time < _gestureUntil
+                ? Mathf.Sin(Mathf.Clamp01((Time.time - _gestureStart) / Mathf.Max(0.01f, _gestureUntil - _gestureStart)) * Mathf.PI)
+                : 0f;
             _armL.localRotation = Quaternion.Euler(arms - swing * 0.8f, 0f, -4f - breathe);
-            _armR.localRotation = Quaternion.Euler(arms + swing * 0.8f, 0f, 4f + breathe);
+            _armR.localRotation = Quaternion.Euler(Mathf.Lerp(arms + swing * 0.8f, -125f, Mathf.Clamp01(g * 1.4f)), 0f, Mathf.Lerp(4f + breathe, -25f, g));
 
             // покачивание тела при ходьбе
             float bob = Mathf.Abs(Mathf.Sin(_phase)) * 0.025f * walk;

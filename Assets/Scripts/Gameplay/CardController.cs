@@ -275,10 +275,14 @@ namespace PocketHex.Gameplay
             if (_color != null) _color.saturation.value = Mathf.Lerp(_baseSaturation, -100f, _grey);
         }
 
+        /// <summary>Игрок сейчас выбирает лузу для стенки (Esc тогда не открывает выход из партии).</summary>
+        public bool PickingPocket => _choosingPocket;
+
         private void Update()
         {
             if (_cards == null) return;
             UpdateGrey();
+            if (GameManager.Paused) return;
             var kb = Keyboard.current;
             if (kb == null) return;
             int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);

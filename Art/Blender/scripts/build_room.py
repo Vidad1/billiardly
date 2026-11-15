@@ -64,6 +64,7 @@ for o in list(sc.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 
 PARTS = []
+SEPARATE = []  # (имя, части) — объекты, которые в игре двигаются отдельно от комнаты
 
 
 def add(bm, material, name="part", parts=PARTS, smooth=False):
@@ -367,11 +368,17 @@ def dining_set(cx, cy):
     # тарелка с крабами
     lathe([(0.0, top_z), (0.16, top_z), (0.24, top_z + 0.025), (0.22, top_z + 0.03), (0.15, top_z + 0.008), (0.0, top_z + 0.008)], 20, cx, cy, "Plate", "Plate", smooth=True)
     for k, (dx, dy, a) in enumerate([(-0.07, -0.04, 0.4), (0.07, -0.03, 2.6), (0.0, 0.08, -1.6)]):
+        n = len(PARTS)
         crab(cx + dx, cy + dy, top_z + 0.01, a)
-    # кружки и салфетки на 4 места
+        SEPARATE.append((f"DiningCrab_{k}", PARTS[n:]))
+        del PARTS[n:]
+    # кружки (отдельные объекты — из них пьют) и салфетки на 4 места; кружка k — у стула k
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
-        mug(cx + 0.42 * math.cos(a) + 0.08, cy + 0.42 * math.sin(a), top_z)
+        n = len(PARTS)
+        mug(cx + 0.42 * math.cos(a), cy + 0.42 * math.sin(a), top_z)
+        SEPARATE.append((f"DiningMug_{k}", PARTS[n:]))
+        del PARTS[n:]
         box(cx + 0.45 * math.cos(a) - 0.08, cx + 0.45 * math.cos(a) + 0.08, cy + 0.45 * math.sin(a) - 0.08, cy + 0.45 * math.sin(a) + 0.08,
             top_z, top_z + 0.004, "RingWhite", "Napkin")
 
@@ -484,6 +491,27 @@ def coat_rack(cx, cy):
     hx, hy, a = hooks[3]
     lathe([(0.0, top - 0.07), (0.13, top - 0.075), (0.135, top - 0.065), (0.0, top - 0.06)], 14, hx, hy, "Barrel2", "RackHatBrim", smooth=True)
     lathe([(0.08, top - 0.07), (0.078, top + 0.02), (0.06, top + 0.04), (0.0, top + 0.035)], 12, hx, hy, "Barrel2", "RackHat", smooth=True)
+
+
+def dresser(x_wall, cy, w=1.0, d=0.45, h=0.82):
+    """Комод у левой стены (фасад смотрит в +X): корпус, столешница, три ящика с латунными ручками, ножки."""
+    x0, x1 = x_wall, x_wall + d
+    for sy in (-1, 1):
+        for xx in (x0 + 0.05, x1 - 0.05):
+            box(xx - 0.025, xx + 0.025, cy + sy * (w / 2 - 0.05) - 0.025, cy + sy * (w / 2 - 0.05) + 0.025, FZ, FZ + 0.08, "WoodDark", "DresserLeg")
+    box(x0, x1, cy - w / 2, cy + w / 2, FZ + 0.08, FZ + h - 0.03, "Wood", "DresserBody")
+    box(x0, x1 + 0.03, cy - w / 2 - 0.03, cy + w / 2 + 0.03, FZ + h - 0.03, FZ + h, "WoodDark", "DresserTop")
+    dz = (h - 0.16) / 3
+    for k in range(3):
+        z0 = FZ + 0.1 + k * dz
+        box(x1, x1 + 0.015, cy - w / 2 + 0.04, cy + w / 2 - 0.04, z0 + 0.012, z0 + dz - 0.012, "Barrel" if k % 2 else "Barrel2", "Drawer")
+        for sy in (-1, 1):
+            ellipsoid(x1 + 0.03, cy + sy * 0.22, z0 + dz / 2, 0.018, 0.018, 0.018, "Brass", "Knob", 8, 5)
+    # на комоде: свеча в подсвечнике и маленькая щётка
+    lathe([(0.0, FZ + h), (0.05, FZ + h), (0.05, FZ + h + 0.012), (0.015, FZ + h + 0.02), (0.015, FZ + h + 0.05), (0.0, FZ + h + 0.05)],
+          10, x0 + 0.22, cy + 0.33, "Brass", "Candlestick", smooth=True)
+    lathe([(0.0, FZ + h + 0.05), (0.018, FZ + h + 0.05), (0.018, FZ + h + 0.15), (0.0, FZ + h + 0.15)], 10, x0 + 0.22, cy + 0.33, "RingWhite", "Candle")
+    box(x0 + 0.15, x0 + 0.3, cy - 0.35, cy - 0.28, FZ + h, FZ + h + 0.025, "WoodDark", "Brush")
 
 
 def wall_mirror(x_wall, cy, cz, r=0.32):
@@ -629,7 +657,7 @@ def roulette(cx, cy):
     for yy in (cy + 0.115, cy - 0.135):
         box(fx0, fx1, yy - 0.004, yy + 0.004, top + 0.012, top + 0.014, "RingWhite", "BetLine")
     # фишки стопками
-    for k, (dx, dy, col) in enumerate([(0.45, 0.25, "RingRed"), (0.55, -0.02, "RingWhite"), (0.35, -0.27, "Bottle3")]):
+    for k, (dx, dy, col) in enumerate([(-0.7, 0.4, "RingRed"), (-0.64, 0.4, "RingWhite"), (-0.7, 0.34, "Bottle3")]):
         for h in range(3 + k):
             lathe([(0.0, top + 0.014 + h * 0.008), (0.022, top + 0.014 + h * 0.008), (0.022, top + 0.021 + h * 0.008), (0.0, top + 0.021 + h * 0.008)],
                   10, cx + dx, cy + dy, col, "Chip")
@@ -740,6 +768,7 @@ for ly in (-2.0, 2.0):
 dining_set(-4.3, 2.4)
 coat_rack(-5.45, -4.05)
 wall_mirror(-FX + 0.01, -2.9, FZ + 1.55)
+dresser(-FX + 0.02, -2.9)
 painting(-FX, 0.0, FZ + 1.65, 2.0, 1.25)
 
 # бочки и ящики — у спасательного круга на задней стене
@@ -771,13 +800,25 @@ room.data.name = "Room"
 
 wheel, rball = roulette_wheel(wx, wy, wz)
 
-for o in (room, wheel, rball):
+separate = []
+for name, parts in SEPARATE:
+    for o in sc.objects:
+        o.select_set(o in parts)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    ob.data.name = name
+    bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    separate.append(ob)
+
+for o in [room, wheel, rball] + separate:
     if not any(m.type == 'TRIANGULATE' for m in o.modifiers):
         tri = o.modifiers.new("tri", 'TRIANGULATE')
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall"))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall") or o.name.startswith(("DiningCrab_", "DiningMug_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

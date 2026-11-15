@@ -31,6 +31,12 @@ namespace PocketHex.Gameplay
         private bool[] _seatTaken;
         private Interactable _hover;
         private bool _ready, _starting;
+        private CharacterAvatar _self;        // тело игрока — видно только в зеркале
+        private DiningTable _dining;
+        private int _mySeat = -1;             // за каким стулом обеденного стола сидит игрок
+        private bool _busyEating;
+        private bool _settingsOpen;
+        private readonly Dictionary<PlayerId, float> _startSeats = new Dictionary<PlayerId, float>();
         private float _readyTime;
         private string _toast;
         private float _toastUntil;
@@ -57,7 +63,8 @@ namespace PocketHex.Gameplay
             // камера: в хабе её ведёт игрок, TableCamera включится к матчу
             var tableCamera = _cam != null ? _cam.GetComponent<TableCamera>() : null;
             if (tableCamera != null) tableCamera.enabled = false;
-            _cam.fieldOfView = 70f;
+            _cam.fieldOfView = GameSettings.FieldOfView;
+            _cam.cullingMask &= ~(1 << MirrorReflection.SelfLayer);
 
             var me = new GameObject("LocalPlayer");
             me.transform.position = HubLayout.Spawn;
@@ -65,6 +72,16 @@ namespace PocketHex.Gameplay
             _fp = me.AddComponent<FirstPersonController>();
             _fp.Init(_cam, HubLayout.SpawnYaw);
             _spawned.Add(me);
+
+            // своё тело: камера его не снимает (вид из глаз), а зеркало — снимает
+            if (local != null)
+            {
+                _self = Instantiate(_prefab, me.transform);
+                _self.name = "SelfBody";
+                _self.transform.localPosition = Vector3.zero;
+                _self.Apply(_looks[local.Id]);
+                _self.SetLayer(MirrorReflection.SelfLayer);
+            }
 
             // боты гуляют; другие люди (игра на одном компьютере) просто стоят у стола
             int k = 0;
@@ -138,22 +155,39 @@ namespace PocketHex.Gameplay
             _panel.Init(_prefab, cuePrefab, _game.LocalPlayer != null ? _game.ColorOf(_game.LocalPlayer) : Color.white);
             _panel.Changed += () =>
             {
-                if (_game.LocalPlayer != null) _looks[_game.LocalPlayer.Id] = ProfileStore.Current.look.Clone();
+                if (_game.LocalPlayer == null) return;
+                _looks[_game.LocalPlayer.Id] = ProfileStore.Current.look.Clone();
+                if (_self != null) _self.Apply(_looks[_game.LocalPlayer.Id]);
             };
             _spawned.Add(_panel.gameObject);
 
-            // зеркало отражает комнату: отражение снимается один раз при входе
-            var probe = new GameObject("MirrorReflection").AddComponent<ReflectionProbe>();
-            probe.transform.position = HubLayout.Mirror + HubLayout.MirrorFacing * 2.5f;
-            probe.size = new Vector3(12.2f, 3.4f, 9.4f);
-            probe.center = new Vector3(-probe.transform.position.x, 0.75f - probe.transform.position.y, -probe.transform.position.z);
-            probe.boxProjection = true;
-            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
-            probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
-            probe.resolution = 256;
-            QualitySettings.realtimeReflectionProbes = true;
-            probe.RenderProbe();
-            _spawned.Add(probe.gameObject);
+            // зеркало: настоящее отражение комнаты и самого игрока
+            var mirrorFx = new GameObject("Mirror").AddComponent<MirrorReflection>();
+            mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.035f, HubLayout.MirrorFacing, 0.335f, 1 << 31);
+            _spawned.Add(mirrorFx.gameObject);
+
+            // обеденный стол: сесть, съесть краба, выпить пива
+            _dining = new GameObject("DiningTable").AddComponent<DiningTable>();
+            _dining.Init(FindByName);
+            _spawned.Add(_dining.gameObject);
+            for (int seat = 0; seat < HubLayout.DiningSeats; seat++)
+            {
+                int k = seat;
+                var s = HubLayout.Seats[k];
+                var chair = Interactable.Create($"Chair_{k}", s.seat + Vector3.up * 0.55f, new Vector3(0.5f, 0.9f, 0.5f), "Sit", () => SitDown(k));
+                chair.MaxDistance = 2.2f;
+                chair.Enabled = () => _mySeat < 0 && !_seatTaken[k];
+                _spawned.Add(chair.gameObject);
+                var mug = Interactable.Create($"Mug_{k}", _dining.MugPosition(k) + Vector3.up * 0.04f, new Vector3(0.1f, 0.1f, 0.1f), "Drink beer", Drink);
+                mug.MaxDistance = 1.6f;
+                mug.Enabled = () => _mySeat == k && !_busyEating && _dining.MugFree(k);
+                _spawned.Add(mug.gameObject);
+            }
+
+            var plate = Interactable.Create("Plate", _dining.PlateCenter, new Vector3(0.5f, 0.14f, 0.5f), "Eat crab", Eat);
+            plate.MaxDistance = 1.9f;
+            plate.Enabled = () => _mySeat >= 0 && !_busyEating && _dining.HasCrab;
+            _spawned.Add(plate.gameObject);
 
             // рулетка
             var wheel = FindByName("RouletteWheel");
@@ -184,6 +218,8 @@ namespace PocketHex.Gameplay
             return (feet, new Vector3(0f, HubLayout.FloorY, 0f));
         }
 
+        public DiningTable Dining => _dining;
+
         public bool TryTakeSeat(BotWalker who, System.Random rng, out int seat)
         {
             var free = Enumerable.Range(0, _seatTaken.Length).Where(i => !_seatTaken[i]).ToList();
@@ -203,14 +239,133 @@ namespace PocketHex.Gameplay
         private void OnReady()
         {
             if (_ready) return;
+            if (_mySeat >= 0) StandUp();
             _ready = true;
             _readyTime = Time.time;
             Toast("Ready! Waiting for the others…", new Color(0.5f, 1f, 0.5f), 3f);
+
+            // игрок начнёт матч с той точки, где нажал Ready; боты идут к ближайшей к себе свободной точке стола
+            var taken = new List<float>();
+            if (_game.LocalPlayer != null)
+            {
+                float mine = SeatNear(_fp.transform.position, taken);
+                _startSeats[_game.LocalPlayer.Id] = mine;
+                taken.Add(mine);
+            }
+
+            foreach (var p in _game.Roster.Players)
+                if (!p.IsBot && p != _game.LocalPlayer) taken.Add(p.SeatIndex);
+
             foreach (var b in _bots)
             {
-                var (feet, look) = TableSpot(b.player);
+                float seat = SeatNear(b.avatar.transform.position, taken);
+                taken.Add(seat);
+                _startSeats[b.player.Id] = seat;
+                var (feet, look) = SeatSpot(seat);
                 b.walker.GoToTable(feet, look);
             }
+        }
+
+        /// <summary>Ближайшая к точке позиция у стола (дробная, как в SeatLayout), не ближе 1.5 точки к занятым.</summary>
+        private float SeatNear(Vector3 world, List<float> taken)
+        {
+            var spec = _game.Table.Table;
+            int count = _game.Seats.Count;
+            float margin = _game.Config.seatMargin;
+            var flat = _game.Table.ToTable(world);
+            float best = SeatLayout.SeatAt(spec, count, margin, SeatLayout.RayToPerimeter(spec, margin, Vector2.zero, flat.normalized));
+            for (int tries = 0; tries < 16; tries++)
+            {
+                bool free = true;
+                foreach (float t in taken)
+                    if (Mathf.Abs(Mathf.DeltaAngle(best / count * 360f, t / count * 360f)) / 360f * count < 1.5f) free = false;
+                if (free) break;
+                best = Mathf.Repeat(best + 0.75f * (tries % 2 == 0 ? tries + 1 : -(tries + 1)), count);
+            }
+
+            return best;
+        }
+
+        /// <summary>Где стоять у стола для дробной позиции seat и куда смотреть.</summary>
+        private (Vector3 feet, Vector3 look) SeatSpot(float seat)
+        {
+            var spec = _game.Table.Table;
+            var s = SeatLayout.Evaluate(spec, _game.Seats.Count, _game.Config.seatMargin, seat);
+            var flat = s.Position + s.Position.normalized * 0.25f;
+            var feet = _game.Table.ToWorld(flat, 0f);
+            feet.y = HubLayout.FloorY;
+            return (feet, new Vector3(0f, HubLayout.FloorY, 0f));
+        }
+
+        /// <summary>Откуда каждый начнёт матч (точки у стола, где стояли при Ready).</summary>
+        public IReadOnlyDictionary<PlayerId, float> StartSeats => _startSeats;
+
+        // ------------------------------------------------------------------ обеденный стол
+
+        private void SitDown(int seat)
+        {
+            if (_seatTaken[seat]) return;
+            _seatTaken[seat] = true;
+            _mySeat = seat;
+            var s = HubLayout.Seats[seat];
+            float yaw = Mathf.Atan2(s.look.x, s.look.z) * Mathf.Rad2Deg;
+            _fp.SitAt(s.seat, 1.15f, yaw);
+            if (_self != null)
+            {
+                _self.transform.localPosition = Vector3.down * CharacterAvatar.SitDrop(s.height);
+                _self.Sit(s.legs);
+            }
+
+            Toast("Look at the plate or your beer and press E  •  Space — stand up", Color.white, 3.5f);
+        }
+
+        private void StandUp()
+        {
+            if (_mySeat < 0) return;
+            var s = HubLayout.Seats[_mySeat];
+            _seatTaken[_mySeat] = false;
+            _mySeat = -1;
+            _fp.StandUp(s.approach);
+            if (_self != null)
+            {
+                _self.transform.localPosition = Vector3.zero;
+                _self.Stand();
+            }
+        }
+
+        /// <summary>Чуть ниже глаз и чуть впереди (по горизонтали) — туда подносятся краб и кружка.</summary>
+        private Vector3 MyMouth()
+        {
+            var flat = _cam.transform.forward;
+            flat.y = 0f;
+            return _cam.transform.position + flat.normalized * 0.2f - Vector3.up * 0.12f;
+        }
+
+        private void Eat()
+        {
+            if (_busyEating) return;
+            StartCoroutine(EatRoutine());
+        }
+
+        private IEnumerator EatRoutine()
+        {
+            _busyEating = true;
+            yield return _dining.Eat(MyMouth, () => Toast("Yum! Delicious crab", new Color(1f, 0.6f, 0.4f), 1.5f));
+            _busyEating = false;
+        }
+
+        private void Drink()
+        {
+            if (_busyEating || _mySeat < 0) return;
+            StartCoroutine(DrinkRoutine(_mySeat));
+        }
+
+        private IEnumerator DrinkRoutine(int seat)
+        {
+            _busyEating = true;
+            yield return _dining.Drink(seat, MyMouth, _cam.transform.forward);
+            Toast("Cheers!", new Color(1f, 0.85f, 0.35f), 1.2f);
+            _busyEating = false;
         }
 
         private void OpenCustomization()
@@ -237,7 +392,21 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) LockCursor(Cursor.lockState != CursorLockMode.Locked);
+            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            {
+                _settingsOpen = false;
+                LockCursor(Cursor.lockState != CursorLockMode.Locked);
+            }
+
+            if (_mySeat >= 0 && kb != null && kb.spaceKey.wasPressedThisFrame && !_busyEating) StandUp();
+
+            // тело в зеркале повторяет игрока: поворот и шаги
+            if (_self != null)
+            {
+                _self.transform.rotation = Quaternion.Euler(0f, _fp.Yaw, 0f);
+                _self.Walk = _fp.PlanarSpeed;
+            }
+
             if (Cursor.lockState != CursorLockMode.Locked)
             {
                 SetHover(null);
@@ -332,16 +501,24 @@ namespace PocketHex.Gameplay
                 Gui.OutlinedLabel(new Rect(0, 160, Gui.Width, 30), $"Players at the table: {arrived + 1}/{_bots.Count + 1}", 18, Color.white);
             }
 
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30),
-                "WASD — move  •  Shift — run  •  Mouse — look  •  E — interact  •  Esc — cursor", 17, Color.white);
+            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), _mySeat >= 0
+                ? "Mouse — look  •  E — eat / drink  •  Space — stand up  •  Esc — pause"
+                : "WASD — move  •  Shift — run  •  Mouse — look  •  E — interact  •  Esc — pause", 17, Color.white);
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
-                var r = Gui.Centered(320, 170);
+                if (_settingsOpen)
+                {
+                    if (GameSettings.Draw(Gui.Centered(420, 330))) _settingsOpen = false;
+                    return;
+                }
+
+                var r = Gui.Centered(320, 220);
                 Gui.Card(r, Gui.Panel, 18f);
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f))) _settingsOpen = true;
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
             }
         }
 
@@ -383,6 +560,17 @@ namespace PocketHex.Gameplay
             if (it == null) return "под прицелом ничего";
             it.OnUse?.Invoke();
             return $"нажато: {it.Prompt}";
+        }
+
+        /// <summary>Посмотреть на точку «x,y,z», не сходя с места (и сидя).</summary>
+        public static string DebugAim(string args)
+        {
+            var h = Find();
+            if (h == null) return "нет хаба";
+            var v = args.Split(',').Select(s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var dir = new Vector3(v[0], v[1], v[2]) - h._cam.transform.position;
+            h._fp.SetYawPitch(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg);
+            return DebugState();
         }
 
         public static string DebugReady()

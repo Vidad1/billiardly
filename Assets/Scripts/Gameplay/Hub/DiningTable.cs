@@ -1,0 +1,143 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PocketHex.Gameplay
+{
+    /// <summary>
+    /// Обеденный стол с крабами: на тарелке три краба (DiningCrab_0..2), у каждого стула своя кружка пива (DiningMug_k).
+    ///  • съесть краба — краб летит ко рту и исчезает, через полминуты на тарелке появляется новый;
+    ///  • выпить пива — кружка поднимается ко рту, наклоняется и возвращается на стол.
+    /// Это умеют и игрок (сидя, E), и боты.
+    /// </summary>
+    public sealed class DiningTable : MonoBehaviour
+    {
+        private const float CrabRespawn = 30f;
+
+        private readonly List<(Transform t, Vector3 pos, Quaternion rot, Vector3 scale)> _crabs = new List<(Transform, Vector3, Quaternion, Vector3)>();
+        private readonly Dictionary<int, (Transform t, Vector3 pos, Quaternion rot)> _mugs = new Dictionary<int, (Transform, Vector3, Quaternion)>();
+        private readonly HashSet<Transform> _busy = new HashSet<Transform>();
+
+        public Vector3 PlateCenter { get; private set; }
+
+        public void Init(System.Func<string, Transform> find)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                var c = find($"DiningCrab_{k}");
+                if (c != null) _crabs.Add((c, c.position, c.rotation, c.localScale));
+            }
+
+            for (int k = 0; k < HubLayout.DiningSeats; k++)
+            {
+                var m = find($"DiningMug_{k}");
+                if (m != null) _mugs[k] = (m, m.position, m.rotation);
+            }
+
+            // у отдельных предметов не должно быть коллайдеров (их поставил импорт модели) — иначе они мешают лучу прицела
+            foreach (var c in _crabs) RemoveColliders(c.t);
+            foreach (var m in _mugs.Values) RemoveColliders(m.t);
+            PlateCenter = HubLayout.DiningTable + Vector3.up * 0.03f;
+        }
+
+        private static void RemoveColliders(Transform t)
+        {
+            foreach (var col in t.GetComponentsInChildren<Collider>()) Destroy(col);
+        }
+
+        public bool HasCrab
+        {
+            get
+            {
+                foreach (var c in _crabs)
+                    if (c.t.gameObject.activeSelf && !_busy.Contains(c.t)) return true;
+                return false;
+            }
+        }
+
+        public bool MugFree(int seat) => _mugs.TryGetValue(seat, out var m) && !_busy.Contains(m.t);
+
+        public Vector3 MugPosition(int seat) => _mugs.TryGetValue(seat, out var m) ? m.pos : HubLayout.DiningTable;
+
+        /// <summary>Съесть краба: mouth() — где рот в каждый момент (камера игрока или голова бота).</summary>
+        public IEnumerator Eat(System.Func<Vector3> mouth, System.Action onEaten = null)
+        {
+            int index = -1;
+            for (int i = 0; i < _crabs.Count; i++)
+                if (_crabs[i].t.gameObject.activeSelf && !_busy.Contains(_crabs[i].t)) { index = i; break; }
+            if (index < 0) yield break;
+
+            var crab = _crabs[index];
+            _busy.Add(crab.t);
+            var from = crab.t.position;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.7f)
+            {
+                float e = Mathf.SmoothStep(0f, 1f, t);
+                crab.t.position = Vector3.Lerp(from, mouth(), e) + Vector3.up * Mathf.Sin(e * Mathf.PI) * 0.15f;
+                crab.t.localScale = crab.scale * Mathf.Lerp(1f, 0.6f, e);
+                yield return null;
+            }
+
+            // «ням» — краб уменьшается во рту
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.35f)
+            {
+                crab.t.position = mouth();
+                crab.t.localScale = crab.scale * Mathf.Lerp(0.6f, 0f, t);
+                yield return null;
+            }
+
+            crab.t.gameObject.SetActive(false);
+            _busy.Remove(crab.t);
+            onEaten?.Invoke();
+            StartCoroutine(Respawn(crab));
+        }
+
+        private IEnumerator Respawn((Transform t, Vector3 pos, Quaternion rot, Vector3 scale) crab)
+        {
+            yield return new WaitForSeconds(CrabRespawn);
+            crab.t.SetPositionAndRotation(crab.pos, crab.rot);
+            crab.t.localScale = Vector3.zero;
+            crab.t.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
+            {
+                crab.t.localScale = crab.scale * Mathf.SmoothStep(0f, 1f, t);
+                yield return null;
+            }
+
+            crab.t.localScale = crab.scale;
+        }
+
+        /// <summary>Выпить пива из кружки у стула seat.</summary>
+        public IEnumerator Drink(int seat, System.Func<Vector3> mouth, Vector3 faceDirection)
+        {
+            if (!_mugs.TryGetValue(seat, out var mug) || _busy.Contains(mug.t)) yield break;
+            _busy.Add(mug.t);
+            var tilt = Quaternion.AngleAxis(-65f, Vector3.Cross(Vector3.up, faceDirection.normalized)) * mug.rot;
+
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
+            {
+                float e = Mathf.SmoothStep(0f, 1f, t);
+                mug.t.position = Vector3.Lerp(mug.pos, mouth() - faceDirection.normalized * 0.05f - Vector3.up * 0.06f, e);
+                yield return null;
+            }
+
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
+            {
+                mug.t.position = mouth() - faceDirection.normalized * 0.05f - Vector3.up * 0.06f;
+                mug.t.rotation = Quaternion.Slerp(mug.rot, tilt, Mathf.Sin(t * Mathf.PI));
+                yield return null;
+            }
+
+            var held = mug.t.position;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
+            {
+                mug.t.position = Vector3.Lerp(held, mug.pos, Mathf.SmoothStep(0f, 1f, t));
+                mug.t.rotation = mug.rot;
+                yield return null;
+            }
+
+            mug.t.SetPositionAndRotation(mug.pos, mug.rot);
+            _busy.Remove(mug.t);
+        }
+    }
+}

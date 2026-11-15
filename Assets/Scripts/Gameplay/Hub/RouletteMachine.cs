@@ -14,8 +14,9 @@ namespace PocketHex.Gameplay
     /// </summary>
     public sealed class RouletteMachine : MonoBehaviour
     {
-        private const float TrackRadius = 0.33f, PocketRadius = 0.215f;
-        private const float TrackHeight = 0.05f, PocketHeight = 0.037f;
+        // шарик всё время над цветными секторами (кольцо секторов — радиус 0.17…0.26 от оси колеса)
+        private const float TrackRadius = 0.245f, PocketRadius = 0.215f;
+        private const float TrackHeight = 0.042f, PocketHeight = 0.037f;
 
         private Transform _wheel, _ball;
         private TextMesh _screen;
@@ -164,34 +165,57 @@ namespace PocketHex.Gameplay
             SetScreen("...");
             int sector = RouletteRules.SectorOf(number);
             var center = _wheel.position;
-            const float total = 6f, freeTime = 3.4f, dropTime = 1.1f;
-            float wheelSpeed = 300f + (float)_rng.NextDouble() * 120f;  // град/с, по часовой
-            float ballSpeed = 620f + (float)_rng.NextDouble() * 120f;   // град/с, против
-            float ballAngle = (float)_rng.NextDouble() * 360f;
+            const float total = 6.5f, freeTime = 3.2f, dropTime = 1.8f;
+            float wheelSpeed = 260f + (float)_rng.NextDouble() * 100f;  // град/с, колесо — по часовой (вид сверху)
+            float ballSpeed = 520f + (float)_rng.NextDouble() * 100f;   // град/с, шарик — против
+            float wheel = 0f;                                          // сколько колесо повернулось
+            float ball = (float)_rng.NextDouble() * 360f;               // угол шарика (как у Quaternion.Euler(0, угол, 0))
+            float rel0 = 0f, relTarget = 0f;
+            bool dropping = false;
+
+            // угол сектора в осях колеса (в Blender сектор i — угол 2π(i+½)/37 от оси X; при импорте x → −x, y → −z)
+            float a = 2f * Mathf.PI * (sector + 0.5f) / RouletteRules.WheelOrder.Count;
+            var sectorLocal = new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a));
 
             for (float t = 0f; t < total; t += Time.deltaTime)
             {
                 float k = 1f - t / total;
-                _wheel.Rotate(Vector3.up, wheelSpeed * k * k * Time.deltaTime, Space.World);
-
+                float dw = wheelSpeed * k * k * Time.deltaTime;
+                _wheel.Rotate(Vector3.up, dw, Space.World);
+                wheel += dw;
                 if (_ball == null) { yield return null; continue; }
-                // свободный бег по дорожке
-                ballAngle -= ballSpeed * Mathf.Max(0f, 1f - t / (freeTime + dropTime)) * Time.deltaTime;
-                var free = center + Quaternion.Euler(0f, ballAngle, 0f) * Vector3.forward * TrackRadius + Vector3.up * TrackHeight;
 
-                // сектор с выпавшим номером (движется вместе с колесом). В Blender сектор i — угол 2π(i+½)/37
-                // от оси X; при импорте x → −x, y → −z.
-                float a = 2f * Mathf.PI * (sector + 0.5f) / RouletteRules.WheelOrder.Count;
-                var target = _wheel.TransformPoint(new Vector3(-Mathf.Cos(a) * PocketRadius, PocketHeight, -Mathf.Sin(a) * PocketRadius));
+                float radius, height;
+                if (t < freeTime)
+                {
+                    // шарик бежит по кругу над секторами, постепенно замедляясь
+                    ball -= ballSpeed * (1f - 0.55f * t / freeTime) * Time.deltaTime;
+                    radius = TrackRadius;
+                    height = TrackHeight;
+                }
+                else
+                {
+                    var targetWorld = _wheel.TransformDirection(sectorLocal);
+                    float targetAngle = Mathf.Atan2(targetWorld.x, targetWorld.z) * Mathf.Rad2Deg; // где сейчас нужный сектор
+                    if (!dropping)
+                    {
+                        // дальше считаем угол шарика относительно колеса: цель неподвижна, шарик догоняет её «назад»
+                        dropping = true;
+                        rel0 = ball - wheel;
+                        float relSector = targetAngle - wheel;
+                        relTarget = rel0 - Mathf.Repeat(rel0 - relSector, 360f);
+                        if (rel0 - relTarget < 120f) relTarget -= 360f; // ещё круг, если сектор совсем рядом
+                    }
 
-                float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(freeTime, freeTime + dropTime, t));
-                var fv = free - center;
-                var tv = target - center;
-                float fa = Mathf.Atan2(fv.x, fv.z) * Mathf.Rad2Deg, ta = Mathf.Atan2(tv.x, tv.z) * Mathf.Rad2Deg;
-                float ang = fa + Mathf.DeltaAngle(fa, ta) * blend;
-                float r = Mathf.Lerp(TrackRadius, PocketRadius, blend) + Mathf.Sin(t * 40f) * 0.004f * (1f - blend) * blend * 4f;
-                float h = Mathf.Lerp(TrackHeight, tv.y, blend);
-                _ball.position = center + Quaternion.Euler(0f, ang, 0f) * Vector3.forward * r + Vector3.up * h;
+                    float s = Mathf.Clamp01((t - freeTime) / dropTime);
+                    float ease = 1f - Mathf.Pow(1f - s, 3f);
+                    ball = wheel + Mathf.Lerp(rel0, relTarget, ease);
+                    float bounce = Mathf.Abs(Mathf.Sin(s * Mathf.PI * 3f)) * (1f - s) * 0.012f;
+                    radius = Mathf.Lerp(TrackRadius, PocketRadius, ease);
+                    height = Mathf.Lerp(TrackHeight, PocketHeight, ease) + bounce;
+                }
+
+                _ball.position = center + Quaternion.Euler(0f, ball, 0f) * Vector3.forward * radius + Vector3.up * height;
                 yield return null;
             }
 
