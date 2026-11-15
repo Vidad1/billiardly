@@ -17,7 +17,7 @@ namespace PocketHex.App
         [Tooltip("Секунд на прицел и удар")]
         [Min(1)] public float turnTimeSeconds = 15f;
         [Tooltip("Секунд на розыгрыш карт перед ударом")]
-        [Min(0)] public float cardWindowSeconds = 5f;
+        [Min(0)] public float cardWindowSeconds = 7f;
 
         [Header("Точки у стола")]
         [Tooltip("Сколько точек вокруг стола, с которых можно бить")]
@@ -37,7 +37,7 @@ namespace PocketHex.App
         public int pointsPerBall = 1;
         public int foulPenalty = 1;
         [Tooltip("До скольких очков идёт игра (0 — пока не забиты все шары)")]
-        [Min(0)] public int targetScore = 8;
+        [Min(0)] public int targetScore = 10;
 
         public GameRules ToRules() => new GameRules
         {

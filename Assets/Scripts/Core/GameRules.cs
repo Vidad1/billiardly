@@ -27,7 +27,7 @@ namespace PocketHex.Core
         public double TurnTimeSeconds = 15;
 
         /// <summary>Окно, когда можно сыграть карту перед ударом.</summary>
-        public double CardWindowSeconds = 5;
+        public double CardWindowSeconds = 7;
 
         /// <summary>Сколько точек вокруг стола доступно для удара.</summary>
         public int SeatCount = 8;
@@ -48,7 +48,7 @@ namespace PocketHex.Core
         public int FoulPenalty = 1;
 
         /// <summary>До скольких очков идёт игра (0 — пока не забиты все шары).</summary>
-        public int TargetScore = 8;
+        public int TargetScore = 10;
 
         public string Validate()
         {

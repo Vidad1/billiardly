@@ -125,6 +125,28 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void OneCardPerTurn()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(B, CardId.WeakArm);
+            cards.Give(B, CardId.ShakyHands);
+            cards.Give(C, CardId.HurryUp);
+            cards.StartTurn();
+
+            Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
+            Assert.IsFalse(cards.Play(A, CardId.ExtraTime, A), "второй бафф за ход нельзя");
+            Assert.IsFalse(cards.HasPlayable(A, A));
+            Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
+            Assert.IsFalse(cards.Play(B, CardId.ShakyHands, A), "второй дебафф за ход нельзя");
+            Assert.IsTrue(cards.Play(C, CardId.HurryUp, A), "у каждого соперника — своя одна карта");
+
+            cards.StartTurn();
+            Assert.IsTrue(cards.CanPlay(B, CardId.ShakyHands, A), "в следующем ходе — снова можно");
+        }
+
+        [Test]
         public void Durations_CountTargetTurns()
         {
             var cards = ThreePlayers();
@@ -132,6 +154,7 @@ namespace PocketHex.Tests
             cards.Give(A, CardId.LongSight);
             cards.Give(B, CardId.WeakArm);
             cards.Play(A, CardId.DoublePoints, A);
+            cards.StartTurn(); // для проверки длительностей — как будто это разные ходы
             cards.Play(A, CardId.LongSight, A);
             cards.Play(B, CardId.WeakArm, A);
 
@@ -159,6 +182,7 @@ namespace PocketHex.Tests
             cards.Give(A, CardId.ExtraTime);
             cards.Give(B, CardId.HurryUp);
             cards.Play(A, CardId.ExtraTime, A);
+            cards.StartTurn();
             cards.Play(A, CardId.ExtraTime, A);
             cards.Play(B, CardId.HurryUp, A);
             for (int i = 0; i < 5; i++) cards.EndTurn(A);

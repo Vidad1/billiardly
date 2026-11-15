@@ -336,8 +336,18 @@ namespace PocketHex.Gameplay
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30),
                 "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — scores", 17, Color.white);
 
+            DrawRound();
             if (_phase == Phase.Over) DrawResults();
             else if (_showStandings) DrawStandingsPanel();
+        }
+
+        /// <summary>Номер круга в правом верхнем углу.</summary>
+        private void DrawRound()
+        {
+            const float w = 130, h = 40;
+            var r = new Rect(Gui.Width - w - 16, 16, w, h);
+            Gui.Card(r, Gui.Panel, 12f, 2f);
+            Gui.Text(r, $"Round {_match.RoundNumber}", 20, Gui.Ink, TextAnchor.MiddleCenter);
         }
 
         private void DrawScoreboard()
