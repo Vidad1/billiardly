@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using PocketHex.App;
@@ -7,15 +8,28 @@ using PocketHex.Table;
 using PocketHex.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Менеджер матча (объект GameManager в сцене Game): состав игроков, кии, точки у стола, шина команд.
-    /// Логика ходов появится в блоке «Правила и ходы»; пока первый игрок бьёт отладочным управлением.
+    /// Менеджер матча (объект GameManager в сцене Game): игроки, очередь ходов, таймер, правила, экран хода.
+    ///
+    /// Ход: «прицел» (идёт таймер) → удар → «шары катятся» → подсчёт по MatchRules → следующий ход
+    /// (или ещё удар тому же игроку, если он забил). Матч заканчивается, когда забиты все шары.
+    /// Окна выбора и розыгрыша карт встанут перед прицелом в блоке «Карты».
     /// </summary>
     public sealed class GameManager : MonoBehaviour
     {
+        private enum Phase
+        {
+            Starting,
+            Aiming,
+            Rolling,
+            Resolving,
+            Over,
+        }
+
         [Header("Ссылки на сцену")]
         [SerializeField] private GameConfig config;
         [SerializeField] private TablePhysics table;
@@ -33,22 +47,39 @@ namespace PocketHex.Gameplay
             new Color(0.95f, 0.78f, 0.25f),
         };
 
+        [Header("Темп")]
+        [Tooltip("Пауза после остановки шаров перед следующим ходом, секунды")]
+        [Min(0f)] [SerializeField] private float pauseBetweenTurns = 1.2f;
+
         private readonly Dictionary<PlayerId, PlayerCue> _cues = new Dictionary<PlayerId, PlayerCue>();
+        private readonly Dictionary<PlayerId, float> _seatPositions = new Dictionary<PlayerId, float>();
         private List<Seat> _seats;
         private PlayerRoster _roster;
-        private bool _showResults;
+        private GameRules _rules;
+        private MatchState _match;
+        private ShotInput _input;
+        private Phase _phase = Phase.Starting;
+        private float _turnTimeLeft;
+        private bool _showStandings;
+        private string _toast;
+        private float _toastUntil;
+        private Color _toastColor = Color.white;
+        private readonly System.Random _rng = new System.Random();
+        private bool _firstTurn = true;
 
         public CommandBus Commands { get; private set; }
         public TablePhysics Table => table;
         public IReadOnlyList<Seat> Seats => _seats;
         public PlayerRoster Roster => _roster;
         public GameConfig Config => config;
+        public MatchState Match => _match;
 
         private void Start()
         {
             _roster = GameSession.Instance != null && GameSession.Instance.Roster.Count > 0
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
+            _rules = config.ToRules();
 
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);
@@ -56,13 +87,16 @@ namespace PocketHex.Gameplay
             Commands.Rejected += (cmd, reason) => Debug.Log($"[Матч] команда {cmd} отклонена: {reason}");
 
             table.Rack();
+            table.ShotFinished += OnShotFinished;
             _seats = SeatLayout.Build(table.Table, config.seatCount, config.seatMargin);
             SpawnCues();
 
             if (tableCamera == null) tableCamera = FindAnyObjectByType<TableCamera>();
-            var first = _roster.Players.FirstOrDefault();
-            if (first != null)
-                gameObject.AddComponent<ShotInput>().Init(this, first, _cues[first.Id], tableCamera);
+            _input = gameObject.AddComponent<ShotInput>();
+            _input.Init(this, tableCamera);
+
+            _match = new MatchState(_roster);
+            BeginTurn();
         }
 
         private PlayerRoster DefaultRoster()
@@ -82,29 +116,43 @@ namespace PocketHex.Gameplay
             {
                 var player = players[i];
                 player.SeatIndex = _seats.Count * i / players.Count;
+                _seatPositions[player.Id] = player.SeatIndex;
                 var cue = Instantiate(cuePrefab, cuesRoot);
                 cue.Init(player, ColorOf(player));
+                cue.SetVisible(false);
                 _cues[player.Id] = cue;
-                PlaceAtSeat(player);
-                // Пока нет очерёдности ходов, виден только кий бьющего игрока (кии у точек висели бы в воздухе).
-                cue.SetVisible(i == 0);
             }
         }
 
         public PlayerCue CueOf(PlayerId id) => _cues.TryGetValue(id, out var cue) ? cue : null;
 
-        private void PlaceAtSeat(PlayerInfo player)
+        // ------------------------------------------------------------------ ход
+
+        private void BeginTurn()
         {
-            if (!_cues.TryGetValue(player.Id, out var cue)) return;
-            var seat = _seats[player.SeatIndex];
-            float yaw = 90f - seat.FacingAngle * Mathf.Rad2Deg;
-            cue.PlaceAt(table.ToWorld(seat.Position, 0.06f), Quaternion.Euler(0f, yaw, 0f));
+            var player = _match.Current;
+            foreach (var cue in _cues.Values) cue.SetVisible(false);
+            _input.BeginTurn(player, _cues[player.Id], !player.IsBot, _seatPositions[player.Id], instantCamera: _firstTurn);
+            _firstTurn = false;
+            _turnTimeLeft = (float)_rules.TurnTimeSeconds;
+            _phase = Phase.Aiming;
+            ShowToast(player.IsBot ? $"Ход: {player.DisplayName}" : $"Ваш ход, {player.DisplayName}!", ColorOf(player));
+
+            if (player.IsBot)
+            {
+                var shot = SimpleBot.Choose(table, _rng);
+                _input.PlayBotShot(shot.Angle, shot.Power);
+            }
         }
 
         private bool HandleShot(ShotCommand cmd)
         {
-            if (_roster.Find(cmd.Issuer) == null) return false;
-            return table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin);
+            if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id) return false;
+            if (!table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
+            _seatPositions[cmd.Issuer] = _input.SeatPosition;
+            _input.EndTurn();
+            _phase = Phase.Rolling;
+            return true;
         }
 
         private bool HandleChangeSeat(ChangeSeatCommand cmd)
@@ -112,35 +160,210 @@ namespace PocketHex.Gameplay
             var player = _roster.Find(cmd.Issuer);
             if (player == null || cmd.SeatIndex < 0 || cmd.SeatIndex >= _seats.Count) return false;
             player.SeatIndex = cmd.SeatIndex;
-            PlaceAtSeat(player);
             return true;
+        }
+
+        private void OnShotFinished(ShotOutcome outcome)
+        {
+            if (_phase != Phase.Rolling) return;
+            _phase = Phase.Resolving;
+            int left = table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
+            var result = MatchRules.EvaluateShot(_rules, _match.Current.Id, outcome.FirstContactBall,
+                outcome.PocketedBalls, outcome.CueBallPocketed, left);
+            ApplyResult(result);
+        }
+
+        private void ApplyResult(TurnResult result)
+        {
+            _match.Apply(result);
+            ShowToast(result.Describe(), result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
+                result.PointsGained > 0 ? new Color(0.45f, 0.9f, 0.45f) : Color.white);
+            StartCoroutine(AfterTurn(result));
+        }
+
+        private IEnumerator AfterTurn(TurnResult result)
+        {
+            yield return new WaitForSeconds(pauseBetweenTurns);
+            if (result.RespotCueBall || table.CueBall.Pocketed) table.Respot(0, table.Table.HeadSpot);
+
+            if (_match.IsOver)
+            {
+                _phase = Phase.Over;
+                foreach (var cue in _cues.Values) cue.SetVisible(false);
+                tableCamera?.SetMode(TableCamera.Mode.Overview);
+                yield break;
+            }
+
+            BeginTurn();
         }
 
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) _showResults = !_showResults;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over) _showStandings = !_showStandings;
+
+            if (_phase != Phase.Aiming) return;
+            _turnTimeLeft -= Time.unscaledDeltaTime;
+            if (_turnTimeLeft > 0f) return;
+
+            // Время вышло: удар не сделан — ход переходит без штрафа.
+            _seatPositions[_match.Current.Id] = _input.SeatPosition;
+            _input.CancelCharge();
+            _input.EndTurn();
+            _phase = Phase.Resolving;
+            ApplyResult(MatchRules.TimeOut(_match.Current.Id));
         }
+
+        private void ShowToast(string text, Color color)
+        {
+            _toast = text;
+            _toastColor = color;
+            _toastUntil = Time.unscaledTime + 2.2f;
+        }
+
+        private void RestartMatch() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        // ------------------------------------------------------------------ экран хода (временный IMGUI)
 
         private void OnGUI()
         {
-            if (_roster == null) return; // OnGUI может прийти раньше Start
+            if (_match == null) return; // OnGUI может прийти раньше Start
             Gui.Begin();
-            var players = _roster.Players;
-            string list = string.Join("\n", players.Select(p => $"• {p.DisplayName}{(p.IsBot ? " [бот]" : "")} — очки: {p.Score}"));
-            GUI.Box(new Rect(12, 12, 300, 40 + players.Count * 24), $"Игроки\n{list}", Gui.Box);
-            GUI.Label(new Rect(12, Gui.Height - 34, Gui.Width - 24, 30),
-                "A/D — обойти стол  •  мышь — прицел  •  ЛКМ — удар  •  E — отмена  •  Tab — обзор  •  R — заново  •  Esc — итоги", Gui.Label);
+            DrawScoreboard();
+            if (_phase != Phase.Over) DrawTurnBanner();
+            DrawToast();
+            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30),
+                "A/D — обойти стол  •  мышь — прицел  •  ЛКМ — удар  •  E — отмена  •  Tab — обзор  •  Esc — таблица", 17, Color.white);
 
-            if (!_showResults) return;
-            GUILayout.BeginArea(Gui.Centered(420, 260), Gui.Box);
-            GUILayout.Label("Итоги матча", Gui.Title, GUILayout.Height(56));
+            if (_phase == Phase.Over) DrawResults();
+            else if (_showStandings) DrawStandingsPanel();
+        }
+
+        private void DrawScoreboard()
+        {
+            var players = _roster.Players;
+            float x = 16, y = 16, w = 250, rowH = 34;
+            for (int i = 0; i < players.Count; i++)
+            {
+                var p = players[i];
+                bool current = _phase != Phase.Over && p == _match.Current;
+                var r = new Rect(x + (current ? 10 : 0), y + i * (rowH + 8), w, rowH);
+                Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
+                Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
+                Gui.Text(new Rect(r.x + 24, r.y, w - 80, rowH), p.DisplayName + (p.IsBot ? " (бот)" : ""), 18, Gui.Ink);
+                Gui.Text(new Rect(r.x, r.y, w - 12, rowH), p.Score.ToString(), 22, Gui.Ink, TextAnchor.MiddleRight);
+            }
+        }
+
+        private void DrawTurnBanner()
+        {
+            var p = _match.Current;
+            const float w = 300, h = 54;
+            var r = new Rect((Gui.Width - w) / 2, 14, w, h);
+            Gui.Card(r, ColorOf(p), 18f);
+            string who = $"Ход: {p.DisplayName}";
+            Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 90, h), who, 22, Color.white, TextAnchor.MiddleLeft);
+
+            // таймер: круглая плашка с секундами и полоска под баннером
+            float t = Mathf.Max(0f, _turnTimeLeft);
+            var circle = new Rect(r.xMax - 64, r.y + 5, 52, 44);
+            Gui.Round(circle, Gui.Ink, 22f);
+            Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
+            Gui.OutlinedLabel(circle, _phase == Phase.Aiming ? Mathf.CeilToInt(t).ToString() : "…", 24, tc);
+
+            if (_phase == Phase.Aiming)
+            {
+                float k = Mathf.Clamp01(t / (float)_rules.TurnTimeSeconds);
+                var track = new Rect(r.x + 16, r.yMax + 8, w - 32, 10);
+                Gui.Round(new Rect(track.x - 3, track.y - 3, track.width + 6, track.height + 6), Gui.Ink, 8f);
+                Gui.Round(new Rect(track.x, track.y, Mathf.Max(10, track.width * k), track.height), ShotInput.PowerColor(1f - k), 5f);
+            }
+        }
+
+        private void DrawToast()
+        {
+            if (string.IsNullOrEmpty(_toast) || Time.unscaledTime > _toastUntil) return;
+            float left = _toastUntil - Time.unscaledTime;
+            float pop = Mathf.Clamp01((2.2f - left) * 8f); // быстрое «выпрыгивание»
+            int size = Mathf.RoundToInt(Mathf.Lerp(20, 34, Mathf.SmoothStep(0, 1, pop)));
+            Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 60), _toast, size, _toastColor);
+        }
+
+        private void DrawStandingsPanel()
+        {
+            var r = Gui.Centered(420, 120 + _roster.Count * 40);
+            Gui.Card(r, Gui.Panel, 18f);
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 50), "Таблица", 30, Color.white);
+            DrawStandingRows(r);
+        }
+
+        private void DrawStandingRows(Rect r)
+        {
             int place = 1;
-            foreach (var p in players.OrderByDescending(p => p.Score))
-                GUILayout.Label($"{place++}. {p.DisplayName} — {p.Score}", Gui.Label);
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("В меню", Gui.Button, GUILayout.Height(40))) GameSession.GoToMenu();
-            GUILayout.EndArea();
+            float y = r.y + 70;
+            foreach (var p in _match.Standings)
+            {
+                Gui.Round(new Rect(r.x + 24, y + 4, 12, 26), ColorOf(p), 6f);
+                Gui.Text(new Rect(r.x + 46, y, r.width - 140, 34), $"{place}. {p.DisplayName}", 20, Gui.Ink);
+                Gui.Text(new Rect(r.x, y, r.width - 28, 34), p.Score.ToString(), 24, Gui.Ink, TextAnchor.MiddleRight);
+                y += 40;
+                place++;
+            }
+        }
+
+        private void DrawResults()
+        {
+            var r = Gui.Centered(460, 210 + _roster.Count * 40);
+            Gui.Card(r, Gui.Panel, 20f, 4f);
+            var winners = _match.Winners;
+            string title = winners.Count > 1 ? "Ничья!" : $"Победил {winners[0].DisplayName}!";
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, winners.Count > 1 ? Color.white : ColorOf(winners[0]));
+            DrawStandingRows(r);
+
+            float by = r.yMax - 66;
+            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Ещё раз", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
+            if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "В меню", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
+        }
+
+        // ------------------------------------------------------------------ отладка (DevBridge)
+
+        /// <summary>Состояние матча одной строкой.</summary>
+        public static string DebugState()
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null || gm._match == null) return "нет матча";
+            string scores = string.Join(", ", gm._roster.Players.Select(p => $"{p.DisplayName}={p.Score}"));
+            int left = gm.table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
+            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} шаров={left} [{scores}] «{gm._toast}»";
+        }
+
+        /// <summary>Отладка: текущий игрок «забивает» все оставшиеся шары — проверка конца матча и итогов.</summary>
+        public static string DebugEndMatch()
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null || gm._phase != Phase.Aiming) return "нужна фаза прицела";
+            var rest = gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).ToList();
+            var outcome = new ShotOutcome { FirstContactBall = rest[0].Number };
+            foreach (var b in rest)
+            {
+                b.SendToPocket(0, gm.table.ToWorld(Vector2.zero, -1f));
+                outcome.PocketedBalls.Add(b.Number);
+            }
+
+            gm._input.EndTurn();
+            gm._phase = Phase.Rolling;
+            gm.OnShotFinished(outcome);
+            return $"забито {rest.Count}";
+        }
+
+        /// <summary>Отладка: забить все шары, кроме одного (проверить конец матча).</summary>
+        public static string DebugLeaveOneBall()
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null) return "нет матча";
+            foreach (var b in gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).Skip(1))
+                b.SendToPocket(0, gm.table.ToWorld(Vector2.zero, -1f));
+            return "остался один шар";
         }
     }
 }
