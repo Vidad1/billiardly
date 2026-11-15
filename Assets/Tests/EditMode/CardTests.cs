@@ -35,7 +35,8 @@ namespace PocketHex.Tests
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.ExtraTime).Turns);
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.SafetyNet).Turns);
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.HurryUp).Turns);
-            Assert.AreEqual(1, CardCatalog.Get(CardId.MagnetPockets).Turns);
+            Assert.IsTrue(CardCatalog.Get(CardId.MagnetPockets).OneShot, "магнит — на один удар");
+            Assert.AreEqual("1 SHOT", CardCatalog.Get(CardId.MagnetPockets).DurationText);
             Assert.AreEqual(1, CardCatalog.Get(CardId.DoublePoints).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
@@ -223,6 +224,21 @@ namespace PocketHex.Tests
             Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale);
             cards.EndTurn(A);
             Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "через ход линия вернулась");
+        }
+
+        [Test]
+        public void Magnet_LastsOneShot_OtherEffectsWholeTurn()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.MagnetPockets);
+            cards.Give(B, CardId.WeakArm);
+            cards.Play(A, CardId.MagnetPockets, A);
+            cards.Play(B, CardId.WeakArm, A);
+            Assert.IsTrue(cards.ModifiersFor(A).MagnetPockets);
+
+            cards.EndShot(A); // забил — ход продолжается, но магнит уже кончился
+            Assert.IsFalse(cards.ModifiersFor(A).MagnetPockets);
+            Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f, "эффекты на ход остаются");
         }
 
         [Test]
