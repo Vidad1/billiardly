@@ -5,6 +5,8 @@ using PocketHex.Core;
 using PocketHex.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace PocketHex.Gameplay
 {
@@ -140,6 +142,7 @@ namespace PocketHex.Gameplay
             _shooter = shooter;
             if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
+            _cards.StartTurn();
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -180,7 +183,7 @@ namespace PocketHex.Gameplay
             int played = 0;
             foreach (var card in BotChooseCards(bot))
             {
-                if (!_windowOpen || played >= 2) break;
+                if (!_windowOpen || played >= 1) break; // не больше одной карты за ход
                 int pocket = card == CardId.BrickWall ? BestPocketForShooter() : -1;
                 if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket)))
                 {
@@ -240,9 +243,39 @@ namespace PocketHex.Gameplay
             return order.FirstOrDefault(h => !_done.Contains(h.Id) && _cards.HasPlayable(h.Id, _shooter.Id));
         }
 
+        // ------------------------------------------------------------------ серый экран во время выбора
+
+        private ColorAdjustments _color;
+        private float _baseSaturation;
+        private bool _colorSearched;
+        private float _grey; // 0..1
+
+        /// <summary>Человек выбирает карту — всё, кроме слотов, становится серым, чтобы он не забыл про карты.</summary>
+        private bool GreyOut => _windowOpen && WindowFocus() != null;
+
+        private void UpdateGrey()
+        {
+            _grey = Mathf.MoveTowards(_grey, GreyOut ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            if (!_colorSearched)
+            {
+                _colorSearched = true;
+                var volume = FindAnyObjectByType<Volume>();
+                if (volume != null)
+                {
+                    var profile = volume.profile; // копия профиля: ассет не меняется
+                    if (!profile.TryGet(out _color)) _color = profile.Add<ColorAdjustments>(true);
+                    _baseSaturation = _color.saturation.overrideState ? _color.saturation.value : 0f;
+                    _color.saturation.overrideState = true;
+                }
+            }
+
+            if (_color != null) _color.saturation.value = Mathf.Lerp(_baseSaturation, -100f, _grey);
+        }
+
         private void Update()
         {
             if (_cards == null) return;
+            UpdateGrey();
             var kb = Keyboard.current;
             if (kb == null) return;
             int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
@@ -321,8 +354,10 @@ namespace PocketHex.Gameplay
             Gui.Begin();
             GUI.depth = -5; // поверх экрана хода
 
-            if (!_game.Match.IsOver) DrawHands();
             DrawEffects();
+            // всё, кроме слотов, — серое (3D-картинку обесцвечивает пост-обработка, интерфейс — полупрозрачная плашка)
+            if (_grey > 0.01f) Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.32f, 0.32f, 0.34f, 0.5f * _grey), 0f);
+            if (!_game.Match.IsOver) DrawHands();
             if (_drafting != null) DrawDraft();
             if (_skipCard != null && Time.unscaledTime < _skipUntil) DrawSkip();
             if (_gallery) DrawGallery();

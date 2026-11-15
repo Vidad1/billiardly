@@ -129,11 +129,11 @@ namespace PocketHex.Tests
             var rules = new GameRules();
             Assert.IsNull(rules.Validate());
             Assert.AreEqual(15.0, rules.TurnTimeSeconds, 1e-9);
-            Assert.AreEqual(5.0, rules.CardWindowSeconds, 1e-9);
+            Assert.AreEqual(7.0, rules.CardWindowSeconds, 1e-9);
             Assert.AreEqual(2, rules.CardsOffered);
             Assert.AreEqual(3, rules.HandSize);
             Assert.AreEqual(3, rules.DraftEveryRounds);
-            Assert.AreEqual(8, rules.TargetScore);
+            Assert.AreEqual(10, rules.TargetScore);
         }
     }
 }

@@ -70,17 +70,17 @@ namespace PocketHex.Tests
         public void ReachingTargetScore_EndsMatch()
         {
             var (roster, state) = TwoPlayers();
-            Assert.AreEqual(8, Rules.TargetScore, "по умолчанию игра до 8 очков");
-            state.Apply(MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 1, 2, 3, 4, 5, 6, 7 }, false, 8));
+            Assert.AreEqual(10, Rules.TargetScore, "по умолчанию игра до 10 очков");
+            state.Apply(MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 10 }, false, 6));
             Assert.IsFalse(state.IsOver);
-            var r = MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 9 }, false, 7);
+            var r = MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 9 }, false, 5);
             state.Apply(r);
             Assert.IsTrue(r.MatchOver);
             Assert.IsTrue(r.ReachedTarget);
             Assert.IsFalse(r.ExtraTurn);
-            Assert.AreEqual("+1 point! 8 reached — victory", r.Describe());
+            Assert.AreEqual("+1 point! 10 reached — victory", r.Describe());
             Assert.IsTrue(state.IsOver);
-            Assert.AreEqual(8, roster.Players[0].Score);
+            Assert.AreEqual(10, roster.Players[0].Score);
             Assert.AreEqual(roster.Players[0], state.Winners[0]);
         }
 

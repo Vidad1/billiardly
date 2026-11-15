@@ -45,8 +45,8 @@ namespace PocketHex.Simulation
         /// <summary>Притяжение лузы (Magnet Pockets), м/с².</summary>
         public const float MagnetPull = 4f;
 
-        /// <summary>Радиус притяжения от «рта» лузы — два диаметра шара.</summary>
-        public float MagnetRadius => table.ballRadius * 4f;
+        /// <summary>Радиус притяжения от «рта» лузы — три диаметра шара.</summary>
+        public float MagnetRadius => table.ballRadius * 6f;
 
         private TableEffects _effects = TableEffects.None;
 
@@ -222,7 +222,7 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Притяжение луз (Magnet Pockets): катящийся шар в пределах двух диаметров от «рта» лузы
+        /// Притяжение луз (Magnet Pockets): катящийся шар в пределах трёх диаметров от «рта» лузы
         /// подтягивается к ней. Закрытые стенкой лузы не тянут.
         /// </summary>
         private void PullTowardPockets(float dt)

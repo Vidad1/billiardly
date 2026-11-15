@@ -188,7 +188,7 @@ namespace PocketHex.Core
     /// Карты в матче.
     ///  • Раздача — перед игрой и затем каждые DraftEveryRounds кругов: на каждый пустой слот игрок
     ///    выбирает 1 из CardsOffered случайных карт (пропустить нельзя). Кто не потратил карты — пропускает раздачу.
-    ///  • В начале хода тот, чей ход, играет баффы на себя, соперники — дебаффы на него.
+    ///  • В начале хода тот, чей ход, играет бафф на себя, соперники — дебафф на него (каждый — не больше одной карты).
     ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими.
     /// </summary>
     public sealed class MatchCards
@@ -275,6 +275,7 @@ namespace PocketHex.Core
         /// <summary>Может ли игрок сыграть карту на ход shooter: бафф — только сам, дебафф — только соперник.</summary>
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
+            if (_playedThisTurn.Contains(player)) return false; // не больше одной карты за ход
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
             return kind == CardKind.Buff ? player == shooter : player != shooter;
@@ -282,12 +283,21 @@ namespace PocketHex.Core
 
         public bool HasPlayable(PlayerId player, PlayerId shooter) => Hand(player).Any(c => CanPlay(player, c, shooter));
 
+        private readonly HashSet<PlayerId> _playedThisTurn = new HashSet<PlayerId>();
+
+        /// <summary>Начало хода: каждый может снова сыграть одну карту.</summary>
+        public void StartTurn() => _playedThisTurn.Clear();
+
+        /// <summary>Игрок уже сыграл карту в этом ходе (больше одной за ход нельзя).</summary>
+        public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
+
         /// <summary>Сыграть карту на ход shooter. pocket — для Brick Wall (0..5).</summary>
         public bool Play(PlayerId player, CardId card, PlayerId shooter, int pocket = -1)
         {
             if (!CanPlay(player, card, shooter)) return false;
             if (card == CardId.BrickWall && (pocket < 0 || pocket > 5)) return false;
             _hands[player].Remove(card);
+            _playedThisTurn.Add(player);
 
             var def = CardCatalog.Get(card);
             if (card == CardId.SkipTurn)
