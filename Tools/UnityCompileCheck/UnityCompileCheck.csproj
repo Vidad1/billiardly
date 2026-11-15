@@ -21,6 +21,12 @@
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Services.Core.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Services.Authentication.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Services.Multiplayer.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Netcode.Runtime.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Networking.Transport.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/Unity.Collections.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEngine.TestRunner.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/ScriptAssemblies/UnityEditor.TestRunner.dll" Private="false" />
     <Reference Include="$(ProjectRoot)/Library/PackageCache/com.unity.ext.nunit@*/net472/unity-custom/nunit.framework.dll" Private="false" />

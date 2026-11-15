@@ -22,7 +22,7 @@ namespace PocketHex.App
             if (config == null) return;
             Gui.Begin();
 
-            GUI.Label(new Rect(0, 70, Gui.Width, 60), "Pocket Hex", Gui.Title);
+            GUI.Label(new Rect(0, 70, Gui.Width, 60), "Billiardly", Gui.Title);
             GUI.Label(new Rect(0, 130, Gui.Width, 30), "billiards with ability cards",
                 new GUIStyle(Gui.Label) { alignment = TextAnchor.MiddleCenter });
 

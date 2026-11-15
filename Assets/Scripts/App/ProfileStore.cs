@@ -26,9 +26,33 @@ namespace PocketHex.App
             }
         }
 
+        /// <summary>
+        /// Игра раньше называлась Pocket Hex — её сохранение лежит в соседней папке «PocketHex/Pocket Hex».
+        /// Если нового профиля ещё нет, переносим старый (деньги и покупки не пропадут).
+        /// </summary>
+        private static void MigrateOldProfile()
+        {
+            try
+            {
+                if (File.Exists(FilePath)) return;
+                var root = Path.GetDirectoryName(Path.GetDirectoryName(Application.persistentDataPath));
+                if (string.IsNullOrEmpty(root)) return;
+                var old = Path.Combine(root, "PocketHex", "Pocket Hex", FileName);
+                if (!File.Exists(old)) return;
+                Directory.CreateDirectory(Application.persistentDataPath);
+                File.Copy(old, FilePath);
+                Debug.Log($"[Профиль] перенесён из {old}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"[Профиль] старый профиль не перенесён: {e.Message}");
+            }
+        }
+
         public static void Load()
         {
             _current = null;
+            MigrateOldProfile();
             try
             {
                 if (File.Exists(FilePath)) _current = JsonUtility.FromJson<PlayerProfile>(File.ReadAllText(FilePath));
