@@ -15,8 +15,11 @@ namespace PocketHex.Simulation
         /// <summary>Сила притяжения луз, м/с² (0 — выключено).</summary>
         public float PocketPull;
 
-        public static TableEffects None => new TableEffects { RollingScale = 1f, PocketPull = 0f };
+        /// <summary>Множитель скорости удара («Power Boost» / «Weak Arm»).</summary>
+        public float PowerScale;
 
-        public override string ToString() => $"rolling×{RollingScale:0.##}, pull {PocketPull:0.##}";
+        public static TableEffects None => new TableEffects { RollingScale = 1f, PocketPull = 0f, PowerScale = 1f };
+
+        public override string ToString() => $"rolling×{RollingScale:0.##}, pull {PocketPull:0.##}, power×{PowerScale:0.##}";
     }
 }

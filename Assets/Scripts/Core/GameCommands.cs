@@ -52,4 +52,38 @@ namespace PocketHex.Core
 
         public override string ToString() => $"ChangeSeat({Issuer}, seat={SeatIndex})";
     }
+
+    /// <summary>Сыграть карту из руки на текущий удар.</summary>
+    [Serializable]
+    public sealed class PlayCardCommand : IGameCommand
+    {
+        public PlayerId Issuer { get; }
+        public CardId Card { get; }
+
+        public PlayCardCommand(PlayerId issuer, CardId card)
+        {
+            Issuer = issuer;
+            Card = card;
+        }
+
+        public override string ToString() => $"PlayCard({Issuer}, {Card})";
+    }
+
+    /// <summary>Выбор карты перед кругом: OfferIndex −1 — пропустить; ReplaceIndex — какую карту отдать, если рука полна.</summary>
+    [Serializable]
+    public sealed class PickCardCommand : IGameCommand
+    {
+        public PlayerId Issuer { get; }
+        public int OfferIndex { get; }
+        public int ReplaceIndex { get; }
+
+        public PickCardCommand(PlayerId issuer, int offerIndex, int replaceIndex = -1)
+        {
+            Issuer = issuer;
+            OfferIndex = offerIndex;
+            ReplaceIndex = replaceIndex;
+        }
+
+        public override string ToString() => $"PickCard({Issuer}, offer={OfferIndex}, replace={ReplaceIndex})";
+    }
 }

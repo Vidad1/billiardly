@@ -186,7 +186,9 @@ namespace PocketHex.Tests
                 using var rig = new TableRig(40f, 20f);
                 var ball = rig.Add(0, Vector2.zero);
                 rig.Init();
-                rig.Table.Effects = new TableEffects { RollingScale = rollingScale };
+                var effects = TableEffects.None;
+                effects.RollingScale = rollingScale;
+                rig.Table.Effects = effects;
                 rig.Table.Strike(0f, 0.3f);
                 rig.Table.RunToRest();
                 return rig.Pos(ball).x;
