@@ -37,7 +37,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.HurryUp).Turns);
             Assert.IsTrue(CardCatalog.Get(CardId.MagnetPockets).OneShot, "магнит — на один удар");
             Assert.AreEqual("1 SHOT", CardCatalog.Get(CardId.MagnetPockets).DurationText);
-            Assert.AreEqual(1, CardCatalog.Get(CardId.DoublePoints).Turns);
+            Assert.IsTrue(CardCatalog.Get(CardId.DoublePoints).OneShot, "x2 — на один удар");
             Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
             Assert.AreEqual(2, CardCatalog.Get(CardId.WeakArm).Turns);
@@ -163,9 +163,12 @@ namespace PocketHex.Tests
             cards.EndTurn(B); // чужой ход ничего не меняет
             Assert.AreEqual(3, cards.EffectsOn(A).Count());
 
+            cards.EndShot(A); // удар сыгран — x2 закончился, остальное держится
+            Assert.AreEqual(1, cards.ModifiersFor(A).PointsMultiplier, "Double Points — на один удар");
+            Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f);
+
             cards.EndTurn(A); // 1-й ход A прошёл
             var m = cards.ModifiersFor(A);
-            Assert.AreEqual(1, m.PointsMultiplier, "Double Points — на один ход");
             Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f, "Weak Arm — ещё один ход");
             Assert.AreEqual(ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
 
@@ -277,7 +280,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(2, cards.ModifiersFor(A).PointsMultiplier);
             Assert.IsTrue(cards.CanPlay(A, CardId.ExtraTime, A), "другую карту — можно");
 
-            cards.EndTurn(A); // x2 закончился
+            cards.EndShot(A); // x2 закончился после удара
             cards.StartTurn();
             Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, A), "после окончания — снова можно");
             Assert.IsTrue(cards.CanPlay(C, CardId.WeakArm, B), "на другого игрока — можно");
