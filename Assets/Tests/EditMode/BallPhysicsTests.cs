@@ -16,70 +16,13 @@ namespace PocketHex.Tests
     /// </summary>
     public class BallPhysicsTests
     {
-        private sealed class Rig : IDisposable
-        {
-            public readonly GameObject Root;
-            public readonly TablePhysics Table;
-            public readonly TableSettings Spec;
-            public readonly BallPhysicsSettings Settings;
-            private readonly Transform _balls;
-
-            public Rig(float length = 2.24f, float width = 1.12f)
-            {
-                Spec = ScriptableObject.CreateInstance<TableSettings>();
-                Spec.length = length;
-                Spec.width = width;
-                Settings = ScriptableObject.CreateInstance<BallPhysicsSettings>();
-                Root = new GameObject("TestTable");
-                Root.transform.position = new Vector3(1000f, 0f, 0f);
-                TableColliders.Build(Root.transform, Spec);
-                _balls = new GameObject("Balls").transform;
-                _balls.SetParent(Root.transform, false);
-                Table = Root.AddComponent<TablePhysics>();
-                Table.Setup(Spec, Settings);
-                Table.AutoStep = false;
-            }
-
-            public Ball Add(int number, Vector2 p)
-            {
-                var go = new GameObject($"Ball_{number}");
-                go.transform.SetParent(_balls, false);
-                go.AddComponent<Rigidbody>();
-                go.AddComponent<SphereCollider>();
-                var ball = go.AddComponent<Ball>();
-                ball.SetNumber(number);
-                go.transform.position = Root.transform.position + new Vector3(p.x, Spec.ballRadius, p.y);
-                return ball;
-            }
-
-            public void AddRack()
-            {
-                foreach (var placement in RackLayout.Standard(Spec)) Add(placement.Number, placement.Position);
-            }
-
-            public void Init()
-            {
-                Table.Initialize();
-                UnityEngine.Physics.SyncTransforms();
-            }
-
-            public Vector2 Pos(Ball b) => Table.ToTable(b.transform.position);
-
-            public void Dispose()
-            {
-                Object.DestroyImmediate(Root);
-                Object.DestroyImmediate(Spec);
-                Object.DestroyImmediate(Settings);
-            }
-        }
-
         private static float Energy(TablePhysics t) => t.Balls.Where(b => !b.Pocketed)
             .Sum(b => b.Body.linearVelocity.sqrMagnitude + 0.4f * b.Radius * b.Radius * b.Body.angularVelocity.sqrMagnitude);
 
         [Test]
         public void StraightShot_DistanceMatchesTheory()
         {
-            using var rig = new Rig(40f, 20f);
+            using var rig = new TableRig(40f, 20f);
             var cue = rig.Add(0, new Vector2(-15f, 0f));
             rig.Init();
             Assert.IsTrue(rig.Table.Strike(0f, 0.3f));
@@ -97,7 +40,7 @@ namespace PocketHex.Tests
         [Test]
         public void HeadOn_StunShot_CueBallNearlyStops()
         {
-            using var rig = new Rig(40f, 20f);
+            using var rig = new TableRig(40f, 20f);
             var cue = rig.Add(0, Vector2.zero);
             var obj = rig.Add(1, new Vector2(rig.Spec.ballRadius * 2 + 0.01f, 0f));
             rig.Init();
@@ -111,7 +54,7 @@ namespace PocketHex.Tests
         [Test]
         public void HeadOn_RollingCueBall_FollowsThrough()
         {
-            using var rig = new Rig(40f, 20f);
+            using var rig = new TableRig(40f, 20f);
             var cue = rig.Add(0, new Vector2(-1.5f, 0f));
             var obj = rig.Add(1, Vector2.zero);
             rig.Init();
@@ -124,7 +67,7 @@ namespace PocketHex.Tests
         [Test]
         public void HeadOn_DrawShot_CueBallComesBack()
         {
-            using var rig = new Rig(40f, 20f);
+            using var rig = new TableRig(40f, 20f);
             var cue = rig.Add(0, new Vector2(-0.3f, 0f));
             rig.Add(1, Vector2.zero);
             rig.Init();
@@ -136,7 +79,7 @@ namespace PocketHex.Tests
         [Test]
         public void Cushion_Rebound_StaysOnTable()
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             var cue = rig.Add(0, Vector2.zero);
             rig.Init();
             rig.Table.Strike(0f, 0.6f);
@@ -160,7 +103,7 @@ namespace PocketHex.Tests
         [TestCase(3)]
         public void CornerPocket_StraightIn(int corner)
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             // Удар по биссектрисе угла (45°), как реально забивают в угловую лузу.
             var target = TableColliders.PocketCenters(rig.Spec)[corner];
             var diagonal = new Vector2(Mathf.Sign(target.x), Mathf.Sign(target.y)).normalized;
@@ -179,7 +122,7 @@ namespace PocketHex.Tests
         [TestCase(5)]
         public void SidePocket_StraightIn(int pocket)
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             float dir = pocket == 4 ? -1f : 1f;
             rig.Add(0, new Vector2(0f, -dir * 0.3f));
             var ball = rig.Add(7, Vector2.zero);
@@ -195,7 +138,7 @@ namespace PocketHex.Tests
         [Test]
         public void Break_NoEscapesNoOverlapsAndFinishes()
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             rig.AddRack();
             rig.Init();
             var start = rig.Table.Balls.ToDictionary(b => b.Number, b => rig.Pos(b));
@@ -232,7 +175,7 @@ namespace PocketHex.Tests
         [Test]
         public void Energy_NeverIncreases()
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             rig.AddRack();
             rig.Init();
             rig.Table.Strike(0.02f, 0.9f, 0.5f);
@@ -250,7 +193,7 @@ namespace PocketHex.Tests
         [Test]
         public void Strike_WhileMoving_Rejected()
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             rig.AddRack();
             rig.Init();
             Assert.IsTrue(rig.Table.Strike(0f, 0.5f));
@@ -261,7 +204,7 @@ namespace PocketHex.Tests
         [Test]
         public void Respot_FindsFreePlace()
         {
-            using var rig = new Rig();
+            using var rig = new TableRig();
             rig.Add(0, Vector2.zero);
             rig.Add(5, rig.Spec.HeadSpot);
             rig.Init();

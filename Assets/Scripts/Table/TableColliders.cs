@@ -53,6 +53,36 @@ namespace PocketHex.Table
             box.contactOffset = 0.01f;
         }
 
+        /// <summary>«Рот» лузы: точка прицеливания посередине и две губки (концы бортов) по краям.</summary>
+        public readonly struct PocketMouth
+        {
+            public readonly Vector2 Target;
+            public readonly Vector2 JawA;
+            public readonly Vector2 JawB;
+
+            public PocketMouth(Vector2 target, Vector2 jawA, Vector2 jawB)
+            {
+                Target = target;
+                JawA = jawA;
+                JawB = jawB;
+            }
+        }
+
+        /// <summary>«Рты» луз в том же порядке, что PocketCenters. Боту выгоднее целиться сюда, а не в центр лузы за углом.</summary>
+        public static PocketMouth[] PocketMouths(TableSettings s)
+        {
+            float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut, side = s.sidePocketMouth / 2f, r = s.ballRadius;
+            PocketMouth Corner(float sx, float sz) => new PocketMouth(
+                new Vector2(sx * (hx - cut / 2f), sz * (hz - cut / 2f)),
+                new Vector2(sx * (hx - cut), sz * hz),
+                new Vector2(sx * hx, sz * (hz - cut)));
+            PocketMouth Side(float sz) => new PocketMouth(
+                new Vector2(0f, sz * (hz + r * 0.5f)),
+                new Vector2(-side, sz * hz),
+                new Vector2(side, sz * hz));
+            return new[] { Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1), Side(-1), Side(1) };
+        }
+
         /// <summary>Центры 6 луз на плоскости стола (x, z): 0–3 угловые против часовой от левой нижней, 4–5 средние.</summary>
         public static Vector2[] PocketCenters(TableSettings s)
         {

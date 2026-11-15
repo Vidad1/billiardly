@@ -122,6 +122,65 @@ namespace PocketHex.Simulation
             Body.angularVelocity = new Vector3(spinSurface.y / Radius, 0f, -spinSurface.x / Radius);
         }
 
+        /// <summary>Снимок шара (относительно стола) — чтобы перенести расстановку в «песочницу» бота.</summary>
+        public struct State
+        {
+            public Vector3 LocalPosition;
+            public Quaternion Rotation;
+            public Vector3 Velocity;
+            public Vector3 AngularVelocity;
+            public bool Pocketed;
+            public int PocketIndex;
+        }
+
+        public State CaptureState(Vector3 tableOrigin)
+        {
+            Cache();
+            bool moving = !Body.isKinematic;
+            return new State
+            {
+                LocalPosition = transform.position - tableOrigin,
+                Rotation = transform.rotation,
+                Velocity = moving ? Body.linearVelocity : Vector3.zero,
+                AngularVelocity = moving ? Body.angularVelocity : Vector3.zero,
+                Pocketed = Pocketed,
+                PocketIndex = PocketIndex,
+            };
+        }
+
+        /// <summary>Применить снимок (используется для стола-песочницы, без анимации падения).</summary>
+        public void ApplyState(State state, Vector3 tableOrigin)
+        {
+            Cache();
+            _dropping = false;
+            Pocketed = state.Pocketed;
+            PocketIndex = state.PocketIndex;
+            var pos = tableOrigin + state.LocalPosition;
+            if (state.Pocketed)
+            {
+                Stop();
+                _collider.enabled = false;
+                Body.isKinematic = true;
+                transform.SetPositionAndRotation(pos, state.Rotation);
+                return;
+            }
+
+            Body.isKinematic = false;
+            _collider.enabled = true;
+            transform.SetPositionAndRotation(pos, state.Rotation);
+            Body.position = pos;
+            Body.rotation = state.Rotation;
+            Body.linearVelocity = state.Velocity;
+            Body.angularVelocity = state.AngularVelocity;
+        }
+
+        /// <summary>Добавить скорость по столу (притяжение лузы от карты «Magnet Pockets»).</summary>
+        public void AddPlanarVelocity(Vector2 dv)
+        {
+            if (Pocketed || Body.isKinematic) return;
+            Body.linearVelocity += new Vector3(dv.x, 0f, dv.y);
+        }
+
         public void Stop()
         {
             if (Body.isKinematic) return;
@@ -130,7 +189,8 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>Трение о сукно за время dt (вызывается перед каждым шагом PhysX).</summary>
-        public void ApplyCloth(float dt, BallPhysicsSettings s)
+        /// <param name="rollingScale">Множитель сопротивления качению (карты «лёд» / «липкое сукно»).</param>
+        public void ApplyCloth(float dt, BallPhysicsSettings s, float rollingScale = 1f)
         {
             if (Pocketed || Body.isKinematic) return;
 
@@ -158,7 +218,7 @@ namespace PocketHex.Simulation
             {
                 // Чистое качение: тормозим сопротивлением качению, вращение согласовано со скоростью.
                 float speed = v.magnitude;
-                float dec = s.rollingFriction * Gravity * left;
+                float dec = s.rollingFriction * rollingScale * Gravity * left;
                 v = speed <= dec ? Vector2.zero : v * ((speed - dec) / speed);
                 w.x = v.y / r;
                 w.z = -v.x / r;

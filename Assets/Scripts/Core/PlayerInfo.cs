@@ -21,6 +21,14 @@ namespace PocketHex.Core
         public override string ToString() => $"P{Value}";
     }
 
+    /// <summary>Уровень бота.</summary>
+    public enum BotLevel
+    {
+        Easy = 0,   // заметно промахивается, не всегда выбирает лучший удар
+        Medium = 1, // лучший удар «на глаз», небольшая ошибка
+        Hard = 2,   // проигрывает варианты на физике и думает о следующем ударе
+    }
+
     /// <summary>
     /// Данные участника матча — без какой-либо визуализации.
     /// Как игрок выглядит на столе (кий, в будущем — персонаж) решает «аватар» в слое Game.
@@ -31,6 +39,9 @@ namespace PocketHex.Core
         public PlayerId Id;
         public string DisplayName;
         public bool IsBot;
+
+        /// <summary>Уровень (только для ботов).</summary>
+        public BotLevel BotLevel = BotLevel.Medium;
 
         /// <summary>Индекс цвета игрока (для кия и интерфейса).</summary>
         public int ColorIndex;
