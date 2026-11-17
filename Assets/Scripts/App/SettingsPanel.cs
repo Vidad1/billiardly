@@ -103,6 +103,25 @@ namespace PocketHex.App
                 GameSettings.MasterVolume = v;
                 PreviewSound();
             }, Percent);
+            SliderRow(col, "MUSIC", 0f, 1f, PocketHex.Audio.Music.Volume, v => PocketHex.Audio.Music.Volume = v, Percent);
+
+            // благодарности: музыка (как требует лицензия), звуки, шрифт
+            UiKit.Text(col, "CREDITS", 20, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(26f);
+            var credits = UiKit.Text(col, CreditsText(), 14, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
+            credits.Size(150f).flexibleHeight = 1f;
+        }
+
+        /// <summary>Текст благодарностей: треки из MusicLibrary, звуки ElevenLabs, шрифт.</summary>
+        public static string CreditsText()
+        {
+            var sb = new System.Text.StringBuilder();
+            var lib = PocketHex.Audio.MusicLibrary.Current;
+            if (lib != null)
+                foreach (var t in lib.tracks)
+                    sb.AppendLine(!string.IsNullOrEmpty(t.credit) ? t.credit.Trim() : $"Music: \"{t.title}\" by {t.artist}");
+            sb.AppendLine("Sound effects made with ElevenLabs (elevenlabs.io)");
+            sb.Append("Font: ZeroCool");
+            return sb.ToString();
         }
 
         private static string Percent(float v) => $"{Mathf.RoundToInt(v * 100f)}%";
@@ -127,8 +146,8 @@ namespace PocketHex.App
                 ("MOUSE", "look around"),
                 ("E / LEFT CLICK", "use: table, mirror, roulette, chair"),
                 ("SPACE", "stand up from a chair"),
+                ("ESC", "pause (and the room code online)"),
                 ("C", "copy the room code (online)"),
-                ("ESC", "pause"),
             }),
             ("AT THE TABLE", new[]
             {
@@ -144,7 +163,7 @@ namespace PocketHex.App
             {
                 ("A / D OR ARROWS", "choose a card or a pocket"),
                 ("SPACE", "take or play the card"),
-                ("ENTER", "done with cards this turn"),
+                ("ENTER", "skip: done with cards this turn"),
                 ("BACKSPACE", "cancel choosing a pocket (Brick Wall)"),
             }),
             ("CHAT (ONLINE)", new[]

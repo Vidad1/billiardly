@@ -196,6 +196,26 @@ namespace PocketHex.App
 
         private GUIStyle _field;
 
+        /// <summary>Разбить текст по словам на строки не шире width.</summary>
+        private static List<string> Wrap(string text, float width)
+        {
+            var rows = new List<string>();
+            string cur = "";
+            foreach (var word in (text ?? "").Split(' '))
+            {
+                string next = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length > 0 && Gui.MeasureText(next, FontSize) > width)
+                {
+                    rows.Add(cur);
+                    cur = word;
+                }
+                else cur = next;
+            }
+
+            rows.Add(cur);
+            return rows;
+        }
+
         private void OnGUI()
         {
             if (!NetSession.IsOnline || !InGame) return;
@@ -213,16 +233,16 @@ namespace PocketHex.App
                 float age = Time.unscaledTime - line.time;
                 if (!Typing && age > ShowSeconds) break;
                 float alpha = Typing ? 1f : Mathf.Clamp01((ShowSeconds - age) / 1.5f);
-                y -= 24f;
-                float nameW = 0f;
-                if (line.who != null)
-                {
-                    string who = line.who + ": ";
-                    nameW = Gui.MeasureText(who, FontSize);
-                    Gui.OutlinedLabel(new Rect(x, y, nameW + 4, 24), who, FontSize, Fade(line.color, alpha), TextAnchor.MiddleLeft);
-                }
-
-                Gui.OutlinedLabel(new Rect(x + nameW, y, 760, 24), line.text, FontSize, Fade(line.who != null ? Color.white : SystemColor, alpha), TextAnchor.MiddleLeft);
+                // длинное сообщение — в несколько строк (не дальше 460 пикселей: в матче по центру шкала силы, справа карты)
+                const float maxW = 460f;
+                string who = line.who != null ? line.who + ": " : null;
+                float nameW = who != null ? Gui.MeasureText(who, FontSize) : 0f;
+                var rows = Wrap(line.text, maxW - nameW);
+                y -= 24f * rows.Count;
+                if (who != null) Gui.OutlinedLabel(new Rect(x, y, nameW + 4, 24), who, FontSize, Fade(line.color, alpha), TextAnchor.MiddleLeft);
+                for (int k = 0; k < rows.Count; k++)
+                    Gui.OutlinedLabel(new Rect(x + nameW, y + 24f * k, maxW - nameW + 20, 24), rows[k], FontSize,
+                        Fade(line.who != null ? Color.white : SystemColor, alpha), TextAnchor.MiddleLeft);
                 shown++;
             }
 

@@ -132,7 +132,7 @@ namespace PocketHex.Gameplay
             // сетка для ботов: комната с мебелью и бортиками стола (боты обходят бочки, стулья, стойку…)
             HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
             LockCursor(true);
-            Toast("Walk up to the pool table to join the game", Color.white, 4f);
+            Toast("Walk up to the pool table and look at it to join the game", Color.white, 4f);
 
             if (Online)
             {
@@ -141,7 +141,7 @@ namespace PocketHex.Gameplay
                 _net.ActReceived += OnRemoteAct;
                 if (_game.Net != null) _game.Net.MatchStarting += OnOnlineMatchStart;
                 SyncRemotes();
-                if (_net.IsHost) Toast($"Room code: {_net.Code} — share it with your friends", new Color(1f, 0.85f, 0.35f), 6f);
+                if (_net.IsHost) Toast("Room created — press Esc to see the code for your friends", new Color(1f, 0.85f, 0.35f), 6f);
                 else if (_net.Me != null && _net.Me.spectator) Toast("A match is in progress — you'll play in the next one", new Color(1f, 0.85f, 0.35f), 6f);
             }
         }
@@ -445,8 +445,6 @@ namespace PocketHex.Gameplay
                 _self.transform.localPosition = Vector3.down * CharacterAvatar.SitDrop(s.height);
                 _self.Sit(s.legs);
             }
-
-            Toast(seat < HubLayout.DiningSeats ? "Look at the crabs or your beer and press E" : "Look at your beer and press E", Color.white, 3f);
         }
 
         private void StandUp()
@@ -500,7 +498,7 @@ namespace PocketHex.Gameplay
         {
             _busyEating = true;
             _net?.SendAct(HubAct.Eat, _mySeat);
-            yield return _dining.Eat(MyMouth, () => Toast("Yum! Delicious crab", new Color(1f, 0.6f, 0.4f), 1.5f));
+            yield return _dining.Eat(MyMouth, () => { });
             _busyEating = false;
         }
 
@@ -515,7 +513,6 @@ namespace PocketHex.Gameplay
             _busyEating = true;
             _net?.SendAct(HubAct.Drink, seat);
             yield return _dining.Drink(seat, MyMouth, _cam.transform.forward);
-            Toast("Cheers!", new Color(1f, 0.85f, 0.35f), 1.2f);
             _busyEating = false;
         }
 
@@ -573,12 +570,7 @@ namespace PocketHex.Gameplay
             if (_mySeat >= 0 && kb != null && kb.spaceKey.wasPressedThisFrame && !_busyEating) StandUp();
 
             // C — скопировать код комнаты (отправить друзьям)
-            if (Online && kb != null && kb.cKey.wasPressedThisFrame && !string.IsNullOrEmpty(_net.Code))
-            {
-                GUIUtility.systemCopyBuffer = _net.Code;
-                Sfx.Play(SoundId.UiClick);
-                Toast($"Room code {_net.Code} copied", new Color(0.5f, 1f, 0.5f), 2f);
-            }
+            if (Online && kb != null && kb.cKey.wasPressedThisFrame) CopyCode();
 
             // тело в зеркале повторяет игрока: поворот и шаги
             if (_self != null)
@@ -607,7 +599,7 @@ namespace PocketHex.Gameplay
             }
             else
             {
-                SetHover(FindTarget() ?? NearTable());
+                SetHover(FindTarget()); // стол — только когда смотришь на него (и стоишь рядом)
                 if (use && _hover != null) _hover.OnUse?.Invoke();
             }
 
@@ -721,14 +713,15 @@ namespace PocketHex.Gameplay
             }
 
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), _mySeat >= 0
-                ? "Mouse — look  •  E — eat / drink  •  Space — stand up  •  Esc — pause"
-                : "WASD — move  •  Shift — run  •  Mouse — look  •  E — interact  •  Esc — pause", 17, Color.white);
+                ? "E — eat / drink  •  Space — stand up"
+                : "WASD — move  •  Shift — run  •  E — interact", 17, Color.white);
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
                 if (_settingsOpen) return; // открыто окно настроек (uGUI)
 
-                var r = Gui.Centered(320, 220);
+                bool showCode = Online && !string.IsNullOrEmpty(_net.Code);
+                var r = Gui.Centered(320, showCode ? 290 : 220);
                 Gui.Card(r, Gui.Panel, 18f);
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
@@ -741,25 +734,38 @@ namespace PocketHex.Gameplay
                         _settingsClosedFrame = Time.frameCount;
                     });
                 }
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), Online ? "Leave room" : "Menu", new Color(0.3f, 0.5f, 0.8f)))
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Main menu", new Color(0.3f, 0.5f, 0.8f)))
                 {
                     if (Online) GameSession.Instance.LeaveOnline();
                     else GameSession.GoToMenu();
                 }
+
+                // код комнаты — под кнопкой: друзьям для входа (C или кнопка — скопировать)
+                if (showCode)
+                {
+                    Gui.Text(new Rect(r.x, r.y + 214, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
+                    if (Gui.CartoonButton(new Rect(r.x + 90, r.y + 246, r.width - 180, 30), "Copy", new Color(0.55f, 0.55f, 0.6f))) CopyCode();
+                }
             }
         }
 
-        /// <summary>Слева вверху: код комнаты и список игроков (кто готов).</summary>
+        private void CopyCode()
+        {
+            if (!Online || string.IsNullOrEmpty(_net.Code)) return;
+            GUIUtility.systemCopyBuffer = _net.Code;
+            Sfx.Play(SoundId.UiClick);
+            Toast($"Room code {_net.Code} copied", new Color(0.5f, 1f, 0.5f), 2f);
+        }
+
+        /// <summary>Слева вверху: список игроков (кто готов). Код комнаты — в меню паузы (Esc).</summary>
         private void DrawRoomPanel()
         {
             var lobby = _net.Lobby;
             var members = lobby.members;
             bool match = lobby.matchRunning;
-            var r = new Rect(16, 16, 320, 56 + members.Count * 30 + (match ? 28 : 0));
+            var r = new Rect(16, 16, 320, 16 + members.Count * 30 + (match ? 28 : 0));
             Gui.Card(r, Gui.Panel, 12f, 2f);
-            Gui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 30), $"Room code: {_net.Code}", 20, Gui.Ink);
-            Gui.Text(new Rect(r.x, r.y + 6, r.width - 14, 30), "C — copy", 13, new Color(0.45f, 0.42f, 0.45f), TextAnchor.MiddleRight);
-            float y = r.y + 40;
+            float y = r.y + 8;
             if (match)
             {
                 // идёт матч: счёт и чей ход (видят те, кто остался в комнате)
@@ -769,7 +775,7 @@ namespace PocketHex.Gameplay
             foreach (var m in members)
             {
                 Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
-                string who = m.name + (m.clientId == _net.LocalClientId ? " (you)" : "") + (IsHostMember(m) ? " (host)" : "");
+                string who = m.name + (IsHostMember(m) ? " (host)" : "");
                 Gui.Text(new Rect(r.x + 32, y, r.width - 110, 30), who, 17, Gui.Ink);
                 string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score : m.ready ? "ready" : "";
                 Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
