@@ -81,6 +81,8 @@ namespace PocketHex.Gameplay
             if (tableCamera != null) tableCamera.enabled = false;
             _cam.fieldOfView = GameSettings.FieldOfView;
             _cam.cullingMask &= ~(1 << MirrorReflection.SelfLayer);
+            // потолок виден всегда: камера стола могла успеть спрятать его (вид сверху) до того, как её выключили
+            _cam.cullingMask |= 1 << RoomLighting.OverheadLayer;
 
             var me = new GameObject("LocalPlayer");
             me.transform.position = HubLayout.Spawn;

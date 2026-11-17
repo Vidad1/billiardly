@@ -84,7 +84,7 @@ namespace PocketHex.Gameplay
             _aimLine.transform.SetParent(transform, false);
             _aimLine.positionCount = 2;
             // линия прицела: яркая и потолще, с тёмной каймой — видна и на светлом сукне, и издалека
-            _aimLine.widthMultiplier = 0.009f;
+            _aimLine.widthMultiplier = 0.007f;
             _aimLine.numCapVertices = 4;
             _aimLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _aimLine.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 0.97f, 0.8f) };
@@ -92,7 +92,7 @@ namespace PocketHex.Gameplay
             _aimEdge = new GameObject("AimLineEdge").AddComponent<LineRenderer>();
             _aimEdge.transform.SetParent(transform, false);
             _aimEdge.positionCount = 2;
-            _aimEdge.widthMultiplier = 0.016f;
+            _aimEdge.widthMultiplier = 0.0125f;
             _aimEdge.numCapVertices = 4;
             _aimEdge.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _aimEdge.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(0.12f, 0.1f, 0.14f) };

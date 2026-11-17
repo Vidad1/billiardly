@@ -58,6 +58,12 @@ namespace PocketHex.Gameplay
 
         private void OnEnable() => _camera = GetComponent<Camera>();
 
+        // камеру стола выключили (комната) — потолок и лампу снова показывать
+        private void OnDisable()
+        {
+            if (_camera != null) _camera.cullingMask |= 1 << RoomLighting.OverheadLayer;
+        }
+
         private void OnValidate()
         {
             if (_camera == null) _camera = GetComponent<Camera>();
