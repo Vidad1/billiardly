@@ -112,17 +112,16 @@ namespace PocketHex.App
             credits.Size(90f).flexibleHeight = 1f;
         }
 
-        /// <summary>Текст благодарностей: треки из MusicLibrary, звуки ElevenLabs, шрифт.</summary>
+        /// <summary>Благодарности: имена авторов музыки из MusicLibrary.</summary>
         public static string CreditsText()
         {
-            var sb = new System.Text.StringBuilder();
+            // только имена авторов музыки (без названий треков и лицензий)
             var lib = PocketHex.Audio.MusicLibrary.Current;
-            if (lib != null)
-                foreach (var t in lib.tracks)
-                    sb.AppendLine(!string.IsNullOrEmpty(t.credit) ? t.credit.Trim() : $"Music: \"{t.title}\" by {t.artist}");
-            sb.AppendLine("Sound effects made with ElevenLabs (elevenlabs.io)");
-            sb.Append("Font: ZeroCool");
-            return sb.ToString();
+            if (lib == null) return "";
+            var artists = new List<string>();
+            foreach (var t in lib.tracks)
+                if (!string.IsNullOrWhiteSpace(t.artist) && !artists.Contains(t.artist.Trim())) artists.Add(t.artist.Trim());
+            return string.Join("\n", artists);
         }
 
         private static string Percent(float v) => $"{Mathf.RoundToInt(v * 100f)}%";

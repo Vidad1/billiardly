@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8393c267b014e678fb9dc26e4fef9c, type: 3}
   m_Name: RoomLightSettings
   m_EditorClassIdentifier: PocketHex::PocketHex.Gameplay.RoomLightSettings
-  sunIntensity: 0.55
+  sunIntensity: 0.62
   ambient: 0.62
-  poolIntensity: 4.2
+  poolIntensity: 3.1
   poolRange: 3.4
   poolAngle: 125
   poolInnerAngle: 70
