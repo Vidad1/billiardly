@@ -48,10 +48,16 @@ namespace PocketHex.Core
         }
 
         /// <summary>Следующая ставка по кнопкам «−» / «+» (шаг $10, от $10 до всех денег).</summary>
-        public static int StepBet(int bet, int direction, int money)
+        public static int StepBet(int bet, int direction, int money) => AddBet(bet, direction * BetStep, money);
+
+        /// <summary>Быстрые кнопки +$100 / +$300 / +$500: прибавить к ставке, но не больше всех денег.</summary>
+        public static readonly IReadOnlyList<int> QuickAdds = new[] { 100, 300, 500 };
+
+        /// <summary>Ставка + amount (шаг $10), от $10 до всех денег.</summary>
+        public static int AddBet(int bet, int amount, int money)
         {
             int max = Math.Max(MinBet, money - money % BetStep);
-            return Math.Max(MinBet, Math.Min(max, bet + direction * BetStep));
+            return Math.Max(MinBet, Math.Min(max, bet + amount));
         }
     }
 }

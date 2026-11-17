@@ -9,11 +9,12 @@ Pocket Hex — персонаж (low-poly, в стиле картины на с�
 Каждая часть — отдельный объект, его центр — в шарнире (Unity двигает части кодом, без скелета):
   • Body (туловище, шея), LegL / LegR (центр — тазобедренный сустав), ArmL / ArmR (центр — плечо);
   • Head (голова, лицо; центр — шея) и всё, что на голове: Hair, Brows_1..3, Mustache_1..5,
-    Hat_Beanie, Hat_Cap, Hat_Fedora, Hat_TopHat, Hat_Crown, Hat_Pirate (центр — та же точка шеи).
+    Hat_Beanie, Hat_Cap, Hat_Fedora, Hat_TopHat, Hat_Crown, Hat_Pirate, Hat_Cowboy, Hat_Viking, Hat_Wizard,
+    Hat_Beret (центр — та же точка шеи).
 Материалы CH_Skin, CH_Shirt, CH_Hair перекрашиваются в Unity (кастомизация); у рубашки есть UV для узоров.
 """
 import bpy, bmesh, math
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 EXPORT = "/Users/vidadi/Pool/Assets/Models/Character.fbx"
 
@@ -40,7 +41,10 @@ M = {
     "CH_EyeWhite": mat("CH_EyeWhite", "F7F4EE"), "CH_Pupil": mat("CH_Pupil", "1E1B22"), "CH_Mouth": mat("CH_Mouth", "5A2A2A"),
     "CH_Beanie": mat("CH_Beanie", "2F5E6E"), "CH_Pom": mat("CH_Pom", "F4EFE4"), "CH_Cap": mat("CH_Cap", "D8402F"),
     "CH_Fedora": mat("CH_Fedora", "6B5440"), "CH_HatBand": mat("CH_HatBand", "2A2026"), "CH_TopHat": mat("CH_TopHat", "26232B"),
-    "CH_Gold": mat("CH_Gold", "E8B830", 0.3, 1.0), "CH_Gem": mat("CH_Gem", "D8402F", 0.2), "CH_Pirate": mat("CH_Pirate", "1E1B22"),
+    "CH_Gold": mat("CH_Gold", "E8B830", 0.3, 1.0), "CH_Gem": mat("CH_Gem", "D8402F", 0.2), "CH_Pirate": mat("CH_Pirate", "2B2630"),
+    "CH_Bone": mat("CH_Bone", "F2ECDD", 0.6), "CH_Feather": mat("CH_Feather", "C9352B"), "CH_Cowboy": mat("CH_Cowboy", "B07A45"),
+    "CH_Leather": mat("CH_Leather", "5A3A26", 0.6), "CH_Steel": mat("CH_Steel", "B8BEC8", 0.3, 1.0), "CH_Horn": mat("CH_Horn", "EFE6CF", 0.6),
+    "CH_Wizard": mat("CH_Wizard", "3B3A8C"), "CH_Beret": mat("CH_Beret", "B8322C"),
 }
 
 sc = bpy.data.scenes.get("PH_Character") or bpy.data.scenes.new("PH_Character")
@@ -110,6 +114,107 @@ def lathe(profile, cx, cy, material, seg=14, smooth=True):
                 bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return add(bm, material, "lathe", smooth)
+
+
+def tube(path, radii, material, seg=12, smooth=True):
+    """Изогнутая труба по точкам пути с радиусом в каждой точке (0 — острый конец): рога, конус колпака, перо."""
+    pts = [Vector(p) for p in path]
+    n = len(pts)
+    tans = []
+    for i in range(n):
+        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+        tans.append((b - a).normalized())
+    normal = tans[0].orthogonal().normalized()
+    bm = bmesh.new()
+    rings = []
+    for i in range(n):
+        if i > 0:
+            normal = tans[i - 1].rotation_difference(tans[i]) @ normal
+        bin_ = tans[i].cross(normal).normalized()
+        if radii[i] <= 1e-5:
+            rings.append([bm.verts.new(pts[i])])
+        else:
+            rings.append([bm.verts.new(pts[i] + radii[i] * (math.cos(2 * math.pi * k / seg) * normal + math.sin(2 * math.pi * k / seg) * bin_))
+                          for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        if len(a) == 1:
+            for k in range(seg):
+                bm.faces.new((a[0], b[(k + 1) % seg], b[k]))
+        elif len(b) == 1:
+            for k in range(seg):
+                bm.faces.new((a[k], a[(k + 1) % seg], b[0]))
+        else:
+            for k in range(seg):
+                bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    if len(rings[0]) > 1:
+        bm.faces.new(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return add(bm, material, "tube", smooth)
+
+
+def brim(z0, r_in, r_out, lift, thick, material, cy=0.005, nt=64, nr=6):
+    """Поля шляпы: кольцо от r_in до r_out(θ), высота z0 + lift(θ, t) (t = 0 у тульи, 1 — у края), толщина thick.
+    θ — угол вокруг головы (перед лица — −90°)."""
+    bm = bmesh.new()
+    top, bot = [], []
+    for i in range(nt):
+        th = 2 * math.pi * i / nt
+        rt, rb = [], []
+        for j in range(nr + 1):
+            t = j / nr
+            r = r_in + (r_out(th) - r_in) * t
+            x, y = r * math.cos(th), cy + r * math.sin(th)
+            z = z0 + lift(th, t)
+            rt.append(bm.verts.new((x, y, z)))
+            rb.append(bm.verts.new((x, y, z - thick)))
+        top.append(rt)
+        bot.append(rb)
+    for i in range(nt):
+        i2 = (i + 1) % nt
+        for j in range(nr):
+            bm.faces.new((top[i][j], top[i2][j], top[i2][j + 1], top[i][j + 1]))
+            bm.faces.new((bot[i][j + 1], bot[i2][j + 1], bot[i2][j], bot[i][j]))
+        bm.faces.new((top[i][nr], top[i2][nr], bot[i2][nr], bot[i][nr]))
+        bm.faces.new((bot[i][0], bot[i2][0], top[i2][0], top[i][0]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return add(bm, material, "brim", True)
+
+
+def brim_edge(z0, r_out, lift, thick, cy=0.005, n=72):
+    """Точки по краю полей (посередине толщины) — для окантовки."""
+    pts = []
+    for i in range(n + 1):
+        th = 2 * math.pi * i / n
+        r = r_out(th)
+        pts.append((r * math.cos(th), cy + r * math.sin(th), z0 + lift(th, 1.0) - thick / 2))
+    return pts
+
+
+def star(c, normal, r, thick, material):
+    """Пятиконечная звезда-пластинка, лицом по normal."""
+    nrm = Vector(normal).normalized()
+    u = nrm.cross(Vector((0, 0, 1)))
+    if u.length < 1e-4:
+        u = Vector((1, 0, 0))
+    u.normalize()
+    v = nrm.cross(u).normalized()
+    bm = bmesh.new()
+    front, back = [], []
+    for k in range(10):
+        a = math.pi / 2 + 2 * math.pi * k / 10
+        rr = r if k % 2 == 0 else r * 0.45
+        p = Vector(c) + rr * (math.cos(a) * u + math.sin(a) * v)
+        front.append(bm.verts.new(p + nrm * thick))
+        back.append(bm.verts.new(p))
+    bm.faces.new(front)
+    bm.faces.new(list(reversed(back)))
+    for k in range(10):
+        k2 = (k + 1) % 10
+        bm.faces.new((front[k], back[k], back[k2], front[k2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return add(bm, material, "star", False)
 
 
 def group(name, pivot):
@@ -265,33 +370,123 @@ for k in range(6):
     ell((cx * 1.04, cy * 1.04 - 0.0002, TOPZ - 0.005), (0.016, 0.01, 0.016), "CH_Gem", 6, 4)
 group("Hat_Crown", NECK)
 
-# пиратская треуголка (платная): тулья + три загнутых поля + белый череп спереди
-ell((0, 0.01, TOPZ + 0.005), (0.16, 0.152, 0.1), "CH_Pirate", 14, 8)
-for k in range(3):
-    a = -math.pi / 2 + 2 * math.pi * k / 3
-    d = Vector((math.cos(a), math.sin(a), 0))
-    side = Vector((-d.y, d.x, 0))
-    c = Vector((0, 0.01, TOPZ - 0.01)) + d * 0.14
-    bm = bmesh.new()
-    p = [c - side * 0.17 + Vector((0, 0, -0.02)), c + side * 0.17 + Vector((0, 0, -0.02)), c + side * 0.12 + d * 0.07 + Vector((0, 0, 0.09)),
-         c - side * 0.12 + d * 0.07 + Vector((0, 0, 0.09))]
-    vs = [bm.verts.new(x) for x in p]
-    vs2 = [bm.verts.new(x + d * 0.012) for x in p]
-    bm.faces.new(vs)
-    bm.faces.new(list(reversed(vs2)))
-    for i in range(4):
-        j = (i + 1) % 4
-        bm.faces.new((vs[i], vs[j], vs2[j], vs2[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    add(bm, "CH_Pirate", "flap", smooth=False)
-ell((0, -0.205, TOPZ + 0.03), (0.03, 0.01, 0.03), "CH_Pom", 8, 6)
+# пиратская треуголка (платная): мягкая тулья, поля загнуты вверх с трёх сторон (углы — вперёд и назад-вбок),
+# золотая окантовка по краю, спереди — череп с костями, сбоку — красное перо
+PZ = TOPZ - 0.03
+
+
+def corner3(th, w=0.45):
+    best = 0.0
+    for k in range(3):
+        c = -math.pi / 2 + 2 * math.pi * k / 3
+        d = math.atan2(math.sin(th - c), math.cos(th - c))
+        best = max(best, math.exp(-(d / w) ** 2))
+    return best
+
+
+def pirate_r(th):
+    return 0.245 + 0.065 * corner3(th)
+
+
+def pirate_lift(th, t):
+    c = corner3(th)
+    return 0.165 * (1 - c) ** 1.3 * t ** 1.5 + 0.02 * c * t
+
+
+lathe([(0.163, PZ - 0.012), (0.161, PZ + 0.05), (0.15, PZ + 0.1), (0.115, PZ + 0.135), (0.06, PZ + 0.15), (0.0, PZ + 0.152)], 0, 0.005, "CH_Pirate", 20)
+brim(PZ, 0.15, pirate_r, pirate_lift, 0.012, "CH_Pirate", nt=72, nr=7)
+edge = brim_edge(PZ, pirate_r, pirate_lift, 0.012, n=72)
+for p0, p1 in zip(edge, edge[1:]):
+    rod(p0, p1, 0.0085, "CH_Gold", 6)
+# череп и кости на тулье спереди
+SY, SZ = -0.158, PZ + 0.075
+for s in (-1, 1):
+    rod((s * -0.048, SY + 0.004, SZ - 0.042), (s * 0.048, SY + 0.004, SZ + 0.036), 0.0065, "CH_Bone", 6)
+    for e in (-1, 1):
+        for q in (-1, 1):
+            ell((e * s * -0.048 + q * 0.006 * e, SY + 0.004, SZ + (-0.042 if e == 1 else 0.036) + q * 0.004), (0.008, 0.007, 0.008), "CH_Bone", 6, 4)
+ell((0, SY - 0.004, SZ + 0.006), (0.031, 0.014, 0.03), "CH_Bone", 12, 8)
+ell((0, SY - 0.002, SZ - 0.022), (0.019, 0.011, 0.012), "CH_Bone", 10, 6)
+for s in (-1, 1):
+    ell((s * 0.012, SY - 0.017, SZ + 0.008), (0.009, 0.004, 0.01), "CH_Pupil", 8, 4)
+ell((0, SY - 0.017, SZ - 0.008), (0.004, 0.003, 0.005), "CH_Pupil", 6, 4)
+# перо
+tube([(0.125, 0.07, PZ + 0.05), (0.145, 0.095, PZ + 0.1), (0.16, 0.13, PZ + 0.15), (0.165, 0.175, PZ + 0.195),
+      (0.155, 0.22, PZ + 0.23), (0.135, 0.265, PZ + 0.25), (0.11, 0.3, PZ + 0.255)],
+     [0.005, 0.014, 0.02, 0.021, 0.017, 0.01, 0.0], "CH_Feather", 12)
 group("Hat_Pirate", NECK)
+
+# ковбойская шляпа (платная): тулья с вмятиной, поля загнуты по бокам, кожаная лента с пряжкой
+CZ = TOPZ - 0.035
+
+
+def cowboy_r(th):
+    return 0.275 + 0.03 * abs(math.sin(th))
+
+
+def cowboy_lift(th, t):
+    return 0.105 * abs(math.cos(th)) ** 2.5 * t ** 2.2 - 0.022 * abs(math.sin(th)) * t
+
+
+lathe([(0.157, CZ - 0.012), (0.153, CZ + 0.07), (0.138, CZ + 0.13), (0.085, CZ + 0.152), (0.035, CZ + 0.128), (0.0, CZ + 0.122)], 0, 0.005, "CH_Cowboy", 20)
+brim(CZ, 0.15, cowboy_r, cowboy_lift, 0.01, "CH_Cowboy", nt=72, nr=7)
+lathe([(0.157, CZ - 0.002), (0.162, CZ - 0.002), (0.161, CZ + 0.03), (0.155, CZ + 0.03)], 0, 0.005, "CH_Leather", 20)
+ell((0, -0.157, CZ + 0.014), (0.02, 0.007, 0.015), "CH_Gold", 8, 6)
+edge = brim_edge(CZ, cowboy_r, cowboy_lift, 0.01, n=72)
+for p0, p1 in zip(edge, edge[1:]):
+    rod(p0, p1, 0.0055, "CH_Leather", 6)
+group("Hat_Cowboy", NECK)
+
+# шлем викинга (платный): стальной купол, кожаный обод с заклёпками, перекрестье, наносник и рога
+VZ = TOPZ - 0.07
+lathe([(0.168, VZ), (0.168, VZ + 0.05), (0.156, VZ + 0.12), (0.122, VZ + 0.18), (0.066, VZ + 0.216), (0.0, VZ + 0.226)], 0, 0.005, "CH_Steel", 22)
+lathe([(0.168, VZ - 0.006), (0.177, VZ - 0.006), (0.177, VZ + 0.036), (0.168, VZ + 0.036)], 0, 0.005, "CH_Leather", 22)
+for k in range(16):
+    a = 2 * math.pi * k / 16
+    ell((0.178 * math.cos(a), 0.005 + 0.178 * math.sin(a), VZ + 0.015), (0.008, 0.008, 0.008), "CH_Gold", 6, 4)
+for axis in (0, 1):
+    arc = []
+    for k in range(13):
+        ph = math.radians(-78 + 156 * k / 12)
+        r = 0.171 * math.sin(ph)
+        z = VZ + 0.03 + 0.2 * math.cos(ph)
+        arc.append((r, 0.005, z) if axis == 0 else (0.0, 0.005 + r, z))
+    for p0, p1 in zip(arc, arc[1:]):
+        rod(p0, p1, 0.011, "CH_Gold", 6)
+tube([(0, -0.166, VZ + 0.03), (0, -0.171, VZ - 0.03), (0, -0.168, HZ + 0.005)], [0.014, 0.012, 0.009], "CH_Steel", 8)
+for s in (-1, 1):
+    tube([(s * 0.155, 0.0, VZ + 0.06), (s * 0.21, -0.005, VZ + 0.085), (s * 0.255, -0.02, VZ + 0.14), (s * 0.275, -0.04, VZ + 0.205),
+          (s * 0.268, -0.06, VZ + 0.26)], [0.043, 0.036, 0.026, 0.014, 0.0], "CH_Horn", 14)
+    tube([(s * 0.152, 0.0, VZ + 0.06), (s * 0.185, -0.002, VZ + 0.07)], [0.048, 0.046], "CH_Gold", 14)
+group("Hat_Viking", NECK)
+
+# колпак волшебника (платный): широкие волнистые поля, загнутый конус, золотая лента и звёзды
+WZ = TOPZ - 0.035
+brim(WZ, 0.14, lambda th: 0.265, lambda th, t: -0.025 * t ** 1.5 + 0.014 * math.sin(5 * th) * t ** 2, 0.01, "CH_Wizard", nt=72, nr=6)
+tube([(0, 0.005, WZ - 0.01), (0, 0.01, WZ + 0.12), (0, 0.03, WZ + 0.24), (0, 0.08, WZ + 0.33), (0, 0.15, WZ + 0.37), (0, 0.21, WZ + 0.355)],
+     [0.158, 0.13, 0.095, 0.06, 0.03, 0.0], "CH_Wizard", 18)
+lathe([(0.153, WZ - 0.004), (0.161, WZ - 0.004), (0.158, WZ + 0.035), (0.148, WZ + 0.035)], 0, 0.005, "CH_Gold", 20)
+for h, rr, cy, ang, size in ((WZ + 0.075, 0.148, 0.007, -150, 0.026), (WZ + 0.13, 0.128, 0.011, -105, 0.03), (WZ + 0.22, 0.1, 0.027, -60, 0.022)):
+    a = math.radians(ang)
+    d = Vector((math.cos(a), math.sin(a), 0.18)).normalized()
+    star((rr * math.cos(a) * 1.01, cy + rr * math.sin(a) * 1.01, h), d, size, 0.006, "CH_Gold")
+group("Hat_Wizard", NECK)
+
+# берет (платный): мягкий блин одним куском, сдвинут набок, с хвостиком
+beret = lathe([(0.152, TOPZ - 0.062), (0.158, TOPZ - 0.04), (0.185, TOPZ - 0.008), (0.198, TOPZ + 0.014), (0.175, TOPZ + 0.04),
+               (0.105, TOPZ + 0.06), (0.0, TOPZ + 0.066)], 0, 0.005, "CH_Beret", 22)
+tilt, pivot = Matrix.Rotation(math.radians(-12), 3, 'Y'), Vector((0, 0.005, TOPZ - 0.062))
+for v in beret.data.vertices:
+    v.co = tilt @ (v.co - pivot) + pivot
+ell(tilt @ (Vector((0, 0.005, TOPZ + 0.08)) - pivot) + pivot, (0.011, 0.011, 0.02), "CH_Beret", 6, 4)
+group("Hat_Beret", NECK)
 
 # ----------------------------------------------------------------------------- экспорт
 
 names = ["Body", "LegL", "LegR", "ArmL", "ArmR", "Head", "Hair", "Brows_1", "Brows_2", "Brows_3",
          "Mustache_1", "Mustache_2", "Mustache_3", "Mustache_4", "Mustache_5",
-         "Hat_Beanie", "Hat_Cap", "Hat_Fedora", "Hat_TopHat", "Hat_Crown", "Hat_Pirate"]
+         "Hat_Beanie", "Hat_Cap", "Hat_Fedora", "Hat_TopHat", "Hat_Crown", "Hat_Pirate",
+         "Hat_Cowboy", "Hat_Viking", "Hat_Wizard", "Hat_Beret"]
 for n in names:
     o = sc.objects[n]
     if not any(m.type == 'TRIANGULATE' for m in o.modifiers):

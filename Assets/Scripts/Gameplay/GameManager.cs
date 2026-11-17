@@ -581,7 +581,12 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Камера: обзор всего стола (выбор лузы для стенки) или обратно к виду от игрока.</summary>
-        public void SetOverview(bool on) => tableCamera?.SetMode(on ? TableCamera.Mode.Overview : TableCamera.Mode.Seat);
+        /// <summary>Временно показать стол сверху (выбор лузы для Brick Wall); false — вернуть вид, выбранный игроком.</summary>
+        public void SetOverview(bool on)
+        {
+            if (on) tableCamera?.SetMode(TableCamera.Mode.Overview);
+            else tableCamera?.ApplyPreferred();
+        }
 
         public void ShowToast(string text, Color color)
         {
@@ -617,9 +622,14 @@ namespace PocketHex.Gameplay
             if (_phase != Phase.Over) DrawTurnBanner();
             DrawToast();
             bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), myTurn
-                ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — leave"
-                : "A/D — walk around the table  •  Tab — overview  •  Esc — leave", 17, Color.white);
+            string controls = Cards != null && Cards.ChoosingCard
+                ? Cards.PickingPocket
+                    ? "A/D — pick a pocket  •  Space — build the wall  •  Backspace — back  •  Tab — overview"
+                    : "A/D — choose a card  •  Space — play it  •  Enter — skip  •  Tab — overview  •  Esc — leave"
+                : myTurn
+                    ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — leave"
+                    : "A/D — walk around the table  •  Tab — overview  •  Esc — leave";
+            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white);
 
             DrawRound();
             if (_phase == Phase.Over) DrawResults();

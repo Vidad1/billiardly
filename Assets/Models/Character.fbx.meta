@@ -17,6 +17,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: CH_Beret
+    second: {fileID: 2100000, guid: eb98bc6f601d94acea99ac91d4634fc7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CH_Bone
+    second: {fileID: 2100000, guid: b98bff1966dec4bceb4a34820bba1545, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: CH_Boot
     second: {fileID: 2100000, guid: 22205c37f72604291a74b81e0b12a020, type: 2}
   - first:
@@ -27,8 +37,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: CH_Cowboy
+    second: {fileID: 2100000, guid: 0f2d88aad166449679b4acfb1bcc8a33, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: CH_EyeWhite
     second: {fileID: 2100000, guid: 713b33dcc208e46c8b051e08d70ad403, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CH_Feather
+    second: {fileID: 2100000, guid: 90119f37606454e2d8409463f7515f38, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -54,6 +74,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: CH_HatBand
     second: {fileID: 2100000, guid: c0142cfc6bf864a949ba2575f84ad850, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CH_Horn
+    second: {fileID: 2100000, guid: 164a0500b86434690ad601a05374d0e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CH_Leather
+    second: {fileID: 2100000, guid: 08eddcf35414c490f9ca6e3479496af5, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -92,8 +122,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: CH_Steel
+    second: {fileID: 2100000, guid: 07581bbadb1a94939bccc58a985f14fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: CH_TopHat
     second: {fileID: 2100000, guid: 974f8b4d618bc449ba4d2b64a1229b1c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CH_Wizard
+    second: {fileID: 2100000, guid: 7dc7f8a6fc7c24aa7973b1dcb10f9652, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

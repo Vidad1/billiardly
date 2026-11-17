@@ -105,7 +105,7 @@ namespace PocketHex.Gameplay
             _seatTarget = Mathf.RoundToInt(_seatPos) % SeatCount;
             AimFromSeat();
             UpdateSeatCamera(instantCamera);
-            _camera3D?.SetMode(TableCamera.Mode.Seat);
+            _camera3D?.ApplyPreferred(); // вид сверху, если игрок оставил его клавишей Tab
         }
 
         /// <summary>Удар сделан или ход закончился: управление отключается, позиция у стола запоминается.</summary>

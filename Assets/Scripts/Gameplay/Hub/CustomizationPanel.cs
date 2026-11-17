@@ -22,7 +22,8 @@ namespace PocketHex.Gameplay
         private static readonly (CosmeticSlot slot, string title)[] Slots =
         {
             (CosmeticSlot.Skin, "Skin"), (CosmeticSlot.Shirt, "Shirt"), (CosmeticSlot.HairColor, "Hair color"),
-            (CosmeticSlot.Brows, "Brows"), (CosmeticSlot.Mustache, "Mustache"), (CosmeticSlot.Hat, "Hat"), (CosmeticSlot.Cue, "Cue"),
+            (CosmeticSlot.Brows, "Brows"), (CosmeticSlot.Mustache, "Mustache"), (CosmeticSlot.Hat, "Hat"),
+            (CosmeticSlot.HeadShape, "Head shape"), (CosmeticSlot.BodyShape, "Body"), (CosmeticSlot.Cue, "Cue"),
         };
 
         private CharacterAvatar _preview;
@@ -64,12 +65,12 @@ namespace PocketHex.Gameplay
                 _previewCue.SetElevation(0f);
             }
 
-            _rt = new RenderTexture(560, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "CustomizationPreview", antiAliasing = 4 };
+            _rt = new RenderTexture(560, 837, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "CustomizationPreview", antiAliasing = 4 };
             _camera = new GameObject("PreviewCamera").AddComponent<Camera>();
             _camera.transform.SetParent(root, false);
-            _camera.transform.position = PreviewSpot + new Vector3(0.18f, 1.05f, 3.1f);
-            _camera.transform.rotation = Quaternion.LookRotation(PreviewSpot + new Vector3(0.18f, 0.95f, 0f) - _camera.transform.position);
-            _camera.fieldOfView = 38f;
+            _camera.transform.position = PreviewSpot + new Vector3(0.18f, 1.1f, 2.95f);
+            _camera.transform.rotation = Quaternion.LookRotation(PreviewSpot + new Vector3(0.18f, 1.05f, 0f) - _camera.transform.position);
+            _camera.fieldOfView = 44f; // окно превью выше (9 категорий) — по ширине видно столько же, сколько раньше
             _camera.cullingMask = 1 << PreviewLayer;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color(0.2f, 0.33f, 0.4f);
@@ -176,13 +177,13 @@ namespace PocketHex.Gameplay
             var profile = ProfileStore.Current;
 
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.55f), 0f);
-            var panel = Gui.Centered(900, 600);
+            var panel = Gui.Centered(900, 690);
             Gui.Card(panel, Gui.Panel, 22f, 4f);
             Gui.OutlinedLabel(new Rect(panel.x, panel.y + 12, panel.width, 44), "Customize", 32, Color.white);
             Gui.Text(new Rect(panel.x, panel.y + 18, panel.width - 30, 36), $"${profile.money:N0}", 24, new Color(0.25f, 0.55f, 0.25f), TextAnchor.MiddleRight);
 
             // персонаж
-            var view = new Rect(panel.x + 26, panel.y + 70, 380, 488);
+            var view = new Rect(panel.x + 26, panel.y + 70, 380, 568);
             Gui.Round(new Rect(view.x - 4, view.y - 4, view.width + 8, view.height + 8), Gui.Ink, 16f);
             // IMGUI в линейном пространстве дважды осветляет текстуры — рисуем превью своим материалом без этого
             if (Event.current.type == EventType.Repaint)
@@ -202,14 +203,14 @@ namespace PocketHex.Gameplay
             for (int s = 0; s < Slots.Length; s++)
             {
                 bool sel = s == _slot;
-                var row = new Rect(x, y, w, 52);
+                var row = new Rect(x, y, w, 47);
                 var item = _tryOn.Item(Slots[s].slot);
                 Gui.Card(row, sel ? new Color(1f, 0.88f, 0.55f) : new Color(0.93f, 0.89f, 0.8f), 12f, sel ? 3f : 2f);
                 Gui.Text(new Rect(row.x + 14, row.y, 120, row.height), Slots[s].title, 17, Gui.Ink);
 
                 // образец цвета
                 if (item.Color != null)
-                    Gui.Round(new Rect(row.x + 140, row.y + 14, 24, 24), CosmeticLook.ColorOf(item, Color.white), 12f);
+                    Gui.Round(new Rect(row.x + 140, row.y + 11.5f, 24, 24), CosmeticLook.ColorOf(item, Color.white), 12f);
                 string arrows = sel ? $"<   {item.Name}   >" : item.Name;
                 Gui.Text(new Rect(row.x + 172, row.y, w - 290, row.height), arrows, 18, Gui.Ink);
 
@@ -219,7 +220,7 @@ namespace PocketHex.Gameplay
                 else if (profile.Owns(item)) { tag = item.Free ? "FREE" : "OWNED"; tagColor = new Color(0.3f, 0.45f, 0.7f); }
                 else { tag = $"${item.Price}"; tagColor = profile.money >= item.Price ? new Color(0.75f, 0.45f, 0.1f) : new Color(0.8f, 0.25f, 0.2f); }
                 Gui.Text(new Rect(row.x, row.y, w - 14, row.height), tag, 16, tagColor, TextAnchor.MiddleRight);
-                y += 60;
+                y += 53;
             }
 
             var cur = _tryOn.Item(Slots[_slot].slot);

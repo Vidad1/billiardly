@@ -41,9 +41,19 @@ namespace PocketHex.Gameplay
             foreach (var c in new Component[] { wheel != null ? wheel.GetComponent<Collider>() : null, ball != null ? ball.GetComponent<Collider>() : null })
                 if (c != null) Destroy(c);
 
-            // пульт: корпус, экран, «−», «+»
-            var console = HubLayout.RouletteConsole;
-            Box("RouletteConsole", console, new Vector3(0.62f, 0.13f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            // пульт: корпус, сверху экран, «−», «+»; под экраном — быстрые +$100 / +$300 / +$500
+            var baseConsole = HubLayout.RouletteConsole;
+            Box("RouletteConsole", baseConsole + new Vector3(0f, 0.045f, 0f), new Vector3(0.62f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            var console = baseConsole + new Vector3(0f, 0.09f, 0f); // верхний ряд
+            var quickRow = baseConsole + new Vector3(0f, -0.015f, 0f);
+            for (int i = 0; i < RouletteRules.QuickAdds.Count; i++)
+            {
+                int add = RouletteRules.QuickAdds[i];
+                float x = 0.19f - i * 0.19f; // слева направо для игрока (он смотрит в −Z): +X — слева
+                var quick = Box($"RouletteAdd{add}", quickRow + new Vector3(x, 0f, 0.035f), new Vector3(0.15f, 0.065f, 0.03f), new Color(0.95f, 0.76f, 0.2f), $"Bet +${add}");
+                Label(quickRow + new Vector3(x, 0.003f, 0.052f), $"+{add}", 0.0092f, new Color(0.15f, 0.1f, 0.08f));
+                quick.OnUse = () => AddToBet(add);
+            }
             Box("RouletteScreen", console + new Vector3(0f, 0.005f, 0.031f), new Vector3(0.26f, 0.085f, 0.004f), new Color(0.06f, 0.08f, 0.07f), null);
             _screen = Label(console + new Vector3(0f, 0.005f, 0.035f), "$10", 0.011f, new Color(0.45f, 1f, 0.55f));
 
@@ -123,6 +133,14 @@ namespace PocketHex.Gameplay
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
             _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
+            UpdateScreen();
+        }
+
+        private void AddToBet(int amount)
+        {
+            Sfx.Play(SoundId.UiTick);
+            if (_spinning) return;
+            _bet = RouletteRules.AddBet(_bet, amount, ProfileStore.Current.money);
             UpdateScreen();
         }
 

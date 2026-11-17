@@ -76,7 +76,11 @@ namespace PocketHex.EditorTools
                 ["CH_EyeWhite"] = ("F7F4EE", 0.5f, 0f, 0f), ["CH_Pupil"] = ("1E1B22", 0.7f, 0f, 0f), ["CH_Mouth"] = ("5A2A2A", 0.2f, 0f, 0f),
                 ["CH_Beanie"] = ("2F5E6E", 0.05f, 0f, 0f), ["CH_Pom"] = ("F4EFE4", 0.05f, 0f, 0f), ["CH_Cap"] = ("D8402F", 0.2f, 0f, 0f),
                 ["CH_Fedora"] = ("6B5440", 0.15f, 0f, 0f), ["CH_HatBand"] = ("2A2026", 0.3f, 0f, 0f), ["CH_TopHat"] = ("26232B", 0.35f, 0f, 0f),
-                ["CH_Gold"] = ("E8B830", 0.75f, 1f, 0f), ["CH_Gem"] = ("D8402F", 0.85f, 0f, 0f), ["CH_Pirate"] = ("1E1B22", 0.2f, 0f, 0f),
+                ["CH_Gold"] = ("E8B830", 0.75f, 1f, 0f), ["CH_Gem"] = ("D8402F", 0.85f, 0f, 0f), ["CH_Pirate"] = ("2B2630", 0.2f, 0f, 0f),
+                ["CH_Bone"] = ("F2ECDD", 0.3f, 0f, 0f), ["CH_Feather"] = ("C9352B", 0.05f, 0f, 0f),
+                ["CH_Cowboy"] = ("B07A45", 0.15f, 0f, 0f), ["CH_Leather"] = ("5A3A26", 0.35f, 0f, 0f),
+                ["CH_Steel"] = ("B8BEC8", 0.7f, 1f, 0f), ["CH_Horn"] = ("EFE6CF", 0.35f, 0f, 0f),
+                ["CH_Wizard"] = ("3B3A8C", 0.1f, 0f, 0f), ["CH_Beret"] = ("B8322C", 0.05f, 0f, 0f),
             };
 
         /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>
