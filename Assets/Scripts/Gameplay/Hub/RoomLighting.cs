@@ -86,13 +86,79 @@ namespace PocketHex.Gameplay
             {
                 if (t.name == "RoomCeiling" || t.name == "PoolLamp")
                     SetLayer(t, OverheadLayer);
-                // потолок не отбрасывает тень: иначе он закрывает от «солнца» всю комнату и теней мебели,
-                // персонажей и шаров не видно (остаётся только тень под лампой стола)
+                // потолок тени не отбрасывает (лампы под ним, а «солнце» тени не даёт)
                 if (t.name == "RoomCeiling")
                     foreach (var r in t.GetComponentsInChildren<Renderer>(true))
                         r.shadowCastingMode = ShadowCastingMode.Off;
             }
             if (GameObject.Find(RootName) == null) Build(null);
+            ApplyShadows();
+            DimAmbient();
+        }
+
+        /// <summary>Рассеянный свет слабее, чем был при «солнце» с тенями: иначе тени ламп почти не видны.</summary>
+        public const float AmbientScale = 0.62f;
+
+        private static UnityEngine.SceneManagement.Scene _dimmedScene;
+
+        private static void DimAmbient()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (_dimmedScene == scene) return; // в сцене уже уменьшено (настройки сцены сбрасываются при загрузке)
+            _dimmedScene = scene;
+            RenderSettings.ambientSkyColor *= AmbientScale;
+            RenderSettings.ambientEquatorColor *= AmbientScale;
+            RenderSettings.ambientGroundColor *= AmbientScale;
+        }
+
+        /// <summary>«Солнце» — без теней, только общая яркость комнаты.</summary>
+        public const float SunIntensity = 0.55f;
+
+        /// <summary>
+        /// Тени дают лампы, а не «солнце»: стол (центральный прожектор), подвесные лампы и фонари.
+        /// Тени мягкие и неплотные, поэтому от нескольких ламп они не спорят друг с другом; свет точечных ламп
+        /// гаснет с расстоянием — и тень от дальней лампы почти не видна, от ближней — заметнее.
+        /// Применяется и к лампам, уже сохранённым в сценах.
+        /// </summary>
+        public static void ApplyShadows()
+        {
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (l.type == LightType.Directional)
+                {
+                    l.shadows = LightShadows.None;
+                    l.intensity = SunIntensity;
+                    continue;
+                }
+
+                switch (l.gameObject.name)
+                {
+                    case "PoolLampSpot":
+                        // все три прожектора с тенью: иначе боковые светят под стол и тени стола на ковре нет
+                        SetShadow(l, 0.7f, UniversalAdditionalLightData_High);
+                        break;
+                    case "PendantLight":
+                        l.intensity = PendantIntensity;
+                        SetShadow(l, 0.6f, UniversalAdditionalLightData_Medium);
+                        break;
+                    case "LanternLight":
+                        SetShadow(l, 0.4f, UniversalAdditionalLightData_Low);
+                        break;
+                }
+            }
+        }
+
+        private const float PendantIntensity = 2.8f;
+        private const int UniversalAdditionalLightData_Low = 0, UniversalAdditionalLightData_Medium = 1, UniversalAdditionalLightData_High = 2;
+
+        private static void SetShadow(Light l, float strength, int tier)
+        {
+            l.shadows = strength > 0f ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = strength;
+            l.shadowNearPlane = 0.1f;
+            var data = l.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            if (data == null) data = l.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            data.additionalLightsShadowResolutionTier = tier;
         }
 
         // лёгкая тёплая дымка: у стола её нет, дальняя стена (~10 м) едва заметно растворяется в воздухе

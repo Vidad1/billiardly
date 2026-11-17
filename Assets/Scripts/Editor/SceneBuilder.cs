@@ -451,6 +451,9 @@ namespace PocketHex.EditorTools
             var so = new SerializedObject(asset);
             var res = so.FindProperty("m_MainLightShadowmapResolution");
             if (res != null) res.intValue = 4096;
+            // тени от ламп комнаты (точечные — по 6 граней): атлас побольше
+            var add = so.FindProperty("m_AdditionalLightsShadowmapResolution");
+            if (add != null) add.intValue = 4096;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
         }
@@ -592,9 +595,8 @@ namespace PocketHex.EditorTools
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = StyleKit.SunColor;
-            sun.intensity = 1.6f;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.8f;
+            sun.intensity = RoomLighting.SunIntensity; // только общая яркость: тени дают лампы комнаты
+            sun.shadows = LightShadows.None;
             sun.transform.rotation = Quaternion.Euler(46f, 200f, 0f); // свет «из окна» на задней стене
 
             RenderSettings.ambientMode = AmbientMode.Trilight;

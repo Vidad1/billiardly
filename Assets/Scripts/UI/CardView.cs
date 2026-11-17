@@ -69,7 +69,8 @@ namespace PocketHex.UI
         }
 
         /// <summary>Маленькая плашка действующего эффекта: иконка, название, сколько осталось.</summary>
-        public static void Badge(Rect r, CardEffect effect, Color playerColor)
+        /// <summary>Плашка действующего эффекта; count &gt; 1 — одинаковые карты сложились («×2» вместо двух плашек).</summary>
+        public static void Badge(Rect r, CardEffect effect, Color playerColor, int count = 1)
         {
             var card = effect.Definition;
             Gui.Card(r, KindColor(card.Kind), 10f, 2f);
@@ -78,8 +79,22 @@ namespace PocketHex.UI
             Gui.Round(circle, DarkColor(card.Kind), circle.height / 2);
             GUI.DrawTexture(new Rect(circle.x + 2, circle.y + 2, circle.width - 4, circle.height - 4), CardIcons.Get(card.Id));
             string left = effect.Permanent ? "∞" : effect.TurnsLeft.ToString();
-            Gui.OutlinedLabel(new Rect(circle.xMax + 5, r.y, r.width - circle.width - 48, r.height), card.Name, 13, Color.white, TextAnchor.MiddleLeft);
+            string name = count > 1 ? $"{card.Name} ×{count}" : card.Name;
+            Gui.OutlinedLabel(new Rect(circle.xMax + 5, r.y, r.width - circle.width - 48, r.height), name, 13, Color.white, TextAnchor.MiddleLeft);
             Gui.OutlinedLabel(new Rect(r.xMax - 30, r.y, 24, r.height), left, 14, Color.white);
+        }
+
+        /// <summary>Компактная плашка — только значок (когда эффектов много); внизу справа — «×2», вверху — сколько ходов.</summary>
+        public static void BadgeIcon(Rect r, CardEffect effect, Color playerColor, int count = 1)
+        {
+            var card = effect.Definition;
+            Gui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), Gui.Ink, (r.width + 4) / 2);
+            Gui.Round(r, DarkColor(card.Kind), r.width / 2);
+            Gui.Round(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), KindColor(card.Kind), (r.width - 6) / 2);
+            GUI.DrawTexture(new Rect(r.x + 5, r.y + 5, r.width - 10, r.height - 10), CardIcons.Get(card.Id));
+            Gui.Round(new Rect(r.center.x - 8, r.yMax + 2, 16, 4), playerColor, 2f);
+            if (count > 1) Gui.OutlinedLabel(new Rect(r.xMax - 18, r.yMax - 18, 26, 20), $"×{count}", 15, Color.white);
+            if (!effect.Permanent) Gui.OutlinedLabel(new Rect(r.xMax - 12, r.y - 7, 20, 18), effect.TurnsLeft.ToString(), 13, Color.white);
         }
     }
 }

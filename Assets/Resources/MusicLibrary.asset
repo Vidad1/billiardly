@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3832efa18f6f49a3bb5feac677a03de, type: 3}
+  m_Name: MusicLibrary
+  m_EditorClassIdentifier: PocketHex::PocketHex.Audio.MusicLibrary
+  mix: 1
+  fade: 2
+  tracks:
+  - name: Local Forecast - Elevator
+    clip: {fileID: 8300000, guid: fb7863cca61c1465b854005b3282bc1d, type: 3}
+    volume: 0.6
+    title: Local Forecast - Elevator
+    artist: Kevin MacLeod
+    credit: '"Local Forecast - Elevator" Kevin MacLeod (incompetech.com)
+
+      Licensed under Creative Commons: By Attribution 4.0 License
+
+      http://creativecommons.org/licenses/by/4.0/'

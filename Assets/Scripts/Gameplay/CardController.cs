@@ -549,11 +549,6 @@ namespace PocketHex.Gameplay
                     CardView.Draw(r, CardCatalog.Get(hand[i]), selected, dim: _windowOpen && !playable);
                 }
 
-                if (focused)
-                {
-                    string hint = _choosingPocket ? "use A / D or ← / → to pick a pocket, press Space to build" : Hint + "  •  Enter — skip";
-                    Gui.OutlinedLabel(new Rect(x - 240, y + h + 6, rowW + 240, 18 * z), hint, Mathf.RoundToInt(12 * z), Color.white, TextAnchor.MiddleRight);
-                }
             }
         }
 
@@ -562,16 +557,45 @@ namespace PocketHex.Gameplay
         {
             var shooter = CurrentShooter;
             if (shooter == null || _game.Match.IsOver) return;
-            var effects = _cards.EffectsOn(shooter.Id).ToList();
-            if (effects.Count == 0) return;
-            const float w = 190, h = 30, gap = 8;
-            float total = effects.Count * (w + gap) - gap;
-            float x = (Gui.Width - total) / 2f, y = 104;
-            for (int i = 0; i < effects.Count; i++)
+            // одинаковые карты складываются: «Weak Arm ×2» вместо двух одинаковых плашек
+            var groups = _cards.EffectsOn(shooter.Id).GroupBy(e => e.Card).Select(g =>
             {
-                var by = _game.Roster.Find(effects[i].By);
-                CardView.Badge(new Rect(x + i * (w + gap), y, w, h), effects[i], by != null ? _game.ColorOf(by) : Color.white);
+                var list = g.ToList();
+                var shown = list.FirstOrDefault(e => e.Permanent) ?? list.OrderByDescending(e => e.TurnsLeft).First();
+                return (effect: shown, count: list.Count);
+            }).ToList();
+            if (groups.Count == 0) return;
+
+            // место между таблицей счёта слева и «Round» справа
+            const float side = 362f, y = 104f;
+            float room = Gui.Width - side * 2f;
+            const float w = 178, h = 30, gap = 8;
+            float total = groups.Count * (w + gap) - gap;
+            if (total <= room)
+            {
+                float x = (Gui.Width - total) / 2f;
+                for (int i = 0; i < groups.Count; i++)
+                    CardView.Badge(new Rect(x + i * (w + gap), y, w, h), groups[i].effect, ByColor(groups[i].effect), groups[i].count);
+                return;
             }
+
+            // много эффектов — только значки, без надписей (в один или два ряда, не выходя за края)
+            const float icon = 40, igap = 12;
+            int perRow = Mathf.Max(1, Mathf.FloorToInt((room + igap) / (icon + igap)));
+            for (int i = 0; i < groups.Count; i++)
+            {
+                int row = i / perRow, col = i % perRow;
+                int inRow = Mathf.Min(perRow, groups.Count - row * perRow);
+                float rowW = inRow * (icon + igap) - igap;
+                var r = new Rect((Gui.Width - rowW) / 2f + col * (icon + igap), y + row * (icon + 16), icon, icon);
+                CardView.BadgeIcon(r, groups[i].effect, ByColor(groups[i].effect), groups[i].count);
+            }
+        }
+
+        private Color ByColor(CardEffect e)
+        {
+            var by = _game.Roster.Find(e.By);
+            return by != null ? _game.ColorOf(by) : Color.white;
         }
 
         /// <summary>Экран раздачи: 2 карты, выбор стрелками, пробел — взять. Пропустить нельзя.</summary>

@@ -625,16 +625,19 @@ namespace PocketHex.Gameplay
             string controls = Cards != null && Cards.ChoosingCard
                 ? Cards.PickingPocket
                     ? "A/D — pick a pocket  •  Space — build the wall  •  Backspace — back  •  Tab — overview"
-                    : "A/D — choose a card  •  Space — play it  •  Enter — skip  •  Tab — overview  •  Esc — leave"
+                    : "A/D — choose a card  •  Space — play it  •  Enter — skip  •  Tab — overview"
                 : myTurn
-                    ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview  •  Esc — leave"
-                    : "A/D — walk around the table  •  Tab — overview  •  Esc — leave";
+                    ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview" + SpeedUpHint
+                    : "A/D — walk around the table  •  Tab — overview" + SpeedUpHint;
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white);
 
             DrawRound();
             if (_phase == Phase.Over) DrawResults();
             else if (Paused) DrawLeaveDialog();
         }
+
+        /// <summary>Пробел ускоряет катящиеся шары (только не в сети: там время у всех одно).</summary>
+        private string SpeedUpHint => Online ? "" : "  •  Space — speed up";
 
         /// <summary>Esc в партии: «Leave this match?» — Yes (в комнату) / No.</summary>
         private void DrawLeaveDialog()
@@ -678,7 +681,7 @@ namespace PocketHex.Gameplay
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
                 string label = p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : "")
-                               + (p.Left ? " (left)" : Online && p == LocalPlayer ? " (you)" : "");
+                               + (p.Left ? " (left)" : "");
                 Gui.Text(new Rect(r.x + 24, r.y, w - 96, rowH), label, 17, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
@@ -726,7 +729,8 @@ namespace PocketHex.Gameplay
             float left = _toastUntil - Time.unscaledTime;
             float pop = Mathf.Clamp01((2.2f - left) * 8f); // быстрое «выпрыгивание»
             int size = Mathf.RoundToInt(Mathf.Lerp(20, 34, Mathf.SmoothStep(0, 1, pop)));
-            Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 60), _toast, size, _toastColor);
+            // ниже баннера хода и плашек эффектов (y 104–134; два ряда значков — до ~180)
+            Gui.OutlinedLabel(new Rect(0, 186, Gui.Width, 60), _toast, size, _toastColor);
         }
 
         private void DrawStandingRows(Rect r)

@@ -108,7 +108,7 @@ namespace PocketHex.App
         {
             var box = UiKit.Panel(canvas, "Multiplayer", UiKit.Cream);
             _multi = (RectTransform)box.parent;
-            _multi.At(new Vector2(0f, 1f), new Vector2(56, -186), new Vector2(500, 500));
+            _multi.At(new Vector2(0f, 1f), new Vector2(56, -172), new Vector2(640, 532));
             box.Column(10f, 22, TextAnchor.UpperCenter);
             UiKit.Text(box, "MULTIPLAYER", 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
             UiKit.Text(box, "UP TO 4 PLAYERS", 16, new Color(0.45f, 0.42f, 0.46f), TextAlignmentOptions.Center).Size(20f);
@@ -116,24 +116,43 @@ namespace PocketHex.App
             UiKit.Text(box, "YOUR NAME", 18, UiKit.Ink, TextAlignmentOptions.Left).Size(22f);
             _nameInput = UiKit.Input(box, "PLAYER", _name, PlayerProfile.MaxNameLength, v => _name = v);
             _nameInput.Size(44f);
-            _hostButton = UiKit.Button(box, "HOST GAME", UiKit.Blue, Host, 26f);
-            _hostButton.Size(54f);
 
-            UiKit.Text(box, "ROOM CODE", 18, UiKit.Ink, TextAlignmentOptions.Left).Size(26f);
-            var row = UiKit.Rect(box, "JoinRow");
-            row.Row(10f);
-            row.Size(50f);
-            _codeInput = UiKit.Input(row, "CODE", _code, 10, v => _code = (v ?? "").ToUpperInvariant().Trim());
+            // две секции рядом: создать комнату / войти по коду
+            var sections = UiKit.Rect(box, "Sections");
+            var sectionsRow = sections.Row(14f, TextAnchor.UpperCenter);
+            sectionsRow.childControlHeight = true;
+            sectionsRow.childForceExpandHeight = true;
+            sections.Size(206f);
+
+            var create = Section(sections, "CREATE GAME", "Make a room and send the code to your friends", new Color(0.88f, 0.92f, 0.98f));
+            UiKit.Rect(create, "Space").Size(46f).flexibleHeight = 1f;
+            _hostButton = UiKit.Button(create, "CREATE", UiKit.Blue, Host, 24f);
+            _hostButton.Size(48f);
+
+            var join = Section(sections, "JOIN GAME", "Type the code your friend sent you", new Color(0.88f, 0.96f, 0.89f));
+            _codeInput = UiKit.Input(join, "CODE", _code, 10, v => _code = (v ?? "").ToUpperInvariant().Trim());
             _codeInput.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
             _codeInput.onValidateInput = (text, index, c) => char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
-            _codeInput.Size(50f).flexibleWidth = 1f;
-            _joinButton = UiKit.Button(row, "JOIN", UiKit.Green, Join, 24f);
-            _joinButton.Size(50f, 130f);
+            _codeInput.Size(44f);
+            _joinButton = UiKit.Button(join, "JOIN", UiKit.Green, Join, 24f);
+            _joinButton.Size(48f);
 
             _status = UiKit.Text(box, " ", 18, UiKit.Ink, TextAlignmentOptions.Center);
-            _status.Size(46f);
+            _status.Size(30f);
             _backButton = UiKit.Button(box, "BACK", UiKit.Grey, BackFromMulti, 24f);
-            _backButton.Size(50f);
+            _backButton.Size(48f);
+        }
+
+        /// <summary>Секция окна: заголовок, пояснение и место под кнопки (возвращает, куда их класть).</summary>
+        private static RectTransform Section(RectTransform parent, string title, string hint, Color fill)
+        {
+            var content = UiKit.Panel(parent, title, fill, 3f, 14f);
+            content.parent.Size(206f).flexibleWidth = 1f;
+            content.Column(6f, 14, TextAnchor.UpperCenter);
+            UiKit.Text(content, title, 22, UiKit.Ink, TextAlignmentOptions.Left).Size(26f);
+            var t = UiKit.Text(content, hint, 15, new Color(0.4f, 0.38f, 0.42f), TextAlignmentOptions.TopLeft);
+            t.Size(40f);
+            return content;
         }
 
         // ------------------------------------------------------------------ экраны

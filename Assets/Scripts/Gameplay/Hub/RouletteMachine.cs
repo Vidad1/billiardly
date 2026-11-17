@@ -50,8 +50,9 @@ namespace PocketHex.Gameplay
             {
                 int add = RouletteRules.QuickAdds[i];
                 float x = 0.19f - i * 0.19f; // слева направо для игрока (он смотрит в −Z): +X — слева
-                var quick = Box($"RouletteAdd{add}", quickRow + new Vector3(x, 0f, 0.035f), new Vector3(0.15f, 0.065f, 0.03f), new Color(0.95f, 0.76f, 0.2f), $"Bet +${add}");
-                Label(quickRow + new Vector3(x, 0.003f, 0.052f), $"+{add}", 0.0092f, new Color(0.15f, 0.1f, 0.08f));
+                // те же светлые клавиши, что «−» и «+»
+                var quick = Box($"RouletteAdd{add}", quickRow + new Vector3(x, 0f, 0.035f), new Vector3(0.15f, 0.07f, 0.03f), new Color(0.8f, 0.78f, 0.72f), $"Bet +${add}");
+                Label(quickRow + new Vector3(x, 0.003f, 0.052f), add.ToString(), 0.0105f, new Color(0.15f, 0.12f, 0.12f));
                 quick.OnUse = () => AddToBet(add);
             }
             Box("RouletteScreen", console + new Vector3(0f, 0.005f, 0.031f), new Vector3(0.26f, 0.085f, 0.004f), new Color(0.06f, 0.08f, 0.07f), null);
@@ -147,7 +148,9 @@ namespace PocketHex.Gameplay
         private void UpdateScreen()
         {
             if (_screen == null) return;
-            SetScreen(Time.time < _messageUntil ? _message : $"${_bet:N0}");
+            bool result = Time.time < _messageUntil;
+            SetScreen(result ? _message : $"${_bet:N0}");
+            _screen.color = result && _message.StartsWith("-") ? new Color(1f, 0.45f, 0.4f) : new Color(0.45f, 1f, 0.55f);
         }
 
         /// <summary>Текст на экране пульта: длинный — мельче, чтобы влез.</summary>
@@ -249,22 +252,24 @@ namespace PocketHex.Gameplay
             }
 
             int win = RouletteRules.Payout(bet, amount, number);
-            var color = RouletteRules.ColorOf(number);
-            string name = $"{color.ToString().ToUpperInvariant()} {number}";
+            // без номера ячейки: только сколько выиграл или проиграл (на экране пульта — «+$сумма»)
+            string screen;
             if (win > 0)
             {
                 ProfileStore.Current.Add(win);
                 ProfileStore.Save();
-                Announce?.Invoke($"{name} — you win ${win:N0}!", new Color(0.5f, 1f, 0.5f));
+                Announce?.Invoke($"You won ${win:N0}!", new Color(0.5f, 1f, 0.5f));
                 Sfx.Play(SoundId.Coins);
+                screen = $"+${win:N0}";
             }
             else
             {
-                Announce?.Invoke($"{name} — you lose ${amount:N0}", new Color(1f, 0.55f, 0.45f));
+                Announce?.Invoke($"You lost ${amount:N0}", new Color(1f, 0.55f, 0.45f));
                 Sfx.Play(SoundId.Lose);
+                screen = $"-${amount:N0}";
             }
 
-            _message = name;
+            _message = screen;
             _messageUntil = Time.time + 3f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
             _spinning = false;
