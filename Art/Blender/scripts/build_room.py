@@ -9,6 +9,7 @@ Pocket Hex — комната (хижина у моря) в low-poly стиле.
   • RouletteWheel  — колесо рулетки (центр — ось вращения), 37 секторов: 0 зелёный, красные и чёрные;
   • RouletteBall   — шарик рулетки;
   • RoomCeiling    — потолок с балками (отдельно: камера обзора стола сверху его скрывает);
+  • RoomLamps      — корпуса подвесных ламп, фонарей и лампы над картиной (в Unity без теней);
   • PoolLamp       — лампа над бильярдным столом (тоже скрывается при обзоре сверху).
 Координаты Blender: X — вдоль стола, Y — поперёк (в Unity ось Z = −Y), Z — вверх; пол на Z = −0.78.
 """
@@ -422,7 +423,8 @@ def bar(x_in, y0, y1):
 
 
 def wall_lamp(x, y, z, facing_y=1):
-    box(x - 0.06, x + 0.06, y, y + 0.04 * facing_y, z - 0.1, z + 0.1, "Metal", "LampPlate")
+    # пластина на 4 мм от стены: если её задняя грань совпадает со стеной, текстуры мерцают
+    box(x - 0.06, x + 0.06, y + 0.004 * facing_y, y + 0.044 * facing_y, z - 0.1, z + 0.1, "Metal", "LampPlate")
     rod((x, y + 0.02 * facing_y, z), (x, y + 0.16 * facing_y, z), 0.012, "Metal", "LampArm", 5)
     cx, cy = x, y + 0.2 * facing_y
     lathe([(0.0, z - 0.16), (0.07, z - 0.16), (0.07, z - 0.14), (0.0, z - 0.14)], 8, cx, cy, "Metal", "LanternBase")
@@ -487,7 +489,7 @@ PENDANTS = [(-4.3, 2.4, 1.2), (4.75, -2.1, 1.35), (3.9, 3.2, 1.35)]
 
 def wall_lamp_x(x, y, z, facing_x=-1):
     """Фонарь на боковой стене (x = ±FX), смотрит в комнату вдоль X."""
-    box(x, x + 0.04 * facing_x, y - 0.06, y + 0.06, z - 0.1, z + 0.1, "Metal", "LampPlate")
+    box(x + 0.004 * facing_x, x + 0.044 * facing_x, y - 0.06, y + 0.06, z - 0.1, z + 0.1, "Metal", "LampPlate")
     rod((x + 0.02 * facing_x, y, z), (x + 0.16 * facing_x, y, z), 0.012, "Metal", "LampArm", 5)
     cx, cy = x + 0.2 * facing_x, y
     lathe([(0.0, z - 0.16), (0.07, z - 0.16), (0.07, z - 0.14), (0.0, z - 0.14)], 8, cx, cy, "Metal", "LanternBase")
@@ -884,6 +886,15 @@ for px, py, pz in PENDANTS:
 SEPARATE.append(("RoomCeiling", CEILING_PARTS))
 SEPARATE.append(("PoolLamp", POOL_LAMP_PARTS))
 
+# корпуса светильников (подвесные лампы, фонари, лампа над картиной) — отдельным объектом:
+# в Unity они не отбрасывают тень, иначе свет лампы внутри даёт лишние тени от собственного корпуса
+LAMP_NAMES = {"Cord", "Socket", "Shade", "Bulb", "LampPlate", "LampArm", "LanternBase", "LanternGlass", "Cage", "LanternRoof",
+              "PicLampArm", "PicLamp", "PicLampGlow"}
+LAMP_PARTS = [o for o in PARTS if o.name.split(".")[0] in LAMP_NAMES]
+for o in LAMP_PARTS:
+    PARTS.remove(o)
+SEPARATE.append(("RoomLamps", LAMP_PARTS))
+
 # плоские грани у всей обстановки (кроме уже сглаженных деталей)
 room_parts = list(PARTS)
 for o in sc.objects:
@@ -914,7 +925,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

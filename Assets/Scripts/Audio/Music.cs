@@ -4,25 +4,46 @@ namespace PocketHex.Audio
 {
     /// <summary>
     /// Фоновая музыка: живёт между сценами, играет треки из MusicLibrary по кругу (в случайном порядке, если их
-    /// несколько), с плавным переходом. Громкость — ползунок MUSIC в настройках (и общий VOLUME поверх него).
+    /// несколько), с плавным переходом. Громкость своя в меню и в комнате (ползунки MENU MUSIC и ROOM MUSIC
+    /// в настройках, общий VOLUME поверх них); за бильярдным столом музыка плавно стихает.
     /// </summary>
     public sealed class Music : MonoBehaviour
     {
-        private const string VolumeKey = "BL_VolumeMusic";
-        public const float DefaultVolume = 0.5f;
+        private const string MenuKey = "BL_VolumeMusicMenu", RoomKey = "BL_VolumeMusicRoom";
+        public const float DefaultMenuVolume = 0.65f, DefaultRoomVolume = 0.3f;
 
         private static Music _instance;
         private AudioSource _source;
         private int _track = -1;
         private float _fade = 1f;      // 0..1 — громкость перехода между треками
+        private float _place;          // 0..1 — плавный переход громкости между меню, комнатой и матчем
         private bool _switching;
 
-        /// <summary>Ползунок MUSIC (0..1), сохраняется между запусками.</summary>
-        public static float Volume
+        /// <summary>Где сейчас игрок: от этого зависит громкость музыки (в матче её нет).</summary>
+        public enum Place { Menu, Room, Match }
+
+        public static Place Where { get; set; } = Place.Menu;
+
+        /// <summary>Ползунок MENU MUSIC (0..1): музыка в главном меню.</summary>
+        public static float MenuVolume
         {
-            get => PlayerPrefs.GetFloat(VolumeKey, DefaultVolume);
-            set => PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(value));
+            get => PlayerPrefs.GetFloat(MenuKey, DefaultMenuVolume);
+            set => PlayerPrefs.SetFloat(MenuKey, Mathf.Clamp01(value));
         }
+
+        /// <summary>Ползунок ROOM MUSIC (0..1): музыка в комнате (лобби).</summary>
+        public static float RoomVolume
+        {
+            get => PlayerPrefs.GetFloat(RoomKey, DefaultRoomVolume);
+            set => PlayerPrefs.SetFloat(RoomKey, Mathf.Clamp01(value));
+        }
+
+        private static float PlaceVolume => Where switch
+        {
+            Place.Menu => MenuVolume,
+            Place.Room => RoomVolume,
+            _ => 0f, // за бильярдом музыки нет
+        };
 
         /// <summary>Что сейчас играет (для отладки).</summary>
         public static string NowPlaying
@@ -54,6 +75,7 @@ namespace PocketHex.Audio
             _source.loop = false;
             _source.spatialBlend = 0f;
             _source.priority = 0;
+            _place = PlaceVolume;
             _source.ignoreListenerPause = true;
             Next();
         }
@@ -89,7 +111,8 @@ namespace PocketHex.Audio
             }
 
             _fade = Mathf.MoveTowards(_fade, _switching ? 0f : 1f, Time.unscaledDeltaTime / fadeTime);
-            _source.volume = Volume * t.volume * lib.mix * _fade;
+            _place = Mathf.MoveTowards(_place, PlaceVolume, Time.unscaledDeltaTime * 0.8f); // ~1 с переход
+            _source.volume = _place * t.volume * lib.mix * _fade;
         }
     }
 }

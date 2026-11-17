@@ -72,6 +72,7 @@ namespace PocketHex.Gameplay
         private Color _toastColor = Color.white;
         private readonly System.Random _rng = new System.Random();
         private bool _firstTurn = true;
+        private bool _breakPending = true; // первый удар матча (разбой) ещё не сделан
         private ShotSimulator _simulator;
         private Coroutine _botRoutine;
         private CardController _cards;
@@ -162,6 +163,7 @@ namespace PocketHex.Gameplay
         public void BeginMatch()
         {
             if (_match != null) return;
+            Music.Where = Music.Place.Match; // за бильярдом музыка стихает
             // каждый начинает у стола там, где стоял в комнате при Ready
             if (_hub != null)
                 foreach (var kv in _hub.StartSeats)
@@ -280,6 +282,8 @@ namespace PocketHex.Gameplay
             _cards.CurrentShooter = player;
             // свой ход начинаешь там, куда дошёл вокруг стола, пока бил соперник
             if (player == LocalPlayer && _input.HasViewer) _seatPositions[player.Id] = _input.ViewSeat;
+            // разбой: встаём за битком на линии «треугольник — биток», камера сразу смотрит на шары
+            if (_breakPending) _seatPositions[player.Id] = BreakSeat();
             PlaceIdleCues(player);
             _input.AimLocked = true;
             bool human = Online ? player == LocalPlayer : !player.IsBot; // в сети управляет только свой игрок
@@ -290,7 +294,7 @@ namespace PocketHex.Gameplay
             if (newTurn)
             {
                 bool mine = Online ? player == LocalPlayer : !player.IsBot;
-                ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", ColorOf(player));
+                ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", Color.white);
                 if (mine) Sfx.Play(SoundId.YourTurn);
                 _phase = Phase.CardWindow;
                 yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
@@ -358,12 +362,23 @@ namespace PocketHex.Gameplay
 
         private void OnDestroy() => _simulator?.Dispose();
 
+        /// <summary>Место у стола для разбоя: за битком на продолжении линии от треугольника (центр — FootSpot).</summary>
+        private float BreakSeat()
+        {
+            var cue = table.CueBall != null ? table.ToTable(table.CueBall.transform.position) : table.Table.HeadSpot;
+            var dir = cue - table.Table.FootSpot;
+            if (dir.sqrMagnitude < 1e-6f) dir = Vector2.left;
+            var edge = SeatLayout.RayToPerimeter(table.Table, config.seatMargin, cue, dir.normalized);
+            return SeatLayout.SeatAt(table.Table, _seats.Count, config.seatMargin, edge);
+        }
+
         private bool HandleShot(ShotCommand cmd)
         {
             if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id) return false;
             // у клиента сети физику не считаем: шары покажет хост, итог удара придёт от него
             if (!Replica && !table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
             _seatPositions[cmd.Issuer] = _input.SeatPosition;
+            _breakPending = false;
             _input.EndTurn();
             _phase = Phase.Rolling;
             // удар кия: чем сильнее, тем громче
@@ -409,8 +424,8 @@ namespace PocketHex.Gameplay
                 RefreshEffects(null);
             }
 
-            ShowToast(result.Describe(), result.Shielded ? new Color(1f, 0.85f, 0.3f) : result.Foul != FoulKind.None ? new Color(0.95f, 0.35f, 0.3f) :
-                result.PointsGained > 0 ? new Color(0.45f, 0.9f, 0.45f) : Color.white);
+            // текст белый; очки получил — зелёный, потерял — красный
+            ShowToast(result.Describe(), result.Penalty > 0 ? Gui.BadText : result.PointsGained > 0 ? Gui.GoodText : Color.white);
             StartCoroutine(AfterTurn(result));
         }
 
@@ -431,7 +446,9 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             var kb = Keyboard.current;
-            if (_match != null && kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over && !_cards.PickingPocket && !ChatBox.Captures)
+            // Esc в окне настроек закрывает только его (паузу не трогает)
+            bool settingsBusy = SettingsPanel.IsOpen || Time.frameCount - _settingsClosedFrame <= 1;
+            if (_match != null && kb != null && kb.escapeKey.wasPressedThisFrame && _phase != Phase.Over && !_cards.PickingPocket && !ChatBox.Captures && !settingsBusy)
                 SetPaused(!Paused);
 
             if (Online && !Replica && _match != null && !_match.IsOver) ActForLeftPlayers();
@@ -503,7 +520,7 @@ namespace PocketHex.Gameplay
             var p = _roster.Find(new PlayerId(slot));
             if (p == null || p.Left) return true;
             p.Left = true;
-            ShowToast($"{p.DisplayName} left the match", new Color(1f, 0.6f, 0.5f));
+            ShowToast($"{p.DisplayName} left the match", Color.white);
             return true;
         }
 
@@ -570,6 +587,7 @@ namespace PocketHex.Gameplay
         private void SetPaused(bool paused)
         {
             Paused = paused;
+            if (!paused) _confirmLeave = false;
             Time.timeScale = paused && !Online ? 0f : 1f; // в сети время не останавливаем — матч идёт у всех
             if (paused) _input.CancelCharge();
         }
@@ -578,6 +596,24 @@ namespace PocketHex.Gameplay
         {
             Paused = false;
             Time.timeScale = 1f;
+            Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        private int _settingsClosedFrame = -10;
+
+        /// <summary>
+        /// Курсор мыши в матче не виден (прицел — по линии удара, мышь поворачивает кий); появляется только там,
+        /// где нужно нажать кнопку: пауза, настройки, итоги матча, чат.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (_match == null) return;
+            bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures;
+            if (Cursor.visible != show) Cursor.visible = show;
+            // курсор захвачен: мышь крутит кий вокруг битка (ShotInput.TurnAim) и не упирается в края экрана
+            var mode = show ? CursorLockMode.None : CursorLockMode.Locked;
+            if (Cursor.lockState != mode) Cursor.lockState = mode;
         }
 
         /// <summary>Камера: обзор всего стола (выбор лузы для стенки) или обратно к виду от игрока.</summary>
@@ -639,25 +675,41 @@ namespace PocketHex.Gameplay
         /// <summary>Пробел ускоряет катящиеся шары (только не в сети: там время у всех одно).</summary>
         private string SpeedUpHint => Online ? "" : "  •  Space — speed up";
 
-        /// <summary>Esc в партии: «Leave this match?» — Yes (в комнату) / No.</summary>
+        /// <summary>Esc в партии: пауза — Continue, Settings (громкость, музыка…), Leave match (с подтверждением).</summary>
+        private bool _confirmLeave;
+
         private void DrawLeaveDialog()
         {
+            if (SettingsPanel.IsOpen) return; // открыто окно настроек (uGUI)
             GUI.depth = -20;
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.5f), 0f);
-            var r = Gui.Centered(440, 200);
-            Gui.Card(r, Gui.Panel, 20f, 4f);
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 20, r.width, 44), "Leave this match?", 30, Color.white);
-            string note = !Online ? "The game will end and you'll go back to the room."
-                : Replica ? "You'll leave the room and go back to the menu." : "The room will close for everyone.";
-            Gui.Text(new Rect(r.x, r.y + 64, r.width, 30), note, 16, Gui.Ink, TextAnchor.MiddleCenter);
-            if (Gui.CartoonButton(new Rect(r.x + 40, r.yMax - 70, 160, 46), "Yes", new Color(0.85f, 0.35f, 0.3f)))
+            if (_confirmLeave)
             {
-                SetPaused(false);
-                if (Online) GameSession.Instance.LeaveOnline();
-                else RestartMatch();
+                var c = Gui.Centered(440, 200);
+                Gui.Card(c, Gui.Panel, 20f, 4f);
+                Gui.OutlinedLabel(new Rect(c.x, c.y + 20, c.width, 44), "Leave this match?", 30, Color.white);
+                string note = !Online ? "The game will end and you'll go back to the room."
+                    : Replica ? "You'll leave the room and go back to the menu." : "The room will close for everyone.";
+                Gui.Text(new Rect(c.x, c.y + 64, c.width, 30), note, 16, Gui.Ink, TextAnchor.MiddleCenter);
+                if (Gui.CartoonButton(new Rect(c.x + 40, c.yMax - 70, 160, 46), "Yes", new Color(0.85f, 0.35f, 0.3f)))
+                {
+                    _confirmLeave = false;
+                    SetPaused(false);
+                    if (Online) GameSession.Instance.LeaveOnline();
+                    else RestartMatch();
+                }
+
+                if (Gui.CartoonButton(new Rect(c.xMax - 200, c.yMax - 70, 160, 46), "No", new Color(0.36f, 0.72f, 0.4f))) _confirmLeave = false;
+                return;
             }
 
-            if (Gui.CartoonButton(new Rect(r.xMax - 200, r.yMax - 70, 160, 46), "No", new Color(0.36f, 0.72f, 0.4f))) SetPaused(false);
+            var r = Gui.Centered(320, 230);
+            Gui.Card(r, Gui.Panel, 18f);
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) SetPaused(false);
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f)))
+                SettingsPanel.Open(() => _settingsClosedFrame = Time.frameCount);
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Leave match", new Color(0.85f, 0.35f, 0.3f))) _confirmLeave = true;
         }
 
         /// <summary>Номер круга в правом верхнем углу.</summary>
@@ -753,7 +805,7 @@ namespace PocketHex.Gameplay
             Gui.Card(r, Gui.Panel, 20f, 4f);
             var winners = _match.Winners;
             string title = winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, winners.Count > 1 ? Color.white : ColorOf(winners[0]));
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, Color.white);
             DrawStandingRows(r);
             if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, r.yMax - 100, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f));
 

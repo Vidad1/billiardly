@@ -28,7 +28,7 @@ namespace PocketHex.Gameplay
         private TablePhysics _table;
         private TableCamera _camera3D;
         private Camera _camera;
-        private LineRenderer _aimLine;
+        private LineRenderer _aimLine, _aimEdge;
 
         private PlayerInfo _player;
         private PlayerCue _cue;
@@ -83,11 +83,20 @@ namespace PocketHex.Gameplay
             _aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             _aimLine.transform.SetParent(transform, false);
             _aimLine.positionCount = 2;
-            _aimLine.widthMultiplier = 0.004f;
-            _aimLine.numCapVertices = 2;
+            // линия прицела: яркая и потолще, с тёмной каймой — видна и на светлом сукне, и издалека
+            _aimLine.widthMultiplier = 0.009f;
+            _aimLine.numCapVertices = 4;
             _aimLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _aimLine.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 1f, 1f, 0.9f) };
+            _aimLine.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 0.97f, 0.8f) };
             _aimLine.enabled = false;
+            _aimEdge = new GameObject("AimLineEdge").AddComponent<LineRenderer>();
+            _aimEdge.transform.SetParent(transform, false);
+            _aimEdge.positionCount = 2;
+            _aimEdge.widthMultiplier = 0.016f;
+            _aimEdge.numCapVertices = 4;
+            _aimEdge.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _aimEdge.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(0.12f, 0.1f, 0.14f) };
+            _aimEdge.enabled = false;
         }
 
         /// <summary>Передать удар игроку: его кий, его позиция у стола; human = false — бьёт бот.</summary>
@@ -160,6 +169,7 @@ namespace PocketHex.Gameplay
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
             _aimLine.enabled = canAim && human && _aimLineScale > 0f; // Blind Aim — линии нет
+            _aimEdge.enabled = _aimLine.enabled;
             if (_cue != null) _cue.SetVisible(canAim);
             // Пока целятся — камера смотрит на биток, пока шары катятся — на центр стола.
             _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
@@ -170,10 +180,14 @@ namespace PocketHex.Gameplay
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            if (human && mouse != null && TryGetTablePoint(mouse.position.ReadValue(), out var point))
+            if (human && mouse != null)
             {
-                var dir = point - cuePos;
-                if (dir.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(dir.y, dir.x);
+                if (Cursor.lockState == CursorLockMode.Locked) TurnAim(mouse, kb, cuePos);
+                else if (TryGetTablePoint(mouse.position.ReadValue(), out var point))
+                {
+                    var dir = point - cuePos;
+                    if (dir.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(dir.y, dir.x);
+                }
             }
 
             if (human && !AimLocked) HandleCharge(kb, mouse);
@@ -402,8 +416,11 @@ namespace PocketHex.Gameplay
             float r = spec.ballRadius;
             float angle = EffectiveAngle;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            var end = cuePos + dir * (AimLineLength * _aimLineScale);
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
-            _aimLine.SetPosition(1, _table.ToWorld(cuePos + dir * (AimLineLength * _aimLineScale), r));
+            _aimLine.SetPosition(1, _table.ToWorld(end, r));
+            _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // кайма — чуть ниже и шире
+            _aimEdge.SetPosition(1, _table.ToWorld(end, r - 0.002f));
 
             if (_cue == null) return;
             float pull = 0.02f + 0.25f * _power;
@@ -428,6 +445,25 @@ namespace PocketHex.Gameplay
             // Не выше MaxElevation: иначе кий закрывает камеру и линию прицела (лёгкое касание борта допустимо).
             return Mathf.Clamp(Mathf.Max(_cue.DefaultElevation, needed), 0f, MaxElevation);
         }
+
+        /// <summary>
+        /// Курсор скрыт и захвачен (матч): мышь влево-вправо поворачивает кий вокруг битка — в любую сторону,
+        /// даже туда, где точки стола нет на экране. Shift — медленно, для точного прицела.
+        /// </summary>
+        private void TurnAim(Mouse mouse, Keyboard kb, Vector2 cuePos)
+        {
+            float dx = mouse.delta.ReadValue().x;
+            if (Mathf.Abs(dx) < 0.01f || _camera == null) return;
+            float speed = AimRadiansPerPixel * (GameSettings.MouseSensitivity / GameSettings.DefaultSensitivity);
+            if (kb != null && kb.shiftKey.isPressed) speed *= 0.25f;
+            // в какую сторону экрана сдвигается конец линии при росте угла (зависит от того, откуда смотрит камера)
+            var tangent = new Vector2(-Mathf.Sin(_angle), Mathf.Cos(_angle));
+            var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
+            float side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
+            _angle = Mathf.Repeat(_angle + side * dx * speed + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
+        }
+
+        private const float AimRadiansPerPixel = 0.0035f;
 
         private bool TryGetTablePoint(Vector2 screen, out Vector2 point)
         {

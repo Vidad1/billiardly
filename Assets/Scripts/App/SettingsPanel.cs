@@ -97,18 +97,19 @@ namespace PocketHex.App
         private void BuildSound()
         {
             var col = UiKit.Rect(_content, "Column").Fill();
-            col.Column(14f, 0, TextAnchor.UpperLeft);
+            col.Column(8f, 0, TextAnchor.UpperLeft);
             SliderRow(col, "VOLUME", 0f, 1f, GameSettings.MasterVolume, v =>
             {
                 GameSettings.MasterVolume = v;
                 PreviewSound();
             }, Percent);
-            SliderRow(col, "MUSIC", 0f, 1f, PocketHex.Audio.Music.Volume, v => PocketHex.Audio.Music.Volume = v, Percent);
+            SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => PocketHex.Audio.Music.MenuVolume = v, Percent);
+            SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => PocketHex.Audio.Music.RoomVolume = v, Percent);
 
             // благодарности: музыка (как требует лицензия), звуки, шрифт
-            UiKit.Text(col, "CREDITS", 20, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(26f);
-            var credits = UiKit.Text(col, CreditsText(), 14, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
-            credits.Size(150f).flexibleHeight = 1f;
+            UiKit.Text(col, "CREDITS", 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
+            var credits = UiKit.Text(col, CreditsText(), 13, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
+            credits.Size(90f).flexibleHeight = 1f;
         }
 
         /// <summary>Текст благодарностей: треки из MusicLibrary, звуки ElevenLabs, шрифт.</summary>
@@ -152,7 +153,7 @@ namespace PocketHex.App
             ("AT THE TABLE", new[]
             {
                 ("A / D", "walk around the table (hold SHIFT — slowly)"),
-                ("MOUSE", "aim"),
+                ("MOUSE", "turn the cue (hold SHIFT — slowly)"),
                 ("HOLD LEFT CLICK", "charge the shot, release to shoot"),
                 ("E", "cancel the shot"),
                 ("TAB", "view the whole table"),

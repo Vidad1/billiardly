@@ -239,7 +239,7 @@ namespace PocketHex.App
                 float nameW = who != null ? Gui.MeasureText(who, FontSize) : 0f;
                 var rows = Wrap(line.text, maxW - nameW);
                 y -= 24f * rows.Count;
-                if (who != null) Gui.OutlinedLabel(new Rect(x, y, nameW + 4, 24), who, FontSize, Fade(line.color, alpha), TextAnchor.MiddleLeft);
+                if (who != null) Gui.OutlinedLabel(new Rect(x, y, nameW + 4, 24), who, FontSize, Fade(Color.white, alpha), TextAnchor.MiddleLeft);
                 for (int k = 0; k < rows.Count; k++)
                     Gui.OutlinedLabel(new Rect(x + nameW, y + 24f * k, maxW - nameW + 20, 24), rows[k], FontSize,
                         Fade(line.who != null ? Color.white : SystemColor, alpha), TextAnchor.MiddleLeft);

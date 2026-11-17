@@ -37,8 +37,14 @@ namespace PocketHex.Gameplay
             _brickMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Brick" };
             _brickMat.SetTexture("_BaseMap", BrickTexture());
             _brickMat.SetFloat("_Smoothness", 0.1f);
-            _previewMat = Transparent(new Color(1f, 0.6f, 0.35f, 0.65f), additive: false);
+            // проекция стенки: полупрозрачные кирпичи и светящийся оранжевый столб вокруг — пульсируют, видно издалека
+            _previewMat = Transparent(new Color(1f, 0.72f, 0.45f, 0.8f), additive: false);
+            _previewMat.SetTexture("_BaseMap", _brickMat.GetTexture("_BaseMap"));
+            _previewGlowMat = Transparent(new Color(1f, 0.55f, 0.15f, 0.35f), additive: true);
         }
+
+        private Material _previewGlowMat;
+        private GameObject _previewGlow;
 
         // ------------------------------------------------------------------ стенки
 
@@ -58,7 +64,23 @@ namespace PocketHex.Gameplay
             if (pocket == _previewPocket) return;
             _previewPocket = pocket;
             if (_preview != null) Destroy(_preview);
-            if (pocket >= 0) _preview = CreateWall(pocket, _previewMat, "BrickWall_Preview");
+            if (_previewGlow != null) Destroy(_previewGlow);
+            if (pocket < 0) return;
+            _preview = CreateWall(pocket, _previewMat, "BrickWall_Preview");
+            // светящаяся «оболочка» чуть больше и выше стенки
+            _previewGlow = CreateWall(pocket, _previewGlowMat, "BrickWall_PreviewGlow");
+            var sc = _previewGlow.transform.localScale;
+            _previewGlow.transform.localScale = new Vector3(sc.x + 0.03f, sc.y * 2.2f, sc.z * 3f);
+            _previewGlow.transform.position += Vector3.up * (sc.y * 0.6f);
+        }
+
+        /// <summary>Пульс проекции стенки (пока игрок выбирает лузу).</summary>
+        private void PulsePreview()
+        {
+            if (_preview == null) return;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
+            _previewMat.SetColor("_BaseColor", new Color(1f, 0.72f, 0.45f, Mathf.Lerp(0.6f, 0.95f, pulse)));
+            _previewGlowMat.SetColor("_BaseColor", new Color(1f, 0.55f, 0.15f, Mathf.Lerp(0.18f, 0.5f, pulse)));
         }
 
         private GameObject CreateWall(int pocket, Material material, string name)
@@ -75,7 +97,7 @@ namespace PocketHex.Gameplay
             go.transform.localScale = new Vector3(length, WallHeight, TablePhysics.WallThickness);
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = material;
-            r.shadowCastingMode = material == _previewMat ? ShadowCastingMode.Off : ShadowCastingMode.On;
+            r.shadowCastingMode = material == _brickMat ? ShadowCastingMode.On : ShadowCastingMode.Off;
             if (material == _brickMat)
             {
                 var block = new MaterialPropertyBlock();
@@ -144,6 +166,7 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
+            PulsePreview();
             if (_lights == null) return;
             _magnetTime += Time.deltaTime;
             _magnetFade = Mathf.MoveTowards(_magnetFade, _magnetOn ? 1f : 0f, Time.deltaTime * (_magnetOn ? 4f : 1.5f));
