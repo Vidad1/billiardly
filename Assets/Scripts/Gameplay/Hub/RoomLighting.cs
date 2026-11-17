@@ -76,58 +76,72 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// В игре: потолок и лампу над столом — на слой Overhead, лампы — если сцена собрана без них.
-        /// Вызывается из GameManager и MenuBackdrop при старте.
+        /// В игре: потолок и лампу над столом — на слой Overhead, лампы — если сцена собрана без них, затем свет
+        /// по настройкам <see cref="RoomLightSettings"/>. Вызывается из GameManager и MenuBackdrop при старте.
         /// </summary>
         public static void SetupScene()
         {
-            ApplyFog();
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
             {
                 if (t.name == "RoomCeiling" || t.name == "PoolLamp")
                     SetLayer(t, OverheadLayer);
-                // потолок тени не отбрасывает (лампы под ним, а «солнце» тени не даёт)
-                if (t.name == "RoomCeiling")
+                // потолок и корпуса светильников тени не отбрасывают: свет лампы изнутри давал лишние тени
+                // от собственного абажура, ободка, решётки фонаря
+                if (t.name == "RoomCeiling" || t.name == "PoolLamp" || t.name == "RoomLamps")
                     foreach (var r in t.GetComponentsInChildren<Renderer>(true))
                         r.shadowCastingMode = ShadowCastingMode.Off;
             }
+
             if (GameObject.Find(RootName) == null) Build(null);
-            ApplyShadows();
-            DimAmbient();
+            RememberAmbient();
+            Apply();
         }
 
-        /// <summary>Рассеянный свет слабее, чем был при «солнце» с тенями: иначе тени ламп почти не видны.</summary>
-        public const float AmbientScale = 0.62f;
+        /// <summary>Значения по умолчанию (для сборки сцены в редакторе) — те же, что в RoomLightSettings.</summary>
+        public const float SunIntensity = 0.55f;
+        public const float FogStart = 5.5f, FogEnd = 40f;
+        public static readonly Color FogColor = new Color(0.84f, 0.76f, 0.66f);
 
-        private static UnityEngine.SceneManagement.Scene _dimmedScene;
+        private static UnityEngine.SceneManagement.Scene _ambientScene;
+        private static Color _sky, _equator, _ground;
 
-        private static void DimAmbient()
+        /// <summary>Запомнить рассеянный свет сцены (ползунок ambient — множитель к нему).</summary>
+        private static void RememberAmbient()
         {
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            if (_dimmedScene == scene) return; // в сцене уже уменьшено (настройки сцены сбрасываются при загрузке)
-            _dimmedScene = scene;
-            RenderSettings.ambientSkyColor *= AmbientScale;
-            RenderSettings.ambientEquatorColor *= AmbientScale;
-            RenderSettings.ambientGroundColor *= AmbientScale;
+            if (_ambientScene == scene) return;
+            _ambientScene = scene;
+            _sky = RenderSettings.ambientSkyColor;
+            _equator = RenderSettings.ambientEquatorColor;
+            _ground = RenderSettings.ambientGroundColor;
         }
 
-        /// <summary>«Солнце» — без теней, только общая яркость комнаты.</summary>
-        public const float SunIntensity = 0.55f;
-
         /// <summary>
-        /// Тени дают лампы, а не «солнце»: стол (центральный прожектор), подвесные лампы и фонари.
-        /// Тени мягкие и неплотные, поэтому от нескольких ламп они не спорят друг с другом; свет точечных ламп
-        /// гаснет с расстоянием — и тень от дальней лампы почти не видна, от ближней — заметнее.
-        /// Применяется и к лампам, уже сохранённым в сценах.
+        /// Применить настройки света ко всем лампам сцены. Тени дают лампы, а не «солнце»: стол (три прожектора),
+        /// подвесные лампы и фонари. Тени мягкие и неплотные, поэтому от нескольких ламп они не спорят друг с другом;
+        /// свет точечных ламп гаснет с расстоянием — тень от дальней лампы почти не видна, от ближней — заметнее.
         /// </summary>
-        public static void ApplyShadows()
+        public static void Apply()
         {
+            var s = RoomLightSettings.Current;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = s.fogStart;
+            RenderSettings.fogEndDistance = Mathf.Max(s.fogStart + 0.5f, s.fogEnd);
+            RenderSettings.fogColor = s.fogColor;
+            if (_ambientScene.IsValid())
+            {
+                RenderSettings.ambientSkyColor = _sky * s.ambient;
+                RenderSettings.ambientEquatorColor = _equator * s.ambient;
+                RenderSettings.ambientGroundColor = _ground * s.ambient;
+            }
+
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             {
                 if (l.type == LightType.Directional)
                 {
                     l.shadows = LightShadows.None;
-                    l.intensity = SunIntensity;
+                    l.intensity = s.sunIntensity;
                     continue;
                 }
 
@@ -135,44 +149,39 @@ namespace PocketHex.Gameplay
                 {
                     case "PoolLampSpot":
                         // все три прожектора с тенью: иначе боковые светят под стол и тени стола на ковре нет
-                        SetShadow(l, 0.7f, UniversalAdditionalLightData_High);
+                        Set(l, s.poolIntensity, s.poolRange, s.poolColor, s.poolShadow, High);
+                        l.spotAngle = s.poolAngle;
+                        l.innerSpotAngle = Mathf.Min(s.poolInnerAngle, s.poolAngle);
                         break;
                     case "PendantLight":
-                        l.intensity = PendantIntensity;
-                        SetShadow(l, 0.6f, UniversalAdditionalLightData_Medium);
+                        Set(l, s.pendantIntensity, s.pendantRange, s.pendantColor, s.pendantShadow, Medium);
                         break;
                     case "LanternLight":
-                        SetShadow(l, 0.4f, UniversalAdditionalLightData_Low);
+                        Set(l, s.lanternIntensity, s.lanternRange, s.lanternColor, s.lanternShadow, Low);
+                        break;
+                    case "PictureLight":
+                        l.intensity = s.pictureIntensity;
+                        l.range = s.pictureRange;
+                        l.spotAngle = s.pictureAngle;
+                        l.innerSpotAngle = Mathf.Min(l.innerSpotAngle, s.pictureAngle);
                         break;
                 }
             }
         }
 
-        private const float PendantIntensity = 2.8f;
-        private const int UniversalAdditionalLightData_Low = 0, UniversalAdditionalLightData_Medium = 1, UniversalAdditionalLightData_High = 2;
+        private const int Low = 0, Medium = 1, High = 2; // разрешение тени лампы (UniversalAdditionalLightData)
 
-        private static void SetShadow(Light l, float strength, int tier)
+        private static void Set(Light l, float intensity, float range, Color color, float shadow, int tier)
         {
-            l.shadows = strength > 0f ? LightShadows.Soft : LightShadows.None;
-            l.shadowStrength = strength;
+            l.intensity = intensity;
+            l.range = range;
+            l.color = color;
+            l.shadows = shadow > 0f ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = shadow;
             l.shadowNearPlane = 0.1f;
             var data = l.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
             if (data == null) data = l.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
             data.additionalLightsShadowResolutionTier = tier;
-        }
-
-        // лёгкая тёплая дымка: у стола её нет, дальняя стена (~10 м) едва заметно растворяется в воздухе
-        public const float FogStart = 5.5f, FogEnd = 40f;
-        public static readonly Color FogColor = new Color(0.84f, 0.76f, 0.66f);
-
-        /// <summary>Туман комнаты (атмосфера): тёплый, как свет ламп, и неплотный.</summary>
-        public static void ApplyFog()
-        {
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = FogStart;
-            RenderSettings.fogEndDistance = FogEnd;
-            RenderSettings.fogColor = FogColor;
         }
 
         private static void SetLayer(Transform t, int layer)

@@ -258,13 +258,13 @@ namespace PocketHex.Gameplay
             {
                 ProfileStore.Current.Add(win);
                 ProfileStore.Save();
-                Announce?.Invoke($"You won ${win:N0}!", new Color(0.5f, 1f, 0.5f));
+                Announce?.Invoke($"You won ${win:N0}!", PocketHex.UI.Gui.GoodText);
                 Sfx.Play(SoundId.Coins);
                 screen = $"+${win:N0}";
             }
             else
             {
-                Announce?.Invoke($"You lost ${amount:N0}", new Color(1f, 0.55f, 0.45f));
+                Announce?.Invoke($"You lost ${amount:N0}", PocketHex.UI.Gui.BadText);
                 Sfx.Play(SoundId.Lose);
                 screen = $"-${amount:N0}";
             }

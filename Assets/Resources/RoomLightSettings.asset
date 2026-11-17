@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd8393c267b014e678fb9dc26e4fef9c, type: 3}
+  m_Name: RoomLightSettings
+  m_EditorClassIdentifier: PocketHex::PocketHex.Gameplay.RoomLightSettings
+  sunIntensity: 0.55
+  ambient: 0.62
+  poolIntensity: 4.2
+  poolRange: 3.4
+  poolAngle: 125
+  poolInnerAngle: 70
+  poolShadow: 0.7
+  poolColor: {r: 1, g: 0.86, b: 0.64, a: 1}
+  pendantIntensity: 2.8
+  pendantRange: 4.5
+  pendantShadow: 0.6
+  pendantColor: {r: 1, g: 0.86, b: 0.64, a: 1}
+  lanternIntensity: 0.45
+  lanternRange: 2.2
+  lanternShadow: 0.4
+  lanternColor: {r: 1, g: 0.78, b: 0.48, a: 1}
+  pictureIntensity: 1.2
+  pictureRange: 2.4
+  pictureAngle: 95
+  fogStart: 5.5
+  fogEnd: 40
+  fogColor: {r: 0.84, g: 0.76, b: 0.66, a: 1}

@@ -4,7 +4,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Голова игрока, парящая над задним концом кия: следует за точкой кия, слегка покачивается
-    /// и поворачивается лицом к камере (чтобы было видно, чей это кий).
+    /// и смотрит туда же, куда направлен кий (вдоль удара).
     /// </summary>
     public sealed class CueHead : MonoBehaviour
     {
@@ -49,8 +49,9 @@ namespace PocketHex.Gameplay
                 foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = visible;
             }
 
-            var look = cam != null ? cam.transform.position - center : Vector3.forward;
-            look.y = 0f;
+            // смотрит вдоль кия — от турняка к наклейке (у модели кия наклейка — в +Z)
+            var along = _anchor.parent != null ? _anchor.parent.forward : _cue != null ? _cue.transform.forward : Vector3.forward;
+            var look = new Vector3(along.x, 0f, along.z);
             var rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : transform.rotation;
             transform.rotation = rot;
             transform.position = center - rot * _headOffset;

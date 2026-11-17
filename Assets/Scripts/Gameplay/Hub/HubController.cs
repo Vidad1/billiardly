@@ -68,6 +68,7 @@ namespace PocketHex.Gameplay
             _net = GameSession.Instance != null && GameSession.Instance.Online && NetSession.IsOnline ? NetSession.Instance : null;
             _cam = Camera.main;
             Active = true;
+            PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Room; // в комнате музыка тише, чем в меню
             _seatTaken = new bool[HubLayout.Seats.Length];
 
             var rng = new System.Random();
@@ -200,7 +201,7 @@ namespace PocketHex.Gameplay
                     r.LookJson = lookJson;
                     _remotes[m.slot] = r;
                     _spawned.Add(avatar.gameObject);
-                    if (_remotesSynced) Toast($"{m.name} joined the room", _game.ColorOfSlot(m.slot), 3f);
+                    if (_remotesSynced) Toast($"{m.name} joined the room", Color.white, 3f);
                 }
                 else if (r.LookJson != lookJson)
                 {
@@ -798,7 +799,7 @@ namespace PocketHex.Gameplay
                 if (sp.z <= 0f || dist > 14f) continue;
                 var ui = new Vector2(sp.x, Screen.height - sp.y) / Gui.Scale; // пиксели экрана → координаты интерфейса
                 int size = Mathf.RoundToInt(Mathf.Lerp(20f, 13f, dist / 14f));
-                Gui.OutlinedLabel(new Rect(ui.x - 150, ui.y - 16, 300, 32), r.Name, size, _game.ColorOfSlot(r.Slot));
+                Gui.OutlinedLabel(new Rect(ui.x - 150, ui.y - 16, 300, 32), r.Name, size, Color.white);
             }
         }
 

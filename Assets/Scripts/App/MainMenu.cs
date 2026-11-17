@@ -35,6 +35,7 @@ namespace PocketHex.App
         private void Start()
         {
             _name = GameSession.PlayerName;
+            PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Menu;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             Build();

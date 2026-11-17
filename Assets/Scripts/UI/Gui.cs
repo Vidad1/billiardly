@@ -56,6 +56,10 @@ namespace PocketHex.UI
         public static readonly Color Ink = new Color(0.14f, 0.11f, 0.16f);
         public static readonly Color Panel = new Color(0.98f, 0.94f, 0.86f);
 
+        /// <summary>Цвет текста «получил очки» и «потерял очко» (чуть светлее обычных зелёного и красного).</summary>
+        public static readonly Color GoodText = new Color(0.62f, 1f, 0.6f);
+        public static readonly Color BadText = new Color(1f, 0.58f, 0.52f);
+
         /// <summary>В линейном цветовом пространстве IMGUI высветляет цвета — переводим их заранее.</summary>
         public static Color ToUi(Color c) =>
             QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
@@ -105,9 +109,10 @@ namespace PocketHex.UI
             if (_outlined == null) _outlined = PlainLabel();
             _outlined.fontSize = fontSize;
             _outlined.alignment = anchor;
-            SetColor(_outlined, ToUi(Ink));
-            float o = Mathf.Max(1.5f, fontSize / 12f);
-            foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o), new Vector2(0, o + 1.5f) })
+            // тонкая полупрозрачная обводка без отдельной тени снизу — текст читается, но не «выпирает»
+            SetColor(_outlined, ToUi(new Color(Ink.r, Ink.g, Ink.b, 0.8f)));
+            float o = Mathf.Max(1.1f, fontSize / 16f);
+            foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o) })
                 GUI.Label(new Rect(r.x + d.x, r.y + d.y, r.width, r.height), text, _outlined);
             SetColor(_outlined, ToUi(color));
             GUI.Label(r, text, _outlined);

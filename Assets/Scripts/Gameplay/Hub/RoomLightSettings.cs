@@ -1,0 +1,73 @@
+using UnityEngine;
+
+namespace PocketHex.Gameplay
+{
+    /// <summary>
+    /// Настройки света комнаты (Assets/Resources/RoomLightSettings): яркость, дальность и тени всех ламп,
+    /// «солнце», рассеянный свет и туман. Меняются ползунками в инспекторе; в режиме Play — сразу видно в игре
+    /// (и в меню, и в комнате, и в матче). Применяет их <see cref="RoomLighting"/>.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Billiardly/Room Light Settings", fileName = "RoomLightSettings")]
+    public sealed class RoomLightSettings : ScriptableObject
+    {
+        [Header("Общая яркость")]
+        [Tooltip("«Солнце» (без теней): общая яркость всей комнаты")]
+        [Range(0f, 2f)] public float sunIntensity = 0.55f;
+        [Tooltip("Рассеянный свет: 1 — как в сцене, меньше — темнее углы и заметнее тени ламп")]
+        [Range(0f, 1.5f)] public float ambient = 0.62f;
+
+        [Header("Лампа над бильярдным столом (3 прожектора)")]
+        [Range(0f, 10f)] public float poolIntensity = 4.2f;
+        [Tooltip("Как далеко достаёт свет, м")]
+        [Range(0.5f, 8f)] public float poolRange = 3.4f;
+        [Tooltip("Ширина луча, градусы")]
+        [Range(30f, 170f)] public float poolAngle = 125f;
+        [Tooltip("Яркая середина луча, градусы (не больше ширины)")]
+        [Range(0f, 170f)] public float poolInnerAngle = 70f;
+        [Tooltip("Насколько тёмные тени (0 — без теней)")]
+        [Range(0f, 1f)] public float poolShadow = 0.7f;
+        public Color poolColor = new Color(1f, 0.86f, 0.64f);
+
+        [Header("Подвесные лампы (обеденный стол, бар, рулетка)")]
+        [Range(0f, 10f)] public float pendantIntensity = 2.8f;
+        [Range(0.5f, 10f)] public float pendantRange = 4.5f;
+        [Range(0f, 1f)] public float pendantShadow = 0.6f;
+        public Color pendantColor = new Color(1f, 0.86f, 0.64f);
+
+        [Header("Фонари на стенах")]
+        [Range(0f, 5f)] public float lanternIntensity = 0.45f;
+        [Range(0.5f, 6f)] public float lanternRange = 2.2f;
+        [Range(0f, 1f)] public float lanternShadow = 0.4f;
+        public Color lanternColor = new Color(1f, 0.78f, 0.48f);
+
+        [Header("Лампа над картиной")]
+        [Range(0f, 5f)] public float pictureIntensity = 1.2f;
+        [Range(0.5f, 6f)] public float pictureRange = 2.4f;
+        [Range(20f, 170f)] public float pictureAngle = 95f;
+
+        [Header("Туман")]
+        [Range(0f, 30f)] public float fogStart = 5.5f;
+        [Range(1f, 100f)] public float fogEnd = 40f;
+        public Color fogColor = new Color(0.84f, 0.76f, 0.66f);
+
+        private static RoomLightSettings _current;
+
+        /// <summary>Настройки из Resources (или значения по умолчанию, если ассета нет).</summary>
+        public static RoomLightSettings Current
+        {
+            get
+            {
+                if (_current != null) return _current;
+                _current = Resources.Load<RoomLightSettings>("RoomLightSettings");
+                if (_current == null) _current = CreateInstance<RoomLightSettings>();
+                return _current;
+            }
+        }
+
+        // ползунок сдвинули в режиме Play — сразу применить
+        private void OnValidate()
+        {
+            if (Application.isPlaying) RoomLighting.Apply();
+        }
+    }
+}

@@ -138,7 +138,7 @@ namespace PocketHex.Gameplay
             string text = card.Kind == CardKind.Buff
                 ? $"{player.DisplayName}: {card.Name}!"
                 : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
-            _game.ShowToast(text, CardView.KindColor(card.Kind));
+            _game.ShowToast(text, Color.white);
             _game.RefreshEffects(_shooter);
 
             if (cmd.Card == CardId.SkipTurn) _windowLeft = 0f; // ход всё равно пропускается — остальные карты не тратим
@@ -324,11 +324,15 @@ namespace PocketHex.Gameplay
         private float _grey; // 0..1
 
         /// <summary>Человек выбирает карту — всё, кроме слотов, становится серым, чтобы он не забыл про карты.</summary>
-        private bool GreyOut => _windowOpen && WindowFocus() != null;
+        private bool GreyOut => _windowOpen && WindowFocus() != null && !_choosingPocket; // при выборе лузы стол в цвете — видна стенка
+
+        private float _handZoom = 1f; // размер руки того, кто выбирает: 1.5 — выбор карты, 0.8 — выбор лузы
 
         private void UpdateGrey()
         {
             _grey = Mathf.MoveTowards(_grey, GreyOut ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            float zoomTarget = _windowOpen && WindowFocus() != null ? (_choosingPocket ? 0.8f : 1.5f) : 1f;
+            _handZoom = Mathf.MoveTowards(_handZoom, zoomTarget, Time.unscaledDeltaTime * 3.5f);
             if (!_colorSearched)
             {
                 _colorSearched = true;
@@ -509,7 +513,7 @@ namespace PocketHex.Gameplay
                 bool focused = player == focus;
                 // окно карт: рука того, кто выбирает, плавно становится в 1.5 раза больше (вместе с серым экраном),
                 // после выбора — обратно
-                float z = focused ? 1f + 0.5f * _grey : 1f;
+                float z = focused ? _handZoom : 1f;
                 float w = CardW * scale * z, h = CardH * scale * z, gap = 14f * z;
                 float rowW = _rules.HandSize * (w + gap) - gap;
                 float x = Gui.Width - 22 - rowW;
@@ -531,7 +535,7 @@ namespace PocketHex.Gameplay
                 else
                 {
                     string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
-                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, _game.ColorOf(player), TextAnchor.MiddleLeft);
+                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, Color.white, TextAnchor.MiddleLeft);
                 }
 
                 var hand = _cards.Hand(player.Id);
@@ -606,7 +610,7 @@ namespace PocketHex.Gameplay
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.55f), 0f);
 
             int total = _cards.PicksTotal(player.Id), left = _cards.PicksLeft(player.Id);
-            Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), $"{player.DisplayName}, pick a card", 32, _game.ColorOf(player));
+            Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), $"{player.DisplayName}, pick a card", 32, Color.white);
             Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 28), $"Card {total - left + 1} of {total}", 18, new Color(1f, 0.9f, 0.6f));
             float timeLeft = PickTimeLeft(player.Id);
             if (!float.IsInfinity(timeLeft))

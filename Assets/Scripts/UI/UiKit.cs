@@ -179,8 +179,9 @@ namespace PocketHex.UI
             t.raycastTarget = false;
             if (outline > 0f)
             {
-                t.outlineWidth = outline;
-                t.outlineColor = Ink;
+                // обводка мягче и тоньше, чем задано раньше: не «выпирает» над текстом
+                t.outlineWidth = outline * 0.7f;
+                t.outlineColor = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
             }
 
             return t;
@@ -191,7 +192,7 @@ namespace PocketHex.UI
         {
             var m = t.fontMaterial; // свой экземпляр материала
             m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(Ink.r, Ink.g, Ink.b, 0.9f));
+            m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(Ink.r, Ink.g, Ink.b, 0.5f));
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, offset.x);
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, offset.y);
             m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, softness);
