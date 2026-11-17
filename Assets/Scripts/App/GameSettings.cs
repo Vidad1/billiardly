@@ -65,6 +65,15 @@ namespace PocketHex.App
             }
         }
 
+        /// <summary>Вид на стол сверху (Tab): игрок выбрал — держится между ходами, раундами и партиями.</summary>
+        public static bool TopView
+        {
+            get => PlayerPrefs.GetInt(TopViewKey, 0) == 1;
+            set => PlayerPrefs.SetInt(TopViewKey, value ? 1 : 0);
+        }
+
+        private const string TopViewKey = "BL_TopView";
+
         public static void Save() => PlayerPrefs.Save();
 
         private static void ApplyScreen()

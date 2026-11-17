@@ -14,11 +14,14 @@ namespace PocketHex.Core
         HairColor,
         Hat,
         Cue,
+        HeadShape,
+        BodyShape,
     }
 
     /// <summary>
     /// Предмет косметики. Color — цвет «#RRGGBB» (для цветов), Model — имя части модели персонажа
     /// (Brows_2, Mustache_4, Hat_Crown…), Special — особая отделка (gold, chrome, stripes, hawaii, tuxedo, neon).
+    /// Shape — форма: для головы масштаб (ширина, высота, глубина), для тела (ширина, толщина рук).
     /// Надписи — на английском. Price 0 — бесплатно.
     /// </summary>
     public sealed class CosmeticItem
@@ -30,8 +33,10 @@ namespace PocketHex.Core
         public readonly string Color;
         public readonly string Model;
         public readonly string Special;
+        public readonly float[] Shape;
 
-        public CosmeticItem(string id, CosmeticSlot slot, string name, int price = 0, string color = null, string model = null, string special = null)
+        public CosmeticItem(string id, CosmeticSlot slot, string name, int price = 0, string color = null, string model = null, string special = null,
+            float[] shape = null)
         {
             Id = id;
             Slot = slot;
@@ -40,6 +45,7 @@ namespace PocketHex.Core
             Color = color;
             Model = model;
             Special = special;
+            Shape = shape;
         }
 
         public bool Free => Price <= 0;
@@ -71,11 +77,13 @@ namespace PocketHex.Core
                 "A56A45", "8D5A3C", "774A30", "5E3A26", "4A2E1F", "F7D7C4", "E8C2A8", "D6AE8E",
             };
             for (int i = 0; i < skins.Length; i++) list.Add(new CosmeticItem($"skin_{i + 1}", CosmeticSlot.Skin, $"Tone {i + 1}", color: skins[i]));
-            list.Add(new CosmeticItem("skin_alien", CosmeticSlot.Skin, "Alien Green", 80, "8FD96B"));
-            list.Add(new CosmeticItem("skin_ocean", CosmeticSlot.Skin, "Ocean Blue", 80, "6FA8E8"));
-            list.Add(new CosmeticItem("skin_zombie", CosmeticSlot.Skin, "Zombie", 100, "9DB08A"));
-            list.Add(new CosmeticItem("skin_gold", CosmeticSlot.Skin, "Solid Gold", 250, "E8B830", special: "gold"));
-            list.Add(new CosmeticItem("skin_chrome", CosmeticSlot.Skin, "Chrome", 300, "D6DCE4", special: "chrome"));
+            list.Add(new CosmeticItem("skin_alien", CosmeticSlot.Skin, "Alien Green", 800, "8FD96B"));
+            list.Add(new CosmeticItem("skin_ocean", CosmeticSlot.Skin, "Ocean Blue", 800, "6FA8E8"));
+            list.Add(new CosmeticItem("skin_zombie", CosmeticSlot.Skin, "Zombie", 1000, "9DB08A"));
+            list.Add(new CosmeticItem("skin_gold", CosmeticSlot.Skin, "Solid Gold", 2500, "E8B830", special: "gold"));
+            list.Add(new CosmeticItem("skin_chrome", CosmeticSlot.Skin, "Chrome", 3000, "D6DCE4", special: "chrome"));
+            list.Add(new CosmeticItem("skin_purple", CosmeticSlot.Skin, "Midnight Purple", 800, "8A63C9"));
+            list.Add(new CosmeticItem("skin_lava", CosmeticSlot.Skin, "Lava Red", 1200, "D9502E", special: "glow"));
 
             // рубашка
             (string id, string name, string hex)[] shirts =
@@ -85,9 +93,12 @@ namespace PocketHex.Core
                 ("grey", "Grey", "7A7680"), ("black", "Black", "2A2630"),
             };
             foreach (var s in shirts) list.Add(new CosmeticItem($"shirt_{s.id}", CosmeticSlot.Shirt, s.name, color: s.hex));
-            list.Add(new CosmeticItem("shirt_sailor", CosmeticSlot.Shirt, "Sailor Stripes", 90, "FFFFFF", special: "stripes"));
-            list.Add(new CosmeticItem("shirt_hawaii", CosmeticSlot.Shirt, "Hawaiian", 120, "FFFFFF", special: "hawaii"));
-            list.Add(new CosmeticItem("shirt_tuxedo", CosmeticSlot.Shirt, "Tuxedo", 200, "FFFFFF", special: "tuxedo"));
+            list.Add(new CosmeticItem("shirt_sailor", CosmeticSlot.Shirt, "Sailor Stripes", 900, "FFFFFF", special: "stripes"));
+            list.Add(new CosmeticItem("shirt_hawaii", CosmeticSlot.Shirt, "Hawaiian", 1200, "FFFFFF", special: "hawaii"));
+            list.Add(new CosmeticItem("shirt_tuxedo", CosmeticSlot.Shirt, "Tuxedo", 2000, "FFFFFF", special: "tuxedo"));
+            list.Add(new CosmeticItem("shirt_plaid", CosmeticSlot.Shirt, "Lumberjack Plaid", 1100, "FFFFFF", special: "plaid"));
+            list.Add(new CosmeticItem("shirt_camo", CosmeticSlot.Shirt, "Camo", 1300, "FFFFFF", special: "camo"));
+            list.Add(new CosmeticItem("shirt_gold", CosmeticSlot.Shirt, "Gold Silk", 2500, "E8B830", special: "gold"));
 
             // брови
             list.Add(new CosmeticItem("brows_arched", CosmeticSlot.Brows, "Arched", model: "Brows_1"));
@@ -99,8 +110,8 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("mustache_classic", CosmeticSlot.Mustache, "Classic", model: "Mustache_1"));
             list.Add(new CosmeticItem("mustache_pencil", CosmeticSlot.Mustache, "Pencil", model: "Mustache_2"));
             list.Add(new CosmeticItem("mustache_walrus", CosmeticSlot.Mustache, "Walrus", model: "Mustache_3"));
-            list.Add(new CosmeticItem("mustache_handlebar", CosmeticSlot.Mustache, "Handlebar", 120, model: "Mustache_4"));
-            list.Add(new CosmeticItem("mustache_fumanchu", CosmeticSlot.Mustache, "Fu Manchu", 150, model: "Mustache_5"));
+            list.Add(new CosmeticItem("mustache_handlebar", CosmeticSlot.Mustache, "Handlebar", 1200, model: "Mustache_4"));
+            list.Add(new CosmeticItem("mustache_fumanchu", CosmeticSlot.Mustache, "Fu Manchu", 1500, model: "Mustache_5"));
 
             // цвет волос, бровей и усов
             (string id, string name, string hex)[] hair =
@@ -109,26 +120,47 @@ namespace PocketHex.Core
                 ("ginger", "Ginger", "C8642A"), ("blonde", "Blonde", "D9B45A"), ("grey", "Grey", "8E8A90"), ("white", "White", "EDE8E0"),
             };
             foreach (var h in hair) list.Add(new CosmeticItem($"hair_{h.id}", CosmeticSlot.HairColor, h.name, color: h.hex));
-            list.Add(new CosmeticItem("hair_pink", CosmeticSlot.HairColor, "Bubblegum Pink", 50, "F07AB4"));
-            list.Add(new CosmeticItem("hair_blue", CosmeticSlot.HairColor, "Electric Blue", 50, "3A8CF0"));
-            list.Add(new CosmeticItem("hair_green", CosmeticSlot.HairColor, "Toxic Green", 60, "6CE04A"));
+            list.Add(new CosmeticItem("hair_pink", CosmeticSlot.HairColor, "Bubblegum Pink", 500, "F07AB4"));
+            list.Add(new CosmeticItem("hair_blue", CosmeticSlot.HairColor, "Electric Blue", 500, "3A8CF0"));
+            list.Add(new CosmeticItem("hair_green", CosmeticSlot.HairColor, "Toxic Green", 600, "6CE04A"));
 
             // головные уборы
             list.Add(new CosmeticItem("hat_none", CosmeticSlot.Hat, "None"));
             list.Add(new CosmeticItem("hat_beanie", CosmeticSlot.Hat, "Beanie", model: "Hat_Beanie"));
             list.Add(new CosmeticItem("hat_cap", CosmeticSlot.Hat, "Cap", model: "Hat_Cap"));
             list.Add(new CosmeticItem("hat_fedora", CosmeticSlot.Hat, "Fedora", model: "Hat_Fedora"));
-            list.Add(new CosmeticItem("hat_tophat", CosmeticSlot.Hat, "Top Hat", 100, model: "Hat_TopHat"));
-            list.Add(new CosmeticItem("hat_pirate", CosmeticSlot.Hat, "Pirate Hat", 150, model: "Hat_Pirate"));
-            list.Add(new CosmeticItem("hat_crown", CosmeticSlot.Hat, "Crown", 250, model: "Hat_Crown"));
+            list.Add(new CosmeticItem("hat_tophat", CosmeticSlot.Hat, "Top Hat", 1000, model: "Hat_TopHat"));
+            list.Add(new CosmeticItem("hat_pirate", CosmeticSlot.Hat, "Pirate Hat", 1500, model: "Hat_Pirate"));
+            list.Add(new CosmeticItem("hat_beret", CosmeticSlot.Hat, "Beret", 600, model: "Hat_Beret"));
+            list.Add(new CosmeticItem("hat_cowboy", CosmeticSlot.Hat, "Cowboy Hat", 1200, model: "Hat_Cowboy"));
+            list.Add(new CosmeticItem("hat_wizard", CosmeticSlot.Hat, "Wizard Hat", 1800, model: "Hat_Wizard"));
+            list.Add(new CosmeticItem("hat_viking", CosmeticSlot.Hat, "Viking Helmet", 2200, model: "Hat_Viking"));
+            list.Add(new CosmeticItem("hat_crown", CosmeticSlot.Hat, "Crown", 2500, model: "Hat_Crown"));
 
             // кий
             list.Add(new CosmeticItem("cue_classic", CosmeticSlot.Cue, "Classic"));
             list.Add(new CosmeticItem("cue_ebony", CosmeticSlot.Cue, "Ebony", color: "2A2630"));
             list.Add(new CosmeticItem("cue_ivory", CosmeticSlot.Cue, "Ivory", color: "F2EBDC"));
-            list.Add(new CosmeticItem("cue_ruby", CosmeticSlot.Cue, "Ruby", 120, "C9203A"));
-            list.Add(new CosmeticItem("cue_neon", CosmeticSlot.Cue, "Neon", 150, "4CF0C8", special: "neon"));
-            list.Add(new CosmeticItem("cue_gold", CosmeticSlot.Cue, "Gold", 200, "E8B830", special: "gold"));
+            list.Add(new CosmeticItem("cue_ruby", CosmeticSlot.Cue, "Ruby", 1200, "C9203A"));
+            list.Add(new CosmeticItem("cue_neon", CosmeticSlot.Cue, "Neon", 1500, "4CF0C8", special: "neon"));
+            list.Add(new CosmeticItem("cue_gold", CosmeticSlot.Cue, "Gold", 2000, "E8B830", special: "gold"));
+            list.Add(new CosmeticItem("cue_sapphire", CosmeticSlot.Cue, "Sapphire", 1200, "2A5BD7"));
+            list.Add(new CosmeticItem("cue_chrome", CosmeticSlot.Cue, "Chrome", 2200, "D6DCE4", special: "chrome"));
+
+            // форма головы: масштаб (ширина, высота, глубина) — шапка, усы и брови меняются вместе с головой
+            list.Add(new CosmeticItem("head_round", CosmeticSlot.HeadShape, "Round", shape: new[] { 1f, 1f, 1f }));
+            list.Add(new CosmeticItem("head_long", CosmeticSlot.HeadShape, "Long", shape: new[] { 0.93f, 1.12f, 0.97f }));
+            list.Add(new CosmeticItem("head_wide", CosmeticSlot.HeadShape, "Wide", shape: new[] { 1.12f, 0.93f, 1.04f }));
+            list.Add(new CosmeticItem("head_egg", CosmeticSlot.HeadShape, "Egghead", 800, shape: new[] { 0.95f, 1.24f, 1f }));
+            list.Add(new CosmeticItem("head_tiny", CosmeticSlot.HeadShape, "Tiny Head", 1000, shape: new[] { 0.8f, 0.8f, 0.8f }));
+            list.Add(new CosmeticItem("head_big", CosmeticSlot.HeadShape, "Big Head", 1500, shape: new[] { 1.25f, 1.25f, 1.25f }));
+
+            // фигура: ширина тела, толщина рук
+            list.Add(new CosmeticItem("body_regular", CosmeticSlot.BodyShape, "Regular", shape: new[] { 1f, 1f }));
+            list.Add(new CosmeticItem("body_slim", CosmeticSlot.BodyShape, "Slim", shape: new[] { 0.85f, 0.85f }));
+            list.Add(new CosmeticItem("body_broad", CosmeticSlot.BodyShape, "Broad", 900, shape: new[] { 1.18f, 1.1f }));
+            list.Add(new CosmeticItem("body_chunky", CosmeticSlot.BodyShape, "Chunky", 1200, shape: new[] { 1.32f, 1.2f }));
+            list.Add(new CosmeticItem("body_strong", CosmeticSlot.BodyShape, "Strongman", 1600, shape: new[] { 1.22f, 1.45f }));
             return list;
         }
     }
@@ -144,6 +176,8 @@ namespace PocketHex.Core
         public string hairColor = "hair_darkbrown";
         public string hat = "hat_none";
         public string cue = "cue_classic";
+        public string headShape = "head_round";
+        public string bodyShape = "body_regular";
 
         public string Get(CosmeticSlot slot) => slot switch
         {
@@ -153,6 +187,8 @@ namespace PocketHex.Core
             CosmeticSlot.Mustache => mustache,
             CosmeticSlot.HairColor => hairColor,
             CosmeticSlot.Hat => hat,
+            CosmeticSlot.HeadShape => headShape,
+            CosmeticSlot.BodyShape => bodyShape,
             _ => cue,
         };
 
@@ -166,6 +202,8 @@ namespace PocketHex.Core
                 case CosmeticSlot.Mustache: mustache = id; break;
                 case CosmeticSlot.HairColor: hairColor = id; break;
                 case CosmeticSlot.Hat: hat = id; break;
+                case CosmeticSlot.HeadShape: headShape = id; break;
+                case CosmeticSlot.BodyShape: bodyShape = id; break;
                 default: cue = id; break;
             }
         }
@@ -197,7 +235,7 @@ namespace PocketHex.Core
     public sealed class PlayerProfile
     {
         public const int StartMoney = 10;
-        public const int WinReward = 30;
+        public const int WinReward = 300;
 
         public int money = StartMoney;
         public List<string> owned = new List<string>();

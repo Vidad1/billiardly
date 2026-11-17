@@ -83,7 +83,15 @@ namespace PocketHex.Gameplay
             _mode = mode;
         }
 
-        public void ToggleOverview() => SetMode(_mode == Mode.Overview ? Mode.Seat : Mode.Overview);
+        /// <summary>Tab: переключить вид и запомнить выбор игрока (новый ход его не сбрасывает).</summary>
+        public void ToggleOverview()
+        {
+            SetMode(_mode == Mode.Overview ? Mode.Seat : Mode.Overview);
+            PocketHex.App.GameSettings.TopView = _mode == Mode.Overview;
+        }
+
+        /// <summary>Вид, который игрок выбрал клавишей Tab (сверху или от игрока).</summary>
+        public void ApplyPreferred() => SetMode(PocketHex.App.GameSettings.TopView ? Mode.Overview : Mode.Seat);
 
         /// <summary>Отладка (DevBridge): как Tab — обзор стола сверху или обратно.</summary>
         public static string DebugToggleOverview()

@@ -83,8 +83,15 @@ namespace PocketHex.Gameplay
         {
             ApplyFog();
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+            {
                 if (t.name == "RoomCeiling" || t.name == "PoolLamp")
                     SetLayer(t, OverheadLayer);
+                // потолок не отбрасывает тень: иначе он закрывает от «солнца» всю комнату и теней мебели,
+                // персонажей и шаров не видно (остаётся только тень под лампой стола)
+                if (t.name == "RoomCeiling")
+                    foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+            }
             if (GameObject.Find(RootName) == null) Build(null);
         }
 

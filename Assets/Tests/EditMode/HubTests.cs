@@ -24,6 +24,8 @@ namespace PocketHex.Tests
                 new[] { "Beanie", "Cap", "Fedora" });
             Assert.AreEqual(CosmeticCatalog.All.Count, CosmeticCatalog.All.Select(i => i.Id).Distinct().Count());
             foreach (var i in CosmeticCatalog.All) Assert.IsTrue(i.Name.All(c => c < 128), $"английские названия: {i.Name}");
+            foreach (var i in CosmeticCatalog.BySlot(CosmeticSlot.HeadShape)) Assert.AreEqual(3, i.Shape?.Length, $"{i.Id}: масштаб головы x, y, z");
+            foreach (var i in CosmeticCatalog.BySlot(CosmeticSlot.BodyShape)) Assert.AreEqual(2, i.Shape?.Length, $"{i.Id}: ширина тела и рук");
         }
 
         [Test]
@@ -45,7 +47,7 @@ namespace PocketHex.Tests
 
             p.Add(PlayerProfile.WinReward * 10);
             Assert.IsTrue(p.TryBuy(crown));
-            Assert.AreEqual(10 + 300 - crown.Price, p.money);
+            Assert.AreEqual(10 + PlayerProfile.WinReward * 10 - crown.Price, p.money);
             Assert.IsFalse(p.TryBuy(crown), "второй раз не покупается");
             Assert.IsTrue(p.Equip(crown));
             Assert.AreEqual("hat_crown", p.look.hat);
@@ -56,13 +58,23 @@ namespace PocketHex.Tests
         public void Profile_SurvivesJson()
         {
             var p = new PlayerProfile();
-            p.Add(500);
-            p.TryBuy(CosmeticCatalog.Get("mustache_handlebar"));
+            p.Add(PlayerProfile.WinReward * 10);
+            Assert.IsTrue(p.TryBuy(CosmeticCatalog.Get("mustache_handlebar")));
             p.Equip(CosmeticCatalog.Get("mustache_handlebar"));
+            Assert.IsTrue(p.TryBuy(CosmeticCatalog.Get("head_big")));
+            p.Equip(CosmeticCatalog.Get("head_big"));
+            p.Equip(CosmeticCatalog.Get("body_slim"));
             var copy = UnityEngine.JsonUtility.FromJson<PlayerProfile>(UnityEngine.JsonUtility.ToJson(p));
             Assert.AreEqual(p.money, copy.money);
             CollectionAssert.AreEqual(p.owned, copy.owned);
             Assert.AreEqual("mustache_handlebar", copy.look.mustache);
+            Assert.AreEqual("head_big", copy.look.headShape);
+            Assert.AreEqual("body_slim", copy.look.bodyShape);
+
+            // старый сохранённый профиль (без формы головы и тела) — формы по умолчанию
+            var old = UnityEngine.JsonUtility.FromJson<Appearance>("{\"skin\":\"skin_2\",\"hat\":\"hat_cap\"}");
+            Assert.AreEqual("head_round", old.headShape);
+            Assert.AreEqual("body_regular", old.bodyShape);
         }
 
         [Test]
@@ -105,6 +117,8 @@ namespace PocketHex.Tests
             Assert.AreEqual(20, RouletteRules.StepBet(10, +1, 100));
             Assert.AreEqual(10, RouletteRules.StepBet(10, -1, 100), "меньше $10 нельзя");
             Assert.AreEqual(30, RouletteRules.StepBet(30, +1, 35), "больше, чем есть денег, — нельзя");
+            Assert.AreEqual(310, RouletteRules.AddBet(10, 300, 1000), "быстрая кнопка +$300");
+            Assert.AreEqual(450, RouletteRules.AddBet(10, 500, 455), "быстрая кнопка — не больше всех денег");
         }
 
         [Test]

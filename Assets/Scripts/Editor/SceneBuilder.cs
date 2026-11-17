@@ -135,6 +135,27 @@ namespace PocketHex.EditorTools
             Debug.Log("[Billiardly] Персонаж и хаб подключены: Assets/Prefabs/Character.prefab, Game.unity.");
         }
 
+        /// <summary>
+        /// Пересобрать только префаб персонажа после переэкспорта Character.fbx (новые шапки и т.п.):
+        /// материалы по StyleKit, префаб на том же месте (ссылки сцен сохраняются), сцены не открываются.
+        /// </summary>
+        [MenuItem("Billiardly/Пересобрать префаб персонажа", priority = 12)]
+        public static string RebuildCharacterPrefab()
+        {
+            var model = LoadModel("Character");
+            if (model == null) return "error нет Assets/Models/Character.fbx";
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            instance.name = "Character";
+            if (instance.GetComponent<CharacterAvatar>() == null) instance.AddComponent<CharacterAvatar>();
+            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            PrefabUtility.SaveAsPrefabAsset(instance, $"{PrefabsDir}/Character.prefab");
+            int parts = instance.transform.childCount;
+            Object.DestroyImmediate(instance);
+            AssetDatabase.SaveAssets();
+            return $"префаб персонажа пересобран: {parts} частей";
+        }
+
         /// <summary>То же для DevBridge (invoke): возвращает строку.</summary>
         public static string DebugSetupHub()
         {

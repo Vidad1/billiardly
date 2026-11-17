@@ -91,8 +91,10 @@ namespace PocketHex.Gameplay
                 if (n.StartsWith("Brows_")) kv.Value.SetActive(n == brows.Model);
                 else if (n.StartsWith("Mustache_")) kv.Value.SetActive(n == mustache.Model);
                 else if (n.StartsWith("Hat_")) kv.Value.SetActive(n == hat.Model);
-                else if (n == "Hair") kv.Value.SetActive(hat.Model == null || hat.Model == "Hat_Crown");
+                else if (n == "Hair") kv.Value.SetActive(hat.Model == null || hat.Model == "Hat_Crown" || hat.Model == "Hat_Beret");
             }
+
+            ApplyShapes(Look.Item(CosmeticSlot.HeadShape), Look.Item(CosmeticSlot.BodyShape));
 
             var skin = Look.Item(CosmeticSlot.Skin);
             var shirt = Look.Item(CosmeticSlot.Shirt);
@@ -110,6 +112,38 @@ namespace PocketHex.Gameplay
                 }
             }
         }
+
+        private Vector3 _armLRest, _armRRest, _legLRest, _legRRest;
+        private bool _shapeRest;
+
+        /// <summary>Форма головы (масштаб от шеи — шапка и лицо вместе с ней) и фигура (ширина тела, толщина рук).</summary>
+        private void ApplyShapes(CosmeticItem head, CosmeticItem body)
+        {
+            if (!_shapeRest)
+            {
+                _shapeRest = true;
+                if (_armL != null) _armLRest = _armL.localPosition;
+                if (_armR != null) _armRRest = _armR.localPosition;
+                if (_legL != null) _legLRest = _legL.localPosition;
+                if (_legR != null) _legRRest = _legR.localPosition;
+            }
+
+            var hs = head?.Shape;
+            if (_head != null) _head.localScale = hs != null && hs.Length >= 3 ? new Vector3(hs[0], hs[1], hs[2]) : Vector3.one;
+
+            var bs = body?.Shape;
+            float width = bs != null && bs.Length >= 1 ? bs[0] : 1f;
+            float arms = bs != null && bs.Length >= 2 ? bs[1] : 1f;
+            if (_body != null) _body.localScale = new Vector3(width, 1f, width);
+            // плечи и бёдра раздвигаются вместе с телом, руки толще/тоньше
+            if (_armL != null) { _armL.localPosition = Scaled(_armLRest, width); _armL.localScale = new Vector3(arms, 1f, arms); }
+            if (_armR != null) { _armR.localPosition = Scaled(_armRRest, width); _armR.localScale = new Vector3(arms, 1f, arms); }
+            float hips = Mathf.Lerp(1f, width, 0.6f);
+            if (_legL != null) { _legL.localPosition = Scaled(_legLRest, hips); _legL.localScale = new Vector3(hips, 1f, hips); }
+            if (_legR != null) { _legR.localPosition = Scaled(_legRRest, hips); _legR.localScale = new Vector3(hips, 1f, hips); }
+        }
+
+        private static Vector3 Scaled(Vector3 rest, float width) => new Vector3(rest.x * width, rest.y, rest.z);
 
         /// <summary>Оставить только голову (с волосами, бровями, усами, шапкой) — для головы над кием.</summary>
         public void HeadOnly()

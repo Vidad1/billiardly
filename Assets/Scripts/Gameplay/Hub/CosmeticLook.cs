@@ -38,9 +38,14 @@ namespace PocketHex.Gameplay
                 case "neon":
                     b.SetColor("_EmissionColor", color * 2.5f);
                     break;
+                case "glow": // лава: кожа слегка светится сама
+                    b.SetColor("_EmissionColor", color * 0.55f);
+                    break;
                 case "stripes":
                 case "hawaii":
                 case "tuxedo":
+                case "plaid":
+                case "camo":
                     b.SetTexture("_BaseMap", Pattern(item.Special));
                     break;
             }
@@ -88,6 +93,20 @@ namespace PocketHex.Gameplay
                         }
 
                         break;
+                    case "plaid": // клетка лесоруба: красная с чёрными полосами
+                    {
+                        bool bu = Mathf.Repeat(u * 8f, 1f) < 0.38f, bv = Mathf.Repeat(v * 6f, 1f) < 0.38f;
+                        c = bu && bv ? new Color(0.12f, 0.08f, 0.09f) : bu || bv ? new Color(0.45f, 0.1f, 0.1f) : new Color(0.78f, 0.17f, 0.15f);
+                        if (Mathf.Repeat(u * 8f + 0.5f, 1f) < 0.05f || Mathf.Repeat(v * 6f + 0.5f, 1f) < 0.05f) c = Color.Lerp(c, new Color(0.95f, 0.85f, 0.4f), 0.6f);
+                        break;
+                    }
+                    case "camo": // пятна трёх оттенков зелёного и коричневого (бесшовно по кругу)
+                    {
+                        float n1 = Mathf.PerlinNoise(Mathf.Sin(u * 2f * Mathf.PI) * 2.2f + 10f, Mathf.Cos(u * 2f * Mathf.PI) * 2.2f + v * 3.5f);
+                        float n2 = Mathf.PerlinNoise(Mathf.Sin(u * 2f * Mathf.PI) * 3.1f + 40f, Mathf.Cos(u * 2f * Mathf.PI) * 3.1f + v * 5f + 7f);
+                        c = n1 > 0.58f ? new Color(0.25f, 0.2f, 0.13f) : n2 > 0.55f ? new Color(0.2f, 0.33f, 0.16f) : n1 < 0.38f ? new Color(0.55f, 0.52f, 0.36f) : new Color(0.37f, 0.45f, 0.25f);
+                        break;
+                    }
                     default: // tuxedo: чёрный пиджак, белая манишка спереди, бабочка
                         float front = Mathf.Abs(Mathf.DeltaAngle(u * 360f, 90f)) / 360f; // 0 — центр груди
                         float shirtWidth = Mathf.Lerp(0.02f, 0.07f, v);

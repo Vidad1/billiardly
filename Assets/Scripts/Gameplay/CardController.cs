@@ -348,6 +348,9 @@ namespace PocketHex.Gameplay
         /// <summary>Клавиатура занята картами (A / D выбирают карту, а не ходят вокруг стола).</summary>
         public bool KeyboardBusy => _cards != null && (_drafting != null || WindowFocus() != null);
 
+        /// <summary>Окно карт: человек за этим компьютером сейчас выбирает карту (не раздача).</summary>
+        public bool ChoosingCard => _cards != null && _drafting == null && _windowOpen && WindowFocus() != null;
+
         /// <summary>Игрок сейчас выбирает лузу для стенки (Esc тогда не открывает выход из партии).</summary>
         public bool PickingPocket => _choosingPocket;
 
@@ -498,25 +501,31 @@ namespace PocketHex.Gameplay
             if (humans.Count == 0) return;
             var focus = WindowFocus();
             float scale = humans.Count > 1 ? 0.62f : 0.82f;
-            float w = CardW * scale, h = CardH * scale, gap = 14f;
-            float rowW = _rules.HandSize * (w + gap) - gap;
+            float rowBottom = Gui.Height - 52;
 
             for (int k = 0; k < humans.Count; k++)
             {
                 var player = humans[k];
-                float x = Gui.Width - 22 - rowW;
-                float y = Gui.Height - 52 - h - k * (h + 60);
                 bool focused = player == focus;
+                // окно карт: рука того, кто выбирает, плавно становится в 1.5 раза больше (вместе с серым экраном),
+                // после выбора — обратно
+                float z = focused ? 1f + 0.5f * _grey : 1f;
+                float w = CardW * scale * z, h = CardH * scale * z, gap = 14f * z;
+                float rowW = _rules.HandSize * (w + gap) - gap;
+                float x = Gui.Width - 22 - rowW;
+                float y = rowBottom - h;
+                rowBottom = y - 60 * z;
 
                 if (focused)
                 {
                     bool buff = player == _shooter;
-                    var circle = new Rect(x, y - 52, 40, 40);
-                    Gui.Round(new Rect(circle.x - 3, circle.y - 3, 46, 46), Gui.Ink, 23f);
-                    Gui.Round(circle, new Color(1f, 0.85f, 0.3f), 20f);
-                    Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), 20, Color.white);
+                    float c = 40f * z;
+                    var circle = new Rect(x, y - c - 12 * z, c, c);
+                    Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
+                    Gui.Round(circle, new Color(1f, 0.85f, 0.3f), c / 2);
+                    Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
                     string title = _choosingPocket ? "Pick a pocket" : buff ? "Choose a buff" : "Choose a debuff";
-                    Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - 50, 40), title, 22,
+                    Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - c - 10, c), title, Mathf.RoundToInt(22 * z),
                         buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);
                 }
                 else
@@ -531,7 +540,7 @@ namespace PocketHex.Gameplay
                     var r = new Rect(x + i * (w + gap), y, w, h);
                     if (i >= hand.Count)
                     {
-                        Gui.Round(r, new Color(0f, 0f, 0f, 0.18f), 12f * scale);
+                        Gui.Round(r, new Color(0f, 0f, 0f, 0.18f), 12f * scale * z);
                         continue;
                     }
 
@@ -542,8 +551,8 @@ namespace PocketHex.Gameplay
 
                 if (focused)
                 {
-                    string hint = _choosingPocket ? "use A / D or ← / → to pick a pocket, press Space to build" : Hint + "  •  Enter — done";
-                    Gui.OutlinedLabel(new Rect(x - 40, y + h + 6, rowW + 40, 18), hint, 12, Color.white, TextAnchor.MiddleRight);
+                    string hint = _choosingPocket ? "use A / D or ← / → to pick a pocket, press Space to build" : Hint + "  •  Enter — skip";
+                    Gui.OutlinedLabel(new Rect(x - 240, y + h + 6, rowW + 240, 18 * z), hint, Mathf.RoundToInt(12 * z), Color.white, TextAnchor.MiddleRight);
                 }
             }
         }
