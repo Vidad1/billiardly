@@ -33,7 +33,8 @@ namespace PocketHex.Gameplay
             // the right axis is the mirror camera's (it is "behind" the mirror looking into the room, along normal)
             _right = Vector3.Cross(_up, _normal).normalized;
 
-            _rt = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2 };
+            _rt = MakeTexture();
+            PocketHex.App.GraphicsQuality.Changed += OnGraphicsChanged;
             var go = new GameObject("MirrorCamera");
             go.transform.SetParent(transform, false);
             _mirrorCam = go.AddComponent<Camera>();
@@ -54,11 +55,31 @@ namespace PocketHex.Gameplay
             _surface = disc.AddComponent<MeshRenderer>();
             var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MirrorSurface" };
             mat.SetTexture("_BaseMap", _rt);
+            _mat = mat;
             mat.SetColor("_BaseColor", new Color(0.93f, 0.96f, 1f)); // a slight cool tint of glass
             _surface.sharedMaterial = mat;
             _surface.shadowCastingMode = ShadowCastingMode.Off;
             _surface.receiveShadows = false;
             if (_main != null) _main.cullingMask |= 1 << SurfaceLayer;
+        }
+
+        private Material _mat;
+
+        // graphics preset: the mirror texture size (Low — 256 and updated every other frame)
+        private static RenderTexture MakeTexture()
+        {
+            int size = PocketHex.App.GraphicsQuality.MirrorResolution;
+            return new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2 };
+        }
+
+        private void OnGraphicsChanged()
+        {
+            if (_rt == null || _rt.width == PocketHex.App.GraphicsQuality.MirrorResolution) return;
+            var old = _rt;
+            _rt = MakeTexture();
+            if (_mirrorCam != null) _mirrorCam.targetTexture = _rt;
+            if (_mat != null) _mat.SetTexture("_BaseMap", _rt);
+            old.Release();
         }
 
         /// <summary>A disc of "wedge" triangles; UV — the point's position in the mirror square as seen by the mirror camera.</summary>
@@ -122,11 +143,13 @@ namespace PocketHex.Gameplay
             _mirrorCam.nearClipPlane = near;
             _mirrorCam.farClipPlane = far;
             _mirrorCam.projectionMatrix = Matrix4x4.Frustum(l, r, b, t, near, far);
-            _mirrorCam.enabled = true;
+            // Low graphics: the reflection is redrawn every other frame (the camera keeps its last picture in between)
+            _mirrorCam.enabled = !PocketHex.App.GraphicsQuality.MirrorEveryOtherFrame || Time.frameCount % 2 == 0;
         }
 
         private void OnDestroy()
         {
+            PocketHex.App.GraphicsQuality.Changed -= OnGraphicsChanged;
             if (_rt != null) _rt.Release();
         }
     }

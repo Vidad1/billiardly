@@ -16,7 +16,7 @@ namespace PocketHex.App
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
-        private enum Tab { Game, Sound, Controls }
+        private enum Tab { Game, Graphics, Sound, Controls }
 
         private Action _onClose;
         private RectTransform _content;
@@ -86,6 +86,7 @@ namespace PocketHex.App
             switch (tab)
             {
                 case Tab.Game: BuildGame(); break;
+                case Tab.Graphics: BuildGraphics(); break;
                 case Tab.Sound: BuildSound(); break;
                 default: BuildControls(); break;
             }
@@ -201,6 +202,56 @@ namespace PocketHex.App
         {
             if (_moneyDialog != null) Destroy(_moneyDialog);
             _moneyDialog = null;
+        }
+
+        // ------------------------------------------------------------------ graphics
+
+        private void BuildGraphics()
+        {
+            var col = UiKit.Rect(_content, "Column").Fill();
+            col.Column(12f, 0, TextAnchor.UpperLeft);
+
+            UiKit.Text(col, "QUALITY", 20, UiKit.Ink, TextAlignmentOptions.Left).Size(28f);
+            var presets = UiKit.Rect(col, "Presets");
+            presets.Row(14f);
+            presets.Size(46f);
+            foreach (GraphicsQuality.Preset p in Enum.GetValues(typeof(GraphicsQuality.Preset)))
+            {
+                var preset = p;
+                bool on = GraphicsQuality.Current == preset;
+                UiKit.Button(presets, preset.ToString().ToUpperInvariant(), on ? UiKit.Orange : UiKit.Grey, () =>
+                {
+                    GraphicsQuality.Current = preset;
+                    Show(Tab.Graphics);
+                }, 20f).Size(44f, 170f);
+            }
+
+            string about = GraphicsQuality.Current switch
+            {
+                GraphicsQuality.Preset.Low => "RENDER 70%, NO MSAA, SHADOWS ONLY FROM THE TABLE LAMP (6 M), SIMPLE MIRROR",
+                GraphicsQuality.Preset.Medium => "RENDER 85%, MSAA 2X, NO LANTERN SHADOWS, SHADOWS TO 8 M",
+                _ => "FULL RESOLUTION, MSAA 4X, ALL SHADOWS, SHARP MIRROR",
+            };
+            UiKit.Text(col, about, 15, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left).Size(24f);
+
+            UiKit.Toggle(col, "POST-PROCESSING (BLOOM, COLORS, SMAA)", GraphicsQuality.PostProcessing,
+                v => GraphicsQuality.PostProcessing = v).Size(38f);
+
+            UiKit.Text(col, GameSettings.VSync ? "FPS LIMIT (TURN VSYNC OFF IN THE GAME TAB TO USE IT)" : "FPS LIMIT", 20, UiKit.Ink,
+                TextAlignmentOptions.Left).Size(28f);
+            var fps = UiKit.Rect(col, "Fps");
+            fps.Row(10f);
+            fps.Size(44f);
+            foreach (int option in GraphicsQuality.FpsOptions)
+            {
+                int value = option;
+                bool on = GraphicsQuality.FpsLimit == value;
+                UiKit.Button(fps, value == 0 ? "OFF" : value.ToString(), on ? UiKit.Orange : UiKit.Grey, () =>
+                {
+                    GraphicsQuality.FpsLimit = value;
+                    Show(Tab.Graphics);
+                }, 18f).Size(42f, 92f);
+            }
         }
 
         private void BuildSound()

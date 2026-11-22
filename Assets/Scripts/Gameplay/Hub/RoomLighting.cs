@@ -136,7 +136,9 @@ namespace PocketHex.Gameplay
                 RenderSettings.ambientGroundColor = _ground * s.ambient;
             }
 
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
+            _central = CentralPoolLamp(lights);
+            foreach (var l in lights)
             {
                 if (l.type == LightType.Directional)
                 {
@@ -171,12 +173,35 @@ namespace PocketHex.Gameplay
 
         private const int Low = 0, Medium = 1, High = 2; // lamp shadow resolution (UniversalAdditionalLightData)
 
+        private static Light _central;
+
+        /// <summary>The middle one of the three spotlights above the table (on Low graphics only it casts shadows).</summary>
+        private static Light CentralPoolLamp(Light[] lights)
+        {
+            var spots = System.Array.FindAll(lights, l => l.gameObject.name == "PoolLampSpot");
+            if (spots.Length == 0) return null;
+            var mean = Vector3.zero;
+            foreach (var l in spots) mean += l.transform.position;
+            mean /= spots.Length;
+            Light best = spots[0];
+            foreach (var l in spots)
+                if ((l.transform.position - mean).sqrMagnitude < (best.transform.position - mean).sqrMagnitude) best = l;
+            return best;
+        }
+
+        /// <summary>The graphics preset changed: lamp shadows again (Low — only the central lamp above the table).</summary>
+        public static void ApplyShadowQuality()
+        {
+            if (GameObject.Find(RootName) != null) Apply();
+        }
+
         private static void Set(Light l, float intensity, float range, Color color, float shadow, int tier)
         {
             l.intensity = intensity;
             l.range = range;
             l.color = color;
-            l.shadows = shadow > 0f ? LightShadows.Soft : LightShadows.None;
+            bool allowed = PocketHex.App.GraphicsQuality.AllowShadow(l.gameObject.name, l == _central);
+            l.shadows = shadow > 0f && allowed ? LightShadows.Soft : LightShadows.None;
             l.shadowStrength = shadow;
             l.shadowNearPlane = 0.1f;
             var data = l.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();

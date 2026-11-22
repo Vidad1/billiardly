@@ -62,6 +62,7 @@ namespace PocketHex.App
             {
                 PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0);
                 QualitySettings.vSyncCount = value ? 1 : 0;
+                GraphicsQuality.Apply(); // the FPS limit works only without VSync
             }
         }
 
