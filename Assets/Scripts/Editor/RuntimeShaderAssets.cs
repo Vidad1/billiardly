@@ -36,6 +36,7 @@ namespace PocketHex.EditorTools
                 m.renderQueue = (int)RenderQueue.Transparent;
             });
             made += Make("UnlitTexture", "Unlit/Texture", null);
+            made += Make("PreviewBlit", "Hidden/Billiardly/PreviewBlit", null); // превью в окне кастомизации
             AssetDatabase.SaveAssets();
             return $"материалы-образцы для сборки: {Dir} (новых {made})";
         }

@@ -43,7 +43,8 @@ namespace PocketHex.Gameplay
 
             // пульт: корпус, сверху экран, «−», «+»; под экраном — быстрые +$100 / +$300 / +$500
             var baseConsole = HubLayout.RouletteConsole;
-            Box("RouletteConsole", baseConsole + new Vector3(0f, 0.045f, 0f), new Vector3(0.62f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            // корпус чуть шире слева (для игрока — +X): там красная кнопка сброса ставки
+            Box("RouletteConsole", baseConsole + new Vector3(0.045f, 0.045f, 0f), new Vector3(0.71f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
             var console = baseConsole + new Vector3(0f, 0.09f, 0f); // верхний ряд
             var quickRow = baseConsole + new Vector3(0f, -0.015f, 0f);
             for (int i = 0; i < RouletteRules.QuickAdds.Count; i++)
@@ -62,6 +63,10 @@ namespace PocketHex.Gameplay
             var minus = Box("RouletteMinus", console + new Vector3(0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet −$10");
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
+            // красная «C» левее «−»: сбросить ставку до минимальной ($10)
+            var reset = Box("RouletteReset", console + new Vector3(0.335f, 0.005f, 0.035f), new Vector3(0.08f, 0.08f, 0.03f), new Color(0.85f, 0.2f, 0.18f), $"Reset bet to ${RouletteRules.MinBet}");
+            Label(console + new Vector3(0.335f, 0.006f, 0.052f), "C", 0.0125f, Color.white);
+            reset.OnUse = ResetBet;
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
@@ -134,6 +139,14 @@ namespace PocketHex.Gameplay
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
             _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
+            UpdateScreen();
+        }
+
+        private void ResetBet()
+        {
+            Sfx.Play(SoundId.UiTick);
+            if (_spinning) return;
+            _bet = RouletteRules.MinBet;
             UpdateScreen();
         }
 
@@ -301,7 +314,8 @@ namespace PocketHex.Gameplay
         {
             var m = FindAnyObjectByType<RouletteMachine>();
             if (m == null) return "нет рулетки";
-            m.ChangeBet(dir == "-" ? -1 : 1);
+            if (dir == "c") m.ResetBet(); // красная кнопка «C»
+            else m.ChangeBet(dir == "-" ? -1 : 1);
             return $"ставка ${m._bet}";
         }
     }

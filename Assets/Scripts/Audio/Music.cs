@@ -24,6 +24,10 @@ namespace PocketHex.Audio
 
         public static Place Where { get; set; } = Place.Menu;
 
+        /// <summary>Пауза (Esc в комнате): трек замирает и после паузы продолжается с того же места.</summary>
+        public static bool Paused { get; set; }
+        private bool _wasPaused;
+
         /// <summary>Ползунок MENU MUSIC (0..1): музыка в главном меню.</summary>
         public static float MenuVolume
         {
@@ -101,6 +105,14 @@ namespace PocketHex.Audio
             var lib = MusicLibrary.Current;
             if (lib == null || _track < 0 || _track >= lib.tracks.Count) return;
             var t = lib.tracks[_track];
+            if (Paused != _wasPaused)
+            {
+                _wasPaused = Paused;
+                if (Paused) _source.Pause();
+                else _source.UnPause();
+            }
+            if (Paused) return;
+
             float fadeTime = Mathf.Max(0.01f, lib.fade);
 
             if (!_source.loop && _source.clip != null)

@@ -416,7 +416,8 @@ namespace PocketHex.Gameplay
             float r = spec.ballRadius;
             float angle = EffectiveAngle;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            var end = cuePos + dir * (AimLineLength * _aimLineScale);
+            // линия не длиннее, чем до борта (центр шара не заходит за нос борта): длинная Long Sight не вылезает за стол
+            var end = cuePos + dir * Mathf.Min(AimLineLength * _aimLineScale, DistanceToRail(cuePos, dir));
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
             _aimLine.SetPosition(1, _table.ToWorld(end, r));
             _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // кайма — чуть ниже и шире
@@ -427,6 +428,16 @@ namespace PocketHex.Gameplay
             var tip = _table.ToWorld(cuePos - dir * (r + pull), r);
             _cue.PlaceAt(tip, Quaternion.Euler(0f, 90f - angle * Mathf.Rad2Deg, 0f));
             _cue.SetElevation(ElevationFor(cuePos, dir, pull));
+        }
+
+        /// <summary>Сколько может прокатиться центр шара из point в направлении dir до борта (с учётом радиуса шара).</summary>
+        private float DistanceToRail(Vector2 point, Vector2 dir)
+        {
+            var spec = _table.Table;
+            float hx = spec.HalfLength - spec.ballRadius, hz = spec.HalfWidth - spec.ballRadius;
+            float tx = Mathf.Abs(dir.x) > 1e-5f ? ((dir.x > 0f ? hx : -hx) - point.x) / dir.x : float.MaxValue;
+            float tz = Mathf.Abs(dir.y) > 1e-5f ? ((dir.y > 0f ? hz : -hz) - point.y) / dir.y : float.MaxValue;
+            return Mathf.Max(0f, Mathf.Min(tx, tz));
         }
 
         /// <summary>
@@ -456,10 +467,25 @@ namespace PocketHex.Gameplay
             if (Mathf.Abs(dx) < 0.01f || _camera == null) return;
             float speed = AimRadiansPerPixel * (GameSettings.MouseSensitivity / GameSettings.DefaultSensitivity);
             if (kb != null && kb.shiftKey.isPressed) speed *= 0.25f;
-            // в какую сторону экрана сдвигается конец линии при росте угла (зависит от того, откуда смотрит камера)
-            var tangent = new Vector2(-Mathf.Sin(_angle), Mathf.Cos(_angle));
-            var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
-            float side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
+            var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
+            var tangent = new Vector2(-dir.y, dir.x);
+            float side;
+            if (_camera3D != null && _camera3D.IsOverview)
+            {
+                // Вид сверху: мышь вправо — кий всегда по часовой стрелке на экране. Знак «куда едет конец линии»
+                // здесь не годится: когда линия смотрит вбок экрана, он переворачивается и кий упирается в «границу».
+                var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
+                var a = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + dir * 0.1f, 0f)) - c;
+                var b = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + (dir + tangent * 0.05f).normalized * 0.1f, 0f)) - c;
+                float ccw = a.x * b.y - a.y * b.x; // > 0 — рост угла крутит линию против часовой (экранная Y — вверх)
+                side = ccw > 0f ? -1f : 1f;
+            }
+            else
+            {
+                // Вид от игрока: камера за битком, конец линии едет туда же, куда мышь
+                var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
+                side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
+            }
             _angle = Mathf.Repeat(_angle + side * dx * speed + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
         }
 

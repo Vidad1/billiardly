@@ -570,21 +570,11 @@ namespace PocketHex.Gameplay
             }).ToList();
             if (groups.Count == 0) return;
 
-            // место между таблицей счёта слева и «Round» справа
-            const float side = 362f, y = 104f;
+            // только значки, без надписей — сразу под баннером хода, между таблицей счёта слева и «Round» справа
+            // (в один или два ряда, не выходя за края); цифра сверху — сколько ходов осталось, «×2» — сложились
+            const float side = 362f, y = 100f;
             float room = Gui.Width - side * 2f;
-            const float w = 178, h = 30, gap = 8;
-            float total = groups.Count * (w + gap) - gap;
-            if (total <= room)
-            {
-                float x = (Gui.Width - total) / 2f;
-                for (int i = 0; i < groups.Count; i++)
-                    CardView.Badge(new Rect(x + i * (w + gap), y, w, h), groups[i].effect, ByColor(groups[i].effect), groups[i].count);
-                return;
-            }
-
-            // много эффектов — только значки, без надписей (в один или два ряда, не выходя за края)
-            const float icon = 40, igap = 12;
+            const float icon = 32, igap = 12;
             int perRow = Mathf.Max(1, Mathf.FloorToInt((room + igap) / (icon + igap)));
             for (int i = 0; i < groups.Count; i++)
             {

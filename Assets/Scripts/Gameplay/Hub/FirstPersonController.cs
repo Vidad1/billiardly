@@ -35,7 +35,11 @@ namespace PocketHex.Gameplay
         public bool ControlEnabled { get; set; } = true;
 
         public Camera Camera => _camera;
-        public Vector3 EyePosition => transform.position + Vector3.up * EyeHeight;
+        public Vector3 EyePosition => transform.position + Vector3.up * (EyeHeight + _eyeOffset);
+
+        // Колёсико мыши (на тачпаде — два пальца вверх/вниз): камера выше или ниже, плавно, в пределах роста
+        private const float EyeOffsetMin = -0.55f, EyeOffsetMax = 0.3f, EyeOffsetPerNotch = 0.06f, EyeOffsetSpeed = 1.6f;
+        private float _eyeOffset, _eyeOffsetTarget;
         public Vector3 LookDirection => _camera != null ? _camera.transform.forward : transform.forward;
 
         public void Init(Camera cam, float yaw)
@@ -68,7 +72,13 @@ namespace PocketHex.Gameplay
                 float sens = GameSettings.MouseSensitivity;
                 _yaw += d.x * sens;
                 _pitch = Mathf.Clamp(_pitch - d.y * sens * (GameSettings.InvertY ? -1f : 1f), -75f, 80f);
+
+                // Input System приводит прокрутку к одному масштабу: щелчок колеса ≈ 1, тачпад — дробные значения
+                float scroll = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(scroll) > 0.001f)
+                    _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + scroll * EyeOffsetPerNotch, EyeOffsetMin, EyeOffsetMax);
             }
+            _eyeOffset = Mathf.MoveTowards(_eyeOffset, _eyeOffsetTarget, EyeOffsetSpeed * Time.deltaTime);
 
             if (_seated)
             {
