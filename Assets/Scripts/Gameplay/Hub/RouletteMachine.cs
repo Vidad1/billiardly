@@ -111,25 +111,36 @@ namespace PocketHex.Gameplay
             var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.014f, 0f), new Vector3(0.105f, 0.07f, 0.105f), new Color(0.88f, 0.16f, 0.14f),
                 $"Reset bet to ${RouletteRules.MinBet}", PrimitiveType.Sphere);
             dome.OnUse = ResetBet;
-            // a white cross on top of the dome (two flat bars, 45°) — part of the button, it lights up with it
-            var top = tableSpot + new Vector3(0f, 0.014f + 0.035f, 0f);
-            var bars = new System.Collections.Generic.List<Renderer>(dome.Highlight);
-            foreach (float yaw in new[] { 45f, -45f })
+            // the white cross is painted on the dome: the sphere's UVs are projected from above, the texture has a red field with a white X
+            var filter = dome.GetComponent<MeshFilter>();
+            var mesh = Instantiate(filter.sharedMesh);
+            var verts = mesh.vertices;
+            var uv = new Vector2[verts.Length];
+            for (int i = 0; i < verts.Length; i++) uv[i] = new Vector2(verts[i].x + 0.5f, verts[i].z + 0.5f);
+            mesh.uv = uv;
+            filter.sharedMesh = mesh;
+            var mat = dome.GetComponent<MeshRenderer>().material;
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetTexture("_BaseMap", CrossTexture(new Color(0.88f, 0.16f, 0.14f)));
+        }
+
+        /// <summary>Red with a white X in the middle (seen from above the dome), soft edges.</summary>
+        private static Texture2D CrossTexture(Color red)
+        {
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "ResetCross" };
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
             {
-                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                bar.name = "RouletteResetCross";
-                Destroy(bar.GetComponent<Collider>());
-                bar.transform.SetParent(dome.transform, true);
-                bar.transform.position = top + new Vector3(0f, -0.002f, 0f);
-                bar.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-                bar.transform.localScale = Vector3.Scale(new Vector3(0.06f, 0.008f, 0.014f), new Vector3(1f / 0.105f, 1f / 0.07f, 1f / 0.105f));
-                var r = bar.GetComponent<MeshRenderer>();
-                r.material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                r.material.SetColor("_BaseColor", Color.white);
-                bars.Add(r);
+                float u = (x + 0.5f) / n - 0.5f, v = (y + 0.5f) / n - 0.5f;
+                float d = Mathf.Min(Mathf.Abs(u - v), Mathf.Abs(u + v)) / 1.41421f; // distance to the diagonals
+                float len = Mathf.Max(Mathf.Abs(u), Mathf.Abs(v));
+                float k = Mathf.Clamp01((0.05f - d) / 0.01f) * Mathf.Clamp01((0.27f - len) / 0.015f);
+                tex.SetPixel(x, y, Color.Lerp(red, Color.white, k));
             }
 
-            dome.Highlight = bars.ToArray();
+            tex.Apply();
+            return tex;
         }
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)

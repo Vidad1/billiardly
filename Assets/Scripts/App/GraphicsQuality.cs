@@ -17,63 +17,107 @@ namespace PocketHex.App
     /// </summary>
     public static class GraphicsQuality
     {
-        public enum Preset { Low, Medium, High }
+        public enum Preset { Low, Medium, High, Custom }
 
-        private const string PresetKey = "BL_GfxPreset", PostKey = "BL_GfxPost", FpsKey = "BL_GfxFps";
+        /// <summary>Every graphics option on its own (what the GRAPHICS tab edits before APPLY).</summary>
+        [System.Serializable]
+        public struct Options
+        {
+            public int Render;   // 0..2 — render scale 70 / 85 / 100 % and the mirror 256 (every other frame) / 384 / 512
+            public int Msaa;     // 0..3 — off / 2x / 4x / 8x
+            public int Shadows;  // 0..2 — table lamp only, 6 m, 2048 / no lanterns, 8 m / all lamps, 10 m, 4096
+            public bool Post;    // post-processing: color grading, vignette, tonemapping
+            public bool Bloom;
+            public bool Smaa;
+            public int Fps;      // 0 — no limit
+
+            public static Options For(Preset p) => p switch
+            {
+                Preset.Low => new Options { Render = 0, Msaa = 0, Shadows = 0, Post = true, Bloom = false, Smaa = true },
+                Preset.Medium => new Options { Render = 1, Msaa = 1, Shadows = 1, Post = true, Bloom = true, Smaa = true },
+                _ => new Options { Render = 2, Msaa = 2, Shadows = 2, Post = true, Bloom = true, Smaa = true },
+            };
+
+            /// <summary>Which preset these options are (FPS doesn't count), or Custom.</summary>
+            public Preset Preset
+            {
+                get
+                {
+                    for (var p = Preset.Low; p <= Preset.High; p++)
+                    {
+                        var o = For(p);
+                        if (o.Render == Render && o.Msaa == Msaa && o.Shadows == Shadows && o.Post == Post && o.Bloom == Bloom && o.Smaa == Smaa) return p;
+                    }
+
+                    return Preset.Custom;
+                }
+            }
+        }
+
+        private const string LegacyPresetKey = "BL_GfxPreset", PostKey = "BL_GfxPost", FpsKey = "BL_GfxFps",
+            RenderKey = "BL_GfxRender", MsaaKey = "BL_GfxMsaa", ShadowKey = "BL_GfxShadows", BloomKey = "BL_GfxBloom", SmaaKey = "BL_GfxSmaa";
 
         /// <summary>FPS limit options; 0 — no limit.</summary>
         public static readonly int[] FpsOptions = { 0, 60, 120, 144, 200, 300 };
 
-        public static Preset Current
+        private static Options? _cached;
+
+        /// <summary>The saved options (the first time — from the old preset if there was one).</summary>
+        public static Options Current
         {
-            get => (Preset)Mathf.Clamp(PlayerPrefs.GetInt(PresetKey, (int)Preset.High), 0, 2);
-            set
+            get
             {
-                PlayerPrefs.SetInt(PresetKey, (int)value);
-                Apply();
+                if (_cached.HasValue) return _cached.Value;
+                var o = Options.For((Preset)Mathf.Clamp(PlayerPrefs.GetInt(LegacyPresetKey, (int)Preset.High), 0, 2));
+                o.Render = Mathf.Clamp(PlayerPrefs.GetInt(RenderKey, o.Render), 0, 2);
+                o.Msaa = Mathf.Clamp(PlayerPrefs.GetInt(MsaaKey, o.Msaa), 0, 3);
+                o.Shadows = Mathf.Clamp(PlayerPrefs.GetInt(ShadowKey, o.Shadows), 0, 2);
+                o.Post = PlayerPrefs.GetInt(PostKey, o.Post ? 1 : 0) == 1;
+                o.Bloom = PlayerPrefs.GetInt(BloomKey, o.Bloom ? 1 : 0) == 1;
+                o.Smaa = PlayerPrefs.GetInt(SmaaKey, o.Smaa ? 1 : 0) == 1;
+                o.Fps = Mathf.Max(0, PlayerPrefs.GetInt(FpsKey, 0));
+                _cached = o;
+                return o;
             }
         }
 
-        public static bool PostProcessing
+        /// <summary>APPLY: save the options and use them now.</summary>
+        public static void Set(Options o)
         {
-            get => PlayerPrefs.GetInt(PostKey, 1) == 1;
-            set
-            {
-                PlayerPrefs.SetInt(PostKey, value ? 1 : 0);
-                Apply();
-            }
+            PlayerPrefs.SetInt(RenderKey, o.Render);
+            PlayerPrefs.SetInt(MsaaKey, o.Msaa);
+            PlayerPrefs.SetInt(ShadowKey, o.Shadows);
+            PlayerPrefs.SetInt(PostKey, o.Post ? 1 : 0);
+            PlayerPrefs.SetInt(BloomKey, o.Bloom ? 1 : 0);
+            PlayerPrefs.SetInt(SmaaKey, o.Smaa ? 1 : 0);
+            PlayerPrefs.SetInt(FpsKey, o.Fps);
+            PlayerPrefs.Save();
+            _cached = o;
+            Apply();
         }
 
-        /// <summary>FPS limit (0 — unlimited). Only when VSync is off: with VSync the monitor sets the pace.</summary>
-        public static int FpsLimit
-        {
-            get => PlayerPrefs.GetInt(FpsKey, 0);
-            set
-            {
-                PlayerPrefs.SetInt(FpsKey, Mathf.Max(0, value));
-                ApplyFrameRate();
-            }
-        }
+        public static bool PostProcessing => Current.Post;
+        public static int FpsLimit => Current.Fps;
 
-        // ------------------------------------------------------------------ what each preset means
+        // ------------------------------------------------------------------ what each option means
 
-        public static float RenderScale => Current switch { Preset.Low => 0.7f, Preset.Medium => 0.85f, _ => 1f };
-        public static int Msaa => Current switch { Preset.Low => 1, Preset.Medium => 2, _ => 4 };
-        public static float ShadowDistance => Current switch { Preset.Low => 6f, Preset.Medium => 8f, _ => 10f };
-        public static int ShadowAtlas => Current == Preset.High ? 4096 : 2048;
+        public static float RenderScale => Current.Render switch { 0 => 0.7f, 1 => 0.85f, _ => 1f };
+        public static int Msaa => Current.Msaa switch { 0 => 1, 1 => 2, 2 => 4, _ => 8 };
+        public static float ShadowDistance => Current.Shadows switch { 0 => 6f, 1 => 8f, _ => 10f };
+        public static int ShadowAtlas => Current.Shadows == 2 ? 4096 : 2048;
 
-        /// <summary>Mirror texture size and whether it updates only every other frame (Low).</summary>
-        public static int MirrorResolution => Current switch { Preset.Low => 256, Preset.Medium => 384, _ => 512 };
-        public static bool MirrorEveryOtherFrame => Current == Preset.Low;
+        /// <summary>Mirror texture size and whether it updates only every other frame (the lowest render quality).</summary>
+        public static int MirrorResolution => Current.Render switch { 0 => 256, 1 => 384, _ => 512 };
+        public static bool MirrorEveryOtherFrame => Current.Render == 0;
 
         /// <summary>
         /// May a room lamp cast shadows? High — all of them; Medium — not the dim lanterns; Low — only the central lamp above the table
         /// (its shadows matter for the game: balls, cues, the table).
         /// </summary>
-        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current switch
+        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows switch
         {
-            Preset.Low => centralPoolLamp,
-            Preset.Medium => lampName != "LanternLight",
+            0 => centralPoolLamp,
+            1 => lampName != "LanternLight",
             _ => true,
         };
 
@@ -134,9 +178,30 @@ namespace PocketHex.App
         /// <summary>Post-processing and SMAA on every camera that had them (UI and mirror cameras stay as they were).</summary>
         internal static void ApplyCameras()
         {
-            bool post = PostProcessing;
             foreach (var cam in Camera.allCameras)
-                ApplyCamera(cam, post);
+                ApplyCamera(cam, true);
+            ApplyVolumes();
+        }
+
+        private static readonly Dictionary<VolumeComponent, bool> VolumeDefaults = new Dictionary<VolumeComponent, bool>();
+
+        /// <summary>
+        /// Bloom and color grading are switched in the volumes' own copies of their profiles (volume.profile — the asset isn't changed).
+        /// Color Adjustments stays on: the cards grey the room out with it.
+        /// </summary>
+        private static void ApplyVolumes()
+        {
+            var o = Current;
+            foreach (var volume in Object.FindObjectsByType<Volume>())
+            {
+                if (volume.sharedProfile == null) continue;
+                foreach (var c in volume.profile.components)
+                {
+                    if (c == null || c is ColorAdjustments) continue;
+                    if (!VolumeDefaults.TryGetValue(c, out bool was)) VolumeDefaults[c] = was = c.active;
+                    c.active = was && (c is Bloom ? o.Bloom : o.Post);
+                }
+            }
         }
 
         private static void ApplyCamera(Camera cam, bool post)
@@ -150,8 +215,9 @@ namespace PocketHex.App
                 CameraDefaults[cam] = d;
             }
 
-            data.renderPostProcessing = d.post && post;
-            data.antialiasing = post ? d.aa : AntialiasingMode.None;
+            var o = Current;
+            data.renderPostProcessing = d.post && (o.Post || o.Bloom || o.Smaa);
+            data.antialiasing = o.Smaa ? d.aa : AntialiasingMode.None;
         }
 
         private static void ApplyFrameRate()

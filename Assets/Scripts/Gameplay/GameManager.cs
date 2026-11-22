@@ -351,7 +351,6 @@ namespace PocketHex.Gameplay
             _fx.SetFog(_mods.Fog && shooterHere);
             _fx.SetSideWalls(_mods.AllowedSide, config.seatMargin, shooterHere);
             PocketHex.Gameplay.BotBrain.AllowedSide = _mods.AllowedSide;
-            PocketHex.Gameplay.BotBrain.SideMargin = config.seatMargin;
         }
 
         // ------------------------------------------------------------------ Ball in Hand
@@ -369,6 +368,7 @@ namespace PocketHex.Gameplay
             if (!table.IsSpotFree(spot, cue)) return false;
             table.Respot(0, spot);
             _cuePlaced = true;
+            _turnTimeLeft = _turnTimeTotal; // placing doesn't eat the time for the shot
             Sfx.Play(SoundId.CardBuff, cue.transform.position, 0.5f);
             _input.AfterCuePlaced();
             return true;
@@ -434,8 +434,6 @@ namespace PocketHex.Gameplay
 
             _botRoutine = null;
             if (_phase != Phase.Aiming || _match.Current != bot) yield break;
-            if (_mods.AllowedSide >= 0 && table.CueBall != null) // Bad Angle: only from its side
-                shot.Angle = SeatLayout.ClampAngleToSide(table.Table, config.seatMargin, table.ToTable(table.CueBall.transform.position), shot.Angle, _mods.AllowedSide);
             _lastBotShot = shot;
             _input.PlayBotShot(shot.Angle, shot.Power);
         }
@@ -551,6 +549,17 @@ namespace PocketHex.Gameplay
 
             if (Online && _match.Current.Left) _turnTimeLeft = 0f; // a player who left doesn't shoot — the turn passes at once
             if (_turnTimeLeft > 0f) return;
+            if (BallInHandPending && !_match.Current.Left)
+            {
+                // Ball in Hand, time's up while placing: the cue ball stays where it is and the player still shoots
+                var here = table.ToTable(table.CueBall.transform.position);
+                if (Commands.Submit(new PlaceCueBallCommand(_match.Current.Id, here.x, here.y))) return;
+                _cuePlaced = true;
+                _turnTimeLeft = _turnTimeTotal;
+                _input.AfterCuePlaced();
+                return;
+            }
+
             if (Online) _net.SendTimeOut(_match.TurnNumber);
             DoTimeOut();
         }

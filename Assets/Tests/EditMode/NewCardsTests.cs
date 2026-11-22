@@ -64,6 +64,20 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Window_DebuffsFirst_ThenBuffs()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B });
+            cards.Give(A, CardId.ExtraTime);   // the shooter's buff
+            cards.Give(B, CardId.WeakArm);     // the opponent's debuff
+            cards.WindowKind = CardKind.Debuff;
+            Assert.IsFalse(cards.HasPlayable(A, A), "the shooter waits while the opponents choose debuffs");
+            Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
+            cards.WindowKind = CardKind.Buff;
+            Assert.IsFalse(cards.HasPlayable(B, A));
+            Assert.IsTrue(cards.Play(A, CardId.ExtraTime, A), "then the shooter answers with a buff");
+        }
+
+        [Test]
         public void Steal_NeedsAVictim()
         {
             var cards = new MatchCards(Rules, new[] { A, B });

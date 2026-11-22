@@ -274,7 +274,7 @@ namespace PocketHex.Simulation
                     if ((_effects.WallMask & (1 << i)) != 0) continue;
                     var mid = (mouths[i].JawA + mouths[i].JawB) / 2f;
                     float half = Vector2.Distance(mouths[i].JawA, mouths[i].JawB) / 2f;
-                    if (Vector2.Distance(p, mid) > half * PocketScale) continue;
+                    if (Vector2.Distance(p, mid) > half * PocketScale * 1.12f) continue; // a bit more: the pulled-back cushion ends are the real edge
                     b.SendToPocket(i, ToWorld(pockets[i], -table.ballRadius * 3f));
                     _stepEvents.Add(new ShotEvent(ShotEventType.Pocketed, _time, b.Number, pocket: i));
                     break;
@@ -282,55 +282,18 @@ namespace PocketHex.Simulation
             }
         }
 
-        public const string JawsRootName = "PocketJaws";
-
-        /// <summary>
-        /// Tiny Pockets: two blocks at the ends of every pocket mouth make it narrower (each covers half of the lost width).
-        /// Returns the block geometry: center, direction along the mouth, length.
-        /// </summary>
-        public static (Vector2 center, Vector2 along, float length)[] JawGeometry(TableSettings spec, int pocket, float scale)
-        {
-            var (center, along, width) = WallGeometry(spec, pocket);
-            float length = width * (1f - Mathf.Clamp01(scale)) / 2f;
-            return new[]
-            {
-                (center - along * (width / 2f - length / 2f), along, length),
-                (center + along * (width / 2f - length / 2f), along, length),
-            };
-        }
-
         private float _jawScale = 1f;
 
+        /// <summary>
+        /// Tiny / Big Pockets: the cushion ends grow into the mouths or pull back (TableColliders.Cushions) —
+        /// the table model's cushions move the same way (PocketFx).
+        /// </summary>
         private void ApplyJaws(float scale)
         {
-            if (scale > 0.999f) scale = 1f;
+            if (Mathf.Abs(scale - 1f) < 1e-3f) scale = 1f;
             if (Mathf.Abs(scale - _jawScale) < 1e-4f) return;
             _jawScale = scale;
-            var root = transform.Find(JawsRootName);
-            if (root != null)
-            {
-                root.SetParent(null);
-                if (Application.isPlaying) Destroy(root.gameObject);
-                else DestroyImmediate(root.gameObject);
-            }
-
-            if (scale >= 1f) return;
-            root = new GameObject(JawsRootName).transform;
-            root.SetParent(transform, false);
-            Initialize();
-            for (int i = 0; i < 6; i++)
-            foreach (var (center, along, length) in JawGeometry(table, i, scale))
-            {
-                var go = new GameObject($"Jaw_{i}");
-                go.transform.SetParent(root, false);
-                go.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);
-                go.transform.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
-                var box = go.AddComponent<BoxCollider>();
-                box.size = new Vector3(length + 0.01f, 0.1f, WallThickness); // slightly into the cushion — no gap at the jaw
-                box.contactOffset = 0.01f;
-                box.sharedMaterial = _cushionMaterial;
-            }
-
+            TableColliders.Resize(transform.Find(TableColliders.RootName), table, scale);
             UnityEngine.Physics.SyncTransforms();
         }
 

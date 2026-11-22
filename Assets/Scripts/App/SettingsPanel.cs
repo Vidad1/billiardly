@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PocketHex.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PocketHex.App
@@ -10,8 +11,10 @@ namespace PocketHex.App
     /// <summary>
     /// Settings window (uGUI) with tabs:
     ///  • GAME — mouse, view, screen;
+    ///  • GRAPHICS — "&lt; value &gt;" rows (arrows with the mouse or the arrow keys): preset, render, MSAA, shadows, post-processing, bloom, SMAA, VSync, FPS;
     ///  • SOUND — game volume (one slider; individual sounds — in Unity, Resources/SoundLibrary);
     ///  • CONTROLS — all control keys; keys can be rebound (Controls).
+    /// Changes take effect with APPLY (Enter); BACK / Esc without APPLY throws them away.
     /// Opened from the main menu and from the pause in the room; Back or Esc — close.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
@@ -42,7 +45,7 @@ namespace PocketHex.App
             dim.raycastTarget = true;
 
             var box = UiKit.Panel(root, "Settings", UiKit.Cream);
-            ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 560));
+            ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 610));
             var title = UiKit.Text(box, "SETTINGS", 44, UiKit.Gold, TextAlignmentOptions.Center, 0.25f);
             title.rectTransform.At(new Vector2(0.5f, 1f), new Vector2(0, -12), new Vector2(700, 56));
 
@@ -58,24 +61,30 @@ namespace PocketHex.App
             _content = UiKit.Rect(box, "TabContent").Fill(40, 146, 40, 86);
             _back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
             ((RectTransform)_back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
-            // CONTROLS tab only: RESET KEYS to the right of BACK (BACK moves a bit to the left)
+            // CONTROLS tab only: RESET KEYS between BACK and APPLY
             _resetKeys = UiKit.Button(box, "RESET KEYS", UiKit.Red, () =>
             {
                 Controls.ResetAll();
                 Show(Tab.Controls);
             }, 22f);
-            ((RectTransform)_resetKeys.transform).At(new Vector2(0.5f, 0f), new Vector2(125, 18), new Vector2(220, 54));
+            ((RectTransform)_resetKeys.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
+            _apply = UiKit.Button(box, "APPLY", UiKit.Green, ApplyAll, 24f);
+            ((RectTransform)_apply.transform).At(new Vector2(0.5f, 0f), new Vector2(125, 18), new Vector2(220, 54));
+            Snapshot();
             Show(Tab.Game);
         }
 
-        private Button _back, _resetKeys;
+        private Button _back, _resetKeys, _apply;
 
         private void Show(Tab tab)
         {
             _tab = tab;
             bool controls = tab == Tab.Controls;
             _resetKeys.gameObject.SetActive(controls);
-            ((RectTransform)_back.transform).anchoredPosition = new Vector2(controls ? -125f : 0f, 18f);
+            ((RectTransform)_back.transform).anchoredPosition = new Vector2(controls ? -245f : -125f, 18f);
+            ((RectTransform)_apply.transform).anchoredPosition = new Vector2(controls ? 245f : 125f, 18f);
+            _rows.Clear();
+            _hint = null;
             foreach (var kv in _tabs)
             {
                 var fill = kv.Value.targetGraphic as Image;
@@ -90,6 +99,8 @@ namespace PocketHex.App
                 case Tab.Sound: BuildSound(); break;
                 default: BuildControls(); break;
             }
+
+            RefreshApply();
         }
 
         // ------------------------------------------------------------------ tabs
@@ -98,17 +109,15 @@ namespace PocketHex.App
         {
             var col = UiKit.Rect(_content, "Column").Fill();
             col.Column(10f, 0, TextAnchor.UpperLeft);
-            SliderRow(col, "MOUSE SENSITIVITY", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.MouseSensitivity,
-                v => GameSettings.MouseSensitivity = v, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
-            SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, GameSettings.FieldOfView,
-                v => GameSettings.FieldOfView = Mathf.Round(v), v => $"{Mathf.Round(v):0}°");
-            UiKit.Toggle(col, "INVERT MOUSE Y", GameSettings.InvertY, v => GameSettings.InvertY = v).Size(38f);
-            // screen — two checkboxes in one row (otherwise Developer mode doesn't fit above the Back button)
-            var screen = UiKit.Rect(col, "Screen");
-            screen.Row(24f);
-            screen.Size(38f);
-            UiKit.Toggle(screen, "FULLSCREEN", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v).Size(38f, 260f);
-            UiKit.Toggle(screen, "VSYNC (SMOOTHER, LESS TEARING)", GameSettings.VSync, v => GameSettings.VSync = v).Size(38f).flexibleWidth = 1f;
+            SliderRow(col, "MOUSE SENSITIVITY", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, _sens,
+                v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
+            SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
+                v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
+            var toggles = UiKit.Rect(col, "Toggles");
+            toggles.Row(24f);
+            toggles.Size(38f);
+            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(38f, 300f);
+            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(38f).flexibleWidth = 1f;
             DeveloperRow(col);
         }
 
@@ -206,52 +215,179 @@ namespace PocketHex.App
 
         // ------------------------------------------------------------------ graphics
 
+        // a "< value >" row: the arrows (or Left / Right on the selected row) step through the options
+        private sealed class ArrowRow
+        {
+            public Func<string> Value;
+            public Action<int> Step;
+            public string Hint;
+            public Image Back;
+            public TextMeshProUGUI ValueText;
+        }
+
+        private readonly List<ArrowRow> _rows = new List<ArrowRow>();
+        private int _selected;
+        private TextMeshProUGUI _hint;
+
+        private static readonly string[] Levels = { "LOW", "MEDIUM", "HIGH" };
+        private static string OnOff(bool v) => v ? "ON" : "OFF";
+        private static int Wrap(int v, int count) => (v % count + count) % count;
+
         private void BuildGraphics()
         {
             var col = UiKit.Rect(_content, "Column").Fill();
-            col.Column(12f, 0, TextAnchor.UpperLeft);
-
-            UiKit.Text(col, "QUALITY", 20, UiKit.Ink, TextAlignmentOptions.Left).Size(28f);
-            var presets = UiKit.Rect(col, "Presets");
-            presets.Row(14f);
-            presets.Size(46f);
-            foreach (GraphicsQuality.Preset p in Enum.GetValues(typeof(GraphicsQuality.Preset)))
+            col.Column(4f, 0, TextAnchor.UpperLeft);
+            ArrowRowUi(col, "PRESET", () => _gfx.Preset.ToString().ToUpperInvariant(), d =>
             {
-                var preset = p;
-                bool on = GraphicsQuality.Current == preset;
-                UiKit.Button(presets, preset.ToString().ToUpperInvariant(), on ? UiKit.Orange : UiKit.Grey, () =>
-                {
-                    GraphicsQuality.Current = preset;
-                    Show(Tab.Graphics);
-                }, 20f).Size(44f, 170f);
-            }
-
-            string about = GraphicsQuality.Current switch
+                var p = _gfx.Preset;
+                int next = p == GraphicsQuality.Preset.Custom ? (d > 0 ? 0 : 2) : Wrap((int)p + d, 3);
+                int fps = _gfx.Fps;
+                _gfx = GraphicsQuality.Options.For((GraphicsQuality.Preset)next);
+                _gfx.Fps = fps;
+            }, "SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)");
+            ArrowRowUi(col, "RENDER QUALITY", () => Levels[_gfx.Render] + (_gfx.Render switch { 0 => "  70%", 1 => "  85%", _ => "  100%" }),
+                d => _gfx.Render = Wrap(_gfx.Render + d, 3), "RENDER RESOLUTION AND THE MIRROR (LOW — THE MIRROR UPDATES EVERY OTHER FRAME)");
+            ArrowRowUi(col, "MSAA", () => _gfx.Msaa switch { 0 => "OFF", 1 => "2X", 2 => "4X", _ => "8X" },
+                d => _gfx.Msaa = Wrap(_gfx.Msaa + d, 4), "SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE");
+            ArrowRowUi(col, "SHADOWS", () => Levels[_gfx.Shadows], d => _gfx.Shadows = Wrap(_gfx.Shadows + d, 3),
+                "LOW — ONLY THE LAMP ABOVE THE TABLE, 6 M  •  MEDIUM — NO LANTERNS, 8 M  •  HIGH — ALL LAMPS, 10 M");
+            ArrowRowUi(col, "POST-PROCESSING", () => OnOff(_gfx.Post), _ => _gfx.Post = !_gfx.Post, "COLOR GRADING, TONEMAPPING AND VIGNETTE");
+            ArrowRowUi(col, "BLOOM", () => OnOff(_gfx.Bloom), _ => _gfx.Bloom = !_gfx.Bloom, "THE GLOW AROUND LAMPS AND BRIGHT LIGHTS");
+            ArrowRowUi(col, "SMAA", () => OnOff(_gfx.Smaa), _ => _gfx.Smaa = !_gfx.Smaa, "EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN");
+            ArrowRowUi(col, "VSYNC", () => OnOff(_vsync), _ =>
             {
-                GraphicsQuality.Preset.Low => "RENDER 70%, NO MSAA, SHADOWS ONLY FROM THE TABLE LAMP (6 M), SIMPLE MIRROR",
-                GraphicsQuality.Preset.Medium => "RENDER 85%, MSAA 2X, NO LANTERN SHADOWS, SHADOWS TO 8 M",
-                _ => "FULL RESOLUTION, MSAA 4X, ALL SHADOWS, SHARP MIRROR",
+                _vsync = !_vsync;
+                if (_vsync) _gfx.Fps = 0; // VSync and an FPS limit don't work together
+            }, "SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)");
+            ArrowRowUi(col, "FPS LIMIT", () => _gfx.Fps == 0 ? "OFF" : _gfx.Fps.ToString(), d =>
+            {
+                int i = Array.IndexOf(GraphicsQuality.FpsOptions, _gfx.Fps);
+                _gfx.Fps = GraphicsQuality.FpsOptions[Wrap((i < 0 ? 0 : i) + d, GraphicsQuality.FpsOptions.Length)];
+                if (_gfx.Fps > 0) _vsync = false; // a limit turns VSync off
+            }, "A LIMIT TURNS VSYNC OFF");
+            _hint = UiKit.Text(col, "", 14, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left);
+            _hint.Size(36f);
+            _selected = Mathf.Clamp(_selected, 0, _rows.Count - 1);
+            RefreshRows();
+        }
+
+        private void ArrowRowUi(RectTransform parent, string label, Func<string> value, Action<int> step, string hint)
+        {
+            var row = new ArrowRow { Value = value, Step = step, Hint = hint };
+            int index = _rows.Count;
+            _rows.Add(row);
+            var rt = UiKit.Rect(parent, "Row " + label);
+            rt.Size(32f);
+            row.Back = UiKit.Image(UiKit.Rect(rt, "Back").Fill(), Color.clear, 8f);
+            rt.gameObject.AddComponent<Hover>().OnEnter = () =>
+            {
+                _selected = index;
+                RefreshRows();
             };
-            UiKit.Text(col, about, 15, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left).Size(24f);
+            var name = UiKit.Text(rt, label, 19, UiKit.Ink, TextAlignmentOptions.Left);
+            name.rectTransform.Fill(12, 0, 300, 0);
+            var area = UiKit.Rect(rt, "Choice").At(new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(290, 28), new Vector2(1f, 0.5f));
+            var left = UiKit.Button(area, "<", UiKit.Grey, () => StepRow(index, -1), 18f);
+            ((RectTransform)left.transform).At(new Vector2(0f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(0f, 0.5f));
+            var right = UiKit.Button(area, ">", UiKit.Grey, () => StepRow(index, 1), 18f);
+            ((RectTransform)right.transform).At(new Vector2(1f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(1f, 0.5f));
+            row.ValueText = UiKit.Text(area, "", 19, UiKit.Orange, TextAlignmentOptions.Center);
+            row.ValueText.rectTransform.Fill(44, 0, 44, 0);
+        }
 
-            UiKit.Toggle(col, "POST-PROCESSING (BLOOM, COLORS, SMAA)", GraphicsQuality.PostProcessing,
-                v => GraphicsQuality.PostProcessing = v).Size(38f);
+        private void StepRow(int index, int dir)
+        {
+            if (index < 0 || index >= _rows.Count) return;
+            _selected = index;
+            _rows[index].Step(dir);
+            RefreshRows();
+        }
 
-            UiKit.Text(col, GameSettings.VSync ? "FPS LIMIT (TURN VSYNC OFF IN THE GAME TAB TO USE IT)" : "FPS LIMIT", 20, UiKit.Ink,
-                TextAlignmentOptions.Left).Size(28f);
-            var fps = UiKit.Rect(col, "Fps");
-            fps.Row(10f);
-            fps.Size(44f);
-            foreach (int option in GraphicsQuality.FpsOptions)
+        private void RefreshRows()
+        {
+            for (int i = 0; i < _rows.Count; i++)
             {
-                int value = option;
-                bool on = GraphicsQuality.FpsLimit == value;
-                UiKit.Button(fps, value == 0 ? "OFF" : value.ToString(), on ? UiKit.Orange : UiKit.Grey, () =>
-                {
-                    GraphicsQuality.FpsLimit = value;
-                    Show(Tab.Graphics);
-                }, 18f).Size(42f, 92f);
+                _rows[i].ValueText.text = _rows[i].Value();
+                _rows[i].Back.color = i == _selected ? new Color(0.92f, 0.58f, 0.24f, 0.2f) : Color.clear;
             }
+
+            if (_hint != null && _selected < _rows.Count) _hint.text = _rows[_selected].Hint;
+            RefreshApply();
+        }
+
+        /// <summary>The mouse over a row selects it (so the arrow keys change what's under the mouse).</summary>
+        private sealed class Hover : MonoBehaviour, IPointerEnterHandler
+        {
+            public Action OnEnter;
+            public void OnPointerEnter(PointerEventData e) => OnEnter?.Invoke();
+        }
+
+        // ------------------------------------------------------------------ APPLY: what the window changed, but hasn't saved yet
+
+        private float _sens, _fov;
+        private bool _invertY, _fullscreen, _vsync;
+        private GraphicsQuality.Options _gfx;
+        private float _volume, _menuMusic, _roomMusic;           // sound — what was saved (the sliders change it live, to hear it)
+        private Dictionary<Control, UnityEngine.InputSystem.Key> _keys; // controls — what was saved
+
+        private void Snapshot()
+        {
+            _sens = GameSettings.MouseSensitivity;
+            _fov = GameSettings.FieldOfView;
+            _invertY = GameSettings.InvertY;
+            _fullscreen = GameSettings.Fullscreen;
+            _vsync = GameSettings.VSync;
+            _gfx = GraphicsQuality.Current;
+            _volume = GameSettings.MasterVolume;
+            _menuMusic = PocketHex.Audio.Music.MenuVolume;
+            _roomMusic = PocketHex.Audio.Music.RoomVolume;
+            _keys = new Dictionary<Control, UnityEngine.InputSystem.Key>();
+            foreach (var d in Controls.All) _keys[d.Id] = Controls.KeyOf(d.Id);
+        }
+
+        private bool Dirty()
+        {
+            if (!Mathf.Approximately(_sens, GameSettings.MouseSensitivity) || !Mathf.Approximately(_fov, GameSettings.FieldOfView)
+                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync
+                || !_gfx.Equals(GraphicsQuality.Current)) return true;
+            if (!Mathf.Approximately(_volume, GameSettings.MasterVolume) || !Mathf.Approximately(_menuMusic, PocketHex.Audio.Music.MenuVolume)
+                || !Mathf.Approximately(_roomMusic, PocketHex.Audio.Music.RoomVolume)) return true;
+            foreach (var d in Controls.All)
+                if (_keys.TryGetValue(d.Id, out var k) && k != Controls.KeyOf(d.Id)) return true;
+            return false;
+        }
+
+        private void RefreshApply()
+        {
+            if (_apply == null) return;
+            bool dirty = Dirty();
+            _apply.interactable = dirty;
+            _apply.SetLabel(dirty ? "APPLY" : "APPLIED");
+        }
+
+        /// <summary>APPLY (or Enter): everything changed in any tab takes effect and is saved.</summary>
+        private void ApplyAll()
+        {
+            if (_gfx.Fps > 0) _vsync = false; // an FPS limit works only without VSync
+            GameSettings.MouseSensitivity = _sens;
+            GameSettings.FieldOfView = _fov;
+            GameSettings.InvertY = _invertY;
+            if (_fullscreen != GameSettings.Fullscreen) GameSettings.Fullscreen = _fullscreen;
+            if (_vsync != GameSettings.VSync) GameSettings.VSync = _vsync;
+            if (!_gfx.Equals(GraphicsQuality.Current)) GraphicsQuality.Set(_gfx);
+            GameSettings.Save();
+            Snapshot();
+            Show(_tab);
+        }
+
+        /// <summary>Closing without APPLY: the live sound sliders and rebound keys go back to what was saved.</summary>
+        private void Revert()
+        {
+            GameSettings.MasterVolume = _volume;
+            PocketHex.Audio.Music.MenuVolume = _menuMusic;
+            PocketHex.Audio.Music.RoomVolume = _roomMusic;
+            foreach (var kv in _keys)
+                if (Controls.KeyOf(kv.Key) != kv.Value) Controls.Set(kv.Key, kv.Value);
         }
 
         private void BuildSound()
@@ -262,9 +398,10 @@ namespace PocketHex.App
             {
                 GameSettings.MasterVolume = v;
                 PreviewSound();
+                RefreshApply();
             }, Percent);
-            SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => PocketHex.Audio.Music.MenuVolume = v, Percent);
-            SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => PocketHex.Audio.Music.RoomVolume = v, Percent);
+            SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => { PocketHex.Audio.Music.MenuVolume = v; RefreshApply(); }, Percent);
+            SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => { PocketHex.Audio.Music.RoomVolume = v; RefreshApply(); }, Percent);
 
             // credits: music (as the license requires), sounds, font
             UiKit.Text(col, "CREDITS", 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
@@ -393,6 +530,7 @@ namespace PocketHex.App
             Controls.Set(_waiting.Value, key);
             _waitingButton.SetLabel(Controls.Name(_waiting.Value));
             _waiting = null;
+            RefreshApply();
             PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick);
             return true;
         }
@@ -434,13 +572,27 @@ namespace PocketHex.App
             }
             if (UpdateRebind()) return; // while waiting for a new key, Esc cancels the rebind instead of closing the window
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                Close();
+                return;
+            }
+
+            if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && Dirty() && !(EventSystem.current?.currentSelectedGameObject?.GetComponent<TMP_InputField>() != null))
+                ApplyAll();
+            if (_rows.Count == 0) return;
+            if (kb.upArrowKey.wasPressedThisFrame) { _selected = Wrap(_selected - 1, _rows.Count); RefreshRows(); }
+            if (kb.downArrowKey.wasPressedThisFrame) { _selected = Wrap(_selected + 1, _rows.Count); RefreshRows(); }
+            if (kb.leftArrowKey.wasPressedThisFrame) { StepRow(_selected, -1); PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick); }
+            if (kb.rightArrowKey.wasPressedThisFrame) { StepRow(_selected, 1); PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick); }
         }
 
         public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;
+            Revert();
             GameSettings.Save();
             Destroy(gameObject);
             _onClose?.Invoke();

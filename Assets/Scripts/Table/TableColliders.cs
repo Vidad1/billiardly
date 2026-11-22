@@ -23,24 +23,54 @@ namespace PocketHex.Table
             var root = new GameObject(RootName).transform;
             root.SetParent(table, false);
 
+            foreach (var (name, center, size) in Cushions(s, 1f))
+                Box(root, name, center, size);
+
+            return root;
+        }
+
+        /// <summary>
+        /// The six cushions (name, center, size in the table's space) for a pocket width multiplier:
+        /// Tiny Pockets (scale &lt; 1) — every cushion end grows into its mouth; Big Pockets (scale &gt; 1) — it pulls back.
+        /// The ends move along the cushion so that the gap between the two jaws of a pocket becomes scale × the normal one
+        /// (a corner: both jaws move by (1 − scale) · cut; a side pocket: by (1 − scale) · half the mouth).
+        /// </summary>
+        public static (string name, Vector3 center, Vector3 size)[] Cushions(TableSettings s, float scale)
+        {
             float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut, side = s.sidePocketMouth / 2f, w = s.railWidth;
             float y = s.ballRadius, h = 0.1f;
-
+            float dc = (1f - scale) * cut, ds = (1f - scale) * side;
+            var list = new System.Collections.Generic.List<(string, Vector3, Vector3)>();
             foreach (float sz in new[] { -1f, 1f })
             {
                 string n = sz < 0 ? "S" : "N";
                 float zc = sz * (hz + w / 2f);
-                Box(root, $"Cushion_{n}_W", new Vector3((-hx + cut - side) / 2f, y, zc), new Vector3(hx - cut - side, h, w));
-                Box(root, $"Cushion_{n}_E", new Vector3((hx - cut + side) / 2f, y, zc), new Vector3(hx - cut - side, h, w));
+                float a = -hx + cut - dc, b = -side + ds; // the west half: from the corner jaw to the side jaw
+                list.Add(($"Cushion_{n}_W", new Vector3((a + b) / 2f, y, zc), new Vector3(b - a, h, w)));
+                list.Add(($"Cushion_{n}_E", new Vector3(-(a + b) / 2f, y, zc), new Vector3(b - a, h, w)));
             }
 
             foreach (float sx in new[] { -1f, 1f })
             {
                 float xc = sx * (hx + w / 2f);
-                Box(root, $"Cushion_{(sx < 0 ? "W" : "E")}", new Vector3(xc, y, 0f), new Vector3(w, h, 2f * (hz - cut)));
+                list.Add(($"Cushion_{(sx < 0 ? "W" : "E")}", new Vector3(xc, y, 0f), new Vector3(w, h, 2f * (hz - cut + dc))));
             }
 
-            return root;
+            return list.ToArray();
+        }
+
+        /// <summary>Resize the cushion colliders (built by Build) for a pocket width multiplier.</summary>
+        public static void Resize(Transform root, TableSettings s, float scale)
+        {
+            if (root == null) return;
+            foreach (var (name, center, size) in Cushions(s, scale))
+            {
+                var t = root.Find(name);
+                if (t == null) continue;
+                t.localPosition = center;
+                var box = t.GetComponent<BoxCollider>();
+                if (box != null) box.size = size;
+            }
         }
 
         private static void Box(Transform parent, string name, Vector3 center, Vector3 size)

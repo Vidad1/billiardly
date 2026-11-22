@@ -71,18 +71,10 @@ namespace PocketHex.Gameplay
         {
             _trajectory = trajectory;
             _invertAim = invertAim;
-            _allowedSide = allowedSide;
-            if (allowedSide >= 0) _angle = ClampToSide(_angle);
+            _allowedSide = allowedSide; // Bad Angle: the shooter can't walk off this side (the cue still turns freely)
         }
 
         private float Margin => _game.Config.seatMargin;
-
-        private float ClampToSide(float angle)
-        {
-            var cueBall = _table.CueBall;
-            if (_allowedSide < 0 || cueBall == null || cueBall.Pocketed) return angle;
-            return SeatLayout.ClampAngleToSide(_table.Table, Margin, _table.ToTable(cueBall.transform.position), angle, _allowedSide);
-        }
 
         /// <summary>Ball in Hand: the human at this computer is placing the cue ball now.</summary>
         public bool PlacingCueBall => _active && _humanControl && _game.BallInHandPending;
@@ -311,7 +303,6 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (human && _allowedSide >= 0) _angle = ClampToSide(_angle); // Bad Angle: only from your side
             if (human && !AimLocked && !info) HandleCharge(kb, mouse);
             else if (AimLocked) _waitRelease = mouse != null && mouse.leftButton.isPressed;
             UpdateVisuals(cuePos);
@@ -345,7 +336,7 @@ namespace PocketHex.Gameplay
             if (dir == 0) return;
             float speed = SlideMetersPerSecond / SeatSpacing * (Controls.Held(Control.PreciseAim) ? 0.3f : 1f);
             float next = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
-            // Bad Angle: the walls at the corners don't let the shooter walk off their side
+            // Bad Angle: the barriers at the corners don't let the shooter walk off their side
             if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, Margin, SeatLayout.Evaluate(_table.Table, SeatCount, Margin, next).Position, _allowedSide)) return;
             _seatPos = next;
             int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
@@ -490,6 +481,14 @@ namespace PocketHex.Gameplay
                 var back = -new Vector2(Mathf.Cos(targetAngle), Mathf.Sin(targetAngle));
                 float margin = _game.Config.seatMargin;
                 var spot = SeatLayout.RayToPerimeter(_table.Table, margin, cuePos, back);
+                if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, margin, spot, _allowedSide))
+                {
+                    // Bad Angle: the bot stays on its side — at the nearest spot of it (the cue still turns to the shot)
+                    var (a, b) = SeatLayout.SideCorners(_table.Table, margin, _allowedSide);
+                    var ab = b - a;
+                    spot = a + ab * Mathf.Clamp(Vector2.Dot(spot - a, ab) / ab.sqrMagnitude, 0.03f, 0.97f);
+                }
+
                 float target = SeatLayout.SeatAt(_table.Table, SeatCount, margin, spot);
                 float walk = Mathf.DeltaAngle(_seatPos / SeatCount * 360f, target / SeatCount * 360f) / 360f * SeatCount;
                 float seatsPerSecond = SlideMetersPerSecond * 1.2f / SeatSpacing;

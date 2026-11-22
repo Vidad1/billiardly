@@ -812,6 +812,9 @@ namespace PocketHex.Gameplay
 
             // crosshair and hint
             var c = new Vector2(Gui.Width / 2f, Gui.Height / 2f);
+            bool paused = Cursor.lockState != CursorLockMode.Locked || _settingsOpen || SettingsPanel.IsOpen; // pause / settings: no crosshair
+            if (!paused)
+            {
             Gui.Round(new Rect(c.x - 4, c.y - 4, 8, 8), new Color(0f, 0f, 0f, 0.5f), 4f);
             Gui.Round(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), _hover != null ? new Color(1f, 0.85f, 0.3f) : Color.white, 2.5f);
             if (_hover != null) Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"E — {_hover.Prompt}", 20, Color.white);
@@ -820,6 +823,7 @@ namespace PocketHex.Gameplay
                 var action = CurrentSeatedAction();
                 if (action != SeatedAction.None)
                     Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), action == SeatedAction.Drink ? "E — Drink beer" : "E — Eat crab", 20, Color.white);
+            }
             }
 
             if (Time.unscaledTime < _toastUntil) Gui.OutlinedLabel(new Rect(0, 110, Gui.Width, 44), _toast, 26, _toastColor);
@@ -882,13 +886,14 @@ namespace PocketHex.Gameplay
         private void DrawModeHint()
         {
             if (_ready || _mySeat >= 0 || !CloseToTable()) return;
+            int players = Online ? _net.Lobby.Players.Count() : _game.Roster.Count;
+            if (players != 4 && !TeamModeOn) return; // teams need exactly 4 players — no hint with fewer or more
             string z = Controls.Name(Control.TeamMode);
             string text;
             if (!TeamModeOn) text = "Everyone plays for themselves" + (IsHost ? $"  •  press {z} for team mode" : "");
             else
             {
                 text = "Team mode: press E at a short end of the table to pick a team" + (IsHost ? $"  •  {z} — everyone for themselves" : "");
-                int players = Online ? _net.Lobby.Players.Count() : _game.Roster.Count;
                 if (players != 4) text += "  (needs 4 players)";
             }
 

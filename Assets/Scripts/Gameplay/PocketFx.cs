@@ -9,9 +9,9 @@ namespace PocketHex.Gameplay
     /// Visible effects at the pockets (added to GameManager):
     ///  • a brick wall in front of a pocket (Brick Wall) and a semi-transparent "try-on" while choosing the pocket;
     ///  • purple light from the pockets (Magnet Pockets): a flash as a column of light when played, then a soft flicker until the turn ends;
-    ///  • Big Pockets — the pocket holes smoothly grow (a dark rim with a green glow); Tiny Pockets — metal blocks slide into the mouths;
+    ///  • Big / Tiny Pockets — the table model's cushion ends smoothly pull back from the mouths or grow into them;
     ///  • Fog — the fog over the room smoothly thickens (distance fog: from above it's thicker);
-    ///  • Bad Angle — two translucent walls at the corners of the shooter's side.
+    ///  • Bad Angle — rope barriers (brass posts, red rope) at the corners of the shooter's side.
     /// Collisions with the wall are computed by TablePhysics — this is only the picture.
     /// </summary>
     public sealed class PocketFx : MonoBehaviour
@@ -202,111 +202,127 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ pocket size (Big / Tiny Pockets)
 
-        private float _pocketTarget = 1f, _pocketShown = 1f;
-        private Transform[] _holes;
-        private Material _holeMat, _holeGlowMat, _jawMat;
-        private Transform[] _holeGlows;
-        private readonly System.Collections.Generic.List<(Transform t, Vector2 inner, Vector2 outer, float full)> _jaws =
-            new System.Collections.Generic.List<(Transform, Vector2, Vector2, float)>();
+        private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = 1f;
+
+        // the table model's own parts: cushions (stretched along their length), pocket cups and caps (scaled)
+        private struct ModelPart
+        {
+            public Transform T;
+            public Vector3 Pos, Scale;  // as imported
+            public Vector3 Axis;        // world direction along the cushion (zero — a pocket part)
+            public int LocalAxis;       // which local scale axis lies along it
+            public float Lo, Hi;        // the cushion ends along Axis (world, as imported)
+            public int Cushion;         // index in TableColliders.Cushions
+            public Vector3 Center;      // a pocket part's center (world)
+        }
+
+        private ModelPart[] _parts;
 
         public void SetPocketScale(float scale) => _pocketTarget = scale > 0f ? scale : 1f;
 
+        /// <summary>
+        /// Big / Tiny Pockets on the table model itself: the cushion ends smoothly grow into the mouths or pull back
+        /// (exactly like the cushion colliders, TableColliders.Cushions); with Big Pockets the cups and caps grow too.
+        /// </summary>
         private void UpdatePocketSize()
         {
-            _pocketShown = Mathf.MoveTowards(_pocketShown, _pocketTarget, Time.deltaTime * 0.8f); // smoothly, ~0.4 s
-            float grow = Mathf.Max(0f, _pocketShown - 1f), shrink = Mathf.Max(0f, 1f - _pocketShown);
-            if (grow > 0.001f && _holes == null) CreateHoles();
-            if (_holes != null)
-                for (int i = 0; i < _holes.Length; i++)
+            float k = 1.4f * Time.deltaTime; // ~0.35 s for a whole card
+            _pocketShown = Mathf.MoveTowards(_pocketShown, _pocketTarget, k * Mathf.Max(0.15f, Mathf.Abs(_pocketTarget - 1f)));
+            if (Mathf.Abs(_pocketShown - _pocketApplied) < 1e-4f) return;
+            _pocketApplied = _pocketShown;
+            if (_parts == null) FindModelParts();
+            if (_parts.Length == 0) return;
+
+            var spec = _table.Table;
+            var normal = TableColliders.Cushions(spec, 1f);
+            var now = TableColliders.Cushions(spec, _pocketShown);
+            float grow = Mathf.Max(1f, _pocketShown);
+            foreach (var part in _parts)
+            {
+                if (part.T == null) continue;
+                if (part.Axis == Vector3.zero)
                 {
-                    bool on = grow > 0.001f;
-                    _holes[i].gameObject.SetActive(on);
-                    _holeGlows[i].gameObject.SetActive(on);
-                    if (!on) continue;
-                    float size = _table.Table.pocketRadius * 2f * (1f + grow * 1.6f);
-                    _holes[i].localScale = new Vector3(size, size, 1f);
-                    float glow = size * 1.18f;
-                    _holeGlows[i].localScale = new Vector3(glow, glow, 1f);
+                    // a pocket part: grows around its own center (only with Big Pockets — smaller would open the rail's hole)
+                    var d = part.Pos - part.Center;
+                    part.T.position = part.Center + new Vector3(d.x * grow, d.y, d.z * grow);
+                    part.T.localScale = Vector3.Scale(part.Scale, LocalXZ(part.T, grow));
+                    continue;
                 }
 
-            if (_holeGlowMat != null)
-                _holeGlowMat.SetColor("_BaseColor", new Color(0.45f, 1f, 0.5f, Mathf.Clamp01(grow / 0.3f) * (0.55f + 0.2f * Mathf.Sin(Time.time * 3f))));
-
-            if (shrink > 0.001f && _jaws.Count == 0) CreateJaws();
-            foreach (var (t, inner, outer, full) in _jaws)
-            {
-                bool on = shrink > 0.001f;
-                t.gameObject.SetActive(on);
-                if (!on) continue;
-                // the block slides out of the cushion along the mouth: its outer end stays at the jaw
-                float k = Mathf.Clamp01(shrink / Mathf.Max(0.01f, 1f - _targetShrinkBase));
-                float len = Mathf.Max(0.002f, full * k);
-                var center = outer + (inner - outer).normalized * (len / 2f);
-                t.position = _table.ToWorld(center, WallHeight * 0.4f);
-                var sc = t.localScale;
-                t.localScale = new Vector3(len, sc.y, sc.z);
+                // a cushion: its two ends move as much as the collider's ends do
+                var (lo0, hi0) = Ends(normal[part.Cushion], part.Axis);
+                var (lo1, hi1) = Ends(now[part.Cushion], part.Axis);
+                float lo = part.Lo + (lo1 - lo0), hi = part.Hi + (hi1 - hi0);
+                float stretch = (hi - lo) / Mathf.Max(1e-4f, part.Hi - part.Lo);
+                float c0 = (part.Lo + part.Hi) / 2f, c1 = (lo + hi) / 2f;
+                float along = Vector3.Dot(part.Pos, part.Axis);
+                part.T.position = part.Pos + part.Axis * ((c1 - c0) + (stretch - 1f) * (along - c0));
+                var sc = part.Scale;
+                sc[part.LocalAxis] *= stretch;
+                part.T.localScale = sc;
             }
         }
 
-        // the full block length is computed for this scale (the card's value); a weaker scale shows shorter blocks
-        private float _targetShrinkBase = 0.8f;
-
-        private void CreateHoles()
+        /// <summary>A collider cushion's ends along a world direction.</summary>
+        private (float lo, float hi) Ends((string name, Vector3 center, Vector3 size) c, Vector3 axis)
         {
-            var pockets = TableColliders.PocketCenters(_table.Table);
-            _holes = new Transform[pockets.Length];
-            _holeGlows = new Transform[pockets.Length];
-            _holeMat = Transparent(new Color(0.02f, 0.02f, 0.03f, 1f), additive: false);
-            _holeMat.SetTexture("_BaseMap", SoftDisc());
-            _holeGlowMat = Transparent(new Color(0.45f, 1f, 0.5f, 0f), additive: true);
-            _holeGlowMat.SetTexture("_BaseMap", RadiusTexture());
-            for (int i = 0; i < pockets.Length; i++)
-            {
-                _holeGlows[i] = Quad("BigPocketGlow_" + i, _holeGlowMat, _table.ToWorld(pockets[i], 0.0025f));
-                _holes[i] = Quad("BigPocketHole_" + i, _holeMat, _table.ToWorld(pockets[i], 0.003f));
-            }
+            var t = _table.transform;
+            float a = Vector3.Dot(t.TransformPoint(c.center - c.size / 2f), axis);
+            float b = Vector3.Dot(t.TransformPoint(c.center + c.size / 2f), axis);
+            return a < b ? (a, b) : (b, a);
         }
 
-        private Transform Quad(string name, Material mat, Vector3 position)
+        /// <summary>A scale that grows a part horizontally (world X and Z) whatever its import rotation is.</summary>
+        private static Vector3 LocalXZ(Transform t, float grow)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            q.name = name;
-            Destroy(q.GetComponent<Collider>());
-            q.transform.SetParent(transform, false);
-            q.transform.position = position;
-            q.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var r = q.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            return q.transform;
+            var v = Vector3.one;
+            var axes = new[] { t.right, t.up, t.forward };
+            for (int i = 0; i < 3; i++)
+                if (Mathf.Abs(axes[i].y) < 0.7f) v[i] = grow;
+            return v;
         }
 
-        private void CreateJaws()
+        private void FindModelParts()
         {
-            _jawMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Jaw" };
-            _jawMat.SetColor("_BaseColor", new Color(0.32f, 0.33f, 0.36f));
-            _jawMat.SetFloat("_Metallic", 0.8f);
-            _jawMat.SetFloat("_Smoothness", 0.6f);
-            _targetShrinkBase = Mathf.Min(0.95f, _pocketTarget);
-            for (int i = 0; i < 6; i++)
+            var list = new System.Collections.Generic.List<ModelPart>();
+            var spec = _table.Table;
+            var cushions = TableColliders.Cushions(spec, 1f);
+            var root = _table.transform.root;
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
-                var (center, along, width) = TablePhysics.WallGeometry(_table.Table, i);
-                foreach (var (c, a, len) in TablePhysics.JawGeometry(_table.Table, i, _targetShrinkBase))
+                string n = r.name;
+                var t = r.transform;
+                var b = r.bounds;
+                if (n.StartsWith("PocketCup") || n.StartsWith("PocketCap"))
                 {
-                    var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    go.name = "TinyPocketJaw_" + i;
-                    Destroy(go.GetComponent<Collider>());
-                    go.transform.SetParent(transform, false);
-                    go.transform.rotation = Quaternion.Euler(0f, -Mathf.Atan2(a.y, a.x) * Mathf.Rad2Deg, 0f);
-                    go.transform.localScale = new Vector3(len, WallHeight * 0.8f, TablePhysics.WallThickness);
-                    var r = go.GetComponent<MeshRenderer>();
-                    r.sharedMaterial = _jawMat;
-                    r.shadowCastingMode = ShadowCastingMode.On;
-                    // outer end — at the jaw (the end of the mouth nearest this block)
-                    var outer = Vector2.Dot(c - center, along) < 0f ? center - along * (width / 2f) : center + along * (width / 2f);
-                    _jaws.Add((go.transform, c + (c - outer), outer, len));
+                    list.Add(new ModelPart { T = t, Pos = t.position, Scale = t.localScale, Center = b.center, Axis = Vector3.zero });
+                    continue;
                 }
+
+                if (!n.StartsWith("Cushion_")) continue;
+                var axis = b.size.x > b.size.z ? Vector3.right : Vector3.forward;
+                // the collider cushion nearest to this one
+                int best = -1;
+                float bestD = float.MaxValue;
+                for (int i = 0; i < cushions.Length; i++)
+                {
+                    float d = (_table.transform.TransformPoint(cushions[i].center) - b.center).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+
+                var axes = new[] { t.right, t.up, t.forward };
+                int localAxis = 0;
+                for (int i = 1; i < 3; i++)
+                    if (Mathf.Abs(Vector3.Dot(axes[i], axis)) > Mathf.Abs(Vector3.Dot(axes[localAxis], axis))) localAxis = i;
+                float c = Vector3.Dot(b.center, axis), half = Mathf.Abs(Vector3.Dot(b.extents, axis));
+                list.Add(new ModelPart
+                {
+                    T = t, Pos = t.position, Scale = t.localScale, Axis = axis, LocalAxis = localAxis,
+                    Lo = c - half, Hi = c + half, Cushion = best,
+                });
             }
+
+            _parts = list.ToArray();
         }
 
         // ------------------------------------------------------------------ fog (Fog)
@@ -319,7 +335,7 @@ namespace PocketHex.Gameplay
         private FogMode _roomFogMode;
         private bool _roomFog;
 
-        private const float CardFogStart = 0.35f, CardFogEnd = 4.2f;
+        private const float CardFogStart = 0.2f, CardFogEnd = 3.2f; // thick: the far end of the table is lost in it, from above — the whole table
         private static readonly Color CardFogColor = new Color(0.78f, 0.79f, 0.82f);
 
         public void SetFog(bool on) => _fogOn = on;
@@ -366,76 +382,108 @@ namespace PocketHex.Gameplay
             RenderSettings.fogColor = _roomFogColor;
         }
 
-        // ------------------------------------------------------------------ Bad Angle walls
+        // ------------------------------------------------------------------ Bad Angle barriers
 
         private int _side = -1;
-        private bool _sideStrong;
         private float _sideK;
-        private Transform[] _sideWalls;
-        private Material _sideMat;
+        private Transform[] _barriers;
+        private Material _brassMat, _ropeMat;
 
-        /// <summary>Bad Angle: walls at the two corners of the side (−1 — none). strong — on the shooter's screen (spectators see them faintly).</summary>
+        /// <summary>
+        /// Bad Angle: at the two corners of the side (−1 — none) a rope barrier rises — two brass posts and a red velvet rope
+        /// across the walkway, from the table's corner outward: you can't walk around the corner. Everyone sees it.
+        /// </summary>
         public void SetSideWalls(int side, float margin, bool strong)
         {
-            _sideStrong = strong;
             if (side == _side) return;
             if (side >= 0)
             {
-                if (_sideWalls == null)
-                {
-                    _sideMat = Transparent(new Color(1f, 0.5f, 0.4f, 0f), additive: false);
-                    _sideMat.SetTexture("_BaseMap", _brickMat.GetTexture("_BaseMap"));
-                    _sideWalls = new Transform[2];
-                    for (int i = 0; i < 2; i++)
-                    {
-                        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        go.name = "BadAngleWall_" + i;
-                        Destroy(go.GetComponent<Collider>());
-                        go.transform.SetParent(transform, false);
-                        var r = go.GetComponent<MeshRenderer>();
-                        r.sharedMaterial = _sideMat;
-                        r.shadowCastingMode = ShadowCastingMode.Off;
-                        _sideWalls[i] = go.transform;
-                    }
-                }
-
+                if (_barriers != null)
+                    foreach (var t in _barriers) Destroy(t.gameObject);
                 var (a, b) = SeatLayout.SideCorners(_table.Table, margin, side);
-                PlaceSideWall(_sideWalls[0], a);
-                PlaceSideWall(_sideWalls[1], b);
+                _barriers = new[] { Barrier(a), Barrier(b) };
                 _sideK = 0f;
             }
 
             _side = side;
         }
 
-        private const float SideWallHeight = 1.15f, SideWallWidth = 0.7f;
+        private const float PostHeight = 0.92f, FloorBelowTable = 0.75f;
 
-        private void PlaceSideWall(Transform wall, Vector2 corner)
+        private Transform Barrier(Vector2 seatCorner)
         {
-            // standing on the corner of the walkway, across the diagonal — you can't walk around the corner
-            var outward = corner.normalized;
-            var along = new Vector2(-outward.y, outward.x);
-            wall.position = _table.ToWorld(corner - outward * 0.1f, -0.75f + SideWallHeight / 2f);
-            wall.rotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
-            wall.localScale = new Vector3(SideWallWidth, SideWallHeight, 0.04f);
+            if (_brassMat == null)
+            {
+                _brassMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Brass" };
+                _brassMat.SetColor("_BaseColor", new Color(0.86f, 0.66f, 0.3f));
+                _brassMat.SetFloat("_Metallic", 0.9f);
+                _brassMat.SetFloat("_Smoothness", 0.7f);
+                _ropeMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Rope" };
+                _ropeMat.SetColor("_BaseColor", new Color(0.62f, 0.06f, 0.1f));
+                _ropeMat.SetFloat("_Smoothness", 0.35f);
+            }
+
+            var spec = _table.Table;
+            var sign = new Vector2(Mathf.Sign(seatCorner.x), Mathf.Sign(seatCorner.y));
+            var tableCorner = new Vector2(sign.x * (spec.HalfLength + spec.railWidth), sign.y * (spec.HalfWidth + spec.railWidth));
+            var outward = (seatCorner - tableCorner).normalized;
+            var inner = tableCorner + outward * 0.06f;                 // right by the table's corner
+            var outer = seatCorner + outward * 0.3f;                   // past the walkway
+            float floor = -FloorBelowTable;
+
+            var root = new GameObject("BadAngleBarrier").transform;
+            root.SetParent(transform, false);
+            var mid = (inner + outer) / 2f;
+            root.position = _table.ToWorld(mid, floor);
+
+            Vector3 Local(Vector2 p, float h) => _table.ToWorld(p, floor + h) - root.position;
+            foreach (var p in new[] { inner, outer })
+            {
+                Part(root, PrimitiveType.Cylinder, _brassMat, Local(p, 0.015f), new Vector3(0.16f, 0.015f, 0.16f));           // heavy base
+                Part(root, PrimitiveType.Cylinder, _brassMat, Local(p, PostHeight / 2f), new Vector3(0.04f, PostHeight / 2f, 0.04f));
+                Part(root, PrimitiveType.Sphere, _brassMat, Local(p, PostHeight + 0.02f), Vector3.one * 0.07f);              // the knob
+            }
+
+            // the rope sags between the posts (a few short segments)
+            const int segments = 10;
+            float sag = 0.16f;
+            var prev = Local(inner, PostHeight - 0.03f);
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                var p = Vector2.Lerp(inner, outer, t);
+                var cur = Local(p, PostHeight - 0.03f - sag * 4f * t * (1f - t));
+                var seg = Part(root, PrimitiveType.Cylinder, _ropeMat, (prev + cur) / 2f, Vector3.one);
+                seg.localRotation = Quaternion.FromToRotation(Vector3.up, (cur - prev).normalized);
+                seg.localScale = new Vector3(0.028f, (cur - prev).magnitude / 2f + 0.004f, 0.028f);
+                prev = cur;
+            }
+
+            root.localScale = Vector3.zero;
+            return root;
+        }
+
+        private Transform Part(Transform root, PrimitiveType shape, Material mat, Vector3 localPos, Vector3 scale)
+        {
+            var go = GameObject.CreatePrimitive(shape);
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go.transform;
         }
 
         private void UpdateSideWalls()
         {
-            if (_sideWalls == null) return;
-            _sideK = Mathf.MoveTowards(_sideK, _side >= 0 ? 1f : 0f, Time.deltaTime * 2.5f);
-            float rise = Mathf.SmoothStep(0f, 1f, _sideK);
-            foreach (var w in _sideWalls)
+            if (_barriers == null) return;
+            _sideK = Mathf.MoveTowards(_sideK, _side >= 0 ? 1f : 0f, Time.deltaTime * 3f);
+            float k = Mathf.SmoothStep(0f, 1f, _sideK);
+            foreach (var t in _barriers)
             {
-                w.gameObject.SetActive(rise > 0.01f);
-                var sc = w.localScale;
-                w.localScale = new Vector3(sc.x, SideWallHeight * Mathf.Max(0.02f, rise), sc.z);
-                var p = w.position;
-                w.position = new Vector3(p.x, _table.transform.position.y - 0.75f + SideWallHeight * rise / 2f, p.z);
+                t.gameObject.SetActive(k > 0.01f);
+                t.localScale = Vector3.one * k;
             }
-
-            float alpha = (_sideStrong ? 0.6f : 0.18f) * rise;
-            _sideMat.SetColor("_BaseColor", new Color(1f, 0.55f, 0.45f, alpha));
         }
 
         /// <summary>A dark disc with a soft edge (the widened pocket hole).</summary>

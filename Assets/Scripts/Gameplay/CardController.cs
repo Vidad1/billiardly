@@ -63,6 +63,7 @@ namespace PocketHex.Gameplay
             _draftRng = new System.Random(seed);
             _fx = fx;
             _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id)) { StealSeed = seed };
+            _hostClosedTurn = -1; // a new match counts turns from the start again
             game.Commands.Register<PickCardCommand>(HandlePick);
             game.Commands.Register<PlayCardCommand>(HandlePlay);
             game.Commands.Register<EndCardsCommand>(HandleEndCards);
@@ -130,7 +131,11 @@ namespace PocketHex.Gameplay
         private bool HandlePlay(PlayCardCommand cmd)
         {
             if (!_windowOpen || _shooter == null) return false;
-            if (!_cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket)) return false;
+            var kind = _cards.WindowKind;
+            if (_game.Replica) _cards.WindowKind = null; // the host already checked it (its window may be a step ahead)
+            bool played = _cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket);
+            _cards.WindowKind = kind;
+            if (!played) return false;
 
             var player = _game.Roster.Find(cmd.Issuer);
             var card = CardCatalog.Get(cmd.Card);
@@ -210,20 +215,39 @@ namespace PocketHex.Gameplay
         // ------------------------------------------------------------------ card window
 
         /// <summary>
-        /// The window at the start of a turn: the shooter plays buffs, the opponents — debuffs. If nobody has a suitable card, there's no window.
-        /// It closes on time or when everyone is done (Enter; bots decide by themselves).
+        /// The window at the start of a turn, in two steps: first the opponents play debuffs, then the shooter (and teammates)
+        /// answer with buffs — knowing what was played on them. A step nobody has a card for is skipped.
+        /// Each step closes on time or when everyone is done (Enter; bots decide by themselves).
         /// </summary>
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
             _shooter = shooter;
-            _hurryBots = false;
             // New turn: everyone may play one card again. Reset BEFORE checking "is there anything to play" —
             // otherwise last turn's mark kept the window from opening, and a card could be played only once per game.
             _cards.StartTurn();
             _cards.BreakShot = _game.IsBreakShot; // no magnet on the break
-            if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
+            if (seconds > 0f)
+            {
+                yield return RunStep(shooter, seconds, CardKind.Debuff, 0);
+                yield return RunStep(shooter, seconds, CardKind.Buff, 1);
+            }
 
-            _windowTurn = _game.Match.TurnNumber;
+            _cards.WindowKind = null;
+            _fx.Preview(-1);
+            if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
+        }
+
+        /// <summary>The kind of cards the window takes now (null — the window is closed).</summary>
+        public CardKind? WindowStep => _windowOpen ? _cards.WindowKind : null;
+
+        private IEnumerator RunStep(PlayerInfo shooter, float seconds, CardKind kind, int step)
+        {
+            _cards.WindowKind = kind;
+            _hurryBots = false;
+            if (_cards.SkipPending(shooter.Id) && kind == CardKind.Buff) yield break; // the turn is skipped anyway
+            if (!Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
+
+            _windowTurn = _game.Match.TurnNumber * 2 + step; // online: the host closes each step by this number
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -239,7 +263,7 @@ namespace PocketHex.Gameplay
                 // online client: the host closes the window (it has the exact time and all the decisions)
                 if (_game.Replica)
                 {
-                    if (_hostClosedTurn == _windowTurn) break;
+                    if (_hostClosedTurn >= _windowTurn) break;
                 }
                 else if (!(_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))) break;
 
@@ -253,7 +277,6 @@ namespace PocketHex.Gameplay
             _windowOpen = false;
             if (_game.Online && !_game.Replica) _game.Net.SendWindowClosed(_windowTurn);
             _fx.Preview(-1);
-            if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
 
         /// <summary>End the window early (debug).</summary>
@@ -702,7 +725,16 @@ namespace PocketHex.Gameplay
                 else
                 {
                     string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
-                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, Color.white, TextAnchor.MiddleLeft);
+                    var color = Color.white;
+                    if (_windowOpen && _shooter != null)
+                    {
+                        bool mySide = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
+                        // two steps: debuffs first, then the shooter's buffs — say who is choosing now
+                        if (WindowStep == CardKind.Debuff && mySide) { caption = "Opponents are choosing debuffs…"; color = CardView.DebuffFill; }
+                        else if (WindowStep == CardKind.Buff && !mySide) { caption = $"{_shooter.DisplayName} is choosing a buff…"; color = CardView.BuffFill; }
+                    }
+
+                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, color, TextAnchor.MiddleLeft);
                 }
 
                 var hand = _cards.Hand(player.Id);

@@ -120,8 +120,9 @@ namespace PocketHex.App
                     $"You hold up to {r.HandSize} cards. Before the match you pick a card {r.HandSize} times — every time one of {r.CardsOffered}: always one buff and one debuff. " +
                     $"Every {r.DraftEveryRounds} rounds the empty slots are filled the same way. Online you have {r.DraftPickSeconds:0} seconds for each pick."),
                 ("CARD TIME",
-                    $"At the start of every turn there are {r.CardWindowSeconds:0} seconds to play cards. The shooter may play a BUFF on themselves, " +
-                    "the other players may play a DEBUFF on the shooter. Every player can play only one card per turn, and a card is used up when played — " +
+                    $"At the start of every turn cards are played in two steps, {r.CardWindowSeconds:0} seconds each. First the other players may play a DEBUFF " +
+                    "on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. " +
+                    "Every player can play only one card per turn, and a card is used up when played — " +
                     "one card works on one player only."),
                 ("CARDS IN TEAMS",
                     "Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — " +

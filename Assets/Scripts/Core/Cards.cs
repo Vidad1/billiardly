@@ -230,7 +230,7 @@ namespace PocketHex.Core
                 CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
                 CardId.MouseInverse => ("Mouse Inverse", CardKind.Debuff, "The mouse turns the cue the other way."),
                 CardId.TinyPockets => ("Tiny Pockets", CardKind.Debuff, $"All pockets get {Math.Round(v * 100f):0}% narrower."),
-                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "Walls at the shooter's corners: shoot only from your side."),
+                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "Rope barriers at the corners: the shooter can't walk off their side of the table."),
                 _ => (t.card.ToString(), CardKind.Buff, ""),
             };
             return new CardDefinition(t.card, name, text, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, v, t.draftWeight, t.enabled);
@@ -546,9 +546,16 @@ namespace PocketHex.Core
         public bool BreakShot { get; set; }
 
         /// <summary>Can the player play a card on shooter's turn: a buff — on themselves (or a teammate), a debuff — only on an opponent.</summary>
+        /// <summary>
+        /// Which kind of card the open window takes now (null — any): first the opponents play debuffs,
+        /// then the shooter (and teammates) answer with buffs.
+        /// </summary>
+        public CardKind? WindowKind { get; set; }
+
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
             if (_playedThisTurn.Contains(player)) return false; // at most one card per turn
+            if (WindowKind.HasValue && CardCatalog.Get(card).Kind != WindowKind.Value) return false;
             if (card == CardId.MagnetPockets && BreakShot) return false;
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
