@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Проверка компиляции всех скриптов проекта против DLL установленной версии Unity (без редактора).
+# Compile check of all project scripts against the DLLs of the installed Unity version (no editor).
 set -uo pipefail
 cd "$(dirname "$0")/UnityCompileCheck"
 UNITY_VERSION=$(sed -n 's/^m_EditorVersion: //p' ../../ProjectSettings/ProjectVersion.txt)

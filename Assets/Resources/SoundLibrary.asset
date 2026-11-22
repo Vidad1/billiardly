@@ -16,7 +16,7 @@ MonoBehaviour:
   sounds:
   - name: CueHit
     id: 0
-    note: "\u0443\u0434\u0430\u0440 \u043A\u0438\u044F \u043F\u043E \u0431\u0438\u0442\u043A\u0443, \u0433\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C \u043E\u0442 \u0441\u0438\u043B\u044B"
+    note: "cue hits the cue ball, volume by power"
     clips:
     - {fileID: 8300000, guid: 1dec58a9c13a540b39fd8034b19c5aa6, type: 3}
     - {fileID: 8300000, guid: 19a595d9c4b1c4cf3b90de3b4485dc29, type: 3}
@@ -29,7 +29,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: BallClack
     id: 1
-    note: "\u0448\u0430\u0440 \u043E \u0448\u0430\u0440, \u0433\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C \u043E\u0442 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438"
+    note: "ball on ball, volume by speed"
     clips:
     - {fileID: 8300000, guid: 256f5c303689843b19faa583e034ec0e, type: 3}
     - {fileID: 8300000, guid: 22043d9d848a14b419fc464c74ee349b, type: 3}
@@ -42,7 +42,7 @@ MonoBehaviour:
     maxVoices: 4
   - name: Cushion
     id: 2
-    note: "\u0448\u0430\u0440 \u043E \u0431\u043E\u0440\u0442"
+    note: "ball on cushion"
     clips:
     - {fileID: 8300000, guid: a599968c732344d878c03083bd339850, type: 3}
     - {fileID: 8300000, guid: 44ae3a3394a9a4d71b7eb607dbc6c985, type: 3}
@@ -55,7 +55,7 @@ MonoBehaviour:
     maxVoices: 3
   - name: Pocket
     id: 3
-    note: "\u0448\u0430\u0440 \u0432 \u043B\u0443\u0437\u0435"
+    note: "ball potted"
     clips:
     - {fileID: 8300000, guid: 729e7612c0dd64a26a8b3171979aa97a, type: 3}
     - {fileID: 8300000, guid: 6014a2e3a4cbe46458f02d3764efc601, type: 3}
@@ -66,7 +66,7 @@ MonoBehaviour:
     maxVoices: 3
   - name: UiClick
     id: 4
-    note: "\u043B\u044E\u0431\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430"
+    note: "any UI button"
     clips:
     - {fileID: 8300000, guid: a29578cae21bd4ba0aeb0c9d67a93573, type: 3}
     volume: 0.8
@@ -76,7 +76,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: UiTick
     id: 5
-    note: "\u0432\u044B\u0431\u043E\u0440 \u0441\u0442\u0440\u0435\u043B\u043A\u0430\u043C\u0438: \u043A\u0430\u0440\u0442\u044B, \u043B\u0443\u0437\u044B, \u0441\u0442\u0430\u0432\u043A\u0430"
+    note: "arrow-key selection: cards, pockets, bet"
     clips:
     - {fileID: 8300000, guid: 94f5266d9e33c49a497f0564650ca04c, type: 3}
     - {fileID: 8300000, guid: 25ac48326a20d474fafa4a207aff8604, type: 3}
@@ -87,7 +87,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: Denied
     id: 6
-    note: "\u043D\u0435\u043B\u044C\u0437\u044F: \u043C\u0430\u043B\u043E \u0434\u0435\u043D\u0435\u0433, \u043E\u0448\u0438\u0431\u043A\u0430"
+    note: "not allowed: not enough money, error"
     clips:
     - {fileID: 8300000, guid: 347d50b8e1076416f874df640fd6709e, type: 3}
     volume: 0.8
@@ -97,7 +97,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: ChatPop
     id: 7
-    note: "\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435, \u0432\u0445\u043E\u0434 \u0438 \u0432\u044B\u0445\u043E\u0434 \u0438\u0433\u0440\u043E\u043A\u043E\u0432"
+    note: "chat message, players joining and leaving"
     clips:
     - {fileID: 8300000, guid: 6adc0cc2760fd474187ad88b49e6b469, type: 3}
     volume: 0.7
@@ -107,7 +107,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: Ready
     id: 8
-    note: "Ready \u0443 \u0441\u0442\u043E\u043B\u0430"
+    note: "Ready at the table"
     clips:
     - {fileID: 8300000, guid: c6498e94ce9e640cea3e95eab575d84c, type: 3}
     volume: 0.85
@@ -117,7 +117,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: CardFlip
     id: 9
-    note: "\u0432\u0437\u044F\u043B \u043A\u0430\u0440\u0442\u0443 \u043F\u0440\u0438 \u0440\u0430\u0437\u0434\u0430\u0447\u0435"
+    note: "took a card in a draft"
     clips:
     - {fileID: 8300000, guid: 02dad51f196e64df497d1030ed8d8d4d, type: 3}
     - {fileID: 8300000, guid: 3e85ae4db7f9d4ed791b4a3ec860b3a5, type: 3}
@@ -128,7 +128,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: CardBuff
     id: 10
-    note: "\u0441\u044B\u0433\u0440\u0430\u043B \u0431\u0430\u0444\u0444, Safety Net"
+    note: "played a buff, Safety Net"
     clips:
     - {fileID: 8300000, guid: 1f3d9c6fa5dd74f91a917787a89d19bb, type: 3}
     volume: 0.9
@@ -138,7 +138,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: CardDebuff
     id: 11
-    note: "\u0441\u044B\u0433\u0440\u0430\u043B \u0434\u0435\u0431\u0430\u0444\u0444, Skip Turn"
+    note: "played a debuff, Skip Turn"
     clips:
     - {fileID: 8300000, guid: 9fc530af1a8d84847a82b563f8aa08cb, type: 3}
     volume: 0.9
@@ -148,7 +148,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: BrickWall
     id: 12
-    note: "Brick Wall \u2014 \u0441\u0442\u0435\u043D\u043A\u0430 \u0443 \u043B\u0443\u0437\u044B"
+    note: "Brick Wall — wall at a pocket"
     clips:
     - {fileID: 8300000, guid: b300782d2702a4626962fb0273e1096b, type: 3}
     volume: 0.9
@@ -158,7 +158,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: YourTurn
     id: 13
-    note: "\u043D\u0430\u0447\u0430\u043B\u0441\u044F \u0442\u0432\u043E\u0439 \u0445\u043E\u0434"
+    note: "your turn started"
     clips:
     - {fileID: 8300000, guid: 37e58e7bf939e4759bdd5eedfbfc99a6, type: 3}
     volume: 0.8
@@ -168,7 +168,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: TimerTick
     id: 14
-    note: "\u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 5 \u0441\u0435\u043A\u0443\u043D\u0434 \u0445\u043E\u0434\u0430"
+    note: "last 5 seconds of a turn"
     clips:
     - {fileID: 8300000, guid: 8cc0a77ad9aa842d19c3e01287282ff3, type: 3}
     volume: 0.65
@@ -178,7 +178,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: Score
     id: 15
-    note: "\u0437\u0430\u0431\u0438\u043B \u2014 \u043E\u0447\u043A\u043E"
+    note: "potted — a point"
     clips:
     - {fileID: 8300000, guid: 679d30934535743eb85193e215364805, type: 3}
     volume: 0.85
@@ -188,7 +188,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: Foul
     id: 16
-    note: "\u0431\u0438\u0442\u043E\u043A \u0432 \u043B\u0443\u0437\u0435 (\u0444\u043E\u043B)"
+    note: "cue ball potted (foul)"
     clips:
     - {fileID: 8300000, guid: 3a6a95c2529684931b8991dfc688ea3b, type: 3}
     volume: 0.75
@@ -198,7 +198,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: Win
     id: 17
-    note: "\u043F\u043E\u0431\u0435\u0434\u0430 \u0432 \u043C\u0430\u0442\u0447\u0435"
+    note: "match won"
     clips:
     - {fileID: 8300000, guid: 7aa3164b1b7a94db5b3aabb401091e7f, type: 3}
     volume: 0.9
@@ -208,7 +208,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: MatchOver
     id: 18
-    note: "\u043C\u0430\u0442\u0447 \u043E\u043A\u043E\u043D\u0447\u0435\u043D \u2014 \u043D\u0435 \u043F\u043E\u0431\u0435\u0434\u0430"
+    note: "match over — not a win"
     clips:
     - {fileID: 8300000, guid: 94a7251ff290742ae968d00e2128c669, type: 3}
     volume: 0.85
@@ -218,7 +218,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: Footstep
     id: 19
-    note: "\u0448\u0430\u0433\u0438 \u0432 \u043A\u043E\u043C\u043D\u0430\u0442\u0435 (\u0441\u0432\u043E\u0438 \u0438 \u0447\u0443\u0436\u0438\u0435)"
+    note: "footsteps in the room (own and others)"
     clips:
     - {fileID: 8300000, guid: bcc1fb2b1b39641828f523c14493fb59, type: 3}
     - {fileID: 8300000, guid: f2febf4a6a89e4f5ca7f28158f8d0f76, type: 3}
@@ -231,7 +231,7 @@ MonoBehaviour:
     maxVoices: 4
   - name: Chair
     id: 20
-    note: "\u0441\u0435\u043B \u043D\u0430 \u0441\u0442\u0443\u043B \u0438\u043B\u0438 \u0432\u0441\u0442\u0430\u043B"
+    note: "sat on a chair or stood up"
     clips:
     - {fileID: 8300000, guid: 1b0f76b0bf2ed4229ba05813207cda16, type: 3}
     volume: 0.7
@@ -241,7 +241,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: Eat
     id: 21
-    note: "\u0441\u044A\u0435\u043B \u043A\u0440\u0430\u0431\u0430"
+    note: "ate a crab"
     clips:
     - {fileID: 8300000, guid: 09d203d14f3d4474ea41fe88fc74a37c, type: 3}
     volume: 0.85
@@ -251,7 +251,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: Drink
     id: 22
-    note: "\u0432\u044B\u043F\u0438\u043B \u043F\u0438\u0432\u0430"
+    note: "drank a beer"
     clips:
     - {fileID: 8300000, guid: 1aa933da071d245b99724b847889245b, type: 3}
     volume: 0.85
@@ -261,7 +261,7 @@ MonoBehaviour:
     maxVoices: 2
   - name: RouletteRoll
     id: 23
-    note: "\u0440\u0443\u043B\u0435\u0442\u043A\u0430: \u0448\u0430\u0440\u0438\u043A \u0431\u0435\u0436\u0438\u0442 \u043F\u043E \u043A\u0440\u0443\u0433\u0443"
+    note: "roulette: the ball runs around"
     clips:
     - {fileID: 8300000, guid: ba184b3c557a349ab9ba30849ded1e63, type: 3}
     volume: 0.7
@@ -271,7 +271,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: RouletteSettle
     id: 24
-    note: "\u0440\u0443\u043B\u0435\u0442\u043A\u0430: \u0448\u0430\u0440\u0438\u043A \u0441\u043A\u0430\u0447\u0435\u0442 \u0438 \u0432\u0441\u0442\u0430\u0451\u0442"
+    note: "roulette: the ball bounces and settles"
     clips:
     - {fileID: 8300000, guid: d7eb5826399e44445ba1801b527367ef, type: 3}
     volume: 0.8
@@ -281,7 +281,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: Coins
     id: 25
-    note: "\u0432\u044B\u0438\u0433\u0440\u044B\u0448 \u0432 \u0440\u0443\u043B\u0435\u0442\u043A\u0435, \u043F\u043E\u043A\u0443\u043F\u043A\u0430"
+    note: "roulette win, purchase"
     clips:
     - {fileID: 8300000, guid: e294096bef3d54844bbff1b82a1148ea, type: 3}
     volume: 0.85
@@ -291,7 +291,7 @@ MonoBehaviour:
     maxVoices: 1
   - name: Lose
     id: 26
-    note: "\u043F\u0440\u043E\u0438\u0433\u0440\u044B\u0448 \u0432 \u0440\u0443\u043B\u0435\u0442\u043A\u0435"
+    note: "roulette loss"
     clips:
     - {fileID: 8300000, guid: ee76910e2ca9e426fa97a480493b0444, type: 3}
     volume: 0.75

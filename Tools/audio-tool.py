@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Обработка звуков для игры (без numpy — звуки короткие, хватает чистого Python + ffmpeg для декодирования).
+Sound processing for the game (no numpy — the sounds are short, plain Python + ffmpeg for decoding is enough).
 
-  slice  ВХОД ПРЕФИКС [--max N] [--max-len С] [--thresh ДБ]
-         нарезать серию ударов на отдельные звуки (каждый удар — свой файл ПРЕФИКС_1.wav, _2.wav …)
-  trim   ВХОД ВЫХОД [--start С] [--end С] [--max-len С] [--fade С]
-         обрезать тишину в начале и конце (или взять кусок start..end), плавно погасить хвост
-  level  ФАЙЛ.wav … [--target ДБ]
-         выровнять громкость: самые громкие 50 мс каждого звука — на одном уровне (target, по умолчанию −16 дБ),
-         пик не выше −1 дБ. Так короткий щелчок и длинная мелодия звучат примерно одинаково громко.
-  stats  ФАЙЛ … — длительность, пик и громкость самого громкого места
+  slice  IN PREFIX [--max N] [--max-len S] [--thresh DB]
+         slice a series of hits into separate sounds (each hit is its own file PREFIX_1.wav, _2.wav …)
+  trim   IN OUT [--start S] [--end S] [--max-len S] [--fade S]
+         trim silence at the start and end (or take the start..end piece), fade out the tail
+  level  FILE.wav … [--target DB]
+         level loudness: the loudest 50 ms of every sound at one level (target, −16 dB by default),
+         peak no higher than −1 dB. So a short click and a long tune sound about equally loud.
+  stats  FILE … — duration, peak and loudness of the loudest part
 
-Все выходные файлы — WAV 44.1 кГц, 16 бит, моно (для звуков в 3D-мире нужен моно).
+All output files are WAV 44.1 kHz, 16 bit, mono (3D world sounds need mono).
 """
 import array
 import math
@@ -24,7 +24,7 @@ RATE = 44100
 
 
 def decode(path):
-    """Файл любого формата → список отсчётов float (-1..1), моно 44.1 кГц."""
+    """A file of any format → a list of float samples (-1..1), mono 44.1 kHz."""
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"],
         check=True, capture_output=True).stdout
@@ -47,13 +47,13 @@ def db(x):
 
 
 def envelope(samples, win=0.005):
-    """Огибающая: максимум модуля в окнах по win секунд."""
+    """Envelope: max absolute value in windows of win seconds."""
     n = max(1, int(RATE * win))
     return [max(abs(s) for s in samples[i:i + n]) for i in range(0, len(samples), n)], n
 
 
 def loudest_rms(samples, win=0.05):
-    """RMS самого громкого окна (≈ насколько громко звучит звук на слух в самый громкий момент)."""
+    """RMS of the loudest window (≈ how loud the sound feels at its loudest moment)."""
     n = int(RATE * win)
     if len(samples) <= n:
         return math.sqrt(sum(s * s for s in samples) / max(1, len(samples)))
@@ -99,8 +99,8 @@ def cmd_slice(args):
     s = decode(src)
     env, n = envelope(s)
     peak = max(env)
-    on_t = peak * 10 ** (thresh / 20)          # начало удара — выше порога относительно самого громкого
-    off_t = peak * 10 ** ((thresh - 14) / 20)   # конец — когда стихло
+    on_t = peak * 10 ** (thresh / 20)          # hit start — above the threshold relative to the loudest
+    off_t = peak * 10 ** ((thresh - 14) / 20)   # end — when it got quiet
     hits, i = [], 0
     while i < len(env):
         if env[i] > on_t:
@@ -108,7 +108,7 @@ def cmd_slice(args):
             quiet = 0
             while j < len(env) and (j - i) * n < max_len * RATE:
                 quiet = quiet + 1 if env[j] < off_t else 0
-                if quiet * n > 0.03 * RATE:   # 30 мс тишины — удар закончился
+                if quiet * n > 0.03 * RATE:   # 30 ms of silence — the hit is over
                     break
                 j += 1
             a = max(0, i * n - int(RATE * 0.004))
@@ -121,7 +121,7 @@ def cmd_slice(args):
     for k, h in enumerate(hits, 1):
         out = f"{prefix}_{k}.wav"
         write(out, fade(h, 0.001, min(0.03, len(h) / RATE / 3)))
-        print(f"{out}: {len(h) / RATE:.3f} с, пик {db(max(abs(x) for x in h)):.1f} дБ")
+        print(f"{out}: {len(h) / RATE:.3f} s, peak {db(max(abs(x) for x in h)):.1f} dB")
 
 
 def cmd_trim(args):
@@ -137,7 +137,7 @@ def cmd_trim(args):
         s = s[:int(float(opts["max-len"]) * RATE)]
     s = fade(s, 0.002, float(opts.get("fade", 0.03)))
     write(dst, s)
-    print(f"{dst}: {len(s) / RATE:.3f} с")
+    print(f"{dst}: {len(s) / RATE:.3f} s")
 
 
 def cmd_level(args):
@@ -151,16 +151,16 @@ def cmd_level(args):
         peak = max(abs(x) for x in s) * gain
         limit = 10 ** (-1 / 20)
         if peak > limit:
-            gain *= limit / peak            # не даём пику выше −1 дБ (иначе щелчки клиппуют)
+            gain *= limit / peak            # keep the peak below −1 dB (otherwise clicks clip)
         s = [x * gain for x in s]
         write(f, s)
-        print(f"{os.path.basename(f)}: громкое место {db(loudest_rms(s)):.1f} дБ, пик {db(max(abs(x) for x in s)):.1f} дБ")
+        print(f"{os.path.basename(f)}: loudest part {db(loudest_rms(s)):.1f} dB, peak {db(max(abs(x) for x in s)):.1f} dB")
 
 
 def cmd_stats(args):
     for f in args:
         s = decode(f)
-        print(f"{os.path.basename(f):28s} {len(s) / RATE:5.2f} с  пик {db(max(abs(x) for x in s)):6.1f} дБ  громкое место {db(loudest_rms(s)):6.1f} дБ")
+        print(f"{os.path.basename(f):28s} {len(s) / RATE:5.2f} s  peak {db(max(abs(x) for x in s)):6.1f} dB  loudest part {db(loudest_rms(s)):6.1f} dB")
 
 
 def parse_opts(args):

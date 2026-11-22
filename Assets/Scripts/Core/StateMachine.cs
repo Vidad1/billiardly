@@ -46,7 +46,7 @@ namespace PocketHex.Core
         public void Change(TId id)
         {
             if (!_states.TryGetValue(id, out var next))
-                throw new InvalidOperationException($"Состояние {id} не зарегистрировано");
+                throw new InvalidOperationException($"State {id} is not registered");
 
             var previousId = CurrentId;
             _current?.Exit();

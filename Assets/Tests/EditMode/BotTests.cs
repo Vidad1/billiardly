@@ -60,7 +60,7 @@ namespace PocketHex.Tests
             var shot = BotBrain.Candidates(pair.Real.Table)[0];
             var sim = pair.Sim.Run(pair.Real.Table, shot.Angle, shot.Power);
 
-            CollectionAssert.Contains(sim.Outcome.PocketedBalls, 5, $"в песочнице шар должен упасть: {shot}; {sim.Outcome}");
+            CollectionAssert.Contains(sim.Outcome.PocketedBalls, 5, $"the ball must drop in the sandbox: {shot}; {sim.Outcome}");
             var after = pair.Real.Table.Balls.Select(b => pair.Real.Pos(b)).ToArray();
             for (int i = 0; i < before.Length; i++) Assert.Less(Vector2.Distance(before[i], after[i]), 1e-5f);
             Assert.IsFalse(pair.Real.Table.Balls.Any(b => b.Pocketed));
@@ -78,7 +78,7 @@ namespace PocketHex.Tests
             CollectionAssert.AreEquivalent(real.PocketedBalls, sim.Outcome.PocketedBalls);
             Assert.AreEqual(real.CueBallPocketed, sim.Outcome.CueBallPocketed);
             Assert.Less(Vector2.Distance(pair.Real.Pos(pair.Real.Table.CueBall), sim.CueBallEnd), 0.01f,
-                $"биток в песочнице останавливается там же, где на настоящем столе: real {real}, sim {sim.Outcome}");
+                $"the cue ball stops in the sandbox where it does on the real table: real {real}, sim {sim.Outcome}");
         }
 
         [Test]
@@ -109,12 +109,12 @@ namespace PocketHex.Tests
             using var pair = EasyPot();
             var clock = Stopwatch.StartNew();
             var shot = BotBrain.ChooseHardNow(pair.Real.Table, pair.Sim, new System.Random(1));
-            Debug.Log($"Сложный бот думал {clock.ElapsedMilliseconds} мс: {shot}");
+            Debug.Log($"Hard bot thought {clock.ElapsedMilliseconds} ms: {shot}");
 
             pair.Real.Table.Strike(shot.Angle, shot.Power);
             var outcome = pair.Real.Table.RunToRest();
             Assert.IsFalse(outcome.CueBallPocketed);
-            Assert.IsNotEmpty(outcome.PocketedBalls, "сложный бот забивает простой шар");
+            Assert.IsNotEmpty(outcome.PocketedBalls, "hard bot pots an easy ball");
         }
 
         [Test]
@@ -130,7 +130,7 @@ namespace PocketHex.Tests
 
             var shot = BotBrain.ChooseHardNow(pair.Real.Table, pair.Sim, new System.Random(2));
             var sim = pair.Sim.Run(pair.Real.Table, shot.Angle, shot.Power);
-            Assert.IsFalse(sim.Outcome.CueBallPocketed, $"сложный бот не должен отправлять биток в лузу: {shot}");
+            Assert.IsFalse(sim.Outcome.CueBallPocketed, $"hard bot must not pot the cue ball: {shot}");
         }
 
         [Test]
@@ -157,7 +157,7 @@ namespace PocketHex.Tests
             var miss = new ShotOutcome();
             Assert.Greater(BotBrain.ScoreOutcome(pot, 0f), BotBrain.ScoreOutcome(miss, 0f));
             Assert.Greater(BotBrain.ScoreOutcome(miss, 0f), BotBrain.ScoreOutcome(scratch, 0f));
-            Assert.Greater(BotBrain.ScoreOutcome(pot, 2f), BotBrain.ScoreOutcome(pot, -1f), "забил — лучше с удобной позицией");
+            Assert.Greater(BotBrain.ScoreOutcome(pot, 2f), BotBrain.ScoreOutcome(pot, -1f), "a pot is better with a good position");
         }
 
         [TestCase(0.3f, -2f)]
@@ -195,7 +195,7 @@ namespace PocketHex.Tests
             }
 
             float normal = Distance(1f), ice = Distance(0.5f);
-            Assert.Greater(ice, normal * 1.6f, $"обычный {normal:0.00} м, лёд {ice:0.00} м");
+            Assert.Greater(ice, normal * 1.6f, $"normal {normal:0.00} m, ice {ice:0.00} m");
         }
     }
 }

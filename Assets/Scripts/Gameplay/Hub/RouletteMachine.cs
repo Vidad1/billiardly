@@ -338,29 +338,29 @@ namespace PocketHex.Gameplay
         public static string DebugSpin(string color)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
-            if (!Enum.TryParse<RouletteColor>(color, true, out var c)) return "цвет: Red / Black / Green";
+            if (m == null) return "no roulette";
+            if (!Enum.TryParse<RouletteColor>(color, true, out var c)) return "color: Red / Black / Green";
             int before = ProfileStore.Current.money;
             m.Spin(c);
-            return $"ставка ${m._bet} на {c}, было ${before}, стало ${ProfileStore.Current.money}";
+            return $"bet ${m._bet} on {c}, was ${before}, now ${ProfileStore.Current.money}";
         }
 
         /// <summary>Debug: the next spin will land on this number.</summary>
         public static string DebugForce(string number)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
+            if (m == null) return "no roulette";
             m._forced = int.Parse(number);
-            return $"следующий номер {m._forced}";
+            return $"next number {m._forced}";
         }
 
         public static string DebugBet(string dir)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
+            if (m == null) return "no roulette";
             if (dir == "c") m.ResetBet(); // red «C» button
             else m.ChangeBet(dir == "-" ? -1 : 1);
-            return $"ставка ${m._bet}";
+            return $"bet ${m._bet}";
         }
     }
 }

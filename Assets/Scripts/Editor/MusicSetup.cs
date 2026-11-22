@@ -16,7 +16,7 @@ namespace PocketHex.EditorTools
         private const string MusicDir = "Assets/Audio/Music";
         private const string LibraryPath = "Assets/Resources/MusicLibrary.asset";
 
-        [MenuItem("Billiardly/Подключить музыку", priority = 31)]
+        [MenuItem("Billiardly/Import Music", priority = 31)]
         public static string Setup()
         {
             var lib = AssetDatabase.LoadAssetAtPath<MusicLibrary>(LibraryPath);
@@ -61,7 +61,7 @@ namespace PocketHex.EditorTools
             lib.tracks.RemoveAll(t => t.clip == null);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
-            return $"музыка: {lib.tracks.Count} трек(ов): " + string.Join("; ", lib.tracks.Select(t => $"{t.title} — {t.artist}"));
+            return $"music: {lib.tracks.Count} track(s): " + string.Join("; ", lib.tracks.Select(t => $"{t.title} — {t.artist}"));
         }
 
         /// <summary>Title and author from ID3 tags (via ffprobe, if available).</summary>

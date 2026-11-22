@@ -41,11 +41,11 @@ namespace PocketHex.App
                 if (!File.Exists(old)) return;
                 Directory.CreateDirectory(Application.persistentDataPath);
                 File.Copy(old, FilePath);
-                Debug.Log($"[Профиль] перенесён из {old}");
+                Debug.Log($"[Profile] migrated from {old}");
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning($"[Профиль] старый профиль не перенесён: {e.Message}");
+                Debug.LogWarning($"[Profile] old profile not migrated: {e.Message}");
             }
         }
 
@@ -59,7 +59,7 @@ namespace PocketHex.App
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning($"[Профиль] не прочитан, начинаем заново: {e.Message}");
+                Debug.LogWarning($"[Profile] could not be read, starting over: {e.Message}");
             }
 
             _current ??= new PlayerProfile();
@@ -79,7 +79,7 @@ namespace PocketHex.App
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning($"[Профиль] не сохранён: {e.Message}");
+                Debug.LogWarning($"[Profile] not saved: {e.Message}");
             }
         }
     }

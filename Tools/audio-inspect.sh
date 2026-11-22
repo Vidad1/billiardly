@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Осмотр звуков без прослушивания: длительность, громкость, и картинка (волна + спектр) для каждого файла.
-# Пример: Tools/audio-inspect.sh out.png a.mp3 b.mp3 ...
+# Inspect sounds without listening: duration, loudness and a picture (waveform + spectrum) for each file.
+# Example: Tools/audio-inspect.sh out.png a.mp3 b.mp3 ...
 set -euo pipefail
 out="$1"; shift
 tmp=$(mktemp -d)

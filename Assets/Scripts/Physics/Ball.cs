@@ -21,7 +21,7 @@ namespace PocketHex.Simulation
 
         [SerializeField] private int number;
 
-        [Tooltip("Скорость падения в лузу (только анимация)")]
+        [Tooltip("Speed of falling into a pocket (animation only)")]
         [SerializeField] private float dropSpeed = 1.2f;
 
         private Rigidbody _body;

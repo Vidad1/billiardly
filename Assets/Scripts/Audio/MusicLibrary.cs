@@ -7,7 +7,7 @@ namespace PocketHex.Audio
     /// <summary>
     /// Game music (Resources/MusicLibrary): tracks in turn, each with a volume, title, author and an attribution
     /// text (required by the license — shown in Settings, SOUND tab, CREDITS section).
-    /// Files live in Assets/Audio/Music; the menu Billiardly → «Подключить музыку» adds new ones and sets up the import.
+    /// Files live in Assets/Audio/Music; the menu 'Billiardly → Import Music' adds new ones and sets up the import.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Music Library", fileName = "MusicLibrary")]
     public sealed class MusicLibrary : ScriptableObject
@@ -20,14 +20,14 @@ namespace PocketHex.Audio
             [Range(0f, 1f)] public float volume = 0.7f;
             public string title;
             public string artist;
-            [Tooltip("Благодарность, которую требует лицензия (показывается в игре)")]
+            [Tooltip("Credit required by the license (shown in the game)")]
             [TextArea(2, 5)] public string credit;
         }
 
-        [Tooltip("Общая громкость музыки (поверх ползунка MUSIC у игрока)")]
+        [Tooltip("Overall music volume (on top of the player's MUSIC slider)")]
         [Range(0f, 1f)] public float mix = 1f;
 
-        [Tooltip("Секунды плавного затухания между треками")]
+        [Tooltip("Seconds of crossfade between tracks")]
         [Range(0f, 5f)] public float fade = 2f;
 
         public List<Track> tracks = new List<Track>();

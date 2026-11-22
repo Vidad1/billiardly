@@ -1,5 +1,5 @@
-// Вывод рендер-текстуры превью (окно кастомизации) в IMGUI без лишнего перевода цветов в гамму.
-// Материал-образец лежит в Resources/RuntimeShaders/PreviewBlit — поэтому шейдер попадает в сборку.
+// Draws the preview render texture (customization window) in IMGUI without an extra gamma conversion.
+// A sample material lives in Resources/RuntimeShaders/PreviewBlit — so the shader is included in the build.
 Shader "Hidden/Billiardly/PreviewBlit"
 {
     Properties

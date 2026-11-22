@@ -13,7 +13,7 @@ namespace PocketHex.EditorTools
     {
         private const string Dir = "Assets/Resources/Balance";
 
-        [MenuItem("Billiardly/Создать настройки баланса", priority = 15)]
+        [MenuItem("Billiardly/Create Balance Settings", priority = 15)]
         public static void SetupMenu() => Debug.Log("[Billiardly] " + Setup());
 
         public static string Setup()
@@ -25,7 +25,7 @@ namespace PocketHex.EditorTools
             made += Make<EconomyBalance>("EconomyBalance", a => a.ResetToDefaults());
             AssetDatabase.SaveAssets();
             Selection.activeObject = AssetDatabase.LoadAssetAtPath<CardBalance>($"{Dir}/CardBalance.asset");
-            return $"настройки баланса: {Dir} (новых {made})";
+            return $"balance settings: {Dir} (new {made})";
         }
 
         private static int Make<T>(string name, System.Action<T> fill) where T : ScriptableObject

@@ -30,9 +30,9 @@ namespace PocketHex.Tests
             cards.Give(A, CardId.MagnetPockets);
             cards.StartTurn();
             cards.BreakShot = true;
-            Assert.IsFalse(cards.CanPlay(A, CardId.MagnetPockets, A), "на разбое магнит нельзя");
+            Assert.IsFalse(cards.CanPlay(A, CardId.MagnetPockets, A), "no magnet on the break");
             cards.BreakShot = false;
-            Assert.IsTrue(cards.CanPlay(A, CardId.MagnetPockets, A), "после разбоя — можно");
+            Assert.IsTrue(cards.CanPlay(A, CardId.MagnetPockets, A), "allowed after the break");
         }
 
         [Test]
@@ -44,8 +44,8 @@ namespace PocketHex.Tests
                 foreach (var id in CardDraft.Offer(rng, 2))
                     if (counts.ContainsKey(id)) counts[id]++;
             double others = counts.Where(kv => kv.Key != CardId.SkipTurn).Average(kv => kv.Value);
-            Assert.Less(counts[CardId.SkipTurn], others * 0.7, $"Skip Turn {counts[CardId.SkipTurn]} против {others:0} у остальных");
-            Assert.Greater(counts[CardId.SkipTurn], 0, "но всё же выпадает");
+            Assert.Less(counts[CardId.SkipTurn], others * 0.7, $"Skip Turn {counts[CardId.SkipTurn]} vs {others:0} for the others");
+            Assert.Greater(counts[CardId.SkipTurn], 0, "but still offered");
         }
 
         [Test]
@@ -96,7 +96,7 @@ namespace PocketHex.Tests
             CardCatalog.Configure(tuning);
             Assert.AreEqual(8f, ShotModifiers.ExtraTimeSeconds, 1e-4f);
             Assert.AreEqual(3, CardCatalog.Get(CardId.ExtraTime).Turns);
-            StringAssert.Contains("+8", CardCatalog.Get(CardId.ExtraTime).Description, "описание карты следует за числом");
+            StringAssert.Contains("+8", CardCatalog.Get(CardId.ExtraTime).Description, "the card description follows the number");
             var m = ShotModifiers.From(new[] { new CardEffect { Card = CardId.ExtraTime, Target = A, TurnsLeft = 3 } });
             Assert.AreEqual(8f, m.TimeBonusSeconds, 1e-4f);
         }
@@ -109,7 +109,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(30, RouletteRules.Payout(RouletteColor.Red, 10, 32));
             Assert.AreEqual(50, PlayerProfile.WinReward);
             Assert.AreEqual(5, RouletteRules.MinBet);
-            Assert.AreEqual(0, new PlayerProfile().money, "стартовые деньги — из баланса");
+            Assert.AreEqual(0, new PlayerProfile().money, "starting money comes from the balance");
         }
 
         [Test]

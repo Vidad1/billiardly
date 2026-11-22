@@ -55,12 +55,12 @@ namespace PocketHex.Core
 
         public string Validate()
         {
-            if (MinPlayers < 1 || MaxPlayers > 4 || MinPlayers > MaxPlayers) return "Игроков должно быть от 1 до 4";
-            if (TurnTimeSeconds <= 0) return "Время хода должно быть больше нуля";
-            if (CardWindowSeconds < 0) return "Окно карт не может быть отрицательным";
-            if (TargetScore < 0) return "Цель по очкам не может быть отрицательной";
-            if (SeatCount < 1) return "Нужна хотя бы одна точка у стола";
-            if (CardsOffered < 1 || HandSize < 1 || DraftEveryRounds < 1) return "Неверные настройки карт";
+            if (MinPlayers < 1 || MaxPlayers > 4 || MinPlayers > MaxPlayers) return "There must be 1 to 4 players";
+            if (TurnTimeSeconds <= 0) return "Turn time must be above zero";
+            if (CardWindowSeconds < 0) return "The card window can't be negative";
+            if (TargetScore < 0) return "The target score can't be negative";
+            if (SeatCount < 1) return "At least one table spot is needed";
+            if (CardsOffered < 1 || HandSize < 1 || DraftEveryRounds < 1) return "Invalid card settings";
             return null;
         }
     }

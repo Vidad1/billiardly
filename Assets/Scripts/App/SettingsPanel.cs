@@ -368,9 +368,9 @@ namespace PocketHex.App
         public static string DebugTab(string tab)
         {
             var p = FindAnyObjectByType<SettingsPanel>();
-            if (p == null) return "окно закрыто";
+            if (p == null) return "window closed";
             p.Show((Tab)Enum.Parse(typeof(Tab), tab));
-            return "вкладка " + tab;
+            return "tab " + tab;
         }
 
         private void Update()

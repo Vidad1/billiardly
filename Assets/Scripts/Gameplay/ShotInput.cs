@@ -526,42 +526,42 @@ namespace PocketHex.Gameplay
         public static string DebugBreakShot()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null || input._player == null) return "нет ShotInput (не в режиме игры?)";
+            if (input == null || input._player == null) return "no ShotInput (not in Play mode?)";
             bool ok = input._game.Commands.Submit(new ShotCommand(input._player.Id, 0.0, 1.0));
-            return ok ? "разбой" : "удар отклонён";
+            return ok ? "break" : "shot rejected";
         }
 
         public static string DebugLastOutcome()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
-            return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "нет удара";
+            if (input == null) return "no ShotInput";
+            return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "no shot";
         }
 
         public static string DebugCharge()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input._charging = true;
             input._power = 0.2f;
             input._waitRelease = false;
-            return "набор с 20%";
+            return "charging from 20%";
         }
 
         public static string DebugNudge()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input._seatPos = Mathf.Repeat(input._seatPos + 0.5f, input.SeatCount);
-            return $"позиция {input._seatPos:0.00}";
+            return $"position {input._seatPos:0.00}";
         }
 
         public static string DebugSlide()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input.StepSeat(1);
-            return $"точка {input._seatTarget}";
+            return $"spot {input._seatTarget}";
         }
 
         // ------------------------------------------------------------------ power indicator

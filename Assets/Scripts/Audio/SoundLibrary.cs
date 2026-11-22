@@ -56,20 +56,20 @@ namespace PocketHex.Audio
         {
             [HideInInspector] public string name;
             public SoundId id;
-            [Tooltip("Где звучит")] public string note;
+            [Tooltip("Where it plays")] public string note;
             public AudioClip[] clips = Array.Empty<AudioClip>();
             [Range(0f, 1f)] public float volume = 1f;
-            [Tooltip("Случайный разброс высоты тона (0.05 = ±5%) — повторы не звучат одинаково")]
+            [Tooltip("Random pitch spread (0.05 = ±5%) so repeats don't sound the same")]
             [Range(0f, 0.3f)] public float pitchJitter;
-            [Tooltip("Звук в мире (тише с расстоянием) или интерфейса")]
+            [Tooltip("World sound (quieter with distance) or UI sound")]
             public bool spatial;
-            [Tooltip("Не чаще, чем раз в столько секунд")]
+            [Tooltip("Not more often than once per this many seconds")]
             [Range(0f, 0.5f)] public float minInterval = 0.02f;
-            [Tooltip("Сколько копий звука одновременно")]
+            [Tooltip("How many copies of the sound at once")]
             [Range(1, 8)] public int maxVoices = 3;
         }
 
-        [Tooltip("Общая громкость всех звуков (поверх настройки игрока)")]
+        [Tooltip("Overall volume of all sounds (on top of the player setting)")]
         [Range(0f, 1f)] public float mix = 1f;
 
         public List<Entry> sounds = new List<Entry>();

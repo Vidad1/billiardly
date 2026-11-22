@@ -65,6 +65,6 @@ namespace PocketHex.Core
             ColorIndex = id.Value;
         }
 
-        public override string ToString() => $"{DisplayName} ({Id}{(IsBot ? ", бот" : "")})";
+        public override string ToString() => $"{DisplayName} ({Id}{(IsBot ? ", bot" : "")})";
     }
 }

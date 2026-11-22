@@ -13,7 +13,7 @@ namespace PocketHex.EditorTools
         /// Game icon for Windows, macOS and Linux (one image for all sizes; Unity makes the .ico and .icns itself).
         /// The source frame is Art/Icon/icon_source.png (captured in game: MenuBackdrop.CaptureIcon), rounding and margin — ffmpeg.
         /// </summary>
-        [MenuItem("Billiardly/Поставить иконку игры", priority = 39)]
+        [MenuItem("Billiardly/Set Game Icon", priority = 39)]
         public static void SetIconMenu() => UnityEngine.Debug.Log("[Billiardly] " + SetAppIcon());
 
         public static string SetAppIcon()
@@ -30,7 +30,7 @@ namespace PocketHex.EditorTools
             }
 
             var icon = AssetDatabase.LoadAssetAtPath<UnityEngine.Texture2D>(IconPath);
-            if (icon == null) return "нет иконки " + IconPath;
+            if (icon == null) return "no icon " + IconPath;
             // default icon (all platforms) and every desktop size
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             var sizes = PlayerSettings.GetIconSizes(UnityEditor.Build.NamedBuildTarget.Standalone, IconKind.Any);
@@ -38,10 +38,10 @@ namespace PocketHex.EditorTools
             for (int i = 0; i < all.Length; i++) all[i] = icon;
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Standalone, all, IconKind.Any);
             AssetDatabase.SaveAssets();
-            return $"иконка поставлена: {IconPath}, размеров для Windows/macOS/Linux: {sizes.Length}";
+            return $"icon set: {IconPath}, sizes for Windows/macOS/Linux: {sizes.Length}";
         }
 
-        [MenuItem("Billiardly/Собрать для macOS (Builds/Mac)", priority = 40)]
+        [MenuItem("Billiardly/Build for macOS (Builds/Mac)", priority = 40)]
         public static void BuildMacMenu() => UnityEngine.Debug.Log("[Billiardly] " + BuildMac());
 
         /// <summary>macOS build into Builds/Mac/Billiardly.app. Returns the result as one line.</summary>
@@ -60,7 +60,7 @@ namespace PocketHex.EditorTools
             });
             var s = report.summary;
             string errors = string.Join(" | ", report.steps.SelectMany(st => st.messages).Where(m => m.type == UnityEngine.LogType.Error).Select(m => m.content).Take(5));
-            return $"{s.result} за {s.totalTime.TotalSeconds:0} с, {s.totalSize / (1024 * 1024)} МБ, ошибок {s.totalErrors} {errors}";
+            return $"{s.result} in {s.totalTime.TotalSeconds:0} s, {s.totalSize / (1024 * 1024)} MB, errors {s.totalErrors} {errors}";
         }
     }
 }

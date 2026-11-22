@@ -208,12 +208,12 @@ namespace PocketHex.Gameplay
         /// <summary>Debug: how many cells are taken and the path between points «x1,z1,x2,z2».</summary>
         public static string DebugPath(string args)
         {
-            if (!Ready) return "сетки нет";
+            if (!Ready) return "no grid";
             var v = System.Array.ConvertAll(args.Split(','), s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture));
             int blocked = 0;
             foreach (bool b in _blocked) if (b) blocked++;
             var path = FindPath(new Vector3(v[0], _floorY, v[1]), new Vector3(v[2], _floorY, v[3]));
-            return $"клеток {_nx}x{_nz}, занято {blocked}; путь: " + string.Join(" → ", path.ConvertAll(p => $"({p.x:0.0},{p.z:0.0})"));
+            return $"cells {_nx}x{_nz}, blocked {blocked}; path: " + string.Join(" → ", path.ConvertAll(p => $"({p.x:0.0},{p.z:0.0})"));
         }
     }
 }

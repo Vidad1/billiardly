@@ -103,21 +103,21 @@ namespace PocketHex.Core
         public CardId card;
         [UnityEngine.Tooltip("Card strength 1–10 (the agreed balance). Reference only: the draft weight is usually 1.5 − 0.125·rating.")]
         [UnityEngine.Range(1, 10)] public int rating = 5;
-        [UnityEngine.Tooltip("Выпадает при раздаче. Выключенная карта не выпадает (уже взятую сыграть можно).")]
+        [UnityEngine.Tooltip("Offered in drafts. A disabled card is never offered (one already taken can still be played).")]
         public bool enabled = true;
-        [UnityEngine.Tooltip("Частота при раздаче: 1 — обычно, 0.5 — вдвое реже, 2 — вдвое чаще.")]
+        [UnityEngine.Tooltip("Draft frequency: 1 — normal, 0.5 — half as often, 2 — twice as often. Default = 1.5 − 0.125 × rating.")]
         [UnityEngine.Min(0f)] public float draftWeight = 1f;
-        [UnityEngine.Tooltip("Сколько ходов цели действует. −1 — вся игра, 0 — сразу (Skip Turn).")]
+        [UnityEngine.Tooltip("How many of the target's turns it lasts. −1 — whole game, 0 — instant (Skip Turn).")]
         [UnityEngine.Min(-1)] public int turns = 1;
-        [UnityEngine.Tooltip("Действует только на один удар, а не на весь ход.")]
+        [UnityEngine.Tooltip("Lasts only one shot, not the whole turn.")]
         public bool oneShot;
-        [UnityEngine.Tooltip("Сколько раз игрок может получить карту за игру. 0 — без ограничений.")]
+        [UnityEngine.Tooltip("How many times a player can get this card per game. 0 — no limit.")]
         [UnityEngine.Min(0)] public int maxPerGame;
-        [UnityEngine.Tooltip("Повторный розыгрыш складывается (×2). Иначе вторую нельзя сыграть, пока действует первая.")]
+        [UnityEngine.Tooltip("Playing it again stacks (×2). Otherwise a second one can't be played while the first is active.")]
         public bool stacks;
-        [UnityEngine.Tooltip("Сила эффекта. Long Sight — во сколько раз длиннее линия; Extra Time / Hurry Up — секунды; " +
-                             "Weak Arm — доля силы удара (0.3 = на 70% слабее); Shaky Hands — размах дрожи, градусы; " +
-                             "Double Points — множитель очков; Magnet Pockets — притяжение луз, м/с². У остальных не используется.")]
+        [UnityEngine.Tooltip("Effect strength. Long Sight — how many times longer the line is; Extra Time / Hurry Up — seconds; " +
+                             "Weak Arm — fraction of shot power (0.5 = 50% weaker); Shaky Hands — wobble size, degrees; " +
+                             "Double Points — score multiplier; Magnet Pockets — pocket pull, m/s²; Big / Tiny Pockets — pocket size change (0.3 = 30%). Unused by the others.")]
         public float value;
 
         public CardTuning Clone() => (CardTuning)MemberwiseClone();

@@ -41,7 +41,7 @@ namespace PocketHex.Gameplay
             if (_trace && now >= _nextTrace)
             {
                 _nextTrace = now + 2f;
-                Debug.Log("[Матч-трасса] " + GameManager.DebugState() + " | " + CardController.DebugState() + " | звуки: " + PocketHex.Audio.Sfx.DebugStats());
+                Debug.Log("[Match-trace] " + GameManager.DebugState() + " | " + CardController.DebugState() + " | sounds: " + PocketHex.Audio.Sfx.DebugStats());
             }
 
             if (!Enabled || now < _next) return;
@@ -82,7 +82,7 @@ namespace PocketHex.Gameplay
         public static string DebugToggle()
         {
             _forced = !_forced;
-            return _forced ? "автопилот включён" : "автопилот выключен";
+            return _forced ? "autopilot on" : "autopilot off";
         }
     }
 }

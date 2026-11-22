@@ -31,9 +31,9 @@ namespace PocketHex.Simulation
 
         public override string ToString() => Type switch
         {
-            ShotEventType.BallBall => $"{Time:0.000}s шар {BallA} ↔ шар {BallB} ({ImpactSpeed:0.00} м/с)",
-            ShotEventType.Cushion => $"{Time:0.000}s шар {BallA} → борт ({ImpactSpeed:0.00} м/с)",
-            _ => $"{Time:0.000}s шар {BallA} в лузе {Pocket}",
+            ShotEventType.BallBall => $"{Time:0.000}s ball {BallA} ↔ ball {BallB} ({ImpactSpeed:0.00} m/s)",
+            ShotEventType.Cushion => $"{Time:0.000}s ball {BallA} → cushion ({ImpactSpeed:0.00} m/s)",
+            _ => $"{Time:0.000}s ball {BallA} in pocket {Pocket}",
         };
     }
 
@@ -74,8 +74,8 @@ namespace PocketHex.Simulation
         }
 
         public override string ToString() =>
-            $"первое касание: {(FirstContactBall < 0 ? "нет" : "#" + FirstContactBall)}, " +
-            $"забиты: [{string.Join(", ", PocketedBalls)}]{(CueBallPocketed ? ", биток в лузе" : "")}, " +
-            $"бортов: {CushionHits}, {Duration:0.0} с";
+            $"first contact: {(FirstContactBall < 0 ? "none" : "#" + FirstContactBall)}, " +
+            $"potted: [{string.Join(", ", PocketedBalls)}]{(CueBallPocketed ? ", cue ball potted" : "")}, " +
+            $"cushions: {CushionHits}, {Duration:0.0} s";
     }
 }

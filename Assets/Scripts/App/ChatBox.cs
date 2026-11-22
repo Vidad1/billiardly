@@ -166,7 +166,7 @@ namespace PocketHex.App
         {
             _lines.Add((who, color, text, Time.unscaledTime));
             Sfx.Play(SoundId.ChatPop);
-            if (Trace) Debug.Log($"[Чат] {who ?? "*"}: {text}");
+            if (Trace) Debug.Log($"[Chat] {who ?? "*"}: {text}");
             if (_lines.Count > 30) _lines.RemoveAt(0);
         }
 
@@ -305,15 +305,15 @@ namespace PocketHex.App
         public static string DebugSay(string text)
         {
             var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
-            if (chat == null || !NetSession.IsOnline) return "нет сети";
+            if (chat == null || !NetSession.IsOnline) return "no network";
             chat.Send(text);
-            return "отправлено";
+            return "sent";
         }
 
         public static string DebugLines()
         {
             var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
-            if (chat == null) return "нет чата";
+            if (chat == null) return "no chat";
             return string.Join(" | ", chat._lines.ConvertAll(l => $"{l.who ?? "*"}: {l.text}"));
         }
     }

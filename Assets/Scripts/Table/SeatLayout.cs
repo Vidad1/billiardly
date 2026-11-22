@@ -31,7 +31,7 @@ namespace PocketHex.Table
     {
         public static List<Seat> Build(TableSettings table, int count, float margin)
         {
-            if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), "Нужна хотя бы одна точка");
+            if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), "At least one spot is needed");
             float hx = table.HalfLength + table.railWidth + margin;
             float hy = table.HalfWidth + table.railWidth + margin;
             float perimeter = 4 * (hx + hy);

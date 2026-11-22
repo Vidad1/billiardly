@@ -37,13 +37,13 @@ namespace PocketHex.Core
             if (command == null) throw new ArgumentNullException(nameof(command));
             if (!_handlers.TryGetValue(command.GetType(), out var handler))
             {
-                Rejected?.Invoke(command, "нет обработчика");
+                Rejected?.Invoke(command, "no handler");
                 return false;
             }
 
             if (!handler(command))
             {
-                Rejected?.Invoke(command, "отклонено правилами");
+                Rejected?.Invoke(command, "rejected by the rules");
                 return false;
             }
 

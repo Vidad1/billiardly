@@ -10,19 +10,19 @@ namespace PocketHex.Core
     [Serializable]
     public sealed class EconomyTuning
     {
-        [UnityEngine.Tooltip("Деньги в новом профиле.")]
+        [UnityEngine.Tooltip("Money in a new profile.")]
         [UnityEngine.Min(0)] public int startMoney = 10;
-        [UnityEngine.Tooltip("Награда за победу в матче.")]
+        [UnityEngine.Tooltip("Reward for winning a match.")]
         [UnityEngine.Min(0)] public int winReward = 300;
-        [UnityEngine.Tooltip("Множитель цен косметики: 1 — как в каталоге, 0.5 — вдвое дешевле.")]
+        [UnityEngine.Tooltip("Cosmetics price multiplier: 1 — catalog price, 0.5 — half price.")]
         [UnityEngine.Min(0f)] public float priceMultiplier = 1f;
-        [UnityEngine.Tooltip("Рулетка: выплата за красное/чёрное (ставка × это число; 2 — выигрыш 1 к 1).")]
+        [UnityEngine.Tooltip("Roulette: red/black payout (bet × this number; 2 — pays 1 to 1).")]
         [UnityEngine.Min(0)] public int redBlackPayout = 2;
-        [UnityEngine.Tooltip("Рулетка: выплата за зелёное (ставка × это число; 36 — выигрыш 35 к 1).")]
+        [UnityEngine.Tooltip("Roulette: green payout (bet × this number; 36 — pays 35 to 1).")]
         [UnityEngine.Min(0)] public int greenPayout = 36;
-        [UnityEngine.Tooltip("Рулетка: минимальная ставка и шаг кнопок «−» / «+».")]
+        [UnityEngine.Tooltip("Roulette: minimum bet and the step of the '−' / '+' buttons.")]
         [UnityEngine.Min(1)] public int betStep = 10;
-        [UnityEngine.Tooltip("Рулетка: быстрые кнопки под экраном (сколько добавить к ставке).")]
+        [UnityEngine.Tooltip("Roulette: quick buttons under the screen (how much to add to the bet).")]
         public int[] quickAdds = { 100, 300, 500 };
 
         public EconomyTuning Clone()

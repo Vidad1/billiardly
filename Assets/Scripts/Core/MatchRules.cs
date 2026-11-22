@@ -131,7 +131,7 @@ namespace PocketHex.Core
         public MatchState(PlayerRoster roster, GameRules rules = null, int firstPlayerIndex = 0)
         {
             _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-            if (roster.Count == 0) throw new ArgumentException("Нет игроков", nameof(roster));
+            if (roster.Count == 0) throw new ArgumentException("No players", nameof(roster));
             _rules = rules ?? new GameRules();
             _current = _first = Math.Max(0, Math.Min(firstPlayerIndex, roster.Count - 1));
             foreach (var p in roster.Players) p.Score = 0;
@@ -168,8 +168,8 @@ namespace PocketHex.Core
         /// <summary>Apply a turn result: points (not below zero), match end, next turn.</summary>
         public void Apply(TurnResult result)
         {
-            if (IsOver) throw new InvalidOperationException("Матч уже окончен");
-            if (result.Player != Current.Id) throw new InvalidOperationException("Сейчас ход другого игрока");
+            if (IsOver) throw new InvalidOperationException("The match is already over");
+            if (result.Player != Current.Id) throw new InvalidOperationException("It is another player's turn");
 
             var player = Current;
             player.Score = Math.Max(0, player.Score + result.PointsGained - result.Penalty);

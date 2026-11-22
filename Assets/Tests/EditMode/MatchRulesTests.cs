@@ -26,7 +26,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(FoulKind.None, r.Foul);
             state.Apply(r);
             Assert.AreEqual(2, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current, "забил — бьёт ещё раз");
+            Assert.AreEqual(roster.Players[0], state.Current, "potted — shoots again");
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace PocketHex.Tests
             roster.Players[0].Score = 0;
             var r = MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 2 }, true, 14);
             Assert.AreEqual(FoulKind.CueBallPocketed, r.Foul);
-            Assert.AreEqual(0, r.PointsGained, "за удар с фолом очков нет");
+            Assert.AreEqual(0, r.PointsGained, "no points for a foul shot");
             Assert.AreEqual(Rules.FoulPenalty, r.Penalty);
             Assert.IsTrue(r.RespotCueBall);
             Assert.IsFalse(r.ExtraTurn);
@@ -70,7 +70,7 @@ namespace PocketHex.Tests
         public void ReachingTargetScore_EndsMatch()
         {
             var (roster, state) = TwoPlayers();
-            Assert.AreEqual(10, Rules.TargetScore, "по умолчанию игра до 10 очков");
+            Assert.AreEqual(10, Rules.TargetScore, "by default the game is to 10 points");
             state.Apply(MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 10 }, false, 6));
             Assert.IsFalse(state.IsOver);
             var r = MatchRules.EvaluateShot(Rules, state.Current.Id, new[] { 9 }, false, 5);
@@ -151,7 +151,7 @@ namespace PocketHex.Tests
                 state.Apply(MatchRules.EvaluateShot(Rules, state.Current.Id, new int[0], false, 15));
             }
 
-            Assert.AreEqual(roster.Players[0], state.Current, "после четвёртого — снова первый");
+            Assert.AreEqual(roster.Players[0], state.Current, "after the fourth — the first again");
         }
 
         [Test]

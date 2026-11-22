@@ -21,7 +21,7 @@ namespace PocketHex.Simulation
         [SerializeField] private TableSettings table;
         [SerializeField] private BallPhysicsSettings physics;
 
-        [Tooltip("Шагать физику автоматически в FixedUpdate (выключается в тестах)")]
+        [Tooltip("Step physics automatically in FixedUpdate (off in tests)")]
         [SerializeField] private bool autoStep = true;
 
         private readonly List<Ball> _balls = new List<Ball>();
@@ -93,7 +93,7 @@ namespace PocketHex.Simulation
             if (_initialized) return;
             if (table == null || physics == null)
             {
-                Debug.LogError("TablePhysics: не назначены TableSettings или BallPhysicsSettings", this);
+                Debug.LogError("TablePhysics: TableSettings or BallPhysicsSettings not assigned", this);
                 return;
             }
 

@@ -14,12 +14,12 @@ namespace PocketHex.Net
     /// </summary>
     public static class ServicesCheck
     {
-        private static string _status = "не запускалась";
+        private static string _status = "not run yet";
 
         public static string DebugRun()
         {
-            if (!Application.isPlaying) return "нужен Play Mode";
-            _status = "идёт…";
+            if (!Application.isPlaying) return "needs Play Mode";
+            _status = "running…";
             _ = Run();
             return _status;
         }
@@ -33,28 +33,28 @@ namespace PocketHex.Net
             {
                 if (UnityServices.State != ServicesInitializationState.Initialized)
                     await UnityServices.InitializeAsync();
-                log.Append($"сервисы={UnityServices.State}; ");
+                log.Append($"services={UnityServices.State}; ");
 
                 if (!AuthenticationService.Instance.IsSignedIn)
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
-                log.Append($"вход={AuthenticationService.Instance.IsSignedIn}; ");
+                log.Append($"signed in={AuthenticationService.Instance.IsSignedIn}; ");
 
                 var alloc = await RelayService.Instance.CreateAllocationAsync(3);
                 var relayCode = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
-                log.Append($"relay={alloc.Region} код={relayCode}; ");
+                log.Append($"relay={alloc.Region} code={relayCode}; ");
 
                 var session = await MultiplayerService.Instance.CreateSessionAsync(new SessionOptions { MaxPlayers = 4, IsPrivate = true });
-                log.Append($"комната код={session.Code} мест={session.MaxPlayers}; ");
+                log.Append($"room code={session.Code} seats={session.MaxPlayers}; ");
                 await session.AsHost().DeleteAsync();
-                log.Append("комната удалена; OK");
+                log.Append("room deleted; OK");
             }
             catch (Exception e)
             {
-                log.Append($"ОШИБКА {e.GetType().Name}: {e.Message}");
+                log.Append($"ERROR {e.GetType().Name}: {e.Message}");
             }
 
             _status = log.ToString();
-            Debug.Log($"[Сеть] {_status}");
+            Debug.Log($"[Net] {_status}");
         }
     }
 }

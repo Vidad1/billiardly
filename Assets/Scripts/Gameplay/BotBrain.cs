@@ -23,7 +23,7 @@ namespace PocketHex.Gameplay
         public float Score;
 
         public override string ToString() =>
-            $"шар #{TargetBall} → луза {Pocket}, угол {Angle * Mathf.Rad2Deg:0.0}°, сила {Power:0.00}, оценка {Score:0.00}";
+            $"ball #{TargetBall} → pocket {Pocket}, angle {Angle * Mathf.Rad2Deg:0.0}°, power {Power:0.00}, score {Score:0.00}";
     }
 
     /// <summary>

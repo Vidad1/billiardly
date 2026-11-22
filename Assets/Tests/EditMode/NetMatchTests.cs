@@ -24,7 +24,7 @@ namespace PocketHex.Tests
         {
             var shot = (ShotCommand)RoundTrip(new ShotCommand(new PlayerId(2), 1.234567, 0.75, -0.5));
             Assert.AreEqual(2, shot.Issuer.Value);
-            Assert.AreEqual(1.234567, shot.Angle, 1e-12, "угол без потерь — удар у всех одинаковый");
+            Assert.AreEqual(1.234567, shot.Angle, 1e-12, "lossless angle — the shot is the same for everyone");
             Assert.AreEqual(0.75, shot.Power, 1e-12);
             Assert.AreEqual(-0.5, shot.TopSpin, 1e-12);
 
@@ -87,7 +87,7 @@ namespace PocketHex.Tests
             a.Score = 5;
             b.Score = 2;
             a.Left = true;
-            CollectionAssert.AreEqual(new[] { b }, match.Winners, "вышедший не побеждает");
+            CollectionAssert.AreEqual(new[] { b }, match.Winners, "a player who left does not win");
             match.End();
             Assert.IsTrue(match.IsOver);
         }

@@ -104,7 +104,7 @@ namespace PocketHex.Net
 
             Instance = this;
             _trace = Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-trace") >= 0;
-            if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Сеть-трасса] действие: место {slot} {act} стул {seat}");
+            if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Net-trace] act: slot {slot} {act} seat {seat}");
         }
 
         // -bl-trace: a copy of the game logs what it sees on the network every 2 s (for testing without a screen)
@@ -156,11 +156,11 @@ namespace PocketHex.Net
                     LobbyUpdated();
                 }
                 else if (_nm.IsConnectedClient) SendState();
-                Debug.Log($"[Сеть] {(IsHost ? "комната создана" : "вход в комнату")} {Code}");
+                Debug.Log($"[Net] {(IsHost ? "room created" : "joining room")} {Code}");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Сеть] не удалось {(code == null ? "создать комнату" : "войти")}: {e}");
+                Debug.LogWarning($"[Net] failed to {(code == null ? "create room" : "join")}: {e}");
                 LastError = Friendly(e, code != null);
                 await Shutdown();
             }
@@ -183,7 +183,7 @@ namespace PocketHex.Net
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Сеть] выход: {e.Message}");
+                Debug.LogWarning($"[Net] leave: {e.Message}");
             }
 
             await Shutdown();
@@ -361,7 +361,7 @@ namespace PocketHex.Net
             }
             catch (Exception e)
             {
-                Debug.Log($"[Сеть] место в сервисе не освобождено: {e.Message}");
+                Debug.Log($"[Net] service slot not released: {e.Message}");
             }
         }
 
@@ -373,7 +373,7 @@ namespace PocketHex.Net
 
         private void LostConnection(string reason)
         {
-            Debug.LogWarning($"[Сеть] {reason}");
+            Debug.LogWarning($"[Net] {reason}");
             _ = Shutdown();
             LastError = reason;
             Disconnected?.Invoke(reason);
@@ -644,7 +644,7 @@ namespace PocketHex.Net
             if (_trace && now >= _nextTrace)
             {
                 _nextTrace = now + 2f;
-                Debug.Log("[Сеть-трасса] " + DebugState());
+                Debug.Log("[Net-trace] " + DebugState());
             }
         }
 
@@ -662,10 +662,10 @@ namespace PocketHex.Net
         public static string DebugState()
         {
             var s = Instance;
-            if (s == null) return "сети нет";
-            string members = string.Join(", ", s.Lobby.members.ConvertAll(m => $"{m.slot}:{m.name}{(m.ready ? $" ready@{m.startSeat:0.0}" : "")}{(m.clientId == s.LocalClientId ? " (я)" : "")}"));
+            if (s == null) return "no network";
+            string members = string.Join(", ", s.Lobby.members.ConvertAll(m => $"{m.slot}:{m.name}{(m.ready ? $" ready@{m.startSeat:0.0}" : "")}{(m.clientId == s.LocalClientId ? " (me)" : "")}"));
             string poses = string.Join(" ", System.Linq.Enumerable.Select(s._poses, kv => $"{kv.Key}:({kv.Value.X:0.0},{kv.Value.Z:0.0}{(kv.Value.Seat >= 0 ? " sit" + kv.Value.Seat : "")})"));
-            return $"{s.State} {(s.IsHost ? "хост" : "клиент")} код={s.Code} [{members}] позы=[{poses}] ошибка={s.LastError}";
+            return $"{s.State} {(s.IsHost ? "host" : "client")} code={s.Code} [{members}] poses=[{poses}] error={s.LastError}";
         }
     }
 }

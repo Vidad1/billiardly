@@ -170,7 +170,7 @@ namespace PocketHex.Gameplay
                 case Kind.PlayerLeft:
                 {
                     int slot = r.ReadInt32();
-                    Enqueue(() => _game.Match != null && _game.MarkLeft(slot), $"вышел {slot}");
+                    Enqueue(() => _game.Match != null && _game.MarkLeft(slot), $"left {slot}");
                     return;
                 }
             }
@@ -187,13 +187,13 @@ namespace PocketHex.Gameplay
                 case Kind.WindowClosed:
                 {
                     int turn = r.ReadInt32();
-                    Enqueue(() => _game.Cards != null && _game.Cards.HostClosedWindow(turn), $"окно закрыто, ход {turn}");
+                    Enqueue(() => _game.Cards != null && _game.Cards.HostClosedWindow(turn), $"window closed, turn {turn}");
                     break;
                 }
                 case Kind.TimeOut:
                 {
                     int turn = r.ReadInt32();
-                    Enqueue(() => _game.ReplicaTimeOut(turn), $"время вышло, ход {turn}");
+                    Enqueue(() => _game.ReplicaTimeOut(turn), $"time out, turn {turn}");
                     break;
                 }
                 case Kind.ShotResult:
@@ -201,11 +201,11 @@ namespace PocketHex.Gameplay
                     int turn = r.ReadInt32();
                     var outcome = ReadOutcome(r);
                     var balls = ReadBalls(r);
-                    Enqueue(() => _game.ReplicaShotResult(turn, outcome, () => ApplyBalls(balls, snap: true)), $"итог удара, ход {turn}");
+                    Enqueue(() => _game.ReplicaShotResult(turn, outcome, () => ApplyBalls(balls, snap: true)), $"shot result, turn {turn}");
                     break;
                 }
                 case Kind.EndMatch:
-                    Enqueue(() => _game.ForceEnd(), "конец матча");
+                    Enqueue(() => _game.ForceEnd(), "match end");
                     break;
             }
         }
@@ -222,7 +222,7 @@ namespace PocketHex.Gameplay
                     // this client's game hasn't reached the right place yet — wait
                     if (_headSince < 0f) _headSince = Time.unscaledTime;
                     if (Time.unscaledTime - _headSince < QueueGiveUp) return;
-                    Debug.LogWarning($"[Сеть-матч] не удалось применить «{head.what}» — пропускаем");
+                    Debug.LogWarning($"[Net-match] could not apply '{head.what}' — skipping");
                 }
 
                 _queue.Dequeue();
@@ -421,7 +421,7 @@ namespace PocketHex.Gameplay
                     w.Write((byte)5); w.Write(e.Issuer.Value);
                     break;
                 default:
-                    throw new ArgumentException($"Команда {cmd.GetType().Name} не передаётся по сети");
+                    throw new ArgumentException($"Command {cmd.GetType().Name} is not sent over the network");
             }
         }
 
@@ -501,6 +501,6 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ debug
 
-        public string DebugState() => $"{(IsHost ? "хост" : "клиент")} участник={_participant} очередь={_queue.Count}{(_queue.Count > 0 ? $" (ждёт: {_queue.Peek().what})" : "")}";
+        public string DebugState() => $"{(IsHost ? "host" : "client")} participant={_participant} queue={_queue.Count}{(_queue.Count > 0 ? $" (waiting: {_queue.Peek().what})" : "")}";
     }
 }

@@ -26,13 +26,13 @@ namespace PocketHex.Tests
             _box.transform.localScale = new Vector3(1f, 1f, 1f);
 
             HubNav.Build(new Vector2(origin.x - 3f, -2f), new Vector2(origin.x + 3f, 2f), 0f);
-            Assert.IsTrue(HubNav.IsBlocked(origin), "клетка с препятствием занята");
-            Assert.IsFalse(HubNav.IsBlocked(origin + new Vector3(2f, 0f, 0f)), "свободное место свободно");
+            Assert.IsTrue(HubNav.IsBlocked(origin), "a cell with an obstacle is blocked");
+            Assert.IsFalse(HubNav.IsBlocked(origin + new Vector3(2f, 0f, 0f)), "a free spot is free");
 
             var from = origin + new Vector3(-2.5f, 0f, 0f);
             var to = origin + new Vector3(2.5f, 0f, 0f);
             var path = HubNav.FindPath(from, to);
-            Assert.Greater(path.Count, 1, "прямо нельзя — есть поворот");
+            Assert.Greater(path.Count, 1, "no straight path — there is a turn");
             var prev = from;
             foreach (var p in path)
             {
@@ -40,13 +40,13 @@ namespace PocketHex.Tests
                 for (float t = 0f; t <= 1f; t += 0.02f)
                 {
                     var q = Vector3.Lerp(prev, p, t);
-                    Assert.IsFalse(Mathf.Abs(q.x - origin.x) < 0.5f && Mathf.Abs(q.z - origin.z) < 0.5f, $"путь прошёл сквозь препятствие в {q}");
+                    Assert.IsFalse(Mathf.Abs(q.x - origin.x) < 0.5f && Mathf.Abs(q.z - origin.z) < 0.5f, $"the path went through the obstacle at {q}");
                 }
 
                 prev = p;
             }
 
-            Assert.AreEqual(to, path[path.Count - 1], "путь заканчивается в цели");
+            Assert.AreEqual(to, path[path.Count - 1], "the path ends at the target");
         }
     }
 }
