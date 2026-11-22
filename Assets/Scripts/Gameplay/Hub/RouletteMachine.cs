@@ -31,6 +31,35 @@ namespace PocketHex.Gameplay
         /// <summary>Сообщение для игрока (результат вращения).</summary>
         public event Action<string, Color> Announce;
 
+        /// <summary>Игрок за этим компьютером крутанул колесо: цвет, ставка, выпавший номер (в сети — разослать остальным).</summary>
+        public event Action<RouletteColor, int, int> Spun;
+
+        /// <summary>Колесо сейчас крутится (своё или чужое вращение).</summary>
+        public bool Busy => _spinning;
+
+        /// <summary>Упаковать вращение в одно число для сети: 2 бита цвета, 6 бит номера, ставка (до 16 777 215).</summary>
+        public static int PackSpin(RouletteColor color, int number, int amount) =>
+            ((int)color & 3) | ((number & 63) << 2) | (Mathf.Clamp(amount, 0, 0xFFFFFF) << 8);
+
+        public static (RouletteColor color, int number, int amount) UnpackSpin(int packed) =>
+            ((RouletteColor)(packed & 3), (packed >> 2) & 63, (packed >> 8) & 0xFFFFFF);
+
+        /// <summary>
+        /// Чужое вращение (сетевая комната): колесо и шарик крутятся так же и падают в тот же номер,
+        /// деньги не меняются — только надпись «кто сколько выиграл». Колесо занято своим вращением — только надпись.
+        /// </summary>
+        public void PlayRemote(string who, RouletteColor color, int amount, int number)
+        {
+            int win = RouletteRules.Payout(color, amount, number);
+            string text = win > 0 ? $"{who} won ${win:N0} on {color.ToString().ToUpperInvariant()}!" : $"{who} lost ${amount:N0} on {color.ToString().ToUpperInvariant()}";
+            if (_spinning || _wheel == null)
+            {
+                Announce?.Invoke(text, Color.white);
+                return;
+            }
+            StartCoroutine(SpinRoutine(color, amount, number, remoteText: text));
+        }
+
         public bool Spinning => _spinning;
         public int Bet => _bet;
 
@@ -193,10 +222,12 @@ namespace PocketHex.Gameplay
             ProfileStore.Save();
             int number = _forced >= 0 ? _forced : RouletteRules.Spin(_rng);
             _forced = -1;
+            Spun?.Invoke(bet, _bet, number); // в сети — остальные увидят то же вращение
             StartCoroutine(SpinRoutine(bet, _bet, number));
         }
 
-        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number)
+        /// <param name="remoteText">Чужое вращение: деньги не трогаем, в конце — эта надпись.</param>
+        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number, string remoteText = null)
         {
             _spinning = true;
             SetScreen("...");
@@ -267,7 +298,13 @@ namespace PocketHex.Gameplay
             int win = RouletteRules.Payout(bet, amount, number);
             // без номера ячейки: только сколько выиграл или проиграл (на экране пульта — «+$сумма»)
             string screen;
-            if (win > 0)
+            if (remoteText != null)
+            {
+                Announce?.Invoke(remoteText, Color.white);
+                Sfx.Play(win > 0 ? SoundId.Coins : SoundId.Lose, _wheel != null ? _wheel.position : (Vector3?)null);
+                screen = win > 0 ? $"+${win:N0}" : $"-${amount:N0}";
+            }
+            else if (win > 0)
             {
                 ProfileStore.Current.Add(win);
                 ProfileStore.Save();

@@ -233,6 +233,14 @@ namespace PocketHex.Gameplay
         /// <summary>Другой игрок выпил пива или съел краба — показываем у себя.</summary>
         private void OnRemoteAct(int slot, HubAct act, int seat)
         {
+            if (act == HubAct.Roulette)
+            {
+                // «seat» здесь — упакованное вращение (цвет, номер, ставка)
+                var (color, number, amount) = RouletteMachine.UnpackSpin(seat);
+                string who = _remotes.TryGetValue(slot, out var spinner) && !string.IsNullOrEmpty(spinner.Name) ? spinner.Name : "Someone";
+                _roulette?.PlayRemote(who, color, amount, number);
+                return;
+            }
             if (!_remotes.TryGetValue(slot, out var r) || !r.HasPose || _dining == null) return;
             if (act == HubAct.Drink && seat >= 0 && _dining.MugFree(seat))
             {
@@ -319,6 +327,8 @@ namespace PocketHex.Gameplay
                 _roulette = new GameObject("Roulette").AddComponent<RouletteMachine>();
                 _roulette.Build(wheel, ball);
                 _roulette.Announce += (text, color) => Toast(text, color, 3f);
+                // сеть: своё вращение видят все в комнате
+                _roulette.Spun += (color, amount, number) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount));
             }
         }
 

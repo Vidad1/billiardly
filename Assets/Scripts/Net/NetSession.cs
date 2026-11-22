@@ -26,6 +26,8 @@ namespace PocketHex.Net
     {
         Drink = 1,
         Eat = 2,
+        /// <summary>Крутанул рулетку: число — RouletteMachine.PackSpin (цвет, номер, ставка).</summary>
+        Roulette = 3,
     }
 
     /// <summary>
