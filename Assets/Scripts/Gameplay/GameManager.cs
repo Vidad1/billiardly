@@ -743,11 +743,12 @@ namespace PocketHex.Gameplay
         private void DrawTurnBanner()
         {
             var p = _match.Current;
-            const float w = 300, h = 54;
+            const float w = 240, h = 54;
             var r = new Rect((Gui.Width - w) / 2, 14, w, h);
             Gui.Card(r, ColorOf(p), 18f);
             string who = p.DisplayName;
-            Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 90, h), who, 22, Color.white, TextAnchor.MiddleLeft);
+            int size = who.Length <= 9 ? 22 : who.Length <= 12 ? 18 : 15; // длинный ник — мельче, чтобы влез до таймера
+            Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 84, h), who, size, Color.white, TextAnchor.MiddleLeft);
 
             // таймер: круглая плашка с секундами и полоска под баннером
             float t = Mathf.Max(0f, _turnTimeLeft);

@@ -65,7 +65,9 @@ namespace PocketHex.Gameplay
                 _previewCue.SetElevation(0f);
             }
 
-            _rt = new RenderTexture(560, 837, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "CustomizationPreview", antiAliasing = 4 };
+            // sRGB-текстура: камера пишет в неё линейные цвета, а IMGUI при выводе сам переводит их обратно —
+            // цвета как в комнате, без своего шейдера (Unlit/Texture в сборке выводил превью тёмным/фиолетовым)
+            _rt = new RenderTexture(560, 837, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "CustomizationPreview", antiAliasing = 4 };
             _camera = new GameObject("PreviewCamera").AddComponent<Camera>();
             _camera.transform.SetParent(root, false);
             _camera.transform.position = PreviewSpot + new Vector3(0.18f, 1.1f, 2.95f);
@@ -185,13 +187,14 @@ namespace PocketHex.Gameplay
             // персонаж
             var view = new Rect(panel.x + 26, panel.y + 70, 380, 568);
             Gui.Round(new Rect(view.x - 4, view.y - 4, view.width + 8, view.height + 8), Gui.Ink, 16f);
-            // IMGUI в линейном пространстве дважды осветляет текстуры — рисуем превью своим материалом без этого
             if (Event.current.type == EventType.Repaint)
             {
+                // GUI.DrawTexture в линейном пространстве осветляет рендер-текстуру дважды, а встроенный
+                // Unlit/Texture в сборке не рисует её совсем — выводим своим шейдером (Resources/RuntimeShaders/PreviewBlit)
                 if (_blit == null)
                 {
-                    var shader = Shader.Find("Unlit/Texture");
-                    if (shader != null) _blit = new Material(shader);
+                    var sample = Resources.Load<Material>("RuntimeShaders/PreviewBlit");
+                    if (sample != null) _blit = new Material(sample);
                 }
 
                 if (_blit != null) Graphics.DrawTexture(view, _rt, _blit);

@@ -170,6 +170,7 @@ namespace PocketHex.Gameplay
 
         private void OnDestroy()
         {
+            Music.Paused = false;
             HubNav.Clear();
             if (_net == null) return;
             _net.LobbyChanged -= SyncRemotes;
@@ -533,6 +534,8 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
+            // музыка стоит, пока открыта пауза (в окне настроек играет — чтобы слышать ползунки громкости)
+            Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && !_settingsOpen && (_panel == null || !_panel.IsOpen);
             if (!Active) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;

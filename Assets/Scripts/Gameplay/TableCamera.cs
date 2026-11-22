@@ -89,6 +89,9 @@ namespace PocketHex.Gameplay
             _mode = mode;
         }
 
+        /// <summary>Сейчас вид сверху на весь стол.</summary>
+        public bool IsOverview => _mode == Mode.Overview;
+
         /// <summary>Tab: переключить вид и запомнить выбор игрока (новый ход его не сбрасывает).</summary>
         public void ToggleOverview()
         {
