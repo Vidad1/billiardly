@@ -106,20 +106,14 @@ namespace PocketHex.Balance
         // ------------------------------------------------------------------ Developer mode
 
         /// <summary>Правки для окна Developer mode: сохранённые или (если их нет) копия баланса из ассетов.</summary>
-        public static BalanceOverrides EditableOverrides()
-        {
-            if (Overrides == null)
-            {
-                _overrides = FromAssets();
-                _overridesLoaded = true;
-            }
-            return _overrides;
-        }
+        public static BalanceOverrides EditableOverrides() => Overrides ?? FromAssets();
 
         /// <summary>Сохранить правки Developer mode и сразу применить.</summary>
-        public static void SaveOverrides()
+        public static void SaveOverrides(BalanceOverrides overrides)
         {
-            if (_overrides == null) return;
+            if (overrides == null) return;
+            _overrides = overrides;
+            _overridesLoaded = true;
             try
             {
                 File.WriteAllText(OverridesPath, JsonUtility.ToJson(_overrides, true));

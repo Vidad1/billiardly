@@ -90,8 +90,55 @@ namespace PocketHex.App
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, GameSettings.FieldOfView,
                 v => GameSettings.FieldOfView = Mathf.Round(v), v => $"{Mathf.Round(v):0}°");
             UiKit.Toggle(col, "INVERT MOUSE Y", GameSettings.InvertY, v => GameSettings.InvertY = v).Size(38f);
-            UiKit.Toggle(col, "FULLSCREEN", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v).Size(38f);
-            UiKit.Toggle(col, "VSYNC (SMOOTHER, LESS TEARING)", GameSettings.VSync, v => GameSettings.VSync = v).Size(38f);
+            // экран — две галочки в одну строку (иначе Developer mode не помещается над кнопкой Back)
+            var screen = UiKit.Rect(col, "Screen");
+            screen.Row(24f);
+            screen.Size(38f);
+            UiKit.Toggle(screen, "FULLSCREEN", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v).Size(38f, 260f);
+            UiKit.Toggle(screen, "VSYNC (SMOOTHER, LESS TEARING)", GameSettings.VSync, v => GameSettings.VSync = v).Size(38f).flexibleWidth = 1f;
+            DeveloperRow(col);
+        }
+
+        /// <summary>
+        /// Developer mode: включается кодом (BalanceSettings.DevCode) и даёт только редактор баланса —
+        /// карты, бот, экономика. Правки действуют в одиночной игре.
+        /// </summary>
+        private void DeveloperRow(RectTransform col)
+        {
+            var row = UiKit.Rect(col, "Developer");
+            row.Row(14f);
+            row.Size(44f);
+            if (PocketHex.Balance.BalanceSettings.DevMode)
+            {
+                var t = UiKit.Toggle(row, "DEVELOPER MODE", true, v =>
+                {
+                    if (v) return;
+                    PocketHex.Balance.BalanceSettings.DevMode = false;
+                    Show(Tab.Game);
+                });
+                t.Size(40f, 300f);
+                UiKit.Button(row, "BALANCE EDITOR", UiKit.Orange, () => DevBalancePanel.Open(), 20f).Size(42f, 260f);
+                return;
+            }
+
+            var label = UiKit.Text(row, "DEVELOPER MODE", 20, UiKit.Ink, TextAlignmentOptions.Left);
+            label.Size(40f, 230f);
+            string code = "";
+            var input = UiKit.Input(row, "CODE", "", 8, v => code = v, 20f);
+            input.contentType = TMP_InputField.ContentType.Pin;
+            input.Size(42f, 140f);
+            TextMeshProUGUI wrong = null;
+            UiKit.Button(row, "UNLOCK", UiKit.Grey, () =>
+            {
+                if (code.Trim() == PocketHex.Balance.BalanceSettings.DevCode)
+                {
+                    PocketHex.Balance.BalanceSettings.DevMode = true;
+                    Show(Tab.Game);
+                }
+                else if (wrong != null) wrong.text = "WRONG CODE";
+            }, 20f).Size(42f, 160f);
+            wrong = UiKit.Text(row, "", 16, UiKit.Red, TextAlignmentOptions.Left);
+            wrong.Size(40f).flexibleWidth = 1f;
         }
 
         private void BuildSound()
