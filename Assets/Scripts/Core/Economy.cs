@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace PocketHex.Core
 {
     /// <summary>
-    /// Числа экономики (баланс): деньги на старте, награда за победу, цены, рулетка.
-    /// Значения по умолчанию — здесь; в игре их подменяет ассет Resources/Balance/EconomyBalance или Developer mode.
+    /// Economy numbers (balance): starting money, win reward, prices, roulette.
+    /// Defaults live here; in the game they are replaced by the asset Resources/Balance/EconomyBalance or by Developer mode.
     /// </summary>
     [Serializable]
     public sealed class EconomyTuning
@@ -33,7 +33,7 @@ namespace PocketHex.Core
         }
     }
 
-    /// <summary>Действующие числа экономики (читают профиль, магазин и рулетка).</summary>
+    /// <summary>Current economy numbers (read by the profile, the shop and the roulette).</summary>
     public static class EconomyRules
     {
         private static EconomyTuning _t = new EconomyTuning();
@@ -41,7 +41,7 @@ namespace PocketHex.Core
         public static EconomyTuning Defaults => new EconomyTuning();
         public static EconomyTuning Current => _t;
 
-        /// <summary>Применить баланс (null — значения по умолчанию).</summary>
+        /// <summary>Apply the balance (null — default values).</summary>
         public static void Configure(EconomyTuning tuning) => _t = tuning?.Clone() ?? new EconomyTuning();
 
         public static int StartMoney => _t.startMoney;

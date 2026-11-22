@@ -4,14 +4,14 @@ using UnityEditor.Build.Reporting;
 
 namespace PocketHex.EditorTools
 {
-    /// <summary>Сборки игры (блок «Сборки» расширит это до Windows и Linux). Вызывается из меню или DevBridge.</summary>
+    /// <summary>Game builds (the "Builds" block will extend this to Windows and Linux). Called from the menu or DevBridge.</summary>
     public static class BuildTools
     {
         public const string IconPath = "Assets/Textures/Icon/AppIcon.png";
 
         /// <summary>
-        /// Иконка игры для Windows, macOS и Linux (одна картинка на все размеры; Unity сам делает .ico и .icns).
-        /// Исходник кадра — Art/Icon/icon_source.png (снят в игре: MenuBackdrop.CaptureIcon), скругление и поле — ffmpeg.
+        /// Game icon for Windows, macOS and Linux (one image for all sizes; Unity makes the .ico and .icns itself).
+        /// The source frame is Art/Icon/icon_source.png (captured in game: MenuBackdrop.CaptureIcon), rounding and margin — ffmpeg.
         /// </summary>
         [MenuItem("Billiardly/Поставить иконку игры", priority = 39)]
         public static void SetIconMenu() => UnityEngine.Debug.Log("[Billiardly] " + SetAppIcon());
@@ -31,7 +31,7 @@ namespace PocketHex.EditorTools
 
             var icon = AssetDatabase.LoadAssetAtPath<UnityEngine.Texture2D>(IconPath);
             if (icon == null) return "нет иконки " + IconPath;
-            // иконка по умолчанию (все платформы) и все размеры настольных систем
+            // default icon (all platforms) and every desktop size
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             var sizes = PlayerSettings.GetIconSizes(UnityEditor.Build.NamedBuildTarget.Standalone, IconKind.Any);
             var all = new UnityEngine.Texture2D[sizes.Length];
@@ -44,7 +44,7 @@ namespace PocketHex.EditorTools
         [MenuItem("Billiardly/Собрать для macOS (Builds/Mac)", priority = 40)]
         public static void BuildMacMenu() => UnityEngine.Debug.Log("[Billiardly] " + BuildMac());
 
-        /// <summary>Сборка для macOS в Builds/Mac/Billiardly.app. Возвращает итог одной строкой.</summary>
+        /// <summary>macOS build into Builds/Mac/Billiardly.app. Returns the result as one line.</summary>
         public static string BuildMac()
         {
             SceneBuilder.ApplyProductSettings();

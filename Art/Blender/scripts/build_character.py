@@ -1,17 +1,17 @@
 """
-Pocket Hex — персонаж (low-poly, в стиле картины на стене) для комнаты-хаба.
+Pocket Hex — a character (low-poly, in the style of the wall painting) for the hub room.
 
-Запуск в Blender (Scripting → Run Script) или через MCP:
+Run in Blender (Scripting → Run Script) or via MCP:
     exec(open("/Users/vidadi/Pool/Art/Blender/scripts/build_character.py").read())
 
-Создаёт сцену PH_Character и экспортирует Assets/Models/Character.fbx.
-Пол — Z = 0, лицо смотрит в −Y (в Unity — вперёд, +Z). Рост ≈ 1.78 м.
-Каждая часть — отдельный объект, его центр — в шарнире (Unity двигает части кодом, без скелета):
-  • Body (туловище, шея), LegL / LegR (центр — тазобедренный сустав), ArmL / ArmR (центр — плечо);
-  • Head (голова, лицо; центр — шея) и всё, что на голове: Hair, Brows_1..3, Mustache_1..5,
+Creates the PH_Character scene and exports Assets/Models/Character.fbx.
+Floor — Z = 0, the face looks toward −Y (forward, +Z in Unity). Height ≈ 1.78 m.
+Each part is a separate object pivoted at its joint (Unity moves the parts in code, without a skeleton):
+  • Body (torso, neck), LegL / LegR (pivot — hip joint), ArmL / ArmR (pivot — shoulder);
+  • Head (head, face; pivot — neck) and everything on the head: Hair, Brows_1..3, Mustache_1..5,
     Hat_Beanie, Hat_Cap, Hat_Fedora, Hat_TopHat, Hat_Crown, Hat_Pirate, Hat_Cowboy, Hat_Viking, Hat_Wizard,
-    Hat_Beret (центр — та же точка шеи).
-Материалы CH_Skin, CH_Shirt, CH_Hair перекрашиваются в Unity (кастомизация); у рубашки есть UV для узоров.
+    Hat_Beret (pivot — the same neck point).
+Materials CH_Skin, CH_Shirt, CH_Hair are recolored in Unity (customization); the shirt has UVs for patterns.
 """
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
@@ -91,7 +91,7 @@ def rod(p0, p1, r, material, seg=8, r1=None, smooth=True):
 
 
 def chain(points, r, material, seg=6):
-    """Изогнутая «нитка» из коротких цилиндров с шариками на стыках (брови, усы)."""
+    """A curved "thread" of short cylinders with balls at the joints (brows, mustaches)."""
     for a, b in zip(points, points[1:]):
         rod(a, b, r, material, seg)
     for p in points:
@@ -117,7 +117,7 @@ def lathe(profile, cx, cy, material, seg=14, smooth=True):
 
 
 def tube(path, radii, material, seg=12, smooth=True):
-    """Изогнутая труба по точкам пути с радиусом в каждой точке (0 — острый конец): рога, конус колпака, перо."""
+    """A curved tube along path points with a radius at each point (0 — a sharp tip): horns, the hat cone, a feather."""
     pts = [Vector(p) for p in path]
     n = len(pts)
     tans = []
@@ -155,8 +155,8 @@ def tube(path, radii, material, seg=12, smooth=True):
 
 
 def brim(z0, r_in, r_out, lift, thick, material, cy=0.005, nt=64, nr=6):
-    """Поля шляпы: кольцо от r_in до r_out(θ), высота z0 + lift(θ, t) (t = 0 у тульи, 1 — у края), толщина thick.
-    θ — угол вокруг головы (перед лица — −90°)."""
+    """Hat brim: a ring from r_in to r_out(θ), height z0 + lift(θ, t) (t = 0 at the crown, 1 at the edge), thickness thick.
+    θ — the angle around the head (front of the face — −90°)."""
     bm = bmesh.new()
     top, bot = [], []
     for i in range(nt):
@@ -183,7 +183,7 @@ def brim(z0, r_in, r_out, lift, thick, material, cy=0.005, nt=64, nr=6):
 
 
 def brim_edge(z0, r_out, lift, thick, cy=0.005, n=72):
-    """Точки по краю полей (посередине толщины) — для окантовки."""
+    """Points along the brim edge (mid-thickness) — for the trim."""
     pts = []
     for i in range(n + 1):
         th = 2 * math.pi * i / n
@@ -193,7 +193,7 @@ def brim_edge(z0, r_out, lift, thick, cy=0.005, n=72):
 
 
 def star(c, normal, r, thick, material):
-    """Пятиконечная звезда-пластинка, лицом по normal."""
+    """A five-pointed star plate facing normal."""
     nrm = Vector(normal).normalized()
     u = nrm.cross(Vector((0, 0, 1)))
     if u.length < 1e-4:
@@ -218,7 +218,7 @@ def star(c, normal, r, thick, material):
 
 
 def group(name, pivot):
-    """Собрать все созданные с прошлого вызова части в один объект с центром в шарнире pivot."""
+    """Join all parts created since the last call into one object pivoted at pivot."""
     parts = list(PARTS)
     PARTS.clear()
     for o in sc.objects:
@@ -229,7 +229,7 @@ def group(name, pivot):
     ob = bpy.context.view_layer.objects.active
     ob.name = name
     ob.data.name = name
-    # центр объекта — в шарнир
+    # object pivot — at the joint
     off = Vector(pivot)
     for v in ob.data.vertices:
         v.co -= off
@@ -238,7 +238,7 @@ def group(name, pivot):
 
 
 def shirt_uv(ob, z0=0.78, z1=1.46):
-    """UV для узоров рубашки: U — угол вокруг оси тела (перед — 0.25), V — высота."""
+    """UVs for shirt patterns: U — the angle around the body axis (front — 0.25), V — height."""
     me = ob.data
     if not me.uv_layers:
         me.uv_layers.new(name="UV")
@@ -255,23 +255,23 @@ def shirt_uv(ob, z0=0.78, z1=1.46):
             uv[li].uv = (u, v)
 
 
-# ----------------------------------------------------------------------------- тело
+# ----------------------------------------------------------------------------- body
 
-# ноги: штанина + ботинок (центр — тазобедренный сустав)
+# legs: trouser leg + boot (pivot — hip joint)
 for s, nm in ((1, "LegL"), (-1, "LegR")):
     hip = (s * 0.095, 0.0, 0.86)
     rod((hip[0], 0.0, 0.86), (hip[0], 0.0, 0.1), 0.082, "CH_Pants", 10, 0.074)
     ell((hip[0], -0.04, 0.06), (0.082, 0.13, 0.065), "CH_Boot", 12, 6)
     group(nm, hip)
 
-# туловище: рубашка, ремень, шея
+# torso: shirt, belt, neck
 lathe([(0.0, 0.78), (0.175, 0.78), (0.198, 0.98), (0.19, 1.3), (0.145, 1.42), (0.0, 1.45)], 0, 0, "CH_Shirt", 16)
 lathe([(0.178, 0.84), (0.19, 0.84), (0.192, 0.9), (0.18, 0.9)], 0, 0, "CH_Belt", 16)
 rod((0, 0, 1.38), (0, 0, 1.52), 0.06, "CH_Skin", 10)
 body = group("Body", (0.0, 0.0, 0.86))
 shirt_uv(body)
 
-# руки: рукав + кисть (центр — плечо)
+# arms: sleeve + hand (pivot — shoulder)
 for s, nm in ((1, "ArmL"), (-1, "ArmR")):
     sh = (s * 0.195, 0.0, 1.36)
     rod(sh, (s * 0.26, -0.02, 0.92), 0.055, "CH_Shirt", 10, 0.046)
@@ -279,88 +279,88 @@ for s, nm in ((1, "ArmL"), (-1, "ArmR")):
     arm = group(nm, sh)
     shirt_uv(arm)
 
-# ----------------------------------------------------------------------------- голова
+# ----------------------------------------------------------------------------- head
 
 NECK = (0.0, 0.0, 1.47)
-HZ = 1.65   # центр головы
-FY = -0.135  # плоскость лица (перед головы)
+HZ = 1.65   # head center
+FY = -0.135  # face plane (front of the head)
 
 ell((0, 0, HZ), (0.15, 0.14, 0.17), "CH_Skin", 16, 12)
-ell((0, FY + 0.005, HZ - 0.035), (0.035, 0.035, 0.04), "CH_Skin", 10, 8)         # нос
+ell((0, FY + 0.005, HZ - 0.035), (0.035, 0.035, 0.04), "CH_Skin", 10, 8)         # nose
 for s in (-1, 1):
-    ell((s * 0.148, 0.0, HZ), (0.022, 0.035, 0.045), "CH_Skin", 8, 6)             # уши
+    ell((s * 0.148, 0.0, HZ), (0.022, 0.035, 0.045), "CH_Skin", 8, 6)             # ears
     ell((s * 0.053, FY + 0.018, HZ + 0.02), (0.032, 0.016, 0.038), "CH_EyeWhite", 10, 6)
     ell((s * 0.05, FY + 0.005, HZ + 0.015), (0.014, 0.007, 0.017), "CH_Pupil", 8, 4)
 chain([(-0.05, FY + 0.035, HZ - 0.11), (0.0, FY + 0.024, HZ - 0.12), (0.05, FY + 0.035, HZ - 0.11)], 0.008, "CH_Mouth")
 group("Head", NECK)
 
-# волосы по умолчанию (когда нет шапки)
+# default hair (when there is no hat)
 ell((0, 0.012, HZ + 0.085), (0.153, 0.143, 0.1), "CH_Hair", 14, 8)
 ell((0, 0.06, HZ + 0.0), (0.15, 0.09, 0.12), "CH_Hair", 12, 8)
 group("Hair", NECK)
 
-# брови: три формы
+# brows: three shapes
 BZ = HZ + 0.072
-for s in (-1, 1):  # 1 — дугой
+for s in (-1, 1):  # 1 — arched
     chain([(s * 0.025, FY + 0.03, BZ - 0.005), (s * 0.055, FY + 0.022, BZ + 0.012), (s * 0.085, FY + 0.035, BZ - 0.004)], 0.009, "CH_Hair")
 group("Brows_1", NECK)
-for s in (-1, 1):  # 2 — густые
+for s in (-1, 1):  # 2 — bushy
     ell((s * 0.055, FY + 0.025, BZ + 0.002), (0.042, 0.016, 0.018), "CH_Hair", 10, 6)
 group("Brows_2", NECK)
-for s in (-1, 1):  # 3 — сердитые (наклон к переносице)
+for s in (-1, 1):  # 3 — angry (tilted toward the nose bridge)
     chain([(s * 0.022, FY + 0.028, BZ - 0.016), (s * 0.085, FY + 0.032, BZ + 0.014)], 0.011, "CH_Hair")
 group("Brows_3", NECK)
 
-# усы
+# mustaches
 MZ, MY = HZ - 0.072, FY + 0.002
-ell((0, MY, MZ), (0.075, 0.022, 0.022), "CH_Hair", 12, 6)                          # 1 — классические
+ell((0, MY, MZ), (0.075, 0.022, 0.022), "CH_Hair", 12, 6)                          # 1 — classic
 group("Mustache_1", NECK)
-chain([(-0.055, MY + 0.004, MZ + 0.002), (0.0, MY - 0.002, MZ + 0.006), (0.055, MY + 0.004, MZ + 0.002)], 0.007, "CH_Hair")  # 2 — тонкие
+chain([(-0.055, MY + 0.004, MZ + 0.002), (0.0, MY - 0.002, MZ + 0.006), (0.055, MY + 0.004, MZ + 0.002)], 0.007, "CH_Hair")  # 2 — thin
 group("Mustache_2", NECK)
-ell((0, MY, MZ - 0.012), (0.1, 0.03, 0.038), "CH_Hair", 12, 8)                    # 3 — моржовые
+ell((0, MY, MZ - 0.012), (0.1, 0.03, 0.038), "CH_Hair", 12, 8)                    # 3 — walrus
 for s in (-1, 1):
     ell((s * 0.07, MY + 0.008, MZ - 0.04), (0.035, 0.022, 0.03), "CH_Hair", 8, 6)
 group("Mustache_3", NECK)
-ell((0, MY, MZ), (0.05, 0.02, 0.02), "CH_Hair", 10, 6)                           # 4 — «руль» с завитками (платные)
+ell((0, MY, MZ), (0.05, 0.02, 0.02), "CH_Hair", 10, 6)                           # 4 — "handlebar" with curls (paid)
 for s in (-1, 1):
     pts = [(s * 0.04, MY, MZ), (s * 0.09, MY + 0.005, MZ - 0.005), (s * 0.125, MY + 0.012, MZ + 0.015),
            (s * 0.13, MY + 0.015, MZ + 0.045), (s * 0.11, MY + 0.015, MZ + 0.05), (s * 0.105, MY + 0.013, MZ + 0.033)]
     chain(pts, 0.011, "CH_Hair")
 group("Mustache_4", NECK)
-ell((0, MY, MZ), (0.06, 0.02, 0.018), "CH_Hair", 10, 6)                          # 5 — «Фу Манчу» до подбородка (платные)
+ell((0, MY, MZ), (0.06, 0.02, 0.018), "CH_Hair", 10, 6)                          # 5 — "Fu Manchu" down to the chin (paid)
 for s in (-1, 1):
     chain([(s * 0.05, MY, MZ - 0.005), (s * 0.06, MY + 0.005, MZ - 0.06), (s * 0.058, MY + 0.01, MZ - 0.12), (s * 0.05, MY + 0.015, MZ - 0.17)],
           0.009, "CH_Hair")
 group("Mustache_5", NECK)
 
-# ----------------------------------------------------------------------------- головные уборы
+# ----------------------------------------------------------------------------- hats
 
 TOPZ = HZ + 0.15
-# шапка-бини с помпоном и отворотом
+# beanie with a pompom and a cuff
 ell((0, 0.008, TOPZ - 0.005), (0.158, 0.15, 0.115), "CH_Beanie", 14, 8)
 lathe([(0.156, TOPZ - 0.052), (0.166, TOPZ - 0.052), (0.166, TOPZ - 0.005), (0.156, TOPZ - 0.005)], 0, 0.008, "CH_Beanie", 16)
 ell((0, 0.008, TOPZ + 0.115), (0.045, 0.045, 0.045), "CH_Pom", 10, 6)
 group("Hat_Beanie", NECK)
 
-# кепка: купол и козырёк вперёд
+# cap: dome and a visor pointing forward
 ell((0, 0.01, TOPZ - 0.015), (0.158, 0.15, 0.095), "CH_Cap", 14, 8)
 ell((0, -0.17, TOPZ - 0.04), (0.11, 0.09, 0.013), "CH_Cap", 12, 4)
 ell((0, 0.01, TOPZ + 0.08), (0.018, 0.018, 0.012), "CH_Cap", 6, 4)
 group("Hat_Cap", NECK)
 
-# шляпа-федора: поля, тулья, лента
+# fedora: brim, crown, band
 lathe([(0.0, TOPZ - 0.04), (0.24, TOPZ - 0.045), (0.25, TOPZ - 0.035), (0.0, TOPZ - 0.03)], 0, 0.005, "CH_Fedora", 18)
 lathe([(0.15, TOPZ - 0.04), (0.145, TOPZ + 0.08), (0.12, TOPZ + 0.11), (0.0, TOPZ + 0.095)], 0, 0.005, "CH_Fedora", 16)
 lathe([(0.152, TOPZ - 0.03), (0.155, TOPZ - 0.03), (0.152, TOPZ + 0.01), (0.149, TOPZ + 0.01)], 0, 0.005, "CH_HatBand", 16)
 group("Hat_Fedora", NECK)
 
-# цилиндр (платный)
+# top hat (paid)
 lathe([(0.0, TOPZ - 0.04), (0.23, TOPZ - 0.045), (0.235, TOPZ - 0.032), (0.0, TOPZ - 0.028)], 0, 0.005, "CH_TopHat", 18)
 lathe([(0.14, TOPZ - 0.035), (0.135, TOPZ + 0.2), (0.15, TOPZ + 0.23), (0.0, TOPZ + 0.232)], 0, 0.005, "CH_TopHat", 16)
 lathe([(0.139, TOPZ - 0.025), (0.142, TOPZ - 0.025), (0.141, TOPZ + 0.02), (0.138, TOPZ + 0.02)], 0, 0.005, "CH_Gem", 16)
 group("Hat_TopHat", NECK)
 
-# корона (платная): золотой обод с зубцами и камнями
+# crown (paid): a gold band with points and gems
 lathe([(0.145, TOPZ - 0.04), (0.155, TOPZ - 0.04), (0.16, TOPZ + 0.03), (0.15, TOPZ + 0.03)], 0, 0.005, "CH_Gold", 16)
 for k in range(6):
     a = 2 * math.pi * k / 6 + math.pi / 2
@@ -370,8 +370,8 @@ for k in range(6):
     ell((cx * 1.04, cy * 1.04 - 0.0002, TOPZ - 0.005), (0.016, 0.01, 0.016), "CH_Gem", 6, 4)
 group("Hat_Crown", NECK)
 
-# пиратская треуголка (платная): мягкая тулья, поля загнуты вверх с трёх сторон (углы — вперёд и назад-вбок),
-# золотая окантовка по краю, спереди — череп с костями, сбоку — красное перо
+# pirate tricorne (paid): soft crown, brim turned up on three sides (corners — front and back-sideways),
+# gold trim along the edge, a skull and bones in front, a red feather on the side
 PZ = TOPZ - 0.03
 
 
@@ -398,7 +398,7 @@ brim(PZ, 0.15, pirate_r, pirate_lift, 0.012, "CH_Pirate", nt=72, nr=7)
 edge = brim_edge(PZ, pirate_r, pirate_lift, 0.012, n=72)
 for p0, p1 in zip(edge, edge[1:]):
     rod(p0, p1, 0.0085, "CH_Gold", 6)
-# череп и кости на тулье спереди
+# skull and bones on the front of the crown
 SY, SZ = -0.158, PZ + 0.075
 for s in (-1, 1):
     rod((s * -0.048, SY + 0.004, SZ - 0.042), (s * 0.048, SY + 0.004, SZ + 0.036), 0.0065, "CH_Bone", 6)
@@ -410,13 +410,13 @@ ell((0, SY - 0.002, SZ - 0.022), (0.019, 0.011, 0.012), "CH_Bone", 10, 6)
 for s in (-1, 1):
     ell((s * 0.012, SY - 0.017, SZ + 0.008), (0.009, 0.004, 0.01), "CH_Pupil", 8, 4)
 ell((0, SY - 0.017, SZ - 0.008), (0.004, 0.003, 0.005), "CH_Pupil", 6, 4)
-# перо
+# feather
 tube([(0.125, 0.07, PZ + 0.05), (0.145, 0.095, PZ + 0.1), (0.16, 0.13, PZ + 0.15), (0.165, 0.175, PZ + 0.195),
       (0.155, 0.22, PZ + 0.23), (0.135, 0.265, PZ + 0.25), (0.11, 0.3, PZ + 0.255)],
      [0.005, 0.014, 0.02, 0.021, 0.017, 0.01, 0.0], "CH_Feather", 12)
 group("Hat_Pirate", NECK)
 
-# ковбойская шляпа (платная): тулья с вмятиной, поля загнуты по бокам, кожаная лента с пряжкой
+# cowboy hat (paid): crown with a dent, brim curled up at the sides, a leather band with a buckle
 CZ = TOPZ - 0.035
 
 
@@ -437,7 +437,7 @@ for p0, p1 in zip(edge, edge[1:]):
     rod(p0, p1, 0.0055, "CH_Leather", 6)
 group("Hat_Cowboy", NECK)
 
-# шлем викинга (платный): стальной купол, кожаный обод с заклёпками, перекрестье, наносник и рога
+# viking helmet (paid): a steel dome, a leather band with rivets, a cross brace, a nose guard and horns
 VZ = TOPZ - 0.07
 lathe([(0.168, VZ), (0.168, VZ + 0.05), (0.156, VZ + 0.12), (0.122, VZ + 0.18), (0.066, VZ + 0.216), (0.0, VZ + 0.226)], 0, 0.005, "CH_Steel", 22)
 lathe([(0.168, VZ - 0.006), (0.177, VZ - 0.006), (0.177, VZ + 0.036), (0.168, VZ + 0.036)], 0, 0.005, "CH_Leather", 22)
@@ -460,7 +460,7 @@ for s in (-1, 1):
     tube([(s * 0.152, 0.0, VZ + 0.06), (s * 0.185, -0.002, VZ + 0.07)], [0.048, 0.046], "CH_Gold", 14)
 group("Hat_Viking", NECK)
 
-# колпак волшебника (платный): широкие волнистые поля, загнутый конус, золотая лента и звёзды
+# wizard hat (paid): a wide wavy brim, a bent cone, a gold band and stars
 WZ = TOPZ - 0.035
 brim(WZ, 0.14, lambda th: 0.265, lambda th, t: -0.025 * t ** 1.5 + 0.014 * math.sin(5 * th) * t ** 2, 0.01, "CH_Wizard", nt=72, nr=6)
 tube([(0, 0.005, WZ - 0.01), (0, 0.01, WZ + 0.12), (0, 0.03, WZ + 0.24), (0, 0.08, WZ + 0.33), (0, 0.15, WZ + 0.37), (0, 0.21, WZ + 0.355)],
@@ -472,7 +472,7 @@ for h, rr, cy, ang, size in ((WZ + 0.075, 0.148, 0.007, -150, 0.026), (WZ + 0.13
     star((rr * math.cos(a) * 1.01, cy + rr * math.sin(a) * 1.01, h), d, size, 0.006, "CH_Gold")
 group("Hat_Wizard", NECK)
 
-# берет (платный): мягкий блин одним куском, сдвинут набок, с хвостиком
+# beret (paid): a soft flat piece in one part, tilted to the side, with a little stalk
 beret = lathe([(0.152, TOPZ - 0.062), (0.158, TOPZ - 0.04), (0.185, TOPZ - 0.008), (0.198, TOPZ + 0.014), (0.175, TOPZ + 0.04),
                (0.105, TOPZ + 0.06), (0.0, TOPZ + 0.066)], 0, 0.005, "CH_Beret", 22)
 tilt, pivot = Matrix.Rotation(math.radians(-12), 3, 'Y'), Vector((0, 0.005, TOPZ - 0.062))
@@ -481,7 +481,7 @@ for v in beret.data.vertices:
 ell(tilt @ (Vector((0, 0.005, TOPZ + 0.08)) - pivot) + pivot, (0.011, 0.011, 0.02), "CH_Beret", 6, 4)
 group("Hat_Beret", NECK)
 
-# ----------------------------------------------------------------------------- экспорт
+# ----------------------------------------------------------------------------- export
 
 names = ["Body", "LegL", "LegR", "ArmL", "ArmR", "Head", "Hair", "Brows_1", "Brows_2", "Brows_3",
          "Mustache_1", "Mustache_2", "Mustache_3", "Mustache_4", "Mustache_5",

@@ -7,21 +7,21 @@ using UnityEngine.InputSystem.Controls;
 
 namespace PocketHex.App
 {
-    /// <summary>Действия, которые игрок может переназначить на другую клавишу (Settings → CONTROLS).</summary>
+    /// <summary>Actions the player can rebind to another key (Settings → CONTROLS).</summary>
     public enum Control
     {
-        // в комнате
+        // in the room
         MoveForward, MoveBack, MoveLeft, MoveRight, Run, Interact, StandUp, CopyCode, Chat,
-        // у стола
+        // at the table
         WalkLeft, WalkRight, PreciseAim, CancelShot, SpeedUp, CameraView, CardsInfo,
-        // карты
+        // cards
         CardLeft, CardRight, CardPlay, CardsDone, PocketBack,
     }
 
     /// <summary>
-    /// Клавиши управления: по умолчанию — как было, игрок может переназначить (сохраняется в PlayerPrefs).
-    /// Скрипты спрашивают не «нажата ли E», а «нажато ли действие Interact». Левый Shift/Ctrl/Alt
-    /// принимает и правый, Enter — и Enter на цифровой клавиатуре. Мышь и Esc не переназначаются.
+    /// Control keys: defaults are as before, the player can rebind them (saved in PlayerPrefs).
+    /// Scripts ask not "is E pressed" but "is the Interact action pressed". Left Shift/Ctrl/Alt
+    /// also accept the right one, Enter also accepts numpad Enter. The mouse and Esc are not rebindable.
     /// </summary>
     public static class Controls
     {
@@ -66,7 +66,7 @@ namespace PocketHex.App
         private static readonly Dictionary<Control, Key> Cache = new Dictionary<Control, Key>();
         private static string PrefKey(Control c) => "BL_Key_" + c;
 
-        /// <summary>Клавиша действия (переназначенная или по умолчанию).</summary>
+        /// <summary>The action's key (rebound or default).</summary>
         public static Key KeyOf(Control c)
         {
             if (Cache.TryGetValue(c, out var k)) return k;
@@ -90,13 +90,13 @@ namespace PocketHex.App
             Cache.Clear();
         }
 
-        /// <summary>Клавиша зажата.</summary>
+        /// <summary>The key is held.</summary>
         public static bool Held(Control c) => Any(c, k => k.isPressed);
 
-        /// <summary>Клавишу нажали в этом кадре.</summary>
+        /// <summary>The key was pressed this frame.</summary>
         public static bool Pressed(Control c) => Any(c, k => k.wasPressedThisFrame);
 
-        /// <summary>Клавишу отпустили в этом кадре.</summary>
+        /// <summary>The key was released this frame.</summary>
         public static bool Released(Control c) => Any(c, k => k.wasReleasedThisFrame);
 
         private static bool Any(Control c, Func<KeyControl, bool> test)
@@ -110,7 +110,7 @@ namespace PocketHex.App
             return twin != Key.None && test(kb[twin]);
         }
 
-        /// <summary>Парная клавиша: левый Shift — правый Shift, Enter — Enter на цифровой клавиатуре.</summary>
+        /// <summary>The twin key: left Shift — right Shift, Enter — numpad Enter.</summary>
         private static Key Twin(Key key) => key switch
         {
             Key.LeftShift => Key.RightShift,
@@ -123,7 +123,7 @@ namespace PocketHex.App
             _ => Key.None,
         };
 
-        /// <summary>Название клавиши для подсказок: «E», «SHIFT», «TAB».</summary>
+        /// <summary>Key name for hints: «E», «SHIFT», «TAB».</summary>
         public static string Name(Control c) => KeyName(KeyOf(c));
 
         public static string KeyName(Key key) => key switch
@@ -144,7 +144,7 @@ namespace PocketHex.App
             _ => key.ToString().ToUpperInvariant().Replace("DIGIT", ""),
         };
 
-        /// <summary>Какую клавишу нажали в этом кадре (для переназначения в настройках); None — никакую.</summary>
+        /// <summary>Which key was pressed this frame (for rebinding in the settings); None — none.</summary>
         public static Key PressedKeyThisFrame()
         {
             var kb = Keyboard.current;

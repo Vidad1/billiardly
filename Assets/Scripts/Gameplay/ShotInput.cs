@@ -10,19 +10,19 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Удар игрока, чей сейчас ход (очерёдностью управляет GameManager):
-    ///  • A/D — свободно скользить вокруг стола (Shift — медленно), камера едет следом (стрелки — выбор карт);
-    ///  • мышь — направление удара от битка;
-    ///  • зажать ЛКМ — набор силы, отпустить — удар; E — отменить набранный удар;
-    ///  • Tab — обзор всего стола; пробел, пока катятся шары, — ускорить ×4.
-    /// Ходом бота управляет PlayBotShot: кий плавно доворачивается и набирает силу у всех на виду.
+    /// The shot of the player whose turn it is (GameManager runs the turn order). Keys are rebindable (Controls); defaults:
+    ///  • A/D — slide freely around the table (Shift — slowly), the camera follows (arrows choose cards);
+    ///  • mouse — shot direction from the cue ball;
+    ///  • hold LMB — charge, release — shoot; E — cancel the charged shot;
+    ///  • Ctrl — overview of the whole table; Shift while the balls roll — speed up ×4; hold Tab — active cards.
+    /// The bot's turn is run by PlayBotShot: the cue turns smoothly and charges in full view of everyone.
     /// </summary>
     public sealed class ShotInput : MonoBehaviour
     {
         private const float ChargeSeconds = 1.4f;
-        private const float SlideMetersPerSecond = 1.6f; // скорость обхода стола
-        private const float AimLineLength = 0.48f;       // длина линии прицела, м
-        private const float MaxElevation = 11f;          // максимальный подъём кия у борта, градусы
+        private const float SlideMetersPerSecond = 1.6f; // speed of walking around the table
+        private const float AimLineLength = 0.48f;       // aim line length, m
+        private const float MaxElevation = 11f;          // maximum cue elevation at a cushion, degrees
 
         private GameManager _game;
         private TablePhysics _table;
@@ -44,24 +44,24 @@ namespace PocketHex.Gameplay
         private int _seatTarget;
         private float _seatPos;
 
-        // эффекты карт на текущий удар
+        // card effects on the current shot
         private float _aimLineScale = 1f;
         private float _wobbleDegrees;
 
         public float SeatPosition => _seatPos;
         public bool IsCharging => _charging;
 
-        /// <summary>Пока идёт окно карт: можно целиться и ходить, но не бить.</summary>
+        /// <summary>While the card window is open: you can aim and walk, but not shoot.</summary>
         public bool AimLocked { get; set; }
 
-        /// <summary>Эффекты карт: длина линии прицела и «дрожь» прицела.</summary>
+        /// <summary>Card effects: aim line length and aim "wobble".</summary>
         public void SetModifiers(float aimLineScale, float wobbleDegrees)
         {
             _aimLineScale = aimLineScale;
             _wobbleDegrees = wobbleDegrees;
         }
 
-        /// <summary>Угол с учётом дрожи рук (карта Shaky Hands): прицел плавно «гуляет».</summary>
+        /// <summary>The angle including hand wobble (Shaky Hands card): the aim drifts smoothly.</summary>
         private float EffectiveAngle
         {
             get
@@ -83,7 +83,7 @@ namespace PocketHex.Gameplay
             _aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             _aimLine.transform.SetParent(transform, false);
             _aimLine.positionCount = 2;
-            // линия прицела: яркая и потолще, с тёмной каймой — видна и на светлом сукне, и издалека
+            // aim line: bright and a bit thicker, with a dark edge — visible on the light cloth and from afar
             _aimLine.widthMultiplier = 0.007f;
             _aimLine.numCapVertices = 4;
             _aimLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -99,7 +99,7 @@ namespace PocketHex.Gameplay
             _aimEdge.enabled = false;
         }
 
-        /// <summary>Передать удар игроку: его кий, его позиция у стола; human = false — бьёт бот.</summary>
+        /// <summary>Hand the shot to a player: their cue, their table spot; human = false — a bot shoots.</summary>
         public void BeginTurn(PlayerInfo player, PlayerCue cue, bool human, float seatPosition, bool instantCamera)
         {
             _player = player;
@@ -114,10 +114,10 @@ namespace PocketHex.Gameplay
             _seatTarget = Mathf.RoundToInt(_seatPos) % SeatCount;
             AimFromSeat();
             UpdateSeatCamera(instantCamera);
-            _camera3D?.ApplyPreferred(); // вид сверху, если игрок оставил его клавишей Tab
+            _camera3D?.ApplyPreferred(); // top view, if the player left it on with the camera view key
         }
 
-        /// <summary>Удар сделан или ход закончился: управление отключается, позиция у стола запоминается.</summary>
+        /// <summary>The shot is made or the turn is over: control is turned off, the table spot is remembered.</summary>
         public void EndTurn()
         {
             _active = false;
@@ -128,8 +128,8 @@ namespace PocketHex.Gameplay
 
         private int SeatCount => _game.Seats.Count;
 
-        // Зритель — игрок за этим компьютером. Когда бьёт кто-то другой (бот), камера стоит у его собственной точки,
-        // и он может ходить вокруг стола (A / D); там же он начнёт свой следующий ход.
+        // The viewer is the player at this computer. When someone else (a bot) shoots, the camera stands at the viewer's own spot,
+        // and they can walk around the table (A / D); their next turn starts there.
         private PlayerInfo _viewer;
         private float _viewSeat;
 
@@ -142,25 +142,25 @@ namespace PocketHex.Gameplay
             _viewSeat = Mathf.Repeat(seat, Mathf.Max(1, SeatCount));
         }
 
-        /// <summary>Камера сейчас у зрителя (бьёт не человек за этим компьютером, или шары катятся).</summary>
+        /// <summary>The camera belongs to the viewer now (the shooter is not the human at this computer, or the balls are rolling).</summary>
         private bool Watching => _viewer != null && !(_active && _humanControl);
 
         private void Update()
         {
             if (_table == null || _player == null) return;
             if (_camera == null) _camera = Camera.main;
-            var kb = ChatBox.Captures ? null : Keyboard.current; // пока пишут в чат — клавиши не трогаем
+            var kb = ChatBox.Captures ? null : Keyboard.current; // while typing in chat — keys are ignored
             var mouse = Mouse.current;
 
-            // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
-            if (GameManager.Paused) return; // окно «выйти из партии?» — время стоит, ввод не работает
-            // в сети не ускоряем: шары считает хост, у всех должно идти одно время
+            // the speed-up key speeds up only rolling balls
+            if (GameManager.Paused) return; // the "leave the match?" window — time is stopped, input doesn't work
+            // no speed-up online: the host computes the balls, everyone must have the same time
             Time.timeScale = kb != null && Controls.Held(Control.SpeedUp) && _table.ShotInProgress && !_game.Online ? 4f : 1f;
             if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
-            bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // A / D сейчас выбирают карту
+            bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // the walk keys are choosing a card now
             if (human && !cardsBusy) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
             if (Watching && !cardsBusy) SlideView(kb);
@@ -168,10 +168,10 @@ namespace PocketHex.Gameplay
 
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
-            _aimLine.enabled = canAim && human && _aimLineScale > 0f; // Blind Aim — линии нет
+            _aimLine.enabled = canAim && human && _aimLineScale > 0f; // Blind Aim — no line
             _aimEdge.enabled = _aimLine.enabled;
             if (_cue != null) _cue.SetVisible(canAim);
-            // Пока целятся — камера смотрит на биток, пока шары катятся — на центр стола.
+            // While aiming the camera looks at the cue ball, while the balls roll — at the table center.
             _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
             if (!canAim)
             {
@@ -180,7 +180,7 @@ namespace PocketHex.Gameplay
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            bool info = CardController.InfoOpen; // зажат Tab: курсор — для наведения на карты, кий стоит
+            bool info = CardController.InfoOpen; // the cards info key is held: the cursor is for hovering cards, the cue stays still
             if (human && mouse != null && !info)
             {
                 if (Cursor.lockState == CursorLockMode.Locked) TurnAim(mouse, kb, cuePos);
@@ -196,7 +196,7 @@ namespace PocketHex.Gameplay
             UpdateVisuals(cuePos);
         }
 
-        /// <summary>Начальное направление кия — от точки игрока через биток.</summary>
+        /// <summary>Initial cue direction — from the player's spot through the cue ball.</summary>
         private void AimFromSeat()
         {
             var cueBall = _table.CueBall;
@@ -206,18 +206,18 @@ namespace PocketHex.Gameplay
             if (d.sqrMagnitude > 1e-6f) _angle = Mathf.Atan2(d.y, d.x);
         }
 
-        // ------------------------------------------------------------------ точки у стола
+        // ------------------------------------------------------------------ table spots
 
         /// <summary>
-        /// Свободное скольжение: пока зажата A/D (←/→), камера едет по периметру и останавливается где угодно.
-        /// Shift — медленно, для точной подстройки. Ближайшая «точка» (для сети и бота) — округление позиции.
+        /// Free sliding: while a walk key is held, the camera moves along the perimeter and stops anywhere.
+        /// The precise key (Shift) — slowly, for fine adjustment. The nearest "spot" (for the network and the bot) is the rounded position.
         /// </summary>
         private void HandleSeatSliding(Keyboard kb)
         {
             int dir = 0;
             if (kb != null && !_charging)
             {
-                if (Controls.Held(Control.WalkLeft)) dir -= 1; // стрелки заняты выбором карт
+                if (Controls.Held(Control.WalkLeft)) dir -= 1; // the arrows are busy choosing cards
                 if (Controls.Held(Control.WalkRight)) dir += 1;
             }
 
@@ -228,12 +228,12 @@ namespace PocketHex.Gameplay
             if (nearest != _seatTarget && _game.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
         }
 
-        // ------------------------------------------------------------------ сеть: прицел другого человека
+        // ------------------------------------------------------------------ network: another person's aim
 
         private bool _hasRemoteAim;
         private float _remoteSeat, _remoteAngle, _remotePower;
 
-        /// <summary>Прицел того, кто бьёт на другом компьютере (приходит ~15 раз в секунду).</summary>
+        /// <summary>The aim of whoever shoots on another computer (arrives ~15 times per second).</summary>
         public void SetRemoteAim(float seat, float angle, float power)
         {
             if (!_active || _humanControl) return;
@@ -249,7 +249,7 @@ namespace PocketHex.Gameplay
             _remotePower = power;
         }
 
-        /// <summary>Плавно повторять чужой прицел: где стоит, куда целится, сколько набрал силы.</summary>
+        /// <summary>Smoothly follow someone else's aim: where they stand, where they aim, how much power they charged.</summary>
         private void FollowRemoteAim()
         {
             float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
@@ -259,7 +259,7 @@ namespace PocketHex.Gameplay
             _power = _remotePower;
         }
 
-        /// <summary>Свой прицел — для отправки остальным (если сейчас бьёт этот игрок).</summary>
+        /// <summary>Our own aim — to send to the others (if this player is shooting now).</summary>
         public bool TryGetLocalAim(out float seat, out float angle, out float power)
         {
             seat = _seatPos;
@@ -268,7 +268,7 @@ namespace PocketHex.Gameplay
             return _active && _humanControl;
         }
 
-        /// <summary>Зритель ходит вокруг стола, пока бьёт другой игрок.</summary>
+        /// <summary>The viewer walks around the table while another player shoots.</summary>
         private void SlideView(Keyboard kb)
         {
             if (kb == null) return;
@@ -278,7 +278,7 @@ namespace PocketHex.Gameplay
             _viewSeat = Mathf.Repeat(_viewSeat + dir * speed * Time.unscaledDeltaTime, SeatCount);
         }
 
-        /// <summary>Расстояние между соседними точками по периметру, м.</summary>
+        /// <summary>Distance between neighbouring spots along the perimeter, m.</summary>
         private float SeatSpacing
         {
             get
@@ -306,13 +306,13 @@ namespace PocketHex.Gameplay
             _camera3D.FollowSeat(seat.Position, seat.FacingAngle, instant);
         }
 
-        // ------------------------------------------------------------------ удар человека
+        // ------------------------------------------------------------------ human shot
 
         private void HandleCharge(Keyboard kb, Mouse mouse)
         {
             if (mouse == null) return;
 
-            // E — отменить набранный удар; новый набор только после отпускания кнопки мыши.
+            // The cancel key — cancel the charged shot; a new charge only after the mouse button is released.
             if (_charging && kb != null && Controls.Pressed(Control.CancelShot))
             {
                 _charging = false;
@@ -342,23 +342,23 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Отменить набор силы (например, когда вышло время хода).</summary>
+        /// <summary>Cancel the power charge (e.g. when the turn time runs out).</summary>
         public void CancelCharge()
         {
             _charging = false;
             _power = 0f;
         }
 
-        // ------------------------------------------------------------------ удар бота
+        // ------------------------------------------------------------------ bot shot
 
-        /// <summary>Бот: плавно довернуть кий к нужному углу, набрать силу и ударить.</summary>
+        /// <summary>Bot: smoothly turn the cue to the needed angle, charge the power and shoot.</summary>
         public void PlayBotShot(float angle, float power) => StartCoroutine(BotShotRoutine(angle, power));
 
         private IEnumerator BotShotRoutine(float targetAngle, float targetPower)
         {
             yield return new WaitForSeconds(0.3f);
 
-            // Обойти стол: встать на линию удара позади битка (как сделал бы человек).
+            // Walk around the table: stand on the shot line behind the cue ball (as a human would).
             var cueBall = _table.CueBall;
             if (cueBall != null && !cueBall.Pocketed)
             {
@@ -409,7 +409,7 @@ namespace PocketHex.Gameplay
             _power = 0f;
         }
 
-        // ------------------------------------------------------------------ кий и прицел
+        // ------------------------------------------------------------------ cue and aim
 
         private void UpdateVisuals(Vector2 cuePos)
         {
@@ -417,11 +417,11 @@ namespace PocketHex.Gameplay
             float r = spec.ballRadius;
             float angle = EffectiveAngle;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            // линия не длиннее, чем до борта (центр шара не заходит за нос борта): длинная Long Sight не вылезает за стол
+            // the line is no longer than the distance to the cushion (the ball center doesn't pass the cushion nose): a long Long Sight stays on the table
             var end = cuePos + dir * Mathf.Min(AimLineLength * _aimLineScale, DistanceToRail(cuePos, dir));
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
             _aimLine.SetPosition(1, _table.ToWorld(end, r));
-            _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // кайма — чуть ниже и шире
+            _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // edge — slightly lower and wider
             _aimEdge.SetPosition(1, _table.ToWorld(end, r - 0.002f));
 
             if (_cue == null) return;
@@ -431,7 +431,7 @@ namespace PocketHex.Gameplay
             _cue.SetElevation(ElevationFor(cuePos, dir, pull));
         }
 
-        /// <summary>Сколько может прокатиться центр шара из point в направлении dir до борта (с учётом радиуса шара).</summary>
+        /// <summary>How far a ball center can roll from point in direction dir before the cushion (accounting for the ball radius).</summary>
         private float DistanceToRail(Vector2 point, Vector2 dir)
         {
             var spec = _table.Table;
@@ -442,8 +442,8 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Наклон кия: базовый угол, но если биток у борта — поднимаем кий ровно настолько,
-        /// чтобы он прошёл над бортом и не «нырял» в стол.
+        /// Cue elevation: the base angle, but if the cue ball is at a cushion — raise the cue just enough
+        /// for it to pass over the cushion and not "dive" into the table.
         /// </summary>
         private float ElevationFor(Vector2 cuePos, Vector2 dir, float pull)
         {
@@ -452,15 +452,15 @@ namespace PocketHex.Gameplay
             float dx = Mathf.Abs(back.x) > 1e-5f ? ((back.x > 0 ? spec.HalfLength : -spec.HalfLength) - cuePos.x) / back.x : float.MaxValue;
             float dy = Mathf.Abs(back.y) > 1e-5f ? ((back.y > 0 ? spec.HalfWidth : -spec.HalfWidth) - cuePos.y) / back.y : float.MaxValue;
             float toRail = Mathf.Max(0.01f, Mathf.Min(dx, dy) - spec.ballRadius - pull);
-            float clearance = spec.cushionHeight + 0.012f - spec.ballRadius; // верх борта + небольшой запас
+            float clearance = spec.cushionHeight + 0.012f - spec.ballRadius; // top of the cushion + a small margin
             float needed = Mathf.Atan2(clearance, toRail) * Mathf.Rad2Deg;
-            // Не выше MaxElevation: иначе кий закрывает камеру и линию прицела (лёгкое касание борта допустимо).
+            // Not above MaxElevation: otherwise the cue covers the camera and the aim line (a light touch of the cushion is fine).
             return Mathf.Clamp(Mathf.Max(_cue.DefaultElevation, needed), 0f, MaxElevation);
         }
 
         /// <summary>
-        /// Курсор скрыт и захвачен (матч): мышь влево-вправо поворачивает кий вокруг битка — в любую сторону,
-        /// даже туда, где точки стола нет на экране. Shift — медленно, для точного прицела.
+        /// The cursor is hidden and locked (match): moving the mouse left-right turns the cue around the cue ball — in any direction,
+        /// even where there is no table point on the screen. The precise key (Shift) — slowly, for exact aiming.
         /// </summary>
         private void TurnAim(Mouse mouse, Keyboard kb, Vector2 cuePos)
         {
@@ -473,17 +473,17 @@ namespace PocketHex.Gameplay
             float side;
             if (_camera3D != null && _camera3D.IsOverview)
             {
-                // Вид сверху: мышь вправо — кий всегда по часовой стрелке на экране. Знак «куда едет конец линии»
-                // здесь не годится: когда линия смотрит вбок экрана, он переворачивается и кий упирается в «границу».
+                // Top view: mouse right always turns the cue clockwise on screen. The "where the line end moves" sign
+                // doesn't work here: when the line points sideways on screen it flips and the cue gets stuck at a "border".
                 var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
                 var a = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + dir * 0.1f, 0f)) - c;
                 var b = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + (dir + tangent * 0.05f).normalized * 0.1f, 0f)) - c;
-                float ccw = a.x * b.y - a.y * b.x; // > 0 — рост угла крутит линию против часовой (экранная Y — вверх)
+                float ccw = a.x * b.y - a.y * b.x; // > 0 — a growing angle turns the line counter-clockwise (screen Y is up)
                 side = ccw > 0f ? -1f : 1f;
             }
             else
             {
-                // Вид от игрока: камера за битком, конец линии едет туда же, куда мышь
+                // Player view: the camera is behind the cue ball, the line end moves the same way as the mouse
                 var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
                 side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
             }
@@ -503,7 +503,7 @@ namespace PocketHex.Gameplay
             return true;
         }
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
         public static string DebugBreakShot()
         {
@@ -546,14 +546,14 @@ namespace PocketHex.Gameplay
             return $"точка {input._seatTarget}";
         }
 
-        // ------------------------------------------------------------------ индикатор силы
+        // ------------------------------------------------------------------ power indicator
 
         private static readonly (float t, Color c)[] PowerGradient =
         {
-            (0f, new Color(0.36f, 0.84f, 0.36f)),    // зелёный
-            (0.4f, new Color(1f, 0.86f, 0.22f)),     // жёлтый
-            (0.7f, new Color(1f, 0.55f, 0.16f)),     // оранжевый
-            (1f, new Color(0.93f, 0.22f, 0.2f)),     // красный
+            (0f, new Color(0.36f, 0.84f, 0.36f)),    // green
+            (0.4f, new Color(1f, 0.86f, 0.22f)),     // yellow
+            (0.7f, new Color(1f, 0.55f, 0.16f)),     // orange
+            (1f, new Color(0.93f, 0.22f, 0.2f)),     // red
         };
 
         public static Color PowerColor(float p)
@@ -569,7 +569,7 @@ namespace PocketHex.Gameplay
             return PowerGradient[PowerGradient.Length - 1].c;
         }
 
-        /// <summary>Мультяшная шкала силы внизу экрана (без подписей): толстая обводка, блик, цвет от зелёного к красному.</summary>
+        /// <summary>A cartoon power bar at the bottom of the screen (no labels): thick outline, highlight, color from green to red.</summary>
         private void OnGUI()
         {
             if (_table == null || !_charging) return;
@@ -577,24 +577,24 @@ namespace PocketHex.Gameplay
 
             const float w = 290f, h = 18f;
             float x = (Gui.Width - w) / 2f, y = Gui.Height - 96f;
-            // на максимуме шкала «дрожит»
+            // at maximum the bar "shakes"
             if (_power >= 0.99f) x += Mathf.Sin(Time.unscaledTime * 40f) * 2.5f;
             var bar = new Rect(x, y, w, h);
 
-            Gui.Round(new Rect(x - 5, y - 1, w + 10, h + 12), new Color(0f, 0f, 0f, 0.28f), 22f);   // тень
-            Gui.Round(new Rect(x - 5, y - 5, w + 10, h + 10), Gui.Ink, 22f);                         // обводка
-            Gui.Round(bar, new Color(0.3f, 0.27f, 0.33f), 17f);                                      // жёлоб
+            Gui.Round(new Rect(x - 5, y - 1, w + 10, h + 12), new Color(0f, 0f, 0f, 0.28f), 22f);   // shadow
+            Gui.Round(new Rect(x - 5, y - 5, w + 10, h + 10), Gui.Ink, 22f);                         // outline
+            Gui.Round(bar, new Color(0.3f, 0.27f, 0.33f), 17f);                                      // groove
 
             if (_power > 0.001f)
             {
                 float fw = Mathf.Max(h, w * _power);
                 var color = PowerColor(_power);
                 Gui.Round(new Rect(x, y, fw, h), color, 17f);
-                Gui.Round(new Rect(x, y + h * 0.55f, fw, h * 0.45f), Color.Lerp(color, Color.black, 0.18f), 17f); // объём снизу
-                Gui.Round(new Rect(x + 8, y + 3, Mathf.Max(0, fw - 16), h * 0.26f), new Color(1f, 1f, 1f, 0.45f), 6f); // блик
+                Gui.Round(new Rect(x, y + h * 0.55f, fw, h * 0.45f), Color.Lerp(color, Color.black, 0.18f), 17f); // volume at the bottom
+                Gui.Round(new Rect(x + 8, y + 3, Mathf.Max(0, fw - 16), h * 0.26f), new Color(1f, 1f, 1f, 0.45f), 6f); // highlight
             }
 
-            for (int i = 1; i < 4; i++) // деления 25 / 50 / 75 %
+            for (int i = 1; i < 4; i++) // marks at 25 / 50 / 75 %
                 Gui.Round(new Rect(x + w * i / 4f - 1.5f, y + 4, 3, h - 8), new Color(0.14f, 0.11f, 0.16f, 0.35f), 1.5f);
         }
     }

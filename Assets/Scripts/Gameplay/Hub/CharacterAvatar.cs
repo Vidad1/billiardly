@@ -6,11 +6,11 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Персонаж (модель Character.fbx): внешний вид по Appearance и простая анимация кодом, без скелета.
-    /// Части модели — отдельные объекты с центром в шарнире: ноги — в тазу, руки — в плечах, голова — в шее.
-    ///  • Walk — скорость ходьбы (м/с): ноги и руки качаются, тело покачивается;
-    ///  • Sit(seatHeight, legsAngle) — посадка: ноги вперёд, тело опускается;
-    ///  • HeadOnly — только голова со всем, что на ней (для головы над кием).
+    /// Character (model Character.fbx): appearance from Appearance and simple code animation, without a skeleton.
+    /// Model parts are separate objects pivoted at the joint: legs — at the hips, arms — at the shoulders, head — at the neck.
+    ///  • Walk — walking speed (m/s): legs and arms swing, the body sways;
+    ///  • Sit(seatHeight, legsAngle) — sitting: legs forward, the body lowers;
+    ///  • HeadOnly — only the head with everything on it (for the head above the cue).
     /// </summary>
     public sealed class CharacterAvatar : MonoBehaviour
     {
@@ -33,7 +33,7 @@ namespace PocketHex.Gameplay
         public Appearance Look { get; private set; } = new Appearance();
         public Transform Head => _head;
 
-        /// <summary>Скорость ходьбы для анимации, м/с.</summary>
+        /// <summary>Walking speed for the animation, m/s.</summary>
         public float Walk
         {
             get => _speed;
@@ -42,7 +42,7 @@ namespace PocketHex.Gameplay
 
         public bool Sitting => _sitting;
 
-        /// <summary>Сидя болтать ногами (размах в градусах): главное меню — персонаж сидит на борту стола.</summary>
+        /// <summary>Swing the legs while sitting (amplitude in degrees): main menu — the character sits on the table rail.</summary>
         public float SeatedSwing { get; set; }
 
         private void Awake() => Setup();
@@ -62,7 +62,7 @@ namespace PocketHex.Gameplay
             _armR = Part("ArmR");
             _head = Part("Head");
 
-            // Всё, что на голове, двигается вместе с ней.
+            // Everything on the head moves with it.
             if (_head != null)
                 foreach (var kv in _parts)
                     if (kv.Key == "Hair" || kv.Key.StartsWith("Brows_") || kv.Key.StartsWith("Mustache_") || kv.Key.StartsWith("Hat_"))
@@ -75,7 +75,7 @@ namespace PocketHex.Gameplay
 
         private Transform Part(string n) => _parts.TryGetValue(n, out var go) ? go.transform : null;
 
-        // ------------------------------------------------------------------ внешний вид
+        // ------------------------------------------------------------------ appearance
 
         public void Apply(Appearance look)
         {
@@ -116,7 +116,7 @@ namespace PocketHex.Gameplay
         private Vector3 _armLRest, _armRRest, _legLRest, _legRRest;
         private bool _shapeRest;
 
-        /// <summary>Форма головы (масштаб от шеи — шапка и лицо вместе с ней) и фигура (ширина тела, толщина рук).</summary>
+        /// <summary>Head shape (scale from the neck — the hat and face go with it) and figure (body width, arm thickness).</summary>
         private void ApplyShapes(CosmeticItem head, CosmeticItem body)
         {
             if (!_shapeRest)
@@ -135,7 +135,7 @@ namespace PocketHex.Gameplay
             float width = bs != null && bs.Length >= 1 ? bs[0] : 1f;
             float arms = bs != null && bs.Length >= 2 ? bs[1] : 1f;
             if (_body != null) _body.localScale = new Vector3(width, 1f, width);
-            // плечи и бёдра раздвигаются вместе с телом, руки толще/тоньше
+            // shoulders and hips move apart with the body, arms get thicker/thinner
             if (_armL != null) { _armL.localPosition = Scaled(_armLRest, width); _armL.localScale = new Vector3(arms, 1f, arms); }
             if (_armR != null) { _armR.localPosition = Scaled(_armRRest, width); _armR.localScale = new Vector3(arms, 1f, arms); }
             float hips = Mathf.Lerp(1f, width, 0.6f);
@@ -145,7 +145,7 @@ namespace PocketHex.Gameplay
 
         private static Vector3 Scaled(Vector3 rest, float width) => new Vector3(rest.x * width, rest.y, rest.z);
 
-        /// <summary>Оставить только голову (с волосами, бровями, усами, шапкой) — для головы над кием.</summary>
+        /// <summary>Keep only the head (with hair, brows, mustache, hat) — for the head above the cue.</summary>
         public void HeadOnly()
         {
             Setup();
@@ -154,7 +154,7 @@ namespace PocketHex.Gameplay
             foreach (var r in _renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        /// <summary>Положение центра головы относительно корня (для крепления).</summary>
+        /// <summary>Position of the head center relative to the root (for attaching).</summary>
         public Vector3 HeadCenterLocal => (_head != null ? _head.localPosition : Vector3.up * 1.47f) + Vector3.up * 0.18f;
 
         public void SetLayer(int layer)
@@ -171,9 +171,9 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ поза
+        // ------------------------------------------------------------------ pose
 
-        /// <summary>Сесть: legsAngle — насколько ноги вперёд (90 — стул, 45 — высокий табурет).</summary>
+        /// <summary>Sit down: legsAngle — how far the legs go forward (90 — chair, 45 — high stool).</summary>
         public void Sit(float legsAngle = 85f)
         {
             _sitting = true;
@@ -185,17 +185,17 @@ namespace PocketHex.Gameplay
 
         private float _gestureUntil, _gestureStart;
 
-        /// <summary>Поднести правую руку ко рту (едят краба / пьют пиво) на seconds секунд.</summary>
+        /// <summary>Bring the right hand to the mouth (eating a crab / drinking beer) for seconds seconds.</summary>
         public void HandToMouth(float seconds)
         {
             _gestureStart = Time.time;
             _gestureUntil = Time.time + seconds;
         }
 
-        /// <summary>Где рот (для краба и кружки), мировые координаты.</summary>
+        /// <summary>Where the mouth is (for the crab and the mug), world coordinates.</summary>
         public Vector3 MouthPosition => _head != null ? _head.TransformPoint(new Vector3(0f, 0.11f, 0.14f)) : transform.position + Vector3.up * 1.55f;
 
-        /// <summary>Сколько опустить корень, чтобы таз оказался на сиденье высотой seatTop (от пола).</summary>
+        /// <summary>How much to lower the root so the hips are on a seat of height seatTop (from the floor).</summary>
         public static float SitDrop(float seatTopAboveFloor) => HipHeight - seatTopAboveFloor - 0.04f;
 
         private void Update()
@@ -207,27 +207,27 @@ namespace PocketHex.Gameplay
             float walk = Mathf.Clamp01(_speed / 1.2f) * (1f - _sitBlend);
             float prevPhase = _phase;
             _phase += dt * (2f + 5.5f * Mathf.Clamp01(_speed / 1.2f));
-            // шаг: каждые полпериода качания ног, если идёт
+            // step: every half period of the leg swing, while walking
             if (walk > 0.15f && Mathf.Floor(prevPhase / Mathf.PI) != Mathf.Floor(_phase / Mathf.PI))
                 Sfx.Play(SoundId.Footstep, transform.position, Mathf.Lerp(0.55f, 1f, walk));
             float swing = Mathf.Sin(_phase) * 28f * walk;
 
             float legs = -_sitLegs * _sitBlend;
-            // сидя — ноги попеременно качаются вперёд-назад
+            // sitting — the legs swing forward and back in turn
             float dangle = Mathf.Sin(Time.time * 2.4f + _seed) * SeatedSwing * _sitBlend;
             _legL.localRotation = Quaternion.Euler(legs + swing + dangle, 0f, 0f);
             _legR.localRotation = Quaternion.Euler(legs - swing - dangle, 0f, 0f);
 
             float arms = -_sitArms * _sitBlend;
             float breathe = Mathf.Sin(Time.time * 1.7f + _seed) * 2f;
-            // жест «ко рту»: правая рука поднимается и опускается
+            // "to the mouth" gesture: the right hand rises and lowers
             float g = Time.time < _gestureUntil
                 ? Mathf.Sin(Mathf.Clamp01((Time.time - _gestureStart) / Mathf.Max(0.01f, _gestureUntil - _gestureStart)) * Mathf.PI)
                 : 0f;
             _armL.localRotation = Quaternion.Euler(arms - swing * 0.8f, 0f, -4f - breathe);
             _armR.localRotation = Quaternion.Euler(Mathf.Lerp(arms + swing * 0.8f, -125f, Mathf.Clamp01(g * 1.4f)), 0f, Mathf.Lerp(4f + breathe, -25f, g));
 
-            // покачивание тела при ходьбе
+            // body sway while walking
             float bob = Mathf.Abs(Mathf.Sin(_phase)) * 0.025f * walk;
             if (_body != null) _body.localPosition = _bodyRest + Vector3.up * bob;
             if (_head != null)

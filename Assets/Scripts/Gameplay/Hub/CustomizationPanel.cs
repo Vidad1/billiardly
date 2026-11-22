@@ -10,9 +10,9 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Окно кастомизации у зеркала (временный IMGUI). Слева — персонаж (отдельная камера рисует его в текстуру),
-    /// справа — категории. ↑ / ↓ — категория, ← / → — вещь (сразу «примеряется»), пробел — купить / надеть,
-    /// E или Esc — закрыть (непокупное снимается). Кий показывается рядом с персонажем.
+    /// Customization window at the mirror (temporary IMGUI). Left — the character (a separate camera renders it into a texture),
+    /// right — the categories. ↑ / ↓ — category, ← / → — item (tried on at once), Space — buy / equip,
+    /// E or Esc — close (unbought items come off). The cue is shown next to the character.
     /// </summary>
     public sealed class CustomizationPanel : MonoBehaviour
     {
@@ -40,7 +40,7 @@ namespace PocketHex.Gameplay
 
         public bool IsOpen { get; private set; }
 
-        /// <summary>Надетое изменилось (обновить персонажа и кий в игре).</summary>
+        /// <summary>What's equipped changed (update the character and the cue in the game).</summary>
         public event System.Action Changed;
 
         public void Init(CharacterAvatar characterPrefab, PlayerCue cuePrefab, Color playerColor)
@@ -60,25 +60,25 @@ namespace PocketHex.Gameplay
                 _previewCue = Instantiate(cuePrefab, root);
                 foreach (var t in _previewCue.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PreviewLayer;
                 foreach (var r in _previewCue.GetComponentsInChildren<Renderer>(true)) r.receiveShadows = false;
-                // кий стоит вертикально справа от персонажа, турняком вниз
+                // the cue stands upright to the right of the character, butt down
                 _previewCue.PlaceAt(PreviewSpot + new Vector3(0.55f, 1.5f, 0.05f), Quaternion.Euler(-90f, 0f, 0f));
                 _previewCue.SetElevation(0f);
             }
 
-            // sRGB-текстура: камера пишет в неё линейные цвета, а IMGUI при выводе сам переводит их обратно —
-            // цвета как в комнате, без своего шейдера (Unlit/Texture в сборке выводил превью тёмным/фиолетовым)
+            // sRGB texture: the camera writes linear colors into it, and our PreviewBlit shader shows them
+            // with the same colors as in the room (the built-in Unlit/Texture drew the preview dark/purple in the build)
             _rt = new RenderTexture(560, 837, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "CustomizationPreview", antiAliasing = 4 };
             _camera = new GameObject("PreviewCamera").AddComponent<Camera>();
             _camera.transform.SetParent(root, false);
             _camera.transform.position = PreviewSpot + new Vector3(0.18f, 1.1f, 2.95f);
             _camera.transform.rotation = Quaternion.LookRotation(PreviewSpot + new Vector3(0.18f, 1.05f, 0f) - _camera.transform.position);
-            _camera.fieldOfView = 44f; // окно превью выше (9 категорий) — по ширине видно столько же, сколько раньше
+            _camera.fieldOfView = 44f; // the preview window is taller (9 categories) — the same width is visible as before
             _camera.cullingMask = 1 << PreviewLayer;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color(0.2f, 0.33f, 0.4f);
             _camera.targetTexture = _rt;
             _camera.enabled = false;
-            // та же цветокоррекция, что у основной камеры (иначе цвета бледнее, чем в комнате)
+            // the same color grading as the main camera (otherwise the colors are paler than in the room)
             var data = _camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -169,7 +169,7 @@ namespace PocketHex.Gameplay
             _statusUntil = Time.unscaledTime + 2f;
         }
 
-        // ------------------------------------------------------------------ интерфейс
+        // ------------------------------------------------------------------ UI
 
         private void OnGUI()
         {
@@ -184,13 +184,13 @@ namespace PocketHex.Gameplay
             Gui.OutlinedLabel(new Rect(panel.x, panel.y + 12, panel.width, 44), "Customize", 32, Color.white);
             Gui.Text(new Rect(panel.x, panel.y + 18, panel.width - 30, 36), $"${profile.money:N0}", 24, new Color(0.25f, 0.55f, 0.25f), TextAnchor.MiddleRight);
 
-            // персонаж
+            // character
             var view = new Rect(panel.x + 26, panel.y + 70, 380, 568);
             Gui.Round(new Rect(view.x - 4, view.y - 4, view.width + 8, view.height + 8), Gui.Ink, 16f);
             if (Event.current.type == EventType.Repaint)
             {
-                // GUI.DrawTexture в линейном пространстве осветляет рендер-текстуру дважды, а встроенный
-                // Unlit/Texture в сборке не рисует её совсем — выводим своим шейдером (Resources/RuntimeShaders/PreviewBlit)
+                // GUI.DrawTexture in linear space brightens a render texture twice, and the built-in
+                // Unlit/Texture doesn't draw it at all in the build — so we draw with our own shader (Resources/RuntimeShaders/PreviewBlit)
                 if (_blit == null)
                 {
                     var sample = Resources.Load<Material>("RuntimeShaders/PreviewBlit");
@@ -201,7 +201,7 @@ namespace PocketHex.Gameplay
                 else GUI.DrawTexture(view, _rt, ScaleMode.ScaleAndCrop);
             }
 
-            // категории
+            // categories
             float x = view.xMax + 30, y = panel.y + 76, w = panel.xMax - x - 26;
             for (int s = 0; s < Slots.Length; s++)
             {
@@ -211,7 +211,7 @@ namespace PocketHex.Gameplay
                 Gui.Card(row, sel ? new Color(1f, 0.88f, 0.55f) : new Color(0.93f, 0.89f, 0.8f), 12f, sel ? 3f : 2f);
                 Gui.Text(new Rect(row.x + 14, row.y, 120, row.height), Slots[s].title, 17, Gui.Ink);
 
-                // образец цвета
+                // color swatch
                 if (item.Color != null)
                     Gui.Round(new Rect(row.x + 140, row.y + 11.5f, 24, 24), CosmeticLook.ColorOf(item, Color.white), 12f);
                 string arrows = sel ? $"<   {item.Name}   >" : item.Name;
@@ -239,7 +239,7 @@ namespace PocketHex.Gameplay
             if (_rt != null) _rt.Release();
         }
 
-        // ------------------------------------------------------------------ отладка
+        // ------------------------------------------------------------------ debug
 
         public static string DebugState()
         {

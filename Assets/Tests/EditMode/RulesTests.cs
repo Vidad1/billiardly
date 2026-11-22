@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Правила, игроки, команды, расстановка и точки у стола.</summary>
+    /// <summary>Rules, players, commands, rack and spots around the table.</summary>
     public class RulesTests
     {
         private TableSettings _table;
@@ -64,7 +64,7 @@ namespace PocketHex.Tests
                 Assert.Less(Vector2.Distance(seats[i].Position, s.Position), 1e-4f);
             }
 
-            // Между точками — на периметре, а за последней точкой — снова первая.
+            // Between spots — on the perimeter; after the last spot comes the first again.
             var mid = SeatLayout.Evaluate(_table, 8, 0.25f, 1.5f).Position;
             Assert.Greater(Vector2.Distance(mid, seats[1].Position), 0.1f);
             Assert.Less(Vector2.Distance(SeatLayout.Evaluate(_table, 8, 0.25f, 8f).Position, seats[0].Position), 1e-4f);

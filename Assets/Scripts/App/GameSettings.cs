@@ -3,8 +3,8 @@ using UnityEngine;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Настройки игрока (PlayerPrefs): мышь и обзор, экран, громкость.
-    /// Окно настроек — <see cref="PocketHex.UI.SettingsPanel"/> (главное меню и пауза в комнате).
+    /// Player settings (PlayerPrefs): mouse and view, screen, volume.
+    /// The settings window is <see cref="PocketHex.UI.SettingsPanel"/> (main menu and pause in the room).
     /// </summary>
     public static class GameSettings
     {
@@ -33,8 +33,8 @@ namespace PocketHex.App
             set => PlayerPrefs.SetFloat(FovKey, Mathf.Clamp(value, MinFov, MaxFov));
         }
 
-        /// <summary>Громкость игры 0..1 — единственный ползунок звука у игрока (сразу применяется ко всему звуку).
-        /// Громкость отдельных звуков настраивается в Unity: Resources/SoundLibrary.</summary>
+        /// <summary>Game volume 0..1 — the player's only sound slider (applies to all sound at once).
+        /// Individual sound volumes are set in Unity: Resources/SoundLibrary.</summary>
         public static float MasterVolume
         {
             get => PlayerPrefs.GetFloat(MasterKey, 0.8f);
@@ -65,7 +65,7 @@ namespace PocketHex.App
             }
         }
 
-        /// <summary>Вид на стол сверху (Tab): игрок выбрал — держится между ходами, раундами и партиями.</summary>
+        /// <summary>Top view of the table: the player's choice is kept between turns, rounds and matches.</summary>
         public static bool TopView
         {
             get => PlayerPrefs.GetInt(TopViewKey, 0) == 1;
@@ -88,7 +88,7 @@ namespace PocketHex.App
 #endif
         }
 
-        /// <summary>При запуске игры: громкость, экран, вертикальная синхронизация — как сохранил игрок.</summary>
+        /// <summary>On game start: volume, screen and vertical sync — as the player saved them.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void ApplyOnStart()
         {

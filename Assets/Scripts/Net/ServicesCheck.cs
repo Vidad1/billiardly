@@ -9,8 +9,8 @@ using UnityEngine;
 namespace PocketHex.Net
 {
     /// <summary>
-    /// Проверка сетевых сервисов Unity из игры: анонимный вход, выделение места на Relay,
-    /// создание закрытой комнаты с кодом и её удаление. Запускается командой DevBridge (только для разработки).
+    /// In-game check of Unity's online services: anonymous sign-in, Relay allocation,
+    /// creating a private room with a code and deleting it. Run by a DevBridge command (development only).
     /// </summary>
     public static class ServicesCheck
     {

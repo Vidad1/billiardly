@@ -3,9 +3,9 @@ using UnityEngine;
 namespace PocketHex.Table
 {
     /// <summary>
-    /// Строит коллайдеры бортов по TableSettings: 6 «брусков» с разрывами под лузы.
-    /// Внутренняя грань бруска — нос борта, торцы — губки лузы. Коллайдеры отделены от модели стола,
-    /// чтобы игровая геометрия всегда точно совпадала с настройками, как бы ни выглядела модель.
+    /// Builds the cushion colliders from TableSettings: 6 "bars" with gaps for the pockets.
+    /// The inner face of a bar is the cushion nose, its ends are the pocket jaws. The colliders are separate from the table model,
+    /// so the gameplay geometry always matches the settings exactly, whatever the model looks like.
     /// </summary>
     public static class TableColliders
     {
@@ -53,7 +53,7 @@ namespace PocketHex.Table
             box.contactOffset = 0.01f;
         }
 
-        /// <summary>«Рот» лузы: точка прицеливания посередине и две губки (концы бортов) по краям.</summary>
+        /// <summary>A pocket "mouth": the aim point in the middle and two jaws (cushion ends) at the sides.</summary>
         public readonly struct PocketMouth
         {
             public readonly Vector2 Target;
@@ -68,7 +68,7 @@ namespace PocketHex.Table
             }
         }
 
-        /// <summary>«Рты» луз в том же порядке, что PocketCenters. Боту выгоднее целиться сюда, а не в центр лузы за углом.</summary>
+        /// <summary>Pocket "mouths" in the same order as PocketCenters. The bot is better off aiming here than at the pocket center behind the corner.</summary>
         public static PocketMouth[] PocketMouths(TableSettings s)
         {
             float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut, side = s.sidePocketMouth / 2f, r = s.ballRadius;
@@ -83,7 +83,7 @@ namespace PocketHex.Table
             return new[] { Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1), Side(-1), Side(1) };
         }
 
-        /// <summary>Центры 6 луз на плоскости стола (x, z): 0–3 угловые против часовой от левой нижней, 4–5 средние.</summary>
+        /// <summary>Centers of the 6 pockets on the table plane (x, z): 0–3 corners counter-clockwise from bottom-left, 4–5 sides.</summary>
         public static Vector2[] PocketCenters(TableSettings s)
         {
             float hx = s.HalfLength, hz = s.HalfWidth, r = s.ballRadius;

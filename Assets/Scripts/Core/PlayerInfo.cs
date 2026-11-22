@@ -2,7 +2,7 @@ using System;
 
 namespace PocketHex.Core
 {
-    /// <summary>Идентификатор игрока в матче (0..3). В сети совпадает с номером места в лобби.</summary>
+    /// <summary>Player id in the match (0..3). Online it matches the lobby slot number.</summary>
     [Serializable]
     public readonly struct PlayerId : IEquatable<PlayerId>
     {
@@ -21,17 +21,17 @@ namespace PocketHex.Core
         public override string ToString() => $"P{Value}";
     }
 
-    /// <summary>Уровень бота.</summary>
+    /// <summary>Bot level.</summary>
     public enum BotLevel
     {
-        Easy = 0,   // заметно промахивается, не всегда выбирает лучший удар
-        Medium = 1, // лучший удар «на глаз», небольшая ошибка
-        Hard = 2,   // проигрывает варианты на физике и думает о следующем ударе
+        Easy = 0,   // misses noticeably, doesn't always pick the best shot
+        Medium = 1, // the best shot "by eye", small error
+        Hard = 2,   // plays out options with physics and thinks about the next shot
     }
 
     /// <summary>
-    /// Данные участника матча — без какой-либо визуализации.
-    /// Как игрок выглядит на столе (кий, в будущем — персонаж) решает «аватар» в слое Game.
+    /// Match participant data — without any visuals.
+    /// How the player looks at the table (cue, later a character) is decided by the "avatar" in the Game layer.
     /// </summary>
     [Serializable]
     public sealed class PlayerInfo
@@ -40,21 +40,21 @@ namespace PocketHex.Core
         public string DisplayName;
         public bool IsBot;
 
-        /// <summary>Уровень (только для ботов).</summary>
+        /// <summary>Level (bots only).</summary>
         public BotLevel BotLevel = BotLevel.Medium;
 
-        /// <summary>Индекс цвета игрока (для кия и интерфейса).</summary>
+        /// <summary>Player color index (for the cue and the UI).</summary>
         public int ColorIndex;
 
-        /// <summary>Выбранный скин кия (косметика, хранится локально у игрока).</summary>
+        /// <summary>Chosen cue skin (cosmetics, stored locally by the player).</summary>
         public string CueSkinId = "default";
 
         public int Score;
 
-        /// <summary>Вышел из сетевого матча: его ходы пропускаются, в победители не попадает.</summary>
+        /// <summary>Left the online match: their turns are skipped and they can't be among the winners.</summary>
         public bool Left;
 
-        /// <summary>Индекс точки у стола, где сейчас стоит игрок.</summary>
+        /// <summary>Index of the table spot where the player currently stands.</summary>
         public int SeatIndex;
 
         public PlayerInfo(PlayerId id, string displayName, bool isBot = false)

@@ -6,8 +6,8 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Создаёт ассеты баланса в Assets/Resources/Balance (карты, бот, экономика) со значениями по умолчанию.
-    /// Уже существующие не трогает — их правят в инспекторе.
+    /// Creates the balance assets in Assets/Resources/Balance (cards, bot, economy) with default values.
+    /// Existing ones are left alone — they are edited in the Inspector.
     /// </summary>
     public static class BalanceSetup
     {

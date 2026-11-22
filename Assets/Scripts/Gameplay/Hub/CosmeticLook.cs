@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Как косметика выглядит в Unity: цвет, особые отделки (золото, хром, неон) и узоры рубашек
-    /// (полоски, гавайская, смокинг) — узоры рисуются кодом в маленькие текстуры.
+    /// How cosmetics look in Unity: color, special finishes (gold, chrome, neon) and shirt patterns
+    /// (stripes, Hawaiian, tuxedo) — the patterns are drawn by code into small textures.
     /// </summary>
     public static class CosmeticLook
     {
@@ -18,7 +18,7 @@ namespace PocketHex.Gameplay
             return ColorUtility.TryParseHtmlString("#" + item.Color, out var c) ? c : fallback;
         }
 
-        /// <summary>Свойства материала для предмета (цвет, металл, свечение, узор).</summary>
+        /// <summary>Material properties for an item (color, metal, glow, pattern).</summary>
         public static MaterialPropertyBlock Block(CosmeticItem item, Color? fallback = null)
         {
             var b = new MaterialPropertyBlock();
@@ -38,7 +38,7 @@ namespace PocketHex.Gameplay
                 case "neon":
                     b.SetColor("_EmissionColor", color * 2.5f);
                     break;
-                case "glow": // лава: кожа слегка светится сама
+                case "glow": // lava: the skin glows a little by itself
                     b.SetColor("_EmissionColor", color * 0.55f);
                     break;
                 case "stripes":
@@ -53,7 +53,7 @@ namespace PocketHex.Gameplay
             return b;
         }
 
-        /// <summary>Узор рубашки. U — вокруг тела (перед — 0.25), V — снизу вверх.</summary>
+        /// <summary>Shirt pattern. U — around the body (front is 0.25), V — bottom to top.</summary>
         public static Texture2D Pattern(string kind)
         {
             if (Patterns.TryGetValue(kind, out var tex) && tex != null) return tex;
@@ -93,22 +93,22 @@ namespace PocketHex.Gameplay
                         }
 
                         break;
-                    case "plaid": // клетка лесоруба: красная с чёрными полосами
+                    case "plaid": // lumberjack check: red with black stripes
                     {
                         bool bu = Mathf.Repeat(u * 8f, 1f) < 0.38f, bv = Mathf.Repeat(v * 6f, 1f) < 0.38f;
                         c = bu && bv ? new Color(0.12f, 0.08f, 0.09f) : bu || bv ? new Color(0.45f, 0.1f, 0.1f) : new Color(0.78f, 0.17f, 0.15f);
                         if (Mathf.Repeat(u * 8f + 0.5f, 1f) < 0.05f || Mathf.Repeat(v * 6f + 0.5f, 1f) < 0.05f) c = Color.Lerp(c, new Color(0.95f, 0.85f, 0.4f), 0.6f);
                         break;
                     }
-                    case "camo": // пятна трёх оттенков зелёного и коричневого (бесшовно по кругу)
+                    case "camo": // patches of three shades of green and brown (seamless around)
                     {
                         float n1 = Mathf.PerlinNoise(Mathf.Sin(u * 2f * Mathf.PI) * 2.2f + 10f, Mathf.Cos(u * 2f * Mathf.PI) * 2.2f + v * 3.5f);
                         float n2 = Mathf.PerlinNoise(Mathf.Sin(u * 2f * Mathf.PI) * 3.1f + 40f, Mathf.Cos(u * 2f * Mathf.PI) * 3.1f + v * 5f + 7f);
                         c = n1 > 0.58f ? new Color(0.25f, 0.2f, 0.13f) : n2 > 0.55f ? new Color(0.2f, 0.33f, 0.16f) : n1 < 0.38f ? new Color(0.55f, 0.52f, 0.36f) : new Color(0.37f, 0.45f, 0.25f);
                         break;
                     }
-                    default: // tuxedo: чёрный пиджак, белая манишка спереди, бабочка
-                        float front = Mathf.Abs(Mathf.DeltaAngle(u * 360f, 90f)) / 360f; // 0 — центр груди
+                    default: // tuxedo: black jacket, white shirt front, bow tie
+                        float front = Mathf.Abs(Mathf.DeltaAngle(u * 360f, 90f)) / 360f; // 0 — center of the chest
                         float shirtWidth = Mathf.Lerp(0.02f, 0.07f, v);
                         c = front < shirtWidth ? white : new Color(0.12f, 0.11f, 0.14f);
                         if (front < 0.035f && Mathf.Abs(v - 0.88f) < 0.035f) c = new Color(0.75f, 0.12f, 0.18f);

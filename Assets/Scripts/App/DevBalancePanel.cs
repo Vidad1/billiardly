@@ -11,9 +11,9 @@ using UnityEngine.UI;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Редактор баланса Developer mode (Settings → GAME, включается кодом 299). Developer mode даёт только это:
-    /// менять числа карт, бота и экономики (и свои деньги) прямо в игре. Правки сохраняются в balance_dev.json
-    /// и действуют только в одиночной игре — по сети у всех баланс из ассетов Resources/Balance.
+    /// Developer mode balance editor (Settings → GAME, unlocked with code 299). Developer mode gives only this:
+    /// changing card, bot and economy numbers (and your own money) right in the game. Changes are saved to balance_dev.json
+    /// and apply only in singleplayer — online everyone uses the balance from the assets in Resources/Balance.
     /// </summary>
     public sealed class DevBalancePanel : MonoBehaviour
     {
@@ -39,11 +39,11 @@ namespace PocketHex.App
         {
             IsOpen = true;
             _onClose = onClose;
-            // рабочая копия: правки применяются только по SAVE
+            // working copy: changes apply only on SAVE
             _work = JsonUtility.FromJson<BalanceOverrides>(JsonUtility.ToJson(BalanceSettings.EditableOverrides()));
 
             var dim = UiKit.Image(UiKit.Rect(root, "Dim").Fill(), new Color(0.05f, 0.04f, 0.08f, 0.6f));
-            dim.raycastTarget = true; // окно настроек под ним не нажимается
+            dim.raycastTarget = true; // the settings window underneath can't be clicked
             var box = UiKit.Panel(root, "Balance", UiKit.Cream);
             ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980, 650));
             var title = UiKit.Text(box, "BALANCE EDITOR", 40, UiKit.Gold, TextAlignmentOptions.Center, 0.25f);
@@ -88,7 +88,7 @@ namespace PocketHex.App
             }
         }
 
-        // ------------------------------------------------------------------ вкладки
+        // ------------------------------------------------------------------ tabs
 
         private void BuildCards(RectTransform list)
         {
@@ -112,7 +112,7 @@ namespace PocketHex.App
             }
         }
 
-        /// <summary>Что значит число карты (null — у карты числа нет).</summary>
+        /// <summary>What the card's number means (null — the card has no number).</summary>
         private static string ValueLabel(CardId card) => card switch
         {
             CardId.LongSight => "LINE x",
@@ -193,7 +193,7 @@ namespace PocketHex.App
             set.Size(38f, 110f);
         }
 
-        // ------------------------------------------------------------------ кнопки
+        // ------------------------------------------------------------------ buttons
 
         private void Save()
         {
@@ -232,7 +232,7 @@ namespace PocketHex.App
 
         private void OnDestroy() => IsOpen = false;
 
-        // ------------------------------------------------------------------ детали
+        // ------------------------------------------------------------------ details
 
         private static RectTransform Row(RectTransform list, float height)
         {

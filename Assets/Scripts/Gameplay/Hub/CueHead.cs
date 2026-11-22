@@ -3,8 +3,8 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Голова игрока, парящая над задним концом кия: следует за точкой кия, слегка покачивается
-    /// и смотрит туда же, куда направлен кий (вдоль удара).
+    /// The player's head floating above the back end of the cue: follows the cue point, sways slightly
+    /// and looks the same way the cue points (along the shot).
     /// </summary>
     public sealed class CueHead : MonoBehaviour
     {
@@ -40,7 +40,7 @@ namespace PocketHex.Gameplay
             var center = _anchor.position + Vector3.up * (0.12f + bob);
             var cam = Camera.main;
 
-            // голова прячется вместе с кием и когда камера совсем рядом (у того, кто целится, — иначе закрывает стол)
+            // the head hides with the cue and when the camera is very close (for the shooter — otherwise it blocks the table)
             bool visible = _cue != null && _cue.gameObject.activeInHierarchy &&
                            (cam == null || (cam.transform.position - center).sqrMagnitude > HideDistance * HideDistance);
             if (visible != _shown)
@@ -49,7 +49,7 @@ namespace PocketHex.Gameplay
                 foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = visible;
             }
 
-            // смотрит вдоль кия — от турняка к наклейке (у модели кия наклейка — в +Z)
+            // looks along the cue — from the butt to the tip (the cue model's tip is at +Z)
             var along = _anchor.parent != null ? _anchor.parent.forward : _cue != null ? _cue.transform.forward : Vector3.forward;
             var look = new Vector3(along.x, 0f, along.z);
             var rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : transform.rotation;

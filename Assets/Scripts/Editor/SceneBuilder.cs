@@ -13,12 +13,12 @@ using UnityEngine.SceneManagement;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Первичная сборка проекта: настройки, материалы, префабы Table/Ball/Cue, сцены MainMenu и Game,
-    /// пост-обработка и свет в стиле How to Fish. Запускается из меню Billiardly.
+    /// Initial project build: settings, materials, the Table/Ball/Cue prefabs, the MainMenu and Game scenes,
+    /// post-processing and lighting in the How to Fish style. Run from the Billiardly menu.
     ///
-    /// Это «стартовый генератор»: после сборки сцены и префабы — обычные ассеты, их правят в редакторе.
-    /// Повторная сборка перезапишет префабы и сцены (настройки и материалы сохраняются).
-    /// Если в Assets/Models есть Table.fbx / Cue.fbx / Ball.fbx / Room.fbx — используются модели, иначе заглушки.
+    /// This is a "starter generator": after the build the scenes and prefabs are normal assets edited in the Editor.
+    /// Rebuilding overwrites the prefabs and scenes (settings and materials are kept).
+    /// If Assets/Models has Table.fbx / Cue.fbx / Ball.fbx / Room.fbx — the models are used, otherwise placeholders.
     /// </summary>
     public static class SceneBuilder
     {
@@ -36,7 +36,7 @@ namespace PocketHex.EditorTools
         [MenuItem("Billiardly/Собрать префабы и сцены", priority = 0)]
         public static void BuildAll()
         {
-            // Сборка пересоздаёт сцены: открытая сцена закроется, поэтому несохранённую работу не трогаем.
+            // The build recreates the scenes: the open scene will close, so unsaved work is left alone.
             var open = SceneManager.GetActiveScene();
             if (open.isDirty && !string.IsNullOrEmpty(open.path))
             {
@@ -74,19 +74,19 @@ namespace PocketHex.EditorTools
             Debug.Log("[Billiardly] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
         }
 
-        /// <summary>Название игры, компания и идентификатор сборки.</summary>
+        /// <summary>Game name, company and build identifier.</summary>
         public static string ApplyProductSettings()
         {
             PlayerSettings.productName = "Billiardly";
             PlayerSettings.companyName = "Billiardly";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.billiardly.game");
-            // Игра не должна вставать на паузу без фокуса: хост сетевой игры продолжает считать удары.
+            // The game must not pause without focus: the host of an online game keeps computing shots.
             PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();
             return $"{PlayerSettings.companyName}/{PlayerSettings.productName} {PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone)}";
         }
 
-        /// <summary>Подменить материалы моделей на материалы проекта (после переэкспорта из Blender) — без пересборки сцен.</summary>
+        /// <summary>Swap the model materials for the project materials (after re-exporting from Blender) — without rebuilding scenes.</summary>
         [MenuItem("Billiardly/Обновить материалы моделей", priority = 10)]
         public static void RefreshModelMaterials()
         {
@@ -96,8 +96,8 @@ namespace PocketHex.EditorTools
         }
 
         /// <summary>
-        /// Хаб (блок 9): префаб персонажа из Character.fbx, коллайдеры комнаты (чтобы ходить), ссылка в GameManager сцены Game.
-        /// Сцену не пересобирает — только дополняет.
+        /// Hub (block 9): the character prefab from Character.fbx, room colliders (to walk), the reference in the Game scene's GameManager.
+        /// Doesn't rebuild the scene — only adds to it.
         /// </summary>
         [MenuItem("Billiardly/Подключить персонажа и комнату-хаб", priority = 11)]
         public static void SetupHub()
@@ -105,7 +105,7 @@ namespace PocketHex.EditorTools
             string roomPath = $"{ModelsDir}/Room.fbx";
             if (AssetImporter.GetAtPath(roomPath) is ModelImporter roomImporter && !roomImporter.addCollider)
             {
-                roomImporter.addCollider = true; // пол, стены и мебель — твёрдые для игрока
+                roomImporter.addCollider = true; // floor, walls and furniture are solid for the player
                 roomImporter.SaveAndReimport();
             }
 
@@ -136,8 +136,8 @@ namespace PocketHex.EditorTools
         }
 
         /// <summary>
-        /// Пересобрать только префаб персонажа после переэкспорта Character.fbx (новые шапки и т.п.):
-        /// материалы по StyleKit, префаб на том же месте (ссылки сцен сохраняются), сцены не открываются.
+        /// Rebuild only the character prefab after re-exporting Character.fbx (new hats etc.):
+        /// materials from StyleKit, the prefab in the same place (scene references are kept), no scenes are opened.
         /// </summary>
         [MenuItem("Billiardly/Пересобрать префаб персонажа", priority = 12)]
         public static string RebuildCharacterPrefab()
@@ -156,7 +156,7 @@ namespace PocketHex.EditorTools
             return $"префаб персонажа пересобран: {parts} частей";
         }
 
-        /// <summary>То же для DevBridge (invoke): возвращает строку.</summary>
+        /// <summary>The same for DevBridge (invoke): returns a string.</summary>
         public static string DebugSetupHub()
         {
             SetupHub();
@@ -185,8 +185,8 @@ namespace PocketHex.EditorTools
         }
 
         /// <summary>
-        /// Загрузить модель и подменить её встроенные материалы на материалы проекта (Assets/Materials) с тем же именем —
-        /// так цвета и гладкость правятся в одном месте, а PlayerCue находит вставку кия по имени «CueAccent».
+        /// Load a model and swap its embedded materials for the project materials (Assets/Materials) with the same name —
+        /// so colors and smoothness are edited in one place, and PlayerCue finds the cue inlay by the name "CueAccent".
         /// </summary>
         private static GameObject LoadModel(string name)
         {
@@ -212,7 +212,7 @@ namespace PocketHex.EditorTools
             return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
-        // ------------------------------------------------------------------ шар
+        // ------------------------------------------------------------------ ball
 
         private static GameObject BuildBallPrefab(TableSettings t)
         {
@@ -231,7 +231,7 @@ namespace PocketHex.EditorTools
             {
                 mesh = (GameObject)PrefabUtility.InstantiatePrefab(model);
                 mesh.transform.SetParent(root.transform, false);
-                // Модель шара — единичного диаметра (1 м) с центром в нуле.
+                // The ball model has unit diameter (1 m) centered at zero.
                 mesh.transform.localScale = Vector3.one * (t.ballRadius * 2f);
             }
             else
@@ -249,7 +249,7 @@ namespace PocketHex.EditorTools
         private static Material BallMaterial(int number) =>
             StyleKit.GetOrCreate($"Ball_{number:00}", Color.white, 0.82f, BallTextures.GetOrCreate(number));
 
-        // ------------------------------------------------------------------ стол
+        // ------------------------------------------------------------------ table
 
         private static GameObject BuildTablePrefab(TableSettings t, BallPhysicsSettings physics, GameObject ballPrefab)
         {
@@ -286,7 +286,7 @@ namespace PocketHex.EditorTools
             return SavePrefab(root, "Table");
         }
 
-        /// <summary>Заглушка стола из примитивов (до модели из Blender).</summary>
+        /// <summary>Placeholder table from primitives (before the Blender model).</summary>
         private static void PlaceholderTable(Transform parent, TableSettings t)
         {
             float L = t.length, W = t.width, rail = t.railWidth, hx = L / 2, hz = W / 2;
@@ -333,7 +333,7 @@ namespace PocketHex.EditorTools
             return go;
         }
 
-        // ------------------------------------------------------------------ кий
+        // ------------------------------------------------------------------ cue
 
         private static GameObject BuildCuePrefab()
         {
@@ -395,7 +395,7 @@ namespace PocketHex.EditorTools
             return prefab;
         }
 
-        // ------------------------------------------------------------------ свет и пост-обработка
+        // ------------------------------------------------------------------ lighting and post-processing
 
         private static VolumeProfile BuildVolumeProfile()
         {
@@ -421,7 +421,7 @@ namespace PocketHex.EditorTools
             var wb = Add<WhiteBalance>(profile);
             wb.temperature.Override(5f);
 
-            // Приподнятые голубоватые тени — «воздушный» вид, как на скриншотах How to Fish.
+            // Lifted bluish shadows — an "airy" look, like the How to Fish screenshots.
             var smh = Add<ShadowsMidtonesHighlights>(profile);
             smh.shadows.Override(new Vector4(0.92f, 0.97f, 1.1f, 0.06f));
 
@@ -441,7 +441,7 @@ namespace PocketHex.EditorTools
             return component;
         }
 
-        /// <summary>Тени получше для небольшой сцены: меньше дистанция — чётче тени шаров.</summary>
+        /// <summary>Better shadows for a small scene: a shorter distance gives crisper ball shadows.</summary>
         private static void TuneRenderPipeline()
         {
             var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
@@ -451,14 +451,14 @@ namespace PocketHex.EditorTools
             var so = new SerializedObject(asset);
             var res = so.FindProperty("m_MainLightShadowmapResolution");
             if (res != null) res.intValue = 4096;
-            // тени от ламп комнаты (точечные — по 6 граней): атлас побольше
+            // shadows from the room lamps (point lights — 6 faces each): a bigger atlas
             var add = so.FindProperty("m_AdditionalLightsShadowmapResolution");
             if (add != null) add.intValue = 4096;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
         }
 
-        // ------------------------------------------------------------------ сцены
+        // ------------------------------------------------------------------ scenes
 
         private static T Reload<T>(T asset) where T : Object
         {
@@ -473,20 +473,20 @@ namespace PocketHex.EditorTools
         private static void BuildMenuScene(GameConfig config) => BuildMenuSceneAdditive();
 
         /// <summary>
-        /// Сцена главного меню (блок 11): та же комната, свет и стол, что в игре, камера меню и персонаж на столе.
-        /// Собирается отдельной сценой рядом с открытой — открытую (даже несохранённую) не трогает.
+        /// Main menu scene (block 11): the same room, lighting and table as in the game, the menu camera and the character on the table.
+        /// Built as a separate scene next to the open one — the open one (even unsaved) is left alone.
         /// </summary>
         [MenuItem("Billiardly/Собрать сцену главного меню", priority = 1)]
         public static void BuildMenuSceneMenu() => Debug.Log("[Billiardly] " + BuildMenuSceneAdditive());
 
         /// <summary>
-        /// Пересобрать сцену меню, даже если она сейчас открыта с несохранёнными правками (например, временной камерой автора —
-        /// её положение уже перенесено в MenuBackdrop). После сборки сцена меню открывается снова.
+        /// Rebuild the menu scene even if it is open with unsaved changes (for example, the author's temporary camera —
+        /// its position is already moved into MenuBackdrop). After the build the menu scene is opened again.
         /// </summary>
         public static string RebuildMenuSceneReplacingOpen()
         {
             if (SceneManager.GetActiveScene().path == MenuScenePath)
-                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // закрыть открытое меню без сохранения
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // close the open menu without saving
             string result = BuildMenuSceneAdditive();
             EditorSceneManager.OpenScene(MenuScenePath, OpenSceneMode.Single);
             return result;
@@ -495,10 +495,10 @@ namespace PocketHex.EditorTools
         public static string BuildMenuSceneAdditive()
         {
             var previous = SceneManager.GetActiveScene();
-            // рядом с открытой сохранённой сценой — отдельной; если открыта пустая безымянная — прямо в ней
+            // next to an open saved scene — as a separate one; if an empty untitled scene is open — right in it
             bool alone = string.IsNullOrEmpty(previous.path) && previous.rootCount == 0;
             var scene = alone ? previous : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(scene); // свет и туман пишутся в активную сцену
+            SceneManager.SetActiveScene(scene); // light and fog are written into the active scene
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
             var t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
             var tablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/Table.prefab");
@@ -507,7 +507,7 @@ namespace PocketHex.EditorTools
             var table = BuildEnvironment(volume, tablePrefab);
             if (table != null)
             {
-                // в меню стол — просто декорация
+                // in the menu the table is just decoration
                 foreach (var b in table.GetComponentsInChildren<Behaviour>())
                     if (b is TablePhysics) b.enabled = false;
             }
@@ -542,8 +542,8 @@ namespace PocketHex.EditorTools
         }
 
         /// <summary>
-        /// Добавить (заменить) лампы комнаты в сохранённые сцены Game и MainMenu, не пересобирая их.
-        /// Открытую несохранённую сцену не трогает.
+        /// Add (replace) the room lamps in the saved Game and MainMenu scenes without rebuilding them.
+        /// An open unsaved scene is left alone.
         /// </summary>
         [MenuItem("Billiardly/Обновить лампы в сценах", priority = 14)]
         public static void UpdateRoomLightsMenu() => Debug.Log("[Billiardly] " + UpdateRoomLights());
@@ -589,15 +589,15 @@ namespace PocketHex.EditorTools
             return report.ToString();
         }
 
-        /// <summary>Свет, туман, пост-обработка, комната и стол — общее для меню и игры. Возвращает стол.</summary>
+        /// <summary>Light, fog, post-processing, room and table — shared by the menu and the game. Returns the table.</summary>
         private static GameObject BuildEnvironment(VolumeProfile volume, GameObject tablePrefab)
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = StyleKit.SunColor;
-            sun.intensity = RoomLighting.SunIntensity; // только общая яркость: тени дают лампы комнаты
+            sun.intensity = RoomLighting.SunIntensity; // only overall brightness: shadows come from the room lamps
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(46f, 200f, 0f); // свет «из окна» на задней стене
+            sun.transform.rotation = Quaternion.Euler(46f, 200f, 0f); // "window" light on the back wall
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = StyleKit.AmbientSky;
@@ -621,11 +621,11 @@ namespace PocketHex.EditorTools
             {
                 var roomGo = (GameObject)PrefabUtility.InstantiatePrefab(room);
                 roomGo.transform.SetParent(environment, false);
-                // Стены и мебель отбрасывают тень: солнце из окон даёт светлые пятна на полу, стулья и стол — тени.
+                // Walls and furniture cast shadows: the sun through the windows gives bright patches on the floor, chairs and the table give shadows.
             }
             else PlaceholderRoom(environment);
 
-            RoomLighting.Build(environment); // лампы под потолком
+            RoomLighting.Build(environment); // lamps under the ceiling
 
             if (tablePrefab == null) return null;
             var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
@@ -636,14 +636,14 @@ namespace PocketHex.EditorTools
         private static void BuildGameScene(GameConfig config, TableSettings t, GameObject tablePrefab, GameObject cuePrefab, VolumeProfile volume)
         {
             var scene = BeginScene();
-            // Смена сцены выгружает «неиспользуемые» ассеты — берём ссылки заново.
+            // Changing the scene unloads "unused" assets — fetch the references again.
             config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
             t = AssetDatabase.LoadAssetAtPath<TableSettings>(TableSettingsPath);
             tablePrefab = Reload(tablePrefab);
             cuePrefab = Reload(cuePrefab);
             volume = Reload(volume);
 
-            // свет, туман, пост-обработка, комната и стол
+            // light, fog, post-processing, room and table
             var table = BuildEnvironment(volume, tablePrefab);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -675,7 +675,7 @@ namespace PocketHex.EditorTools
             EndScene(scene, GameScenePath);
         }
 
-        /// <summary>Отладка (DevBridge invoke): границы моделей в открытой сцене.</summary>
+        /// <summary>Debug (DevBridge invoke): model bounds in the open scene.</summary>
         public static string DebugBounds()
         {
             var sb = new System.Text.StringBuilder();

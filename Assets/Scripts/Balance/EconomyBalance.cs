@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PocketHex.Balance
 {
     /// <summary>
-    /// Баланс экономики (ассет Assets/Resources/Balance/EconomyBalance): деньги на старте, награда за победу,
-    /// множитель цен, выплаты и ставки рулетки. В режиме Play правки применяются сразу.
+    /// Economy balance (asset Assets/Resources/Balance/EconomyBalance): starting money, win reward,
+    /// price multiplier, roulette payouts and bets. In Play mode, changes apply immediately.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Balance/Economy Balance", fileName = "EconomyBalance")]
     public sealed class EconomyBalance : ScriptableObject

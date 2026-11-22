@@ -3,8 +3,8 @@ using UnityEngine;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Временный интерфейс на IMGUI (до блока «Интерфейс»): масштаб под высоту экрана и общие стили.
-    /// Вся разметка считается в «виртуальных» пикселях при высоте экрана 720.
+    /// Temporary IMGUI interface (before the "UI" block): scaling to the screen height and shared styles.
+    /// All layout is in "virtual" pixels for a screen height of 720.
     /// </summary>
     public static class Gui
     {
@@ -19,13 +19,13 @@ namespace PocketHex.UI
         public static void Begin()
         {
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
-            // шрифт игры (UiTheme) — для всех надписей IMGUI: стили без своего шрифта берут его из «кожи»
+            // the game font (UiTheme) — for all IMGUI labels: styles without their own font take it from the skin
             var font = UiTheme.Font;
             if (font != null && GUI.skin.font != font) GUI.skin.font = font;
             EnsureStyles();
         }
 
-        /// <summary>У своего шрифта не делаем «фальшивый» жирный — буквы расплываются.</summary>
+        /// <summary>No "fake" bold for our own font — the letters get blurry.</summary>
         private static FontStyle Bold => UiTheme.Font != null ? FontStyle.Normal : FontStyle.Bold;
 
         public static GUIStyle Title { get { EnsureStyles(); return _title; } }
@@ -47,28 +47,28 @@ namespace PocketHex.UI
             _label.hover = _label.normal;
         }
 
-        /// <summary>Прямоугольник по центру экрана.</summary>
+        /// <summary>A rectangle in the center of the screen.</summary>
         public static Rect Centered(float width, float height, float yOffset = 0) =>
             new Rect((Width - width) / 2, (Height - height) / 2 + yOffset, width, height);
 
-        // ------------------------------------------------------------------ мультяшные элементы
+        // ------------------------------------------------------------------ cartoon elements
 
         public static readonly Color Ink = new Color(0.14f, 0.11f, 0.16f);
         public static readonly Color Panel = new Color(0.98f, 0.94f, 0.86f);
 
-        /// <summary>Цвет текста «получил очки» и «потерял очко» (чуть светлее обычных зелёного и красного).</summary>
+        /// <summary>Text color for "gained points" and "lost a point" (slightly lighter than plain green and red).</summary>
         public static readonly Color GoodText = new Color(0.62f, 1f, 0.6f);
         public static readonly Color BadText = new Color(1f, 0.58f, 0.52f);
 
-        /// <summary>В линейном цветовом пространстве IMGUI высветляет цвета — переводим их заранее.</summary>
+        /// <summary>In linear color space IMGUI brightens colors — we convert them in advance.</summary>
         public static Color ToUi(Color c) =>
             QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
 
-        /// <summary>Скруглённая плашка.</summary>
+        /// <summary>A rounded plate.</summary>
         public static void Round(Rect r, Color c, float radius) =>
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, ToUi(c), 0f, radius);
 
-        /// <summary>Плашка в мультяшном стиле: тень, тёмная обводка, заливка.</summary>
+        /// <summary>A cartoon-style plate: shadow, dark outline, fill.</summary>
         public static void Card(Rect r, Color fill, float radius = 14f, float outline = 3f)
         {
             Round(new Rect(r.x, r.y + 4, r.width, r.height), new Color(0f, 0f, 0f, 0.25f), radius + outline);
@@ -79,8 +79,8 @@ namespace PocketHex.UI
         private static GUIStyle _outlined;
 
         /// <summary>
-        /// Стиль текста без состояний: у стандартной метки при наведении мыши свой цвет (hover),
-        /// и обводка в 5 копий перекрашивалась в него — текст «двоился». Ставим один цвет на все состояния.
+        /// A text style without states: the standard label has its own hover color,
+        /// and the 5-copy outline was recolored to it — the text looked "doubled". One color for all states.
         /// </summary>
         private static GUIStyle PlainLabel() => new GUIStyle(GUI.skin.label)
         {
@@ -103,13 +103,13 @@ namespace PocketHex.UI
             style.focused.textColor = c;
         }
 
-        /// <summary>Жирный текст с тёмной обводкой (читается на любом фоне).</summary>
+        /// <summary>Bold text with a dark outline (readable on any background).</summary>
         public static void OutlinedLabel(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
             if (_outlined == null) _outlined = PlainLabel();
             _outlined.fontSize = fontSize;
             _outlined.alignment = anchor;
-            // тонкая полупрозрачная обводка без отдельной тени снизу — текст читается, но не «выпирает»
+            // a thin semi-transparent outline without a separate drop shadow — readable, but doesn't "pop out"
             SetColor(_outlined, ToUi(new Color(Ink.r, Ink.g, Ink.b, 0.8f)));
             float o = Mathf.Max(1.1f, fontSize / 16f);
             foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o) })
@@ -121,7 +121,7 @@ namespace PocketHex.UI
         private static GUIStyle _plain;
         private static GUIStyle _measure;
 
-        /// <summary>Ширина текста (тем же шрифтом, что Text и OutlinedLabel).</summary>
+        /// <summary>Text width (with the same font as Text and OutlinedLabel).</summary>
         public static float MeasureText(string text, int fontSize)
         {
             if (_measure == null) _measure = PlainLabel();
@@ -129,7 +129,7 @@ namespace PocketHex.UI
             return _measure.CalcSize(new GUIContent(text)).x;
         }
 
-        /// <summary>Обычный жирный текст заданного цвета.</summary>
+        /// <summary>Plain bold text of a given color.</summary>
         public static void Text(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             if (_plain == null) _plain = PlainLabel();
@@ -141,7 +141,7 @@ namespace PocketHex.UI
 
         private static GUIStyle _paragraph;
 
-        /// <summary>Текст с переносом строк.</summary>
+        /// <summary>Text with line wrapping.</summary>
         public static void Paragraph(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.UpperCenter, bool bold = false)
         {
             if (_paragraph == null)
@@ -157,7 +157,7 @@ namespace PocketHex.UI
             GUI.Label(r, text, _paragraph);
         }
 
-        /// <summary>Мультяшная кнопка. Возвращает true при нажатии.</summary>
+        /// <summary>A cartoon button. Returns true when pressed.</summary>
         public static bool CartoonButton(Rect r, string text, Color fill)
         {
             bool hover = r.Contains(Event.current.mousePosition);

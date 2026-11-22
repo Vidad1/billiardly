@@ -4,15 +4,15 @@ using UnityEngine.Rendering;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Настоящее зеркало: вторая камера стоит в точке, симметричной глазам игрока относительно плоскости зеркала,
-    /// и смотрит «сквозь» круг зеркала (косая пирамида видимости ровно по кругу). Её картинка натягивается на диск
-    /// зеркала — получается отражение комнаты и самого игрока (его тело видно только в зеркале).
-    /// Камера работает, только когда игрок рядом и зеркало в кадре.
+    /// A real mirror: a second camera stands at the point symmetric to the player's eyes about the mirror plane
+    /// and looks "through" the mirror circle (an oblique view frustum exactly around the circle). Its image is mapped onto the
+    /// mirror disc — giving a reflection of the room and of the player (whose body is visible only in the mirror).
+    /// The camera works only when the player is near and the mirror is in view.
     /// </summary>
     public sealed class MirrorReflection : MonoBehaviour
     {
-        public const int SurfaceLayer = 29;   // сам диск зеркала (зеркальная камера его не снимает)
-        public const int SelfLayer = 30;      // тело игрока: видно только в зеркале
+        public const int SurfaceLayer = 29;   // the mirror disc itself (the mirror camera doesn't render it)
+        public const int SelfLayer = 30;      // the player's body: visible only in the mirror
 
         private Camera _main;
         private Camera _mirrorCam;
@@ -21,8 +21,8 @@ namespace PocketHex.Gameplay
         private float _radius;
         private Renderer _surface;
 
-        /// <param name="center">Центр зеркала (чуть впереди стекла).</param>
-        /// <param name="normal">Куда смотрит зеркало (в комнату).</param>
+        /// <param name="center">Mirror center (slightly in front of the glass).</param>
+        /// <param name="normal">Where the mirror faces (into the room).</param>
         public void Init(Camera main, Vector3 center, Vector3 normal, float radius, int hiddenLayers)
         {
             _main = main;
@@ -30,7 +30,7 @@ namespace PocketHex.Gameplay
             _normal = normal.normalized;
             _radius = radius;
             _up = Vector3.up;
-            // правая ось — как у зеркальной камеры (она «за» зеркалом и смотрит в комнату, вдоль normal)
+            // the right axis is the mirror camera's (it is "behind" the mirror looking into the room, along normal)
             _right = Vector3.Cross(_up, _normal).normalized;
 
             _rt = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2 };
@@ -43,10 +43,10 @@ namespace PocketHex.Gameplay
             _mirrorCam.backgroundColor = RenderSettings.fogColor;
             _mirrorCam.enabled = false;
             var data = go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
-            data.renderPostProcessing = false; // цветокоррекция будет у основной камеры, когда она снимет зеркало
+            data.renderPostProcessing = false; // color grading happens on the main camera when it renders the mirror
             data.renderShadows = true;
 
-            // диск зеркала с UV, совпадающими с кадром зеркальной камеры
+            // the mirror disc with UVs matching the mirror camera's frame
             var disc = new GameObject("MirrorSurface");
             disc.transform.SetParent(transform, false);
             disc.layer = SurfaceLayer;
@@ -54,14 +54,14 @@ namespace PocketHex.Gameplay
             _surface = disc.AddComponent<MeshRenderer>();
             var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MirrorSurface" };
             mat.SetTexture("_BaseMap", _rt);
-            mat.SetColor("_BaseColor", new Color(0.93f, 0.96f, 1f)); // лёгкий холодный оттенок стекла
+            mat.SetColor("_BaseColor", new Color(0.93f, 0.96f, 1f)); // a slight cool tint of glass
             _surface.sharedMaterial = mat;
             _surface.shadowCastingMode = ShadowCastingMode.Off;
             _surface.receiveShadows = false;
             if (_main != null) _main.cullingMask |= 1 << SurfaceLayer;
         }
 
-        /// <summary>Диск из треугольников-«долек»; UV — положение точки в квадрате зеркала со стороны зеркальной камеры.</summary>
+        /// <summary>A disc of "wedge" triangles; UV — the point's position in the mirror square as seen by the mirror camera.</summary>
         private Mesh BuildDisc()
         {
             const int seg = 48;
@@ -82,7 +82,7 @@ namespace PocketHex.Gameplay
             }
 
             var mesh = new Mesh { name = "MirrorDisc", vertices = verts, uv = uvs, triangles = tris };
-            // треугольники должны смотреть в комнату
+            // triangles must face the room
             if (Vector3.Dot(Vector3.Cross(verts[tris[1]] - verts[0], verts[tris[2]] - verts[0]), _normal) < 0f)
                 for (int i = 0; i < tris.Length; i += 3) (tris[i + 1], tris[i + 2]) = (tris[i + 2], tris[i + 1]);
             mesh.triangles = tris;
@@ -96,22 +96,22 @@ namespace PocketHex.Gameplay
             if (_main == null || _mirrorCam == null) return;
             var eye = _main.transform.position;
             float side = Vector3.Dot(eye - _center, _normal);
-            bool visible = side > 0.05f && (eye - _center).sqrMagnitude < 16f * 16f && _surface.isVisible; // вся комната
+            bool visible = side > 0.05f && (eye - _center).sqrMagnitude < 16f * 16f && _surface.isVisible; // the whole room
             if (!visible)
             {
                 _mirrorCam.enabled = false;
                 return;
             }
 
-            // глаз, отражённый в плоскости зеркала
+            // the eye reflected in the mirror plane
             var reflected = eye - 2f * side * _normal;
             _mirrorCam.transform.SetPositionAndRotation(reflected, Quaternion.LookRotation(_normal, _up));
 
-            // косая пирамида через квадрат вокруг диска (Kooima): углы pa (низ-лево), pb (низ-право), pc (верх-лево)
+            // oblique frustum through the square around the disc (Kooima): corners pa (bottom-left), pb (bottom-right), pc (top-left)
             var pa = _center - _right * _radius - _up * _radius;
             var pb = _center + _right * _radius - _up * _radius;
             var pc = _center - _right * _radius + _up * _radius;
-            var vn = -_normal; // от «экрана» к глазу зеркальной камеры
+            var vn = -_normal; // from the "screen" to the mirror camera's eye
             Vector3 va = pa - reflected, vb = pb - reflected, vc = pc - reflected;
             float d = -Vector3.Dot(va, vn);
             float near = Mathf.Max(0.01f, d), far = 30f;

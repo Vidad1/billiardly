@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace PocketHex.Tests
 {
     /// <summary>
-    /// Тесты физики на настоящем PhysX: стол со шарами создаётся далеко от сцены (x = 1000),
-    /// удары «проигрываются» мгновенно через TablePhysics.Step.
+    /// Physics tests on real PhysX: a table with balls is created far from the scene (x = 1000),
+    /// shots are "played out" instantly via TablePhysics.Step.
     /// </summary>
     public class BallPhysicsTests
     {
@@ -104,7 +104,7 @@ namespace PocketHex.Tests
         public void CornerPocket_StraightIn(int corner)
         {
             using var rig = new TableRig();
-            // Удар по биссектрисе угла (45°), как реально забивают в угловую лузу.
+            // Shot along the corner bisector (45°), the way corner pockets are actually played.
             var target = TableColliders.PocketCenters(rig.Spec)[corner];
             var diagonal = new Vector2(Mathf.Sign(target.x), Mathf.Sign(target.y)).normalized;
             var start = target - diagonal * 0.6f;

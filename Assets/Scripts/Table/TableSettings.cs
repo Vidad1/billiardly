@@ -3,9 +3,9 @@ using UnityEngine;
 namespace PocketHex.Table
 {
     /// <summary>
-    /// Размеры стола и шаров в метрах. Начало координат — центр сукна (в локальных координатах стола),
-    /// X — вдоль длинной стороны, Z — вдоль короткой. «Нос» бортов проходит по |x| = length/2 и |z| = width/2.
-    /// Ассет: Assets/Settings/Game/TableSettings.asset.
+    /// Table and ball sizes in meters. The origin is the center of the cloth (in table local coordinates),
+    /// X — along the long side, Z — along the short side. The cushion "nose" runs along |x| = length/2 and |z| = width/2.
+    /// Asset: Assets/Settings/Game/TableSettings.asset.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Table Settings", fileName = "TableSettings")]
     public sealed class TableSettings : ScriptableObject
@@ -38,13 +38,13 @@ namespace PocketHex.Table
         public float HalfLength => length / 2f;
         public float HalfWidth => width / 2f;
 
-        /// <summary>Точка установки битка («дом», четверть длины от левого края).</summary>
+        /// <summary>Cue ball spot (the "head spot", a quarter of the length from the left end).</summary>
         public Vector2 HeadSpot => new Vector2(-length / 4f, 0f);
 
-        /// <summary>Точка вершины пирамиды.</summary>
+        /// <summary>Apex point of the triangle.</summary>
         public Vector2 FootSpot => new Vector2(length / 4f, 0f);
 
-        /// <summary>Проверка параметров. Возвращает текст ошибки или null.</summary>
+        /// <summary>Validate the settings. Returns an error text or null.</summary>
         public string Validate()
         {
             if (length < width) return "Длина стола должна быть не меньше ширины";

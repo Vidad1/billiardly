@@ -9,16 +9,16 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Звуки (блок 12): собрать Resources/SoundLibrary из файлов Assets/Audio/Sfx.
-    /// Файлы называются по звуку: cue_hit_1.wav, cue_hit_2.wav … → SoundId.CueHit (варианты выбираются случайно).
-    /// Уже настроенные ползунки громкости при пересборке не сбрасываются — обновляются только клипы.
+    /// Sounds (block 12): build Resources/SoundLibrary from the files in Assets/Audio/Sfx.
+    /// Files are named after the sound: cue_hit_1.wav, cue_hit_2.wav … → SoundId.CueHit (variants are picked at random).
+    /// Volume sliders already set up are not reset on rebuild — only the clips are updated.
     /// </summary>
     public static class SoundSetup
     {
         private const string SfxDir = "Assets/Audio/Sfx";
         private const string LibraryPath = "Assets/Resources/SoundLibrary.asset";
 
-        // громкость, разброс тона, 3D, не чаще (с), копий одновременно, где звучит
+        // volume, pitch spread, 3D, not more often than (s), copies at once, where it plays
         private static (float vol, float jitter, bool spatial, float interval, int voices, string note) Defaults(SoundId id) => id switch
         {
             SoundId.CueHit => (1f, 0.04f, true, 0.05f, 2, "удар кия по битку, громкость от силы"),
@@ -104,7 +104,7 @@ namespace PocketHex.EditorTools
         /// <summary>CueHit → cue_hit.</summary>
         public static string Snake(string pascal) => Regex.Replace(pascal, "(?<!^)([A-Z])", "_$1").ToLowerInvariant();
 
-        /// <summary>Импорт: моно, распаковка при загрузке (короткие звуки — без задержки), сжатие Vorbis.</summary>
+        /// <summary>Import: mono, decompress on load (short sounds — no delay), Vorbis compression.</summary>
         private static void ConfigureImport()
         {
             foreach (var path in Directory.GetFiles(SfxDir, "*.wav"))

@@ -6,7 +6,7 @@ using PocketHex.Simulation;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Сетевой матч (блок 10.2): упаковка команд и итога удара, выход игрока, досрочный конец.</summary>
+    /// <summary>Online match (block 10.2): packing commands and the shot result, a player leaving, early end.</summary>
     public class NetMatchTests
     {
         private static IGameCommand RoundTrip(IGameCommand cmd)
@@ -64,14 +64,14 @@ namespace PocketHex.Tests
             lobby.Join(0, "Host", null);
             lobby.Join(5, "Guest", null);
             lobby.Leave(0);
-            lobby.Join(9, "Late", null); // занял место 0
+            lobby.Join(9, "Late", null); // took slot 0
             var start = OnlineMatchStart.From(lobby, 42);
             var roster = start.BuildRoster();
             Assert.AreEqual(2, roster.Count);
             Assert.AreEqual("Late", roster.Find(new PlayerId(0)).DisplayName);
             Assert.AreEqual("Guest", roster.Find(new PlayerId(1)).DisplayName);
 
-            // одинаковое зерно — одинаковые карты у всех копий игры
+            // same seed — same cards on every copy of the game
             var a = CardDraft.Offer(new System.Random(start.seed), 2);
             var b = CardDraft.Offer(new System.Random(start.seed), 2);
             CollectionAssert.AreEqual(a, b);

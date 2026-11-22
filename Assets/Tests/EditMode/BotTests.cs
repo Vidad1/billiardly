@@ -10,10 +10,10 @@ using Debug = UnityEngine.Debug;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Бот (блок 7): песочница, выбор удара, уровни, обход стола.</summary>
+    /// <summary>Bot (block 7): sandbox, shot choice, levels, walking around the table.</summary>
     public class BotTests
     {
-        /// <summary>Настоящий стол и песочница рядом (x = 50 и x = −50: рядом с нулём точность float выше), с одинаковым набором шаров.</summary>
+        /// <summary>A real table and a sandbox next to it (x = 50 and x = −50: near zero float precision is higher), with the same set of balls.</summary>
         private sealed class Pair : System.IDisposable
         {
             public readonly TableRig Real = new TableRig(x: 50f);
@@ -25,7 +25,7 @@ namespace PocketHex.Tests
                 foreach (var (n, p) in balls)
                 {
                     Real.Add(n, p);
-                    Box.Add(n, p + new Vector2(0.3f, 0.2f)); // специально другая расстановка — песочница её перепишет
+                    Box.Add(n, p + new Vector2(0.3f, 0.2f)); // a deliberately different layout — the sandbox will overwrite it
                 }
 
                 Real.Init();
@@ -40,7 +40,7 @@ namespace PocketHex.Tests
             }
         }
 
-        /// <summary>Шар перед правой верхней угловой лузой, биток на одной линии — простой прямой удар.</summary>
+        /// <summary>A ball in front of the top-right corner pocket, the cue ball in line — a simple straight shot.</summary>
         private static Pair EasyPot()
         {
             var spec = ScriptableObject.CreateInstance<TableSettings>();
@@ -94,7 +94,7 @@ namespace PocketHex.Tests
         public void Candidates_SkipBlockedPath()
         {
             using var pair = EasyPot();
-            // ставим шар 9 прямо между битком и шаром 5
+            // put ball 9 right between the cue ball and ball 5
             var cue = pair.Real.Pos(pair.Real.Table.CueBall);
             var target = pair.Real.Pos(pair.Real.Table.Find(5));
             var nine = pair.Real.Table.Find(9);
@@ -120,7 +120,7 @@ namespace PocketHex.Tests
         [Test]
         public void HardBot_AvoidsScratch()
         {
-            // Шар у самой лузы, биток прямо за ним: сильный прямой удар отправит и биток в лузу.
+            // A ball right at the pocket, the cue ball straight behind it: a hard straight shot sends the cue ball in too.
             var spec = ScriptableObject.CreateInstance<TableSettings>();
             var pocket = TableColliders.PocketCenters(spec)[0];
             Object.DestroyImmediate(spec);

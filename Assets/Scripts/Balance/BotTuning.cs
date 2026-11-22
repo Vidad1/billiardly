@@ -2,7 +2,7 @@ using System;
 
 namespace PocketHex.Balance
 {
-    /// <summary>Ошибки «руки» одного уровня бота.</summary>
+    /// <summary>"Hand" errors of one bot level.</summary>
     [Serializable]
     public sealed class BotLevelTuning
     {
@@ -17,8 +17,8 @@ namespace PocketHex.Balance
     }
 
     /// <summary>
-    /// Числа бота (баланс). По умолчанию — как было в коде; в игре их подменяет ассет Resources/Balance/BotBalance
-    /// или Developer mode. Читает BotBrain.
+    /// Bot numbers (balance). Defaults are what the code used before; in the game they are replaced by the asset
+    /// Resources/Balance/BotBalance or by Developer mode. Read by BotBrain.
     /// </summary>
     [Serializable]
     public sealed class BotTuning
@@ -65,11 +65,11 @@ namespace PocketHex.Balance
             return c;
         }
 
-        // ------------------------------------------------------------------ действующие значения
+        // ------------------------------------------------------------------ current values
 
         private static BotTuning _current = new BotTuning();
 
-        /// <summary>Действующий баланс бота (без ассета — значения по умолчанию).</summary>
+        /// <summary>Current bot balance (without an asset — default values).</summary>
         public static BotTuning Current => _current;
 
         public static void Configure(BotTuning tuning) => _current = tuning?.Clone() ?? new BotTuning();

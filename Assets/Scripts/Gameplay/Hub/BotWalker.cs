@@ -6,10 +6,10 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Бот в комнате: гуляет между интересными местами (рулетка, картина, окна, бар), садится на стулья и табуреты.
-    /// Маршрут: от места — к ближайшей точке кольца вокруг бильярдного стола, по кольцу, затем к цели
-    /// (мебель стоит у стен, а вокруг стола свободно — прямые отрезки ничего не задевают).
-    /// Когда человек нажал Ready у стола, бот встаёт и идёт на свою точку у бильярдного стола.
+    /// A bot in the room: walks between interesting places (roulette, painting, windows, bar), sits on chairs and stools.
+    /// Route: from a place — to the nearest point of the ring around the pool table, along the ring, then to the goal
+    /// (furniture stands by the walls and the space around the table is free — straight segments touch nothing).
+    /// When the human presses Ready at the table, the bot gets up and walks to its spot at the pool table.
     /// </summary>
     public sealed class BotWalker : MonoBehaviour
     {
@@ -33,7 +33,7 @@ namespace PocketHex.Gameplay
             _routine = StartCoroutine(Wander());
         }
 
-        /// <summary>Идти к бильярдному столу (точка feet, смотреть на lookAt).</summary>
+        /// <summary>Walk to the pool table (point feet, look at lookAt).</summary>
         public void GoToTable(Vector3 feet, Vector3 lookAt)
         {
             if (_routine != null) StopCoroutine(_routine);
@@ -64,7 +64,7 @@ namespace PocketHex.Gameplay
                     while (Time.time < until)
                     {
                         yield return new WaitForSeconds(2f + (float)_rng.NextDouble() * 3f);
-                        // за обеденным столом бот ест крабов и пьёт пиво
+                        // at the dining table the bot eats crabs and drinks beer
                         var dining = _hub.Dining;
                         if (dining == null) continue;
                         bool atDinner = seat < HubLayout.DiningSeats;
@@ -126,7 +126,7 @@ namespace PocketHex.Gameplay
             _seat = -1;
         }
 
-        /// <summary>Пройти к точке по кольцу вокруг бильярдного стола.</summary>
+        /// <summary>Walk to a point along the ring around the pool table.</summary>
         private IEnumerator Walk(Vector3 target)
         {
             foreach (var p in Route(transform.position, target))
@@ -161,15 +161,15 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Маршрут: в комнате — в обход всех препятствий по сетке (HubNav);
-        /// без сетки — ближайшая к старту точка кольца → по кольцу (короче) → ближайшая к цели → цель.
+        /// Route: in the room — around all obstacles on the grid (HubNav);
+        /// without the grid — nearest ring point to the start → along the ring (shorter way) → nearest to the goal → goal.
         /// </summary>
         public static List<Vector3> Route(Vector3 from, Vector3 to)
         {
             if (HubNav.Ready) return HubNav.FindPath(from, to);
             var ring = HubLayout.Ring;
             var route = new List<Vector3>();
-            // если отрезок не проходит близко к бильярдному столу — идём напрямую
+            // if the segment doesn't pass close to the pool table — go straight
             if (!CrossesTable(from, to))
             {
                 route.Add(to);
@@ -198,7 +198,7 @@ namespace PocketHex.Gameplay
             return best;
         }
 
-        /// <summary>Проходит ли отрезок через прямоугольник бильярдного стола с запасом.</summary>
+        /// <summary>Does the segment pass through the pool table rectangle with a margin.</summary>
         private static bool CrossesTable(Vector3 a, Vector3 b)
         {
             const float hx = 1.75f, hz = 1.15f;

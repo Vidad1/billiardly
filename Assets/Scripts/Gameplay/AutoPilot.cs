@@ -5,16 +5,16 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Отладка: «автопилот» своего игрока — берёт первую карту раздачи, сразу заканчивает окно карт
-    /// и бьёт как бот среднего уровня. Нужен, чтобы проверить сетевой матч без второго человека:
-    /// копия игры запускается с ключом -bl-autoplay (с -bl-trace раз в 2 с пишет состояние матча в лог).
-    /// В редакторе включается командой DevBridge AutoPilot.DebugToggle.
+    /// Debug: "autopilot" for your own player — takes the first draft card, ends the card window at once
+    /// and shoots like a medium bot. Used to test an online match without a second person:
+    /// a copy of the game is started with -bl-autoplay (with -bl-trace it logs the match state every 2 s).
+    /// In the Editor it is toggled by the DevBridge command AutoPilot.DebugToggle.
     /// </summary>
     public sealed class AutoPilot : MonoBehaviour
     {
         private static bool _forced;
 
-        // в проекте статические поля живут между запусками Play — автопилот, включённый для проверки, выключаем
+        // in this project static fields survive between Play runs — an autopilot turned on for a test is switched off
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay() => _forced = false;
         private static bool CommandLine(string key) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), key) >= 0;
@@ -47,7 +47,7 @@ namespace PocketHex.Gameplay
             if (!Enabled || now < _next) return;
             if (_game.Match.IsOver)
             {
-                // итоги матча — через 3 с обратно в комнату
+                // match results — back to the room after 3 s
                 if (_overSince < 0f) _overSince = now;
                 else if (now - _overSince > 3f) _game.BackToRoom();
                 return;

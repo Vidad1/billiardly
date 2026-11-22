@@ -3,9 +3,9 @@ using UnityEngine;
 namespace PocketHex.Simulation
 {
     /// <summary>
-    /// Настройки физики шаров. Столкновения считает встроенная физика Unity (PhysX),
-    /// а наши поправки отвечают за сукно: скольжение → качение, сопротивление качению, остановку шаров.
-    /// Ассет: Assets/Settings/Game/BallPhysicsSettings.asset. Карты-способности будут временно менять эти числа.
+    /// Ball physics settings. Collisions are computed by Unity's built-in physics (PhysX),
+    /// our corrections handle the cloth: sliding → rolling, rolling resistance, stopping the balls.
+    /// Asset: Assets/Settings/Game/BallPhysicsSettings.asset. Ability cards change some of these numbers temporarily.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Ball Physics Settings", fileName = "BallPhysicsSettings")]
     public sealed class BallPhysicsSettings : ScriptableObject

@@ -5,7 +5,7 @@ using PocketHex.Core;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Баланс: числа карт, бота и экономики берутся из настроек, магнит не играется на разбое, Skip Turn реже.</summary>
+    /// <summary>Balance: card, bot and economy numbers come from the settings; Magnet is not allowed on the break; Skip Turn is rarer.</summary>
     public class BalanceTests
     {
         private static readonly GameRules Rules = new GameRules();

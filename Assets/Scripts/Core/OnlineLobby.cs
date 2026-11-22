@@ -4,19 +4,19 @@ using System.Linq;
 
 namespace PocketHex.Core
 {
-    /// <summary>Участник сетевой комнаты (то, что хост рассылает всем).</summary>
+    /// <summary>A member of the online room (what the host broadcasts to everyone).</summary>
     [Serializable]
     public sealed class LobbyMember
     {
         public ulong clientId;
-        public int slot;              // номер места 0..3 = PlayerId в матче = цвет игрока
+        public int slot;              // slot number 0..3 = PlayerId in the match = player color
         public string name = "Player";
         public Appearance look = new Appearance();
-        public bool ready;            // нажал Ready у стола
-        public float startSeat = -1f; // точка у стола, где нажал Ready
-        public bool spectator;        // зашёл во время матча — смотрит, играет со следующего
-        public int score;             // очки в идущем матче (видят те, кто в комнате)
-        public string authId = "";    // игрок в сервисе комнат Unity (чтобы хост мог освободить место вылетевшего)
+        public bool ready;            // pressed Ready at the table
+        public float startSeat = -1f; // the table spot where Ready was pressed
+        public bool spectator;        // joined during a match — watches, plays from the next one
+        public int score;             // points in the running match (seen by those in the room)
+        public string authId = "";    // the player in Unity's room service (so the host can free a dropped player's slot)
 
         public LobbyMember Clone()
         {
@@ -26,14 +26,14 @@ namespace PocketHex.Core
         }
     }
 
-    /// <summary>Начало сетевого матча (хост рассылает всем): общее зерно случайности для раздачи и состав.</summary>
+    /// <summary>Start of an online match (the host broadcasts it): a shared random seed for the draft and the roster.</summary>
     [Serializable]
     public sealed class OnlineMatchStart
     {
         public int seed;
         public List<LobbyMember> players = new List<LobbyMember>();
 
-        /// <summary>Состав матча: места = PlayerId, ники из комнаты.</summary>
+        /// <summary>Match roster: slots = PlayerId, nicknames from the room.</summary>
         public PlayerRoster BuildRoster()
         {
             var roster = new PlayerRoster(PlayerRoster.AbsoluteMaxPlayers);
@@ -46,8 +46,8 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Состав сетевой комнаты (ведёт хост): места 0..3 по порядку входа, готовность, зрители.
-    /// Без Unity — проверяется тестами. Хост рассылает снимок (<see cref="Snapshot"/>) всем игрокам.
+    /// Online room roster (run by the host): slots 0..3 in join order, readiness, spectators.
+    /// Without Unity — covered by tests. The host broadcasts a snapshot (<see cref="Snapshot"/>) to all players.
     /// </summary>
     [Serializable]
     public sealed class OnlineLobby
@@ -56,8 +56,8 @@ namespace PocketHex.Core
 
         public List<LobbyMember> members = new List<LobbyMember>();
         public bool matchRunning;
-        public int matchRound;        // круг идущего матча
-        public int currentSlot = -1;  // чей сейчас ход
+        public int matchRound;        // round of the running match
+        public int currentSlot = -1;  // whose turn it is now
 
         public int Count => members.Count;
         public bool IsFull => members.Count >= MaxMembers;
@@ -65,7 +65,7 @@ namespace PocketHex.Core
         public LobbyMember Find(ulong clientId) => members.FirstOrDefault(m => m.clientId == clientId);
         public LobbyMember FindSlot(int slot) => members.FirstOrDefault(m => m.slot == slot);
 
-        /// <summary>Добавить игрока на первое свободное место (или обновить ник и вид, если уже есть).</summary>
+        /// <summary>Add a player to the first free slot (or update the nickname and look if already there).</summary>
         public LobbyMember Join(ulong clientId, string name, Appearance look)
         {
             var m = Find(clientId);
@@ -93,15 +93,15 @@ namespace PocketHex.Core
             m.startSeat = ready ? startSeat : -1f;
         }
 
-        /// <summary>Кто играет в ближайшем матче (не зрители).</summary>
+        /// <summary>Who plays in the next match (not spectators).</summary>
         public IEnumerable<LobbyMember> Players => members.Where(m => !m.spectator);
 
         public int ReadyCount => Players.Count(m => m.ready);
 
-        /// <summary>Все игроки у стола и их хотя бы двое — можно начинать.</summary>
+        /// <summary>All players at the table and at least two of them — the match can start.</summary>
         public bool AllReady => !matchRunning && Players.Count() >= 2 && Players.All(m => m.ready);
 
-        /// <summary>Матч закончился: все снова в комнате, зрители становятся игроками, готовность сбрасывается.</summary>
+        /// <summary>The match ended: everyone is back in the room, spectators become players, readiness resets.</summary>
         public void EndMatch()
         {
             matchRunning = false;
@@ -116,7 +116,7 @@ namespace PocketHex.Core
             }
         }
 
-        /// <summary>Одинаковые ники в комнате получают номер: «Alex», «Alex 2».</summary>
+        /// <summary>Identical nicknames in the room get a number: «Alex», «Alex 2».</summary>
         private string UniqueName(string name, ulong clientId)
         {
             string candidate = name;

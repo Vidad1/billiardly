@@ -4,7 +4,7 @@ using PocketHex.Core;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Хаб (блок 9): косметика, профиль и деньги, рулетка.</summary>
+    /// <summary>Hub (block 9): cosmetics, profile and money, roulette.</summary>
     public class HubTests
     {
         [Test]
@@ -71,7 +71,7 @@ namespace PocketHex.Tests
             Assert.AreEqual("head_big", copy.look.headShape);
             Assert.AreEqual("body_slim", copy.look.bodyShape);
 
-            // старый сохранённый профиль (без формы головы и тела) — формы по умолчанию
+            // old saved profile (without head and body shape) — default shapes
             var old = UnityEngine.JsonUtility.FromJson<Appearance>("{\"skin\":\"skin_2\",\"hat\":\"hat_cap\"}");
             Assert.AreEqual("head_round", old.headShape);
             Assert.AreEqual("body_regular", old.bodyShape);

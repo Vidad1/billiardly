@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Поиск пути ботов в комнате: обход препятствий.</summary>
+    /// <summary>Bot pathfinding in the room: going around obstacles.</summary>
     public class HubNavTests
     {
         private GameObject _box;
@@ -19,7 +19,7 @@ namespace PocketHex.Tests
         [Test]
         public void Path_GoesAroundObstacle_NeverThroughIt()
         {
-            // «бочка» 1×1 м посреди комнаты 6×4 м, далеко от остальных тестов
+            // a 1×1 m "barrel" in the middle of a 6×4 m room, far from the other tests
             var origin = new Vector3(200f, 0f, 0f);
             _box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _box.transform.position = origin + new Vector3(0f, 0.5f, 0f);
@@ -36,7 +36,7 @@ namespace PocketHex.Tests
             var prev = from;
             foreach (var p in path)
             {
-                // каждый отрезок пути не проходит через препятствие (проверка с шагом 5 см)
+                // no path segment passes through the obstacle (checked every 5 cm)
                 for (float t = 0f; t <= 1f; t += 0.02f)
                 {
                     var q = Vector3.Lerp(prev, p, t);

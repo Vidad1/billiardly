@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Профиль игрока на этом компьютере: деньги, купленные вещи, внешний вид (JSON в persistentDataPath).
-    /// В редакторе денег всегда не меньше DevMoney — чтобы тестировать магазин и рулетку.
+    /// The player's profile on this computer: money, bought items, appearance (JSON in persistentDataPath).
+    /// In the Editor there is always at least DevMoney — to test the shop and the roulette.
     /// </summary>
     public static class ProfileStore
     {
@@ -27,8 +27,8 @@ namespace PocketHex.App
         }
 
         /// <summary>
-        /// Игра раньше называлась Pocket Hex — её сохранение лежит в соседней папке «PocketHex/Pocket Hex».
-        /// Если нового профиля ещё нет, переносим старый (деньги и покупки не пропадут).
+        /// The game used to be called Pocket Hex — its save lives in the neighbouring folder «PocketHex/Pocket Hex».
+        /// If there is no new profile yet, the old one is moved over (money and purchases are kept).
         /// </summary>
         private static void MigrateOldProfile()
         {
@@ -66,7 +66,7 @@ namespace PocketHex.App
             _current.look ??= new Appearance();
             _current.owned ??= new System.Collections.Generic.List<string>();
 #if UNITY_EDITOR
-            if (_current.money < DevMoney) _current.money = DevMoney; // тестовые деньги (только в редакторе)
+            if (_current.money < DevMoney) _current.money = DevMoney; // test money (Editor only)
 #endif
         }
 

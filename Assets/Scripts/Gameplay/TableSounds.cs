@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Звуки стола: шар о шар, шар о борт, шар в лузе — из событий физики (громкость — от скорости удара).
-    /// У клиента сети физики нет: те же звуки приходят от хоста вместе с положениями шаров (NetMatch).
+    /// Table sounds: ball on ball, ball on cushion, ball into a pocket — from physics events (volume follows impact speed).
+    /// Online clients have no physics: the same sounds come from the host along with the ball positions (NetMatch).
     /// </summary>
     public sealed class TableSounds : MonoBehaviour
     {
@@ -30,7 +30,7 @@ namespace PocketHex.Gameplay
             Play(e.Type, at, e.ImpactSpeed);
         }
 
-        /// <summary>Звук события стола (и для событий, пришедших по сети).</summary>
+        /// <summary>Sound of a table event (also for events received over the network).</summary>
         public static void Play(ShotEventType type, Vector3 at, float speed)
         {
             switch (type)

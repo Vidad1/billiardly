@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Сетевая комната (блок 10): места, ники, готовность, зрители, пересылка состава.</summary>
+    /// <summary>Online room (block 10): slots, nicknames, readiness, spectators, roster broadcast.</summary>
     public class OnlineTests
     {
         [Test]

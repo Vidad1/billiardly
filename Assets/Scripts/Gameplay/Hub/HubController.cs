@@ -13,14 +13,14 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Комната перед матчем (хаб). Игрок ходит от первого лица (WASD + мышь), наводит прицел и жмёт E:
-    ///  • зеркало у вешалки — кастомизация персонажа и кия (покупка за $);
-    ///  • рулетка — «−» / «+» меняют ставку, кнопки цветов запускают колесо;
-    ///  • бильярдный стол — Ready: боты подходят к столу, и начинается матч.
-    /// Боты пока гуляют по комнате и сидят на стульях. Esc — отпустить курсор (меню).
+    /// The room before the match (hub). The player walks in first person (WASD + mouse), points the crosshair and presses E:
+    ///  • the mirror by the coat stand — character and cue customization (bought with $);
+    ///  • the roulette — «−» / «+» change the bet, the color buttons spin the wheel;
+    ///  • the pool table — Ready: the bots walk up to the table, and the match starts.
+    /// The bots walk around the room and sit on chairs meanwhile. Esc — release the cursor (menu).
     ///
-    /// Сетевая игра: ботов нет, остальные люди видны как <see cref="RemotePlayer"/> (положение, посадка, еда и пиво),
-    /// у каждого — свой вид из профиля. Слева вверху — код комнаты и кто готов.
+    /// Online game: no bots, other people are shown as <see cref="RemotePlayer"/> (position, sitting, eating and beer),
+    /// each with their own look from the profile. Top left — the room code and who is ready.
     /// </summary>
     public sealed class HubController : MonoBehaviour
     {
@@ -36,11 +36,11 @@ namespace PocketHex.Gameplay
         private bool[] _seatTaken;
         private Interactable _hover;
         private bool _ready, _starting;
-        private CharacterAvatar _self;        // тело игрока — видно только в зеркале
+        private CharacterAvatar _self;        // the player's body — visible only in the mirror
         private Interactable _tableJoin;
         private Vector2 _tableHalf;
         private DiningTable _dining;
-        private int _mySeat = -1;             // за каким стулом обеденного стола сидит игрок
+        private int _mySeat = -1;             // which dining chair the player sits on
         private bool _busyEating;
         private bool _settingsOpen;
         private int _settingsClosedFrame = -10;
@@ -50,7 +50,7 @@ namespace PocketHex.Gameplay
         private float _toastUntil;
         private Color _toastColor = Color.white;
 
-        // сетевая комната
+        // online room
         private NetSession _net;
         private readonly Dictionary<int, RemotePlayer> _remotes = new Dictionary<int, RemotePlayer>();
         private bool _remotesSynced;
@@ -58,7 +58,7 @@ namespace PocketHex.Gameplay
 
         public bool Active { get; private set; }
 
-        /// <summary>Внешний вид игрока (свой — из профиля, у остальных — случайный).</summary>
+        /// <summary>A player's appearance (ours — from the profile, the others' — random).</summary>
         public Appearance AppearanceOf(PlayerInfo p) => _looks.TryGetValue(p.Id, out var a) ? a : new Appearance();
 
         public void Init(GameManager game, CharacterAvatar prefab, PlayerCue cuePrefab)
@@ -68,7 +68,7 @@ namespace PocketHex.Gameplay
             _net = GameSession.Instance != null && GameSession.Instance.Online && NetSession.IsOnline ? NetSession.Instance : null;
             _cam = Camera.main;
             Active = true;
-            PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Room; // в комнате музыка тише, чем в меню
+            PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Room; // music in the room is quieter than in the menu
             _seatTaken = new bool[HubLayout.Seats.Length];
 
             var rng = new System.Random();
@@ -76,12 +76,12 @@ namespace PocketHex.Gameplay
             foreach (var p in game.Roster.Players)
                 _looks[p.Id] = p == local ? ProfileStore.Current.look.Clone() : Appearance.Random(rng);
 
-            // камера: в хабе её ведёт игрок, TableCamera включится к матчу
+            // camera: in the hub the player drives it, TableCamera turns on for the match
             var tableCamera = _cam != null ? _cam.GetComponent<TableCamera>() : null;
             if (tableCamera != null) tableCamera.enabled = false;
             _cam.fieldOfView = GameSettings.FieldOfView;
             _cam.cullingMask &= ~(1 << MirrorReflection.SelfLayer);
-            // потолок виден всегда: камера стола могла успеть спрятать его (вид сверху) до того, как её выключили
+            // the ceiling is always visible: the table camera may have hidden it (top view) before it was turned off
             _cam.cullingMask |= 1 << RoomLighting.OverheadLayer;
 
             var me = new GameObject("LocalPlayer");
@@ -91,7 +91,7 @@ namespace PocketHex.Gameplay
             _fp.Init(_cam, HubLayout.SpawnYaw);
             _spawned.Add(me);
 
-            // своё тело: камера его не снимает (вид из глаз), а зеркало — снимает
+            // our own body: the camera doesn't render it (first-person view), the mirror does
             if (local != null)
             {
                 _self = Instantiate(_prefab, me.transform);
@@ -101,7 +101,7 @@ namespace PocketHex.Gameplay
                 _self.SetLayer(MirrorReflection.SelfLayer);
             }
 
-            // боты гуляют; другие люди (игра на одном компьютере) просто стоят у стола
+            // bots walk around; other people (hot-seat on one computer) just stand at the table
             int k = 0;
             foreach (var p in game.Roster.Players)
             {
@@ -124,7 +124,7 @@ namespace PocketHex.Gameplay
                     avatar.transform.SetPositionAndRotation(feet, Quaternion.LookRotation(look - feet));
                 }
 
-                var capsule = avatar.gameObject.AddComponent<CapsuleCollider>(); // чтобы сквозь ботов не ходить
+                var capsule = avatar.gameObject.AddComponent<CapsuleCollider>(); // so you can't walk through the bots
                 capsule.center = new Vector3(0f, 0.9f, 0f);
                 capsule.height = 1.8f;
                 capsule.radius = 0.22f;
@@ -132,14 +132,14 @@ namespace PocketHex.Gameplay
             }
 
             BuildInteractables(cuePrefab);
-            // сетка для ботов: комната с мебелью и бортиками стола (боты обходят бочки, стулья, стойку…)
+            // grid for the bots: the room with furniture and the table rails (bots walk around barrels, chairs, the counter…)
             HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
             LockCursor(true);
             Toast("Walk up to the pool table and look at it to join the game", Color.white, 4f);
 
             if (Online)
             {
-                _net.SetReady(false, -1f); // вернулись в комнату после матча — снова не готов
+                _net.SetReady(false, -1f); // back in the room after a match — not ready again
                 _net.LobbyChanged += SyncRemotes;
                 _net.ActReceived += OnRemoteAct;
                 if (_game.Net != null) _game.Net.MatchStarting += OnOnlineMatchStart;
@@ -149,7 +149,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Хост начал сетевой матч: полный состав, внешность и точки у стола — от хоста.</summary>
+        /// <summary>The host started an online match: the full roster, looks and table spots — from the host.</summary>
         private void OnOnlineMatchStart(OnlineMatchStart start)
         {
             if (_starting || !Active) return;
@@ -160,7 +160,7 @@ namespace PocketHex.Gameplay
                 var id = new PlayerId(m.slot);
                 bool me = m.clientId == _net.LocalClientId;
                 _looks[id] = me ? ProfileStore.Current.look.Clone() : m.look.Clone();
-                if (me && _startSeats.ContainsKey(id)) continue; // своя точка — где нажал Ready
+                if (me && _startSeats.ContainsKey(id)) continue; // our own spot — where Ready was pressed
                 _startSeats[id] = m.startSeat >= 0f ? m.startSeat : SeatNear(_fp.transform.position, _startSeats.Values.ToList());
             }
 
@@ -178,9 +178,9 @@ namespace PocketHex.Gameplay
             if (_game != null && _game.Net != null) _game.Net.MatchStarting -= OnOnlineMatchStart;
         }
 
-        // ------------------------------------------------------------------ другие люди (сеть)
+        // ------------------------------------------------------------------ other people (network)
 
-        /// <summary>Состав комнаты изменился: создать персонажей новичкам, обновить вид, убрать ушедших.</summary>
+        /// <summary>The room roster changed: create characters for newcomers, update looks, remove those who left.</summary>
         private void SyncRemotes()
         {
             if (!Online) return;
@@ -195,7 +195,7 @@ namespace PocketHex.Gameplay
                     var avatar = Instantiate(_prefab);
                     avatar.name = "Remote_" + m.name;
                     avatar.Apply(m.look);
-                    var capsule = avatar.gameObject.AddComponent<CapsuleCollider>(); // сквозь людей не пройти
+                    var capsule = avatar.gameObject.AddComponent<CapsuleCollider>(); // you can't walk through people
                     capsule.center = new Vector3(0f, 0.9f, 0f);
                     capsule.height = 1.8f;
                     capsule.radius = 0.22f;
@@ -230,12 +230,12 @@ namespace PocketHex.Gameplay
 
         private bool RemoteOn(int seat) => _remotes.Values.Any(r => r.Seat == seat);
 
-        /// <summary>Другой игрок выпил пива или съел краба — показываем у себя.</summary>
+        /// <summary>Another player drank beer, ate a crab or spun the roulette — show it here.</summary>
         private void OnRemoteAct(int slot, HubAct act, int seat)
         {
             if (act == HubAct.Roulette)
             {
-                // «seat» здесь — упакованное вращение (цвет, номер, ставка)
+                // "seat" here is the packed spin (color, number, bet)
                 var (color, number, amount) = RouletteMachine.UnpackSpin(seat);
                 string who = _remotes.TryGetValue(slot, out var spinner) && !string.IsNullOrEmpty(spinner.Name) ? spinner.Name : "Someone";
                 _roulette?.PlayRemote(who, color, amount, number);
@@ -254,11 +254,11 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ комната
+        // ------------------------------------------------------------------ room
 
         private void BuildInteractables(PlayerCue cuePrefab)
         {
-            // стол: нельзя пройти сквозь (бортики вокруг, шары до них не достают) + «Ready»
+            // table: you can't walk through it (rails around, the balls don't reach them) + «Ready»
             var spec = _game.Table.Table;
             float hx = spec.HalfLength + spec.railWidth + 0.06f, hz = spec.HalfWidth + spec.railWidth + 0.06f;
             var blockers = new GameObject("TableBlockers").transform;
@@ -283,7 +283,7 @@ namespace PocketHex.Gameplay
             _tableHalf = new Vector2(hx, hz);
             _spawned.Add(_tableJoin.gameObject);
 
-            // зеркало у вешалки — кастомизация
+            // the mirror by the coat stand — customization
             var mirror = Interactable.Create("Mirror", HubLayout.Mirror + HubLayout.MirrorFacing * 0.12f, new Vector3(0.25f, 0.8f, 0.8f), "Customize", OpenCustomization);
             mirror.MaxDistance = 2.6f;
             _spawned.Add(mirror.gameObject);
@@ -299,16 +299,16 @@ namespace PocketHex.Gameplay
             };
             _spawned.Add(_panel.gameObject);
 
-            // зеркало: настоящее отражение комнаты и самого игрока
+            // mirror: a real reflection of the room and of the player
             var mirrorFx = new GameObject("Mirror").AddComponent<MirrorReflection>();
             mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.035f, HubLayout.MirrorFacing, 0.335f, 1 << 31);
             _spawned.Add(mirrorFx.gameObject);
 
-            // обеденный стол: сесть, съесть краба, выпить пива
+            // dining table: sit down, eat a crab, drink beer
             _dining = new GameObject("DiningTable").AddComponent<DiningTable>();
             _dining.Init(FindByName);
             _spawned.Add(_dining.gameObject);
-            // сесть можно на любой стул обеденного стола и на табурет у бара
+            // you can sit on any dining chair and on a bar stool
             for (int seat = 0; seat < HubLayout.Seats.Length; seat++)
             {
                 int k = seat;
@@ -319,7 +319,7 @@ namespace PocketHex.Gameplay
                 _spawned.Add(chair.gameObject);
             }
 
-            // рулетка
+            // roulette
             var wheel = FindByName("RouletteWheel");
             var ball = FindByName("RouletteBall");
             if (wheel != null)
@@ -327,7 +327,7 @@ namespace PocketHex.Gameplay
                 _roulette = new GameObject("Roulette").AddComponent<RouletteMachine>();
                 _roulette.Build(wheel, ball);
                 _roulette.Announce += (text, color) => Toast(text, color, 3f);
-                // сеть: своё вращение видят все в комнате
+                // network: everyone in the room sees our spin
                 _roulette.Spun += (color, amount, number) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount));
             }
         }
@@ -339,7 +339,7 @@ namespace PocketHex.Gameplay
             return null;
         }
 
-        /// <summary>Точка у бильярдного стола для игрока (его точка из SeatLayout, чуть дальше от стола) и куда смотреть.</summary>
+        /// <summary>A spot at the pool table for a player (their SeatLayout spot, slightly farther from the table) and where to look.</summary>
         public (Vector3 feet, Vector3 look) TableSpot(PlayerInfo p)
         {
             var spec = _game.Table.Table;
@@ -366,7 +366,7 @@ namespace PocketHex.Gameplay
             if (seat >= 0 && seat < _seatTaken.Length) _seatTaken[seat] = false;
         }
 
-        // ------------------------------------------------------------------ действия
+        // ------------------------------------------------------------------ actions
 
         private void OnReady()
         {
@@ -379,7 +379,7 @@ namespace PocketHex.Gameplay
 
             if (Online)
             {
-                // в сети каждый сам выбирает точку у стола; занятые другими (уже готовыми) обходим
+                // online everyone picks their own table spot; spots taken by others (already ready) are avoided
                 var others = _net.Lobby.members.Where(m => m.clientId != _net.LocalClientId && m.ready && m.startSeat >= 0f).Select(m => m.startSeat).ToList();
                 float seat = SeatNear(_fp.transform.position, others);
                 if (_game.LocalPlayer != null) _startSeats[_game.LocalPlayer.Id] = seat;
@@ -387,7 +387,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            // игрок начнёт матч с той точки, где нажал Ready; боты идут к ближайшей к себе свободной точке стола
+            // the player starts the match from the spot where Ready was pressed; bots go to the free table spot nearest to them
             var taken = new List<float>();
             if (_game.LocalPlayer != null)
             {
@@ -409,7 +409,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Ближайшая к точке позиция у стола (дробная, как в SeatLayout), не ближе 1.5 точки к занятым.</summary>
+        /// <summary>The table position nearest to a point (fractional, as in SeatLayout), no closer than 1.5 spots to taken ones.</summary>
         private float SeatNear(Vector3 world, List<float> taken)
         {
             var spec = _game.Table.Table;
@@ -429,7 +429,7 @@ namespace PocketHex.Gameplay
             return best;
         }
 
-        /// <summary>Где стоять у стола для дробной позиции seat и куда смотреть.</summary>
+        /// <summary>Where to stand at the table for a fractional seat position, and where to look.</summary>
         private (Vector3 feet, Vector3 look) SeatSpot(float seat)
         {
             var spec = _game.Table.Table;
@@ -440,10 +440,10 @@ namespace PocketHex.Gameplay
             return (feet, new Vector3(0f, HubLayout.FloorY, 0f));
         }
 
-        /// <summary>Откуда каждый начнёт матч (точки у стола, где стояли при Ready).</summary>
+        /// <summary>Where everyone starts the match (the table spots where they stood at Ready).</summary>
         public IReadOnlyDictionary<PlayerId, float> StartSeats => _startSeats;
 
-        // ------------------------------------------------------------------ обеденный стол
+        // ------------------------------------------------------------------ dining table
 
         private void SitDown(int seat)
         {
@@ -476,7 +476,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Чуть ниже глаз и чуть впереди (по горизонтали) — туда подносятся краб и кружка.</summary>
+        /// <summary>A bit below the eyes and a bit forward (horizontally) — where the crab and the mug are brought.</summary>
         private Vector3 MyMouth()
         {
             var flat = _cam.transform.forward;
@@ -487,7 +487,7 @@ namespace PocketHex.Gameplay
         private enum SeatedAction { None, Eat, Drink }
 
         /// <summary>
-        /// Сидя не нужно точно целиться: E делает то, на что игрок смотрит ближе всего — тарелка с крабами или своя кружка.
+        /// While seated you don't need to aim precisely: E does whatever the player looks at more closely — the crab plate or their own mug.
         /// </summary>
         private SeatedAction CurrentSeatedAction()
         {
@@ -544,7 +544,7 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
-            // музыка стоит, пока открыта пауза (в окне настроек играет — чтобы слышать ползунки громкости)
+            // the music stops while the pause is open (it plays in the settings window — to hear the volume sliders)
             Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && !_settingsOpen && (_panel == null || !_panel.IsOpen);
             if (!Active) return;
             var kb = Keyboard.current;
@@ -556,10 +556,10 @@ namespace PocketHex.Gameplay
                 foreach (var r in _remotes.Values)
                     if (_net.TryGetPose(r.Slot, out var pose)) r.SetTarget(pose);
 
-                // отладка: автопилот (-bl-autoplay) сам нажимает Ready через пару секунд в комнате
+                // debug: the autopilot (-bl-autoplay) presses Ready by itself a couple of seconds into the room
                 if (AutoPilot.Enabled && !_ready && !_starting && Time.timeSinceLevelLoad > 3f) OnReady();
 
-                // хост: все у стола — начинаем матч у всех
+                // host: everyone is at the table — start the match for all
                 if (_net.IsHost && _net.Lobby.AllReady && !_starting && _game.Net != null) _game.Net.HostStartMatch();
             }
 
@@ -572,10 +572,10 @@ namespace PocketHex.Gameplay
             if (ChatBox.Captures)
             {
                 SetHover(null);
-                return; // клавиатура у чата
+                return; // the keyboard belongs to the chat
             }
 
-            // Esc закрывает окно настроек — паузу этим же нажатием не трогаем
+            // Esc closes the settings window — the same press doesn't touch the pause
             if (_settingsOpen || Time.frameCount - _settingsClosedFrame <= 1) return;
 
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
@@ -585,10 +585,10 @@ namespace PocketHex.Gameplay
 
             if (_mySeat >= 0 && Controls.Pressed(Control.StandUp) && !_busyEating) StandUp();
 
-            // C — скопировать код комнаты (отправить друзьям)
+            // C — copy the room code (to send to friends)
             if (Online && Controls.Pressed(Control.CopyCode)) CopyCode();
 
-            // тело в зеркале повторяет игрока: поворот и шаги
+            // the body in the mirror follows the player: turning and steps
             if (_self != null)
             {
                 _self.transform.rotation = Quaternion.Euler(0f, _fp.Yaw, 0f);
@@ -604,7 +604,7 @@ namespace PocketHex.Gameplay
             bool use = Controls.Pressed(Control.Interact) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
             if (_mySeat >= 0)
             {
-                // сидя: E — съесть краба или выпить пива (что ближе к взгляду)
+                // seated: E — eat a crab or drink beer (whichever is closer to the gaze)
                 SetHover(null);
                 if (use)
                 {
@@ -615,16 +615,16 @@ namespace PocketHex.Gameplay
             }
             else
             {
-                SetHover(FindTarget()); // стол — только когда смотришь на него (и стоишь рядом)
+                SetHover(FindTarget()); // the table — only when you look at it (and stand close)
                 if (use && _hover != null) _hover.OnUse?.Invoke();
             }
 
-            // все у стола — начинаем (в сети матч начнёт хост — следующий шаг)
+            // everyone is at the table — start (online the host starts the match — the next step)
             if (!Online && _ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
                 StartCoroutine(StartMatch());
         }
 
-        /// <summary>«Join the game» — только когда игрок стоит рядом с бильярдным столом (ближе метра к бортам).</summary>
+        /// <summary>«Join the game» — only when the player stands next to the pool table (closer than a meter to the rails).</summary>
         private Interactable NearTable()
         {
             if (_ready || _tableJoin == null) return null;
@@ -633,7 +633,7 @@ namespace PocketHex.Gameplay
             return dx * dx + dz * dz < 1f ? _tableJoin : null;
         }
 
-        /// <summary>Что под прицелом: первый Interactable на луче из глаз (стена или мебель перекрывают).</summary>
+        /// <summary>What's under the crosshair: the first Interactable on the ray from the eyes (walls and furniture block it).</summary>
         private Interactable FindTarget()
         {
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
@@ -643,7 +643,7 @@ namespace PocketHex.Gameplay
             {
                 if (h.collider.transform.IsChildOf(_fp.transform)) continue;
                 var it = h.collider.GetComponent<Interactable>();
-                if (it == _tableJoin) return NearTable(); // стол — только если стоишь рядом
+                if (it == _tableJoin) return NearTable(); // the table — only if you stand close
                 if (it != null) return h.distance <= it.MaxDistance && it.IsEnabled ? it : null;
                 if (!h.collider.isTrigger) return null;
             }
@@ -688,19 +688,19 @@ namespace PocketHex.Gameplay
             _toastUntil = Time.unscaledTime + seconds;
         }
 
-        // ------------------------------------------------------------------ интерфейс
+        // ------------------------------------------------------------------ UI
 
         private void OnGUI()
         {
             if (!Active || _panel.IsOpen) return;
             Gui.Begin();
 
-            // деньги
+            // money
             var money = new Rect(Gui.Width - 200, 16, 184, 44);
             Gui.Card(money, Gui.Panel, 12f, 2f);
             Gui.Text(money, $"${ProfileStore.Current.money:N0}", 24, new Color(0.25f, 0.55f, 0.25f), TextAnchor.MiddleCenter);
 
-            // прицел и подсказка
+            // crosshair and hint
             var c = new Vector2(Gui.Width / 2f, Gui.Height / 2f);
             Gui.Round(new Rect(c.x - 4, c.y - 4, 8, 8), new Color(0f, 0f, 0f, 0.5f), 4f);
             Gui.Round(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), _hover != null ? new Color(1f, 0.85f, 0.3f) : Color.white, 2.5f);
@@ -735,7 +735,7 @@ namespace PocketHex.Gameplay
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
-                if (_settingsOpen) return; // открыто окно настроек (uGUI)
+                if (_settingsOpen) return; // the settings window (uGUI) is open
 
                 bool showCode = Online && !string.IsNullOrEmpty(_net.Code);
                 var r = Gui.Centered(320, showCode ? 290 : 220);
@@ -757,7 +757,7 @@ namespace PocketHex.Gameplay
                     else GameSession.GoToMenu();
                 }
 
-                // код комнаты — под кнопкой: друзьям для входа (C или кнопка — скопировать)
+                // the room code — under the button: for friends to join (C or the button — copy)
                 if (showCode)
                 {
                     Gui.Text(new Rect(r.x, r.y + 214, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
@@ -774,7 +774,7 @@ namespace PocketHex.Gameplay
             Toast($"Room code {_net.Code} copied", new Color(0.5f, 1f, 0.5f), 2f);
         }
 
-        /// <summary>Слева вверху: список игроков (кто готов). Код комнаты — в меню паузы (Esc).</summary>
+        /// <summary>Top left: the player list (who is ready). The room code is in the pause menu (Esc).</summary>
         private void DrawRoomPanel()
         {
             var lobby = _net.Lobby;
@@ -785,7 +785,7 @@ namespace PocketHex.Gameplay
             float y = r.y + 8;
             if (match)
             {
-                // идёт матч: счёт и чей ход (видят те, кто остался в комнате)
+                // a match is running: the score and whose turn (seen by those who stayed in the room)
                 Gui.Text(new Rect(r.x + 14, y, r.width - 28, 26), $"Match in progress — round {Mathf.Max(1, lobby.matchRound)}", 15, new Color(0.7f, 0.4f, 0.15f));
                 y += 28;
             }
@@ -800,10 +800,10 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Хост комнаты — у кого clientId сервера (0).</summary>
+        /// <summary>The room host — whoever has the server clientId (0).</summary>
         private static bool IsHostMember(LobbyMember m) => m.clientId == Unity.Netcode.NetworkManager.ServerClientId;
 
-        /// <summary>Ники над головами других игроков.</summary>
+        /// <summary>Nicknames above other players' heads.</summary>
         private void DrawNameTags()
         {
             foreach (var r in _remotes.Values)
@@ -813,13 +813,13 @@ namespace PocketHex.Gameplay
                 var sp = _cam.WorldToScreenPoint(world);
                 float dist = Vector3.Distance(_cam.transform.position, world);
                 if (sp.z <= 0f || dist > 14f) continue;
-                var ui = new Vector2(sp.x, Screen.height - sp.y) / Gui.Scale; // пиксели экрана → координаты интерфейса
+                var ui = new Vector2(sp.x, Screen.height - sp.y) / Gui.Scale; // screen pixels → UI coordinates
                 int size = Mathf.RoundToInt(Mathf.Lerp(20f, 13f, dist / 14f));
                 Gui.OutlinedLabel(new Rect(ui.x - 150, ui.y - 16, 300, 32), r.Name, size, Color.white);
             }
         }
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
         private static HubController Find() => FindAnyObjectByType<HubController>();
 
@@ -838,12 +838,12 @@ namespace PocketHex.Gameplay
             return $"хаб={h.Active} игрок={pos:F2} цель={(h._hover != null ? h._hover.Prompt : "-")} деньги=${ProfileStore.Current.money} готов={h._ready} боты=[{bots}]";
         }
 
-        /// <summary>Отладка: какие боты (не сидящие) сейчас стоят внутри препятствия по сетке HubNav.</summary>
+        /// <summary>Debug: which (non-seated) bots currently stand inside an obstacle on the HubNav grid.</summary>
         public static string DebugBotsInObstacles()
         {
             var h = Find();
             if (h == null) return "нет хаба";
-            // садится или встаёт (ниже пола) и подходит вплотную к стулу — это нормально
+            // sitting down or standing up (below the floor) and walking right up to a chair — that's normal
             bool nearSeat(Vector3 p) => HubLayout.Seats.Any(s => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.approach.x, s.approach.z)) < 0.45f);
             var bad = h._bots.Where(b => !b.avatar.Sitting && b.avatar.transform.position.y > HubLayout.FloorY - 0.05f
                                          && !nearSeat(b.avatar.transform.position) && HubNav.IsBlocked(b.avatar.transform.position))
@@ -851,7 +851,7 @@ namespace PocketHex.Gameplay
             return string.Join(", ", bad);
         }
 
-        /// <summary>Встать в точку и посмотреть на цель: «x,z,targetX,targetY,targetZ».</summary>
+        /// <summary>Stand at a point and look at a target: «x,z,targetX,targetY,targetZ».</summary>
         public static string DebugLook(string args)
         {
             var h = Find();
@@ -867,7 +867,7 @@ namespace PocketHex.Gameplay
             return DebugState();
         }
 
-        /// <summary>Нажать E на том, что под прицелом.</summary>
+        /// <summary>Press E on whatever is under the crosshair.</summary>
         public static string DebugUse()
         {
             var h = Find();
@@ -878,7 +878,7 @@ namespace PocketHex.Gameplay
             return $"нажато: {it.Prompt}";
         }
 
-        /// <summary>Посмотреть на точку «x,y,z», не сходя с места (и сидя).</summary>
+        /// <summary>Look at the point «x,y,z» without moving (also while seated).</summary>
         public static string DebugAim(string args)
         {
             var h = Find();
@@ -889,7 +889,7 @@ namespace PocketHex.Gameplay
             return DebugState();
         }
 
-        /// <summary>Нажать E, сидя (съесть краба или выпить пива — что ближе к взгляду).</summary>
+        /// <summary>Press E while seated (eat a crab or drink beer — whichever is closer to the gaze).</summary>
         public static string DebugSeatedUse()
         {
             var h = Find();
@@ -900,7 +900,7 @@ namespace PocketHex.Gameplay
             return action.ToString();
         }
 
-        /// <summary>Сесть на стул или табурет номер k.</summary>
+        /// <summary>Sit on chair or stool number k.</summary>
         public static string DebugSit(string k)
         {
             var h = Find();

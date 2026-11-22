@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Палитра и материалы в духе How to Fish: мягкие, чуть приглушённые цвета, почти матовые поверхности.
-    /// Материалы сохраняются в Assets/Materials и дальше редактируются как обычные ассеты.
+    /// Palette and materials in the spirit of How to Fish: soft, slightly muted colors, almost matte surfaces.
+    /// Materials are saved to Assets/Materials and edited as normal assets from then on.
     /// </summary>
     public static class StyleKit
     {
@@ -32,7 +32,7 @@ namespace PocketHex.EditorTools
         public static readonly Color AmbientGround = Hex("6E5C4C");
         public static readonly Color Fog = Hex("B4CDE3");
 
-        /// <summary>Цвета шаров 0–8 (9–15 — те же, что 1–7, но с полосой).</summary>
+        /// <summary>Ball colors 0–8 (9–15 are the same as 1–7, but striped).</summary>
         public static readonly Color[] BallColors =
         {
             Hex("F5F1E6"), Hex("F2C230"), Hex("2F5FBF"), Hex("D8402F"), Hex("6E3FA0"),
@@ -41,7 +41,7 @@ namespace PocketHex.EditorTools
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
 
-        /// <summary>Материалы моделей из Blender: имя → (цвет, гладкость, металличность, свечение).</summary>
+        /// <summary>Materials of the Blender models: name → (color, smoothness, metallic, emission).</summary>
         public static readonly System.Collections.Generic.Dictionary<string, (string hex, float smooth, float metal, float emission)> Named =
             new System.Collections.Generic.Dictionary<string, (string, float, float, float)>
             {
@@ -67,10 +67,10 @@ namespace PocketHex.EditorTools
                 ["Deco3"] = ("6E3FA0", 0.75f, 0f, 0f), ["Deco4"] = ("F07A2A", 0.75f, 0f, 0f), ["Deco5"] = ("2F8A55", 0.75f, 0f, 0f),
                 ["Deco6"] = ("8A2E35", 0.75f, 0f, 0f), ["Deco7"] = ("26232B", 0.75f, 0f, 0f), ["Deco8"] = ("F5F1E6", 0.75f, 0f, 0f), ["RouletteRed"] = ("C9352B", 0.5f, 0f, 0f),
                 ["RouletteBlack"] = ("2A2630", 0.5f, 0f, 0f), ["RouletteGreen"] = ("2F8A55", 0.5f, 0f, 0f),
-                // комната: зеркало и вешалка
+                // room: mirror and coat stand
                 ["Mirror"] = ("C9D9E4", 0.95f, 1f, 0f), ["Coat"] = ("3E6A5A", 0.1f, 0f, 0f), ["CoatDark"] = ("2C4C41", 0.1f, 0f, 0f),
                 ["Scarf"] = ("D8402F", 0.05f, 0f, 0f),
-                // персонаж (CH_Skin, CH_Shirt, CH_Hair перекрашиваются кодом — здесь цвета по умолчанию)
+                // character (CH_Skin, CH_Shirt, CH_Hair are recolored by code — default colors here)
                 ["CH_Skin"] = ("F2C29B", 0.25f, 0f, 0f), ["CH_Shirt"] = ("E8743A", 0.1f, 0f, 0f), ["CH_Pants"] = ("3B4A6B", 0.1f, 0f, 0f),
                 ["CH_Boot"] = ("3A2A22", 0.3f, 0f, 0f), ["CH_Belt"] = ("2A2026", 0.3f, 0f, 0f), ["CH_Hair"] = ("4A3326", 0.2f, 0f, 0f),
                 ["CH_EyeWhite"] = ("F7F4EE", 0.5f, 0f, 0f), ["CH_Pupil"] = ("1E1B22", 0.7f, 0f, 0f), ["CH_Mouth"] = ("5A2A2A", 0.2f, 0f, 0f),
@@ -83,8 +83,8 @@ namespace PocketHex.EditorTools
                 ["CH_Wizard"] = ("3B3A8C", 0.1f, 0f, 0f), ["CH_Beret"] = ("B8322C", 0.05f, 0f, 0f),
             };
 
-        /// <summary>Материал по имени из таблицы Named (или с запасным цветом).</summary>
-        /// <summary>Материалы с текстурой из Assets/Textures (картина и т.п.).</summary>
+        /// <summary>Material by name from the Named table (or with a fallback color).</summary>
+        /// <summary>Materials with a texture from Assets/Textures (the painting etc.).</summary>
         private static readonly System.Collections.Generic.Dictionary<string, string> NamedTextures =
             new System.Collections.Generic.Dictionary<string, string>
             {

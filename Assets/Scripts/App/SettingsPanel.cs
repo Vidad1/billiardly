@@ -8,11 +8,11 @@ using UnityEngine.UI;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Окно настроек (uGUI) с вкладками:
-    ///  • GAME — мышь, обзор, экран;
-    ///  • SOUND — громкость игры (один ползунок; отдельные звуки — в Unity, Resources/SoundLibrary);
-    ///  • CONTROLS — все кнопки управления; клавиши можно переназначить (Controls).
-    /// Открывается из главного меню и из паузы в комнате; Back или Esc — закрыть.
+    /// Settings window (uGUI) with tabs:
+    ///  • GAME — mouse, view, screen;
+    ///  • SOUND — game volume (one slider; individual sounds — in Unity, Resources/SoundLibrary);
+    ///  • CONTROLS — all control keys; keys can be rebound (Controls).
+    /// Opened from the main menu and from the pause in the room; Back or Esc — close.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
@@ -25,7 +25,7 @@ namespace PocketHex.App
 
         public static bool IsOpen { get; private set; }
 
-        /// <summary>Открыть поверх всего (свой холст).</summary>
+        /// <summary>Open on top of everything (its own canvas).</summary>
         public static SettingsPanel Open(Action onClose)
         {
             var canvas = UiKit.CreateCanvas("SettingsCanvas", 50);
@@ -79,7 +79,7 @@ namespace PocketHex.App
             }
         }
 
-        // ------------------------------------------------------------------ вкладки
+        // ------------------------------------------------------------------ tabs
 
         private void BuildGame()
         {
@@ -90,7 +90,7 @@ namespace PocketHex.App
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, GameSettings.FieldOfView,
                 v => GameSettings.FieldOfView = Mathf.Round(v), v => $"{Mathf.Round(v):0}°");
             UiKit.Toggle(col, "INVERT MOUSE Y", GameSettings.InvertY, v => GameSettings.InvertY = v).Size(38f);
-            // экран — две галочки в одну строку (иначе Developer mode не помещается над кнопкой Back)
+            // screen — two checkboxes in one row (otherwise Developer mode doesn't fit above the Back button)
             var screen = UiKit.Rect(col, "Screen");
             screen.Row(24f);
             screen.Size(38f);
@@ -100,8 +100,8 @@ namespace PocketHex.App
         }
 
         /// <summary>
-        /// Developer mode: включается кодом (BalanceSettings.DevCode) и даёт только редактор баланса —
-        /// карты, бот, экономика. Правки действуют в одиночной игре.
+        /// Developer mode: unlocked with a code (BalanceSettings.DevCode) and gives only the balance editor —
+        /// cards, bot, economy. Changes apply in singleplayer.
         /// </summary>
         private void DeveloperRow(RectTransform col)
         {
@@ -153,16 +153,16 @@ namespace PocketHex.App
             SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => PocketHex.Audio.Music.MenuVolume = v, Percent);
             SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => PocketHex.Audio.Music.RoomVolume = v, Percent);
 
-            // благодарности: музыка (как требует лицензия), звуки, шрифт
+            // credits: music (as the license requires), sounds, font
             UiKit.Text(col, "CREDITS", 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
             var credits = UiKit.Text(col, CreditsText(), 13, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
             credits.Size(90f).flexibleHeight = 1f;
         }
 
-        /// <summary>Благодарности: имена авторов музыки из MusicLibrary.</summary>
+        /// <summary>Credits: names of the music authors from MusicLibrary.</summary>
         public static string CreditsText()
         {
-            // только имена авторов музыки (без названий треков и лицензий)
+            // only the music authors' names (no track titles or licenses)
             var lib = PocketHex.Audio.MusicLibrary.Current;
             if (lib == null) return "";
             var artists = new List<string>();
@@ -175,7 +175,7 @@ namespace PocketHex.App
 
         private float _nextPreview;
 
-        /// <summary>Пока двигают ползунок — короткий звук, чтобы слышать громкость (не чаще раза в 0.15 с).</summary>
+        /// <summary>While a slider moves — a short sound to hear the volume (at most once per 0.15 s).</summary>
         private void PreviewSound()
         {
             if (Time.unscaledTime < _nextPreview) return;
@@ -183,7 +183,7 @@ namespace PocketHex.App
             PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.BallClack, 0.8f);
         }
 
-        /// <summary>Что не переназначается (мышь, Esc, отправка в чате) — показывается просто текстом.</summary>
+        /// <summary>What can't be rebound (mouse, Esc, sending in chat) — shown as plain text.</summary>
         private static readonly (string section, string keys, string action)[] FixedRows =
         {
             ("IN THE ROOM", "MOUSE", "look around"),
@@ -196,7 +196,7 @@ namespace PocketHex.App
             ("CHAT (ONLINE)", "ESC", "cancel"),
         };
 
-        // переназначение: какое действие ждёт новую клавишу и его кнопка
+        // rebinding: which action is waiting for a new key, and its button
         private Control? _waiting;
         private Button _waitingButton;
         private int _waitStartFrame;
@@ -267,11 +267,11 @@ namespace PocketHex.App
             button.SetLabel("PRESS A KEY");
         }
 
-        /// <summary>Ждём новую клавишу: Esc — отмена, любая другая — новая клавиша действия.</summary>
+        /// <summary>Waiting for a new key: Esc — cancel, any other — the action's new key.</summary>
         private bool UpdateRebind()
         {
             if (!_waiting.HasValue) return false;
-            if (Time.frameCount <= _waitStartFrame) return true; // клик мышью по кнопке — не клавиша
+            if (Time.frameCount <= _waitStartFrame) return true; // a mouse click on the button is not a key
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return true;
             if (kb.escapeKey.wasPressedThisFrame)
@@ -290,7 +290,7 @@ namespace PocketHex.App
             return true;
         }
 
-        // ------------------------------------------------------------------ детали
+        // ------------------------------------------------------------------ details
 
         private static void SliderRow(RectTransform parent, string label, float min, float max, float value, Action<float> set, Func<float, string> format)
         {
@@ -308,7 +308,7 @@ namespace PocketHex.App
             slider.Size(30f);
         }
 
-        /// <summary>Отладка (DevBridge): открыть вкладку.</summary>
+        /// <summary>Debug (DevBridge): open a tab.</summary>
         public static string DebugTab(string tab)
         {
             var p = FindAnyObjectByType<SettingsPanel>();
@@ -319,7 +319,7 @@ namespace PocketHex.App
 
         private void Update()
         {
-            if (UpdateRebind()) return; // пока ждём новую клавишу, Esc — отмена переназначения, а не закрытие окна
+            if (UpdateRebind()) return; // while waiting for a new key, Esc cancels the rebind instead of closing the window
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
         }

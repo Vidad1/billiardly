@@ -4,22 +4,22 @@ using System.Linq;
 
 namespace PocketHex.Core
 {
-    // Термины:
-    //  • удар — один удар кием;
-    //  • ход — серия ударов одного игрока, пока он не промахнётся (забил три подряд и промазал — это один ход);
-    //  • круг — по одному ходу каждого игрока.
+    // Terms:
+    //  • shot — one cue strike;
+    //  • turn — a series of shots by one player until they miss (potted three in a row and missed — that's one turn);
+    //  • round — one turn of each player.
 
-    /// <summary>Все карты игры. Номер карты уходит в сеть и в сохранения, поэтому номера не переиспользуются.</summary>
+    /// <summary>All game cards. The card number goes over the network and into saves, so numbers are never reused.</summary>
     public enum CardId
     {
-        // баффы — играет тот, чей ход, на себя
+        // buffs — played by the shooter on themselves
         LongSight = 0,
         ExtraTime = 2,
         MagnetPockets = 3,
         SafetyNet = 4,
         DoublePoints = 5,
 
-        // дебаффы — играют соперники на того, чей ход
+        // debuffs — played by the opponents on the shooter
         BlindAim = 100,
         WeakArm = 101,
         ShakyHands = 102,
@@ -30,14 +30,14 @@ namespace PocketHex.Core
 
     public enum CardKind
     {
-        Buff,   // зелёная: себе, в начале своего хода
-        Debuff, // красная: тому, чей ход
+        Buff,   // green: on yourself, at the start of your turn
+        Debuff, // red: on the shooter
     }
 
-    /// <summary>Описание карты (надписи — на английском).</summary>
+    /// <summary>Card definition (labels are in English).</summary>
     public sealed class CardDefinition
     {
-        /// <summary>Длительность «вся игра».</summary>
+        /// <summary>"Whole game" duration.</summary>
         public const int WholeGame = -1;
 
         public readonly CardId Id;
@@ -45,25 +45,25 @@ namespace PocketHex.Core
         public readonly string Description;
         public readonly CardKind Kind;
 
-        /// <summary>Сколько ходов цели действует: 1, 2…; WholeGame — до конца игры; 0 — срабатывает сразу.</summary>
+        /// <summary>How many of the target's turns it lasts: 1, 2…; WholeGame — until the end of the game; 0 — triggers at once.</summary>
         public readonly int Turns;
 
-        /// <summary>Действует только на один удар (а не на весь ход).</summary>
+        /// <summary>Lasts only one shot (not the whole turn).</summary>
         public readonly bool OneShot;
 
-        /// <summary>Сколько раз игрок может получить эту карту за игру (0 — без ограничений). Дальше она не выпадает.</summary>
+        /// <summary>How many times a player can get this card per game (0 — unlimited). After that it isn't offered.</summary>
         public readonly int MaxPerGame;
 
-        /// <summary>Эффект складывается, если сыграть карту ещё раз (остальные — нельзя, пока действует первая).</summary>
+        /// <summary>The effect stacks if the card is played again (others can't be played while the first is active).</summary>
         public readonly bool Stacks;
 
-        /// <summary>Сила эффекта (что значит — зависит от карты, см. CardTuning.Value). 0 — у карты нет числа.</summary>
+        /// <summary>Effect strength (its meaning depends on the card, see CardTuning.Value). 0 — the card has no number.</summary>
         public readonly float Value;
 
-        /// <summary>Вес при раздаче: 1 — обычная частота, 0.5 — выпадает вдвое реже, 0 — не выпадает.</summary>
+        /// <summary>Draft weight: 1 — normal frequency, 0.5 — offered half as often, 0 — never offered.</summary>
         public readonly float DraftWeight;
 
-        /// <summary>Карта участвует в раздаче (выключенная не выпадает, но уже взятую можно сыграть).</summary>
+        /// <summary>The card is in the draft (a disabled one isn't offered, but one already taken can be played).</summary>
         public readonly bool Enabled;
 
         public CardDefinition(CardId id, string name, string description, CardKind kind, int turns,
@@ -93,10 +93,9 @@ namespace PocketHex.Core
         public override string ToString() => $"{Name} ({Kind}, {DurationText})";
     }
 
-    /// <summary>Набор карт: 5 баффов и 6 дебаффов.</summary>
     /// <summary>
-    /// Настраиваемые числа одной карты (баланс). Значения по умолчанию — в CardCatalog.Defaults;
-    /// в игре их подменяет ассет Resources/Balance/CardBalance (инспектор) или Developer mode.
+    /// Tunable numbers of one card (balance). Defaults are in CardCatalog.Defaults;
+    /// in the game they are replaced by the asset Resources/Balance/CardBalance (Inspector) or by Developer mode.
     /// </summary>
     [Serializable]
     public sealed class CardTuning
@@ -122,10 +121,10 @@ namespace PocketHex.Core
         public CardTuning Clone() => (CardTuning)MemberwiseClone();
     }
 
-    /// <summary>Набор карт: 5 баффов и 6 дебаффов. Числа — из CardTuning (по умолчанию — Defaults).</summary>
+    /// <summary>The card set: 5 buffs and 6 debuffs. Numbers come from CardTuning (Defaults by default).</summary>
     public static class CardCatalog
     {
-        /// <summary>Баланс по умолчанию (если ассета нет — например, в тестах).</summary>
+        /// <summary>Default balance (if there is no asset — e.g. in tests).</summary>
         public static IReadOnlyList<CardTuning> Defaults => new[]
         {
             new CardTuning { card = CardId.LongSight, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 2f },
@@ -137,7 +136,7 @@ namespace PocketHex.Core
             new CardTuning { card = CardId.WeakArm, turns = 2, value = 0.3f },
             new CardTuning { card = CardId.ShakyHands, turns = 1, value = 2.5f },
             new CardTuning { card = CardId.HurryUp, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 3f },
-            new CardTuning { card = CardId.SkipTurn, turns = 0, draftWeight = 0.4f }, // самая сильная — выпадает реже остальных
+            new CardTuning { card = CardId.SkipTurn, turns = 0, draftWeight = 0.4f }, // the strongest one — offered less often than the others
             new CardTuning { card = CardId.BrickWall, turns = 1 },
         };
 
@@ -160,8 +159,8 @@ namespace PocketHex.Core
         }
 
         /// <summary>
-        /// Применить баланс. Карты, которых нет в списке (или null), берут значения по умолчанию.
-        /// В сети у всех должен быть одинаковый баланс — иначе матчи разойдутся.
+        /// Apply a balance. Cards missing from the list (or null) take the default values.
+        /// Online everyone must have the same balance — otherwise matches diverge.
         /// </summary>
         public static void Configure(IEnumerable<CardTuning> tuning)
         {
@@ -204,17 +203,17 @@ namespace PocketHex.Core
         private static string Times(float v) => Math.Abs(v - 2f) < 0.01f ? "twice" : Math.Abs(v - 3f) < 0.01f ? "three times" : $"{v:0.#}x";
     }
 
-    /// <summary>Действующий эффект карты: на кого, кто сыграл, сколько ходов цели осталось.</summary>
+    /// <summary>An active card effect: on whom, who played it, how many of the target's turns are left.</summary>
     public sealed class CardEffect
     {
         public CardId Card;
         public PlayerId Target;
         public PlayerId By;
 
-        /// <summary>Осталось ходов цели (CardDefinition.WholeGame — до конца игры).</summary>
+        /// <summary>Target's turns left (CardDefinition.WholeGame — until the end of the game).</summary>
         public int TurnsLeft;
 
-        /// <summary>Для Brick Wall — номер лузы.</summary>
+        /// <summary>For Brick Wall — the pocket number.</summary>
         public int Pocket = -1;
 
         public CardDefinition Definition => CardCatalog.Get(Card);
@@ -222,13 +221,13 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Итог всех эффектов на ход игрока. Складываются: множители перемножаются, прибавки суммируются.
+    /// Sum of all effects on a player's turn. They stack: multipliers multiply, bonuses add up.
     /// </summary>
     public sealed class ShotModifiers
     {
         public float PowerScale = 1f;
 
-        /// <summary>Длина линии прицела; 0 — линии нет (Blind Aim).</summary>
+        /// <summary>Aim line length; 0 — no line (Blind Aim).</summary>
         public float AimLineScale = 1f;
 
         public float AimWobbleDegrees;
@@ -237,15 +236,15 @@ namespace PocketHex.Core
         public bool FoulShield;
         public bool MagnetPockets;
 
-        /// <summary>Лузы, закрытые стенкой (биты 0..5).</summary>
+        /// <summary>Pockets blocked by a wall (bits 0..5).</summary>
         public int WallMask;
 
-        /// <summary>Притяжение луз, м/с² (Magnet Pockets; 0 — нет).</summary>
+        /// <summary>Pocket pull, m/s² (Magnet Pockets; 0 — none).</summary>
         public float MagnetPull;
 
         public static readonly ShotModifiers None = new ShotModifiers();
 
-        // Сила эффектов — из баланса карт (CardTuning.value), см. CardCatalog.
+        // Effect strength comes from the card balance (CardTuning.value), see CardCatalog.
         public static float LongSightScale => CardCatalog.Get(CardId.LongSight).Value;
         public static float ExtraTimeSeconds => CardCatalog.Get(CardId.ExtraTime).Value;
         public static float WeakArmScale => CardCatalog.Get(CardId.WeakArm).Value;
@@ -285,15 +284,15 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Случайные карты для выбора: баффы и дебаффы поровну (при выборе из двух — один бафф и один дебафф),
-    /// без повторов, в случайном порядке.
+    /// Random cards to choose from: buffs and debuffs equally (when choosing 1 of 2 — one buff and one debuff),
+    /// no repeats, in random order.
     /// </summary>
     public static class CardDraft
     {
-        /// <param name="allowed">Какие карты ещё могут выпасть этому игроку (лимит за игру); null — все.</param>
+        /// <param name="allowed">Which cards can still be offered to this player (per-game limit); null — all.</param>
         public static List<CardId> Offer(Random rng, int count, Func<CardId, bool> allowed = null)
         {
-            // выключенные в балансе и с нулевым весом не выпадают
+            // cards disabled in the balance or with zero weight are never offered
             bool Ok(CardDefinition c) => c.Enabled && c.DraftWeight > 0f && (allowed == null || allowed(c.Id));
             var buffs = CardCatalog.All.Where(c => c.Kind == CardKind.Buff && Ok(c)).Select(c => c.Id).ToList();
             var debuffs = CardCatalog.All.Where(c => c.Kind == CardKind.Debuff && Ok(c)).Select(c => c.Id).ToList();
@@ -309,7 +308,7 @@ namespace PocketHex.Core
                 pool.RemoveAt(k);
             }
 
-            // порядок на экране — случайный
+            // on-screen order is random
             for (int i = result.Count - 1; i > 0; i--)
             {
                 int j = rng.Next(i + 1);
@@ -319,7 +318,7 @@ namespace PocketHex.Core
             return result;
         }
 
-        /// <summary>Случайный индекс с учётом веса карты (DraftWeight): вес 0.4 — выпадает в 2.5 раза реже веса 1.</summary>
+        /// <summary>A random index weighted by the card's DraftWeight: weight 0.4 is offered 2.5 times less often than weight 1.</summary>
         private static int WeightedIndex(Random rng, IReadOnlyList<CardId> pool)
         {
             double total = 0;
@@ -335,13 +334,13 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Карты в матче.
-    ///  • Раздача — перед игрой и затем каждые DraftEveryRounds кругов: на каждый пустой слот игрок
-    ///    выбирает 1 из CardsOffered случайных карт (пропустить нельзя). Кто не потратил карты — пропускает раздачу.
-    ///  • В начале хода тот, чей ход, играет бафф на себя, соперники — дебафф на него (каждый — не больше одной карты).
-    ///  • Эффект действует TurnsLeft ходов цели (или всю игру) и складывается с другими. Одинаковые карты
-    ///    складываются только у Extra Time, Hurry Up и Long Sight; у остальных вторую нельзя сыграть, пока действует первая.
-    ///  • Некоторые карты игрок может получить ограниченное число раз за игру (MaxPerGame) — потом они не выпадают.
+    /// Cards in a match.
+    ///  • Draft — before the game and then every DraftEveryRounds rounds: for each empty slot the player
+    ///    picks 1 of CardsOffered random cards (can't skip). A player who spent no cards skips the draft.
+    ///  • At the start of a turn the shooter plays a buff on themselves, the opponents a debuff on them (each — at most one card).
+    ///  • An effect lasts TurnsLeft of the target's turns (or the whole game) and stacks with others. Identical cards
+    ///    stack only for Extra Time, Hurry Up and Long Sight; for the rest the second can't be played while the first is active.
+    ///  • Some cards a player can get only a limited number of times per game (MaxPerGame) — after that they aren't offered.
     /// </summary>
     public sealed class MatchCards
     {
@@ -368,32 +367,32 @@ namespace PocketHex.Core
         public bool HandFull(PlayerId player) => Hand(player).Count >= _rules.HandSize;
         public IReadOnlyList<CardEffect> Effects => _effects;
 
-        /// <summary>Раздача в этом круге: в первом и затем каждые DraftEveryRounds (1, 4, 7… при 3).</summary>
+        /// <summary>Draft in this round: the first one and then every DraftEveryRounds (1, 4, 7… for 3).</summary>
         public bool IsDraftRound(int round) => round == 1 || (round - 1) % _rules.DraftEveryRounds == 0;
 
-        // ------------------------------------------------------------------ раздача
+        // ------------------------------------------------------------------ draft
 
         public bool DraftInProgress => _offers.Count > 0;
 
-        /// <summary>Чьи выборы ещё не закончены (в порядке очереди).</summary>
+        /// <summary>Whose picks aren't finished yet (in turn order).</summary>
         public IEnumerable<PlayerId> PendingDraft => _order.Where(_offers.ContainsKey);
 
         public IReadOnlyList<CardId> Offer(PlayerId player) => _offers.TryGetValue(player, out var o) ? o : (IReadOnlyList<CardId>)Array.Empty<CardId>();
 
-        /// <summary>Сколько ещё карт выбрать игроку в этой раздаче (включая текущую).</summary>
+        /// <summary>How many more cards the player picks in this draft (including the current one).</summary>
         public int PicksLeft(PlayerId player) => _picksLeft.TryGetValue(player, out var n) ? n : 0;
 
-        /// <summary>Сколько всего выборов было у игрока в этой раздаче.</summary>
+        /// <summary>How many picks the player had in total in this draft.</summary>
         public int PicksTotal(PlayerId player) => _picksTotal.TryGetValue(player, out var n) ? n : 0;
 
         private readonly Dictionary<PlayerId, int> _picksTotal = new Dictionary<PlayerId, int>();
 
-        // сколько раз игрок уже получал карту (для лимита «за игру»)
+        // how many times the player has already received a card (for the per-game limit)
         private readonly Dictionary<(PlayerId, CardId), int> _received = new Dictionary<(PlayerId, CardId), int>();
 
         public int TimesReceived(PlayerId player, CardId card) => _received.TryGetValue((player, card), out var n) ? n : 0;
 
-        /// <summary>Может ли карта ещё выпасть игроку: у карт с лимитом — пока не получена MaxPerGame раз.</summary>
+        /// <summary>Can the card still be offered to the player: for limited cards — until received MaxPerGame times.</summary>
         public bool CanReceive(PlayerId player, CardId card)
         {
             int max = CardCatalog.Get(card).MaxPerGame;
@@ -403,7 +402,7 @@ namespace PocketHex.Core
         private List<CardId> NewOffer(PlayerId player, Random rng) => CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c));
 
         /// <summary>
-        /// Начать раздачу: каждому — по выбору на пустой слот. Кто не потратил ни одной карты (рука полна), пропускает.
+        /// Start a draft: everyone gets a pick per empty slot. A player who spent no cards (full hand) skips.
         /// </summary>
         public void StartDraft(Random rng)
         {
@@ -420,7 +419,7 @@ namespace PocketHex.Core
             }
         }
 
-        /// <summary>Взять карту offerIndex из текущего предложения; если слоты ещё есть — сразу новое предложение.</summary>
+        /// <summary>Take card offerIndex from the current offer; if slots remain — a new offer at once.</summary>
         public bool Pick(PlayerId player, int offerIndex)
         {
             if (!_offers.TryGetValue(player, out var offer) || offerIndex < 0 || offerIndex >= offer.Count) return false;
@@ -438,21 +437,21 @@ namespace PocketHex.Core
             return true;
         }
 
-        // ------------------------------------------------------------------ розыгрыш
+        // ------------------------------------------------------------------ playing
 
-        /// <summary>Сейчас разбой (первый удар матча): Magnet Pockets на нём играть нельзя — пирамида и так рассыпется к лузам.</summary>
+        /// <summary>This is the break (the first shot of the match): Magnet Pockets can't be played on it — the rack scatters toward the pockets anyway.</summary>
         public bool BreakShot { get; set; }
 
-        /// <summary>Может ли игрок сыграть карту на ход shooter: бафф — только сам, дебафф — только соперник.</summary>
+        /// <summary>Can the player play a card on shooter's turn: a buff — only on themselves, a debuff — only an opponent.</summary>
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
-            if (_playedThisTurn.Contains(player)) return false; // не больше одной карты за ход
+            if (_playedThisTurn.Contains(player)) return false; // at most one card per turn
             if (card == CardId.MagnetPockets && BreakShot) return false;
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
             if (kind == CardKind.Buff ? player != shooter : player == shooter) return false;
-            // Складываются только Extra Time, Hurry Up и Long Sight. Остальные одинаковые эффекты — нет:
-            // второй x2, второй Weak Arm и т.п. сыграть нельзя, пока действует первый.
+            // Only Extra Time, Hurry Up and Long Sight stack. Other identical effects don't:
+            // a second x2, a second Weak Arm etc. can't be played while the first is active.
             return CardCatalog.Get(card).Stacks || !_effects.Any(e => e.Target == shooter && e.Card == card);
         }
 
@@ -460,13 +459,13 @@ namespace PocketHex.Core
 
         private readonly HashSet<PlayerId> _playedThisTurn = new HashSet<PlayerId>();
 
-        /// <summary>Начало хода: каждый может снова сыграть одну карту.</summary>
+        /// <summary>Start of a turn: everyone may play one card again.</summary>
         public void StartTurn() => _playedThisTurn.Clear();
 
-        /// <summary>Игрок уже сыграл карту в этом ходе (больше одной за ход нельзя).</summary>
+        /// <summary>The player already played a card this turn (more than one per turn isn't allowed).</summary>
         public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
 
-        /// <summary>Сыграть карту на ход shooter. pocket — для Brick Wall (0..5).</summary>
+        /// <summary>Play a card on shooter's turn. pocket — for Brick Wall (0..5).</summary>
         public bool Play(PlayerId player, CardId card, PlayerId shooter, int pocket = -1)
         {
             if (!CanPlay(player, card, shooter)) return false;
@@ -489,21 +488,21 @@ namespace PocketHex.Core
 
         private CardEffect _lastPlayed;
 
-        /// <summary>Последняя сыгранная карта (для сообщений).</summary>
+        /// <summary>The last card played (for messages).</summary>
         public CardEffect LastPlayed => _lastPlayed;
 
-        /// <summary>Должен ли игрок пропустить ход (сыграли Skip Turn). Сбрасывается вызовом EndTurn.</summary>
+        /// <summary>Must the player skip the turn (Skip Turn was played). Reset by calling EndTurn.</summary>
         public bool SkipPending(PlayerId player) => _skipPending.Contains(player);
 
-        /// <summary>Эффекты, которые действуют на ход игрока.</summary>
+        /// <summary>Effects active on the player's turn.</summary>
         public IEnumerable<CardEffect> EffectsOn(PlayerId player) => _effects.Where(e => e.Target == player);
 
         public ShotModifiers ModifiersFor(PlayerId player) => ShotModifiers.From(EffectsOn(player));
 
-        /// <summary>Удар игрока сыгран: эффекты «на один удар» (Magnet Pockets, Double Points) снимаются.</summary>
+        /// <summary>The player's shot was played: "one shot" effects (Magnet Pockets, Double Points) are removed.</summary>
         public void EndShot(PlayerId player) => _effects.RemoveAll(e => e.Target == player && e.Definition.OneShot);
 
-        /// <summary>Ход игрока закончился: у его временных эффектов на ход меньше, истёкшие снимаются.</summary>
+        /// <summary>The player's turn ended: their temporary effects lose a turn, expired ones are removed.</summary>
         public void EndTurn(PlayerId player)
         {
             _skipPending.Remove(player);
@@ -511,7 +510,7 @@ namespace PocketHex.Core
             _effects.RemoveAll(e => e.Target == player && !e.Permanent && e.TurnsLeft <= 0);
         }
 
-        /// <summary>Положить карту в руку напрямую (тесты, отладка).</summary>
+        /// <summary>Put a card straight into the hand (tests, debugging).</summary>
         public void Give(PlayerId player, CardId card)
         {
             if (_hands.TryGetValue(player, out var hand) && hand.Count < _rules.HandSize) hand.Add(card);

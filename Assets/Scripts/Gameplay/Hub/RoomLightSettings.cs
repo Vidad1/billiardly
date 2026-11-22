@@ -3,9 +3,9 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Настройки света комнаты (Assets/Resources/RoomLightSettings): яркость, дальность и тени всех ламп,
-    /// «солнце», рассеянный свет и туман. Меняются ползунками в инспекторе; в режиме Play — сразу видно в игре
-    /// (и в меню, и в комнате, и в матче). Применяет их <see cref="RoomLighting"/>.
+    /// Room light settings (Assets/Resources/RoomLightSettings): brightness, range and shadows of all lamps,
+    /// the "sun", ambient light and fog. Changed with sliders in the Inspector; in Play mode you see it in the game at once
+    /// (in the menu, the room and the match). Applied by <see cref="RoomLighting"/>.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Room Light Settings", fileName = "RoomLightSettings")]
     public sealed class RoomLightSettings : ScriptableObject
@@ -52,7 +52,7 @@ namespace PocketHex.Gameplay
 
         private static RoomLightSettings _current;
 
-        /// <summary>Настройки из Resources (или значения по умолчанию, если ассета нет).</summary>
+        /// <summary>Settings from Resources (or default values if there is no asset).</summary>
         public static RoomLightSettings Current
         {
             get
@@ -64,7 +64,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ползунок сдвинули в режиме Play — сразу применить
+        // a slider moved in Play mode — apply at once
         private void OnValidate()
         {
             if (Application.isPlaying) RoomLighting.Apply();

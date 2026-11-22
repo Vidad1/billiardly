@@ -9,7 +9,7 @@ using UnityEngine.TextCore.LowLevel;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Интерфейс (блок 11): ресурсы TextMeshPro, шрифтовой ассет из шрифта игры и тема Resources/UiTheme.
+    /// UI (block 11): TextMeshPro resources, a font asset from the game font and the theme Resources/UiTheme.
     /// </summary>
     public static class UiSetup
     {
@@ -20,7 +20,7 @@ namespace PocketHex.EditorTools
         [MenuItem("Billiardly/Настроить интерфейс и шрифт", priority = 12)]
         public static void SetupMenu() => Debug.Log("[Billiardly] " + Setup());
 
-        /// <summary>Шаг 1: ресурсы TextMeshPro (шейдеры, настройки) — один раз на проект.</summary>
+        /// <summary>Step 1: TextMeshPro resources (shaders, settings) — once per project.</summary>
         public static string ImportTmpEssentials()
         {
             if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset")) return "ресурсы TextMeshPro уже есть";
@@ -31,7 +31,7 @@ namespace PocketHex.EditorTools
             return "импорт ресурсов TextMeshPro запущен";
         }
 
-        /// <summary>Шаг 2: шрифтовой ассет TextMeshPro и тема интерфейса.</summary>
+        /// <summary>Step 2: the TextMeshPro font asset and the UI theme.</summary>
         public static string Setup()
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
@@ -40,7 +40,7 @@ namespace PocketHex.EditorTools
             var tmp = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontPath);
             if (tmp == null)
             {
-                // динамический атлас: нужные буквы добавляются сами; крупный размер выборки — чёткие заголовки
+                // dynamic atlas: needed letters are added automatically; a large sampling size gives crisp titles
                 tmp = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
                 tmp.name = "ZeroCool SDF";
                 AssetDatabase.CreateAsset(tmp, TmpFontPath);
@@ -52,7 +52,7 @@ namespace PocketHex.EditorTools
 
                 tmp.material.name = "ZeroCool SDF Material";
                 AssetDatabase.AddObjectToAsset(tmp.material, tmp);
-                // заранее — все латинские буквы, цифры и знаки (в сборке атлас уже готов)
+                // up front — all Latin letters, digits and symbols (the atlas is ready in the build)
                 tmp.TryAddCharacters(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~•—–←→×…", out _);
                 EditorUtility.SetDirty(tmp);
             }
@@ -69,7 +69,7 @@ namespace PocketHex.EditorTools
             theme.tmpFont = tmp;
             EditorUtility.SetDirty(theme);
 
-            // шрифт по умолчанию для TextMeshPro
+            // default font for TextMeshPro
             var settings = Resources.Load<TMP_Settings>("TMP Settings");
             if (settings != null)
             {

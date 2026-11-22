@@ -7,9 +7,9 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Музыка: собрать Resources/MusicLibrary из файлов Assets/Audio/Music (mp3, wav, ogg).
-    /// Импорт — потоковый (Streaming, Vorbis): длинные треки не занимают память целиком.
-    /// Название и автор берутся из тегов файла, если их ещё нет; уже заполненные поля не трогаются.
+    /// Music: build Resources/MusicLibrary from the files in Assets/Audio/Music (mp3, wav, ogg).
+    /// Import is streaming (Streaming, Vorbis): long tracks don't sit in memory whole.
+    /// Title and author come from the file tags if they are empty; fields already filled in are left alone.
     /// </summary>
     public static class MusicSetup
     {
@@ -64,7 +64,7 @@ namespace PocketHex.EditorTools
             return $"музыка: {lib.tracks.Count} трек(ов): " + string.Join("; ", lib.tracks.Select(t => $"{t.title} — {t.artist}"));
         }
 
-        /// <summary>Название и автор из тегов ID3 (через ffprobe, если он есть).</summary>
+        /// <summary>Title and author from ID3 tags (via ffprobe, if available).</summary>
         private static (string title, string artist) Tags(string assetPath)
         {
             try
@@ -90,7 +90,7 @@ namespace PocketHex.EditorTools
             }
             catch
             {
-                // нет ffprobe — названия из имени файла
+                // no ffprobe — titles from the file name
             }
 
             return (null, null);

@@ -9,21 +9,21 @@ using Object = UnityEngine.Object;
 
 namespace PocketHex.Simulation
 {
-    /// <summary>Результат пробного удара в песочнице.</summary>
+    /// <summary>Result of a test shot in the sandbox.</summary>
     public struct SimulatedShot
     {
         public ShotOutcome Outcome;
 
-        /// <summary>Где остановился биток (координаты стола). Не имеет смысла, если биток в лузе.</summary>
+        /// <summary>Where the cue ball stopped (table coordinates). Meaningless if the cue ball is pocketed.</summary>
         public Vector2 CueBallEnd;
     }
 
     /// <summary>
-    /// «Песочница» для бота: невидимая копия стола в отдельной физической сцене.
-    /// Бот копирует туда текущую расстановку, бьёт и смотрит, что получилось, — настоящий стол не меняется.
+    /// A "sandbox" for the bot: an invisible copy of the table in a separate physics scene.
+    /// The bot copies the current layout there, shoots and looks at the result — the real table doesn't change.
     ///
-    /// Удар считается по кусочкам (несколько миллисекунд за кадр), поэтому игра не подтормаживает.
-    /// В тестах (режим редактора) вместо отдельной сцены передаётся обычный стол, стоящий в стороне.
+    /// A shot is computed in pieces (a few milliseconds per frame), so the game doesn't stutter.
+    /// In tests (Edit mode) a normal table standing off to the side is passed instead of a separate scene.
     /// </summary>
     public sealed class ShotSimulator : IDisposable
     {
@@ -32,7 +32,7 @@ namespace PocketHex.Simulation
 
         public TablePhysics Sandbox { get; }
 
-        /// <summary>Песочница из готового стола (тесты).</summary>
+        /// <summary>Sandbox from a ready table (tests).</summary>
         public ShotSimulator(TablePhysics sandbox)
         {
             Sandbox = sandbox;
@@ -47,8 +47,8 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Создать песочницу для стола во время игры: копия объекта стола без моделей и рендеров
-        /// в отдельной сцене со своей физикой.
+        /// Create a sandbox for the table during play: a copy of the table object without models and renderers
+        /// in a separate scene with its own physics.
         /// </summary>
         public static ShotSimulator CreateFor(TablePhysics source)
         {
@@ -61,7 +61,7 @@ namespace PocketHex.Simulation
             physics.Silent = true;
             SceneManager.MoveGameObjectToScene(copy, scene);
 
-            // Песочницу никто не видит: убираем модели, рендеры и все лишние компоненты.
+            // Nobody sees the sandbox: remove models, renderers and all extra components.
             var model = copy.transform.Find("Model");
             if (model != null) Object.Destroy(model.gameObject);
             foreach (var r in copy.GetComponentsInChildren<Renderer>(true)) Object.Destroy(r);
@@ -71,7 +71,7 @@ namespace PocketHex.Simulation
             return new ShotSimulator(physics, scene);
         }
 
-        /// <summary>Проиграть удар мгновенно (тесты и простые случаи).</summary>
+        /// <summary>Play out a shot instantly (tests and simple cases).</summary>
         public SimulatedShot Run(TablePhysics source, float angle, float power)
         {
             if (!Begin(source, angle, power)) return default;
@@ -80,8 +80,8 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Проиграть набор ударов по кусочкам: не больше msPerFrame за кадр.
-        /// onResult(index, result) вызывается после каждого удара; stop() == true — прервать.
+        /// Play out a set of shots in pieces: no more than msPerFrame per frame.
+        /// onResult(index, result) is called after each shot; stop() == true — abort.
         /// </summary>
         public IEnumerator RunBatch(TablePhysics source, IReadOnlyList<(float angle, float power)> shots,
             Action<int, SimulatedShot> onResult, float msPerFrame = 5f, Func<bool> stop = null)

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PocketHex.Audio
 {
     /// <summary>
-    /// Проигрыватель звуков: Sfx.Play(SoundId.Score) — звук интерфейса, Sfx.Play(SoundId.Pocket, позиция) — звук в мире.
-    /// Свой набор AudioSource (живёт между сценами); общая громкость — AudioListener.volume (ползунок в настройках).
+    /// Sound player: Sfx.Play(SoundId.Score) — a UI sound, Sfx.Play(SoundId.Pocket, position) — a sound in the world.
+    /// Its own set of AudioSources (lives between scenes); master volume — AudioListener.volume (slider in the settings).
     /// </summary>
     public sealed class Sfx : MonoBehaviour
     {
@@ -17,7 +17,7 @@ namespace PocketHex.Audio
         private readonly Dictionary<AudioSource, SoundId> _playing = new Dictionary<AudioSource, SoundId>();
         private int _next;
 
-        /// <summary>Звуки выключены (тесты, песочница бота).</summary>
+        /// <summary>Sounds off (tests, bot sandbox).</summary>
         public static bool Muted { get; set; }
 
         private static Sfx Instance
@@ -32,10 +32,10 @@ namespace PocketHex.Audio
             }
         }
 
-        /// <summary>Звук интерфейса (не зависит от того, где камера).</summary>
+        /// <summary>A UI sound (doesn't depend on where the camera is).</summary>
         public static void Play(SoundId id, float volume = 1f) => Play(id, null, volume);
 
-        /// <summary>Звук в мире: громче рядом с камерой (если звук помечен как 3D).</summary>
+        /// <summary>A sound in the world: louder near the camera (if the sound is marked 3D).</summary>
         public static void Play(SoundId id, Vector3? at, float volume = 1f, float pitch = 1f)
         {
             if (Muted || !Application.isPlaying || volume <= 0.001f) return;
@@ -72,7 +72,7 @@ namespace PocketHex.Audio
 
         private AudioSource NextSource()
         {
-            // свободный источник, иначе — самый старый по кругу
+            // a free source, otherwise the oldest one, round robin
             foreach (var s in _pool)
                 if (!s.isPlaying) return s;
             if (_pool.Count < PoolSize)
@@ -94,11 +94,11 @@ namespace PocketHex.Audio
             return _pool[_next];
         }
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
         private readonly Dictionary<SoundId, int> _counts = new Dictionary<SoundId, int>();
 
-        /// <summary>Сколько раз прозвучал каждый звук с начала игры.</summary>
+        /// <summary>How many times each sound has played since the game started.</summary>
         public static string DebugStats()
         {
             if (_instance == null) return "звуков не было";
@@ -107,7 +107,7 @@ namespace PocketHex.Audio
             return $"громкость {AudioListener.volume:0.00}; " + string.Join(", ", parts);
         }
 
-        /// <summary>Остановить звук (например, рулетка, если ушли из комнаты).</summary>
+        /// <summary>Stop a sound (e.g. the roulette, if you left the room).</summary>
         public static void Stop(SoundId id)
         {
             if (_instance == null) return;

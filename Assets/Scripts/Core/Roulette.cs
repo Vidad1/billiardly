@@ -11,16 +11,16 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Рулетка (европейская, 37 номеров). Ставка — только на цвет:
-    /// красное / чёрное выигрывает 1 к 1 (возвращается ставка ×2), зелёное (0) — 35 к 1 (ставка ×36).
+    /// Roulette (European, 37 numbers). Bets are on color only:
+    /// red / black wins 1 to 1 (the bet comes back ×2), green (0) — 35 to 1 (bet ×36).
     /// </summary>
     public static class RouletteRules
     {
-        /// <summary>Шаг ставки и минимальная ставка — из баланса экономики (по умолчанию $10).</summary>
+        /// <summary>Bet step and minimum bet — from the economy balance (default $10).</summary>
         public static int BetStep => EconomyRules.BetStep;
         public static int MinBet => EconomyRules.BetStep;
 
-        /// <summary>Порядок номеров на колесе (как в модели Room.fbx — сектор i против часовой от оси X колеса).</summary>
+        /// <summary>Order of numbers on the wheel (as in the Room.fbx model — sector i counter-clockwise from the wheel's X axis).</summary>
         public static readonly IReadOnlyList<int> WheelOrder = new[]
         {
             0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
@@ -30,10 +30,10 @@ namespace PocketHex.Core
 
         public static RouletteColor ColorOf(int number) => number == 0 ? RouletteColor.Green : Reds.Contains(number) ? RouletteColor.Red : RouletteColor.Black;
 
-        /// <summary>Номер, на который выпал шарик (каждый из 37 — равновероятно).</summary>
+        /// <summary>The number the ball landed on (each of the 37 is equally likely).</summary>
         public static int Spin(Random rng) => WheelOrder[rng.Next(WheelOrder.Count)];
 
-        /// <summary>Сектор колеса для номера.</summary>
+        /// <summary>Wheel sector for a number.</summary>
         public static int SectorOf(int number)
         {
             for (int i = 0; i < WheelOrder.Count; i++)
@@ -41,20 +41,20 @@ namespace PocketHex.Core
             return -1;
         }
 
-        /// <summary>Сколько вернётся игроку (0 — проигрыш). Ставка уже списана до вращения.</summary>
+        /// <summary>How much goes back to the player (0 — a loss). The bet is already taken before the spin.</summary>
         public static int Payout(RouletteColor bet, int amount, int number)
         {
             if (amount <= 0 || ColorOf(number) != bet) return 0;
             return bet == RouletteColor.Green ? amount * EconomyRules.GreenPayout : amount * EconomyRules.RedBlackPayout;
         }
 
-        /// <summary>Следующая ставка по кнопкам «−» / «+» (шаг $10, от $10 до всех денег).</summary>
+        /// <summary>Next bet for the «−» / «+» buttons (step $10, from $10 up to all your money).</summary>
         public static int StepBet(int bet, int direction, int money) => AddBet(bet, direction * BetStep, money);
 
-        /// <summary>Быстрые кнопки +$100 / +$300 / +$500: прибавить к ставке, но не больше всех денег.</summary>
+        /// <summary>Quick buttons +$100 / +$300 / +$500: add to the bet, but not more than all your money.</summary>
         public static IReadOnlyList<int> QuickAdds => EconomyRules.QuickAdds;
 
-        /// <summary>Ставка + amount (шаг $10), от $10 до всех денег.</summary>
+        /// <summary>Bet + amount (step $10), from $10 up to all your money.</summary>
         public static int AddBet(int bet, int amount, int money)
         {
             int max = Math.Max(MinBet, money - money % BetStep);

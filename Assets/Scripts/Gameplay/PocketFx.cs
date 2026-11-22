@@ -6,10 +6,10 @@ using UnityEngine.Rendering;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Видимые эффекты у луз (добавляется к GameManager):
-    ///  • кирпичная стенка перед лузой (Brick Wall) и полупрозрачная «примерка» при выборе лузы;
-    ///  • фиолетовый свет из луз (Magnet Pockets): вспышка столбом света при розыгрыше, затем мягкое мерцание до конца хода.
-    /// Столкновения со стенкой считает TablePhysics — здесь только картинка.
+    /// Visible effects at the pockets (added to GameManager):
+    ///  • a brick wall in front of a pocket (Brick Wall) and a semi-transparent "try-on" while choosing the pocket;
+    ///  • purple light from the pockets (Magnet Pockets): a flash as a column of light when played, then a soft flicker until the turn ends.
+    /// Collisions with the wall are computed by TablePhysics — this is only the picture.
     /// </summary>
     public sealed class PocketFx : MonoBehaviour
     {
@@ -29,7 +29,7 @@ namespace PocketHex.Gameplay
         private Material _discMat;
         private bool _magnetOn;
         private float _magnetTime;
-        private float _magnetFade; // 0..1 общая яркость
+        private float _magnetFade; // 0..1 overall brightness
 
         public void Init(TablePhysics table)
         {
@@ -37,7 +37,7 @@ namespace PocketHex.Gameplay
             _brickMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Brick" };
             _brickMat.SetTexture("_BaseMap", BrickTexture());
             _brickMat.SetFloat("_Smoothness", 0.1f);
-            // проекция стенки: полупрозрачные кирпичи и светящийся оранжевый столб вокруг — пульсируют, видно издалека
+            // wall projection: semi-transparent bricks and a glowing orange column around them — pulsing, visible from afar
             _previewMat = Transparent(new Color(1f, 0.72f, 0.45f, 0.8f), additive: false);
             _previewMat.SetTexture("_BaseMap", _brickMat.GetTexture("_BaseMap"));
             _previewGlowMat = Transparent(new Color(1f, 0.55f, 0.15f, 0.35f), additive: true);
@@ -46,7 +46,7 @@ namespace PocketHex.Gameplay
         private Material _previewGlowMat;
         private GameObject _previewGlow;
 
-        // ------------------------------------------------------------------ стенки
+        // ------------------------------------------------------------------ walls
 
         public void SetWalls(int mask)
         {
@@ -58,7 +58,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Показать полупрозрачную стенку у лузы (−1 — спрятать): пока игрок выбирает лузу.</summary>
+        /// <summary>Show a semi-transparent wall at the pocket (−1 — hide): while the player chooses a pocket.</summary>
         public void Preview(int pocket)
         {
             if (pocket == _previewPocket) return;
@@ -67,14 +67,14 @@ namespace PocketHex.Gameplay
             if (_previewGlow != null) Destroy(_previewGlow);
             if (pocket < 0) return;
             _preview = CreateWall(pocket, _previewMat, "BrickWall_Preview");
-            // светящаяся «оболочка» чуть больше и выше стенки
+            // a glowing "shell" slightly bigger and taller than the wall
             _previewGlow = CreateWall(pocket, _previewGlowMat, "BrickWall_PreviewGlow");
             var sc = _previewGlow.transform.localScale;
             _previewGlow.transform.localScale = new Vector3(sc.x + 0.03f, sc.y * 2.2f, sc.z * 3f);
             _previewGlow.transform.position += Vector3.up * (sc.y * 0.6f);
         }
 
-        /// <summary>Пульс проекции стенки (пока игрок выбирает лузу).</summary>
+        /// <summary>Pulse of the wall projection (while the player chooses a pocket).</summary>
         private void PulsePreview()
         {
             if (_preview == null) return;
@@ -87,10 +87,10 @@ namespace PocketHex.Gameplay
         {
             var spec = _table.Table;
             var (center, along, width) = TablePhysics.WallGeometry(spec, pocket);
-            float length = width - 0.006f; // ровно между губками, не заходя в борта
+            float length = width - 0.006f; // exactly between the jaws, without going into the cushions
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
-            Destroy(go.GetComponent<Collider>()); // столкновения — в TablePhysics
+            Destroy(go.GetComponent<Collider>()); // collisions are in TablePhysics
             go.transform.SetParent(transform, false);
             go.transform.position = _table.ToWorld(center, WallHeight / 2f);
             go.transform.rotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
@@ -101,18 +101,18 @@ namespace PocketHex.Gameplay
             if (material == _brickMat)
             {
                 var block = new MaterialPropertyBlock();
-                block.SetVector("_BaseMap_ST", new Vector4(length / 0.15f, 1f, 0f, 0f)); // кирпичи не растягиваются
+                block.SetVector("_BaseMap_ST", new Vector4(length / 0.15f, 1f, 0f, 0f)); // the bricks don't stretch
                 r.SetPropertyBlock(block);
             }
 
             return go;
         }
 
-        // ------------------------------------------------------------------ свет магнита
+        // ------------------------------------------------------------------ magnet light
 
         public void SetMagnet(bool on)
         {
-            if (on && !_magnetOn) _magnetTime = 0f; // новая вспышка
+            if (on && !_magnetOn) _magnetTime = 0f; // a new flash
             _magnetOn = on;
             if (on && _lights == null) CreateMagnetFx();
         }
@@ -129,7 +129,7 @@ namespace PocketHex.Gameplay
             _discMat.SetTexture("_BaseMap", RadiusTexture());
             for (int i = 0; i < pockets.Length; i++)
             {
-                // зона притяжения: круг радиусом MagnetRadius вокруг «рта» лузы, лежит на сукне (под бортами его не видно)
+                // pull zone: a circle of radius MagnetRadius around the pocket mouth, lying on the cloth (not visible under the cushions)
                 var disc = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 disc.name = "MagnetRadius_" + i;
                 Destroy(disc.GetComponent<Collider>());
@@ -171,7 +171,7 @@ namespace PocketHex.Gameplay
             _magnetTime += Time.deltaTime;
             _magnetFade = Mathf.MoveTowards(_magnetFade, _magnetOn ? 1f : 0f, Time.deltaTime * (_magnetOn ? 4f : 1.5f));
 
-            // вспышка: свет и столб быстро вырастают и опадают, потом лузы мягко мерцают
+            // flash: the light and the column grow and fall quickly, then the pockets flicker softly
             float burst = _magnetOn ? Mathf.Exp(-_magnetTime * 2.2f) : 0f;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
             float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_magnetTime / 0.35f));
@@ -194,7 +194,7 @@ namespace PocketHex.Gameplay
             _discMat.SetColor("_BaseColor", new Color(Purple.r, Purple.g, Purple.b, _magnetFade * (0.55f + 0.25f * pulse + 0.4f * burst)));
         }
 
-        /// <summary>Круг зоны магнита: яркий ободок по краю и лёгкая заливка внутри.</summary>
+        /// <summary>The magnet zone circle: a bright rim at the edge and a light fill inside.</summary>
         private static Texture2D RadiusTexture()
         {
             const int n = 128;
@@ -212,9 +212,9 @@ namespace PocketHex.Gameplay
             return tex;
         }
 
-        // ------------------------------------------------------------------ материалы
+        // ------------------------------------------------------------------ materials
 
-        /// <summary>Прозрачный материал URP Unlit (additive — светящийся).</summary>
+        /// <summary>Transparent URP Unlit material (additive — glowing).</summary>
         private static Material Transparent(Color color, bool additive)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = additive ? "FX_Glow" : "FX_Ghost" };
@@ -233,7 +233,7 @@ namespace PocketHex.Gameplay
             return m;
         }
 
-        /// <summary>Текстура кладки: два ряда кирпичей со сдвигом, светлый раствор.</summary>
+        /// <summary>Masonry texture: two rows of offset bricks, light mortar.</summary>
         private static Texture2D BrickTexture()
         {
             const int w = 64, h = 32;

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace PocketHex.Audio
 {
     /// <summary>
-    /// Фоновая музыка: живёт между сценами, играет треки из MusicLibrary по кругу (в случайном порядке, если их
-    /// несколько), с плавным переходом. Громкость своя в меню и в комнате (ползунки MENU MUSIC и ROOM MUSIC
-    /// в настройках, общий VOLUME поверх них); за бильярдным столом музыка плавно стихает.
+    /// Background music: lives between scenes, plays MusicLibrary tracks in a loop (in random order if there are
+    /// several), with a smooth crossfade. Separate volume in the menu and in the room (MENU MUSIC and ROOM MUSIC sliders
+    /// in the settings, the master VOLUME on top of them); at the pool table the music fades out smoothly.
     /// </summary>
     public sealed class Music : MonoBehaviour
     {
@@ -15,27 +15,27 @@ namespace PocketHex.Audio
         private static Music _instance;
         private AudioSource _source;
         private int _track = -1;
-        private float _fade = 1f;      // 0..1 — громкость перехода между треками
-        private float _place;          // 0..1 — плавный переход громкости между меню, комнатой и матчем
+        private float _fade = 1f;      // 0..1 — crossfade volume between tracks
+        private float _place;          // 0..1 — smooth volume change between menu, room and match
         private bool _switching;
 
-        /// <summary>Где сейчас игрок: от этого зависит громкость музыки (в матче её нет).</summary>
+        /// <summary>Where the player is now: the music volume depends on it (there is none in the match).</summary>
         public enum Place { Menu, Room, Match }
 
         public static Place Where { get; set; } = Place.Menu;
 
-        /// <summary>Пауза (Esc в комнате): трек замирает и после паузы продолжается с того же места.</summary>
+        /// <summary>Pause (Esc in the room): the track freezes and continues from the same spot after the pause.</summary>
         public static bool Paused { get; set; }
         private bool _wasPaused;
 
-        /// <summary>Ползунок MENU MUSIC (0..1): музыка в главном меню.</summary>
+        /// <summary>MENU MUSIC slider (0..1): music in the main menu.</summary>
         public static float MenuVolume
         {
             get => PlayerPrefs.GetFloat(MenuKey, DefaultMenuVolume);
             set => PlayerPrefs.SetFloat(MenuKey, Mathf.Clamp01(value));
         }
 
-        /// <summary>Ползунок ROOM MUSIC (0..1): музыка в комнате (лобби).</summary>
+        /// <summary>ROOM MUSIC slider (0..1): music in the room (lobby).</summary>
         public static float RoomVolume
         {
             get => PlayerPrefs.GetFloat(RoomKey, DefaultRoomVolume);
@@ -46,10 +46,10 @@ namespace PocketHex.Audio
         {
             Place.Menu => MenuVolume,
             Place.Room => RoomVolume,
-            _ => 0f, // за бильярдом музыки нет
+            _ => 0f, // no music at the pool table
         };
 
-        /// <summary>Что сейчас играет (для отладки).</summary>
+        /// <summary>What is playing now (for debugging).</summary>
         public static string NowPlaying
         {
             get
@@ -89,12 +89,12 @@ namespace PocketHex.Audio
             var lib = MusicLibrary.Current;
             if (lib == null || lib.tracks.Count == 0) return;
             int n = lib.tracks.Count;
-            int next = n == 1 ? 0 : (_track + 1 + Random.Range(0, n - 1)) % n; // не тот же трек подряд
+            int next = n == 1 ? 0 : (_track + 1 + Random.Range(0, n - 1)) % n; // not the same track twice in a row
             _track = next;
             var t = lib.tracks[_track];
             if (t.clip == null) return;
             _source.clip = t.clip;
-            _source.loop = n == 1; // один трек — просто по кругу, без паузы
+            _source.loop = n == 1; // a single track — just loop it, without a pause
             _source.Play();
             _fade = 0f;
             _switching = false;
@@ -117,13 +117,13 @@ namespace PocketHex.Audio
 
             if (!_source.loop && _source.clip != null)
             {
-                // ближе к концу трека — затухание и следующий
+                // near the end of the track — fade out and go to the next one
                 if (!_switching && _source.time > _source.clip.length - fadeTime) _switching = true;
                 if (_switching && (_fade <= 0.001f || !_source.isPlaying)) Next();
             }
 
             _fade = Mathf.MoveTowards(_fade, _switching ? 0f : 1f, Time.unscaledDeltaTime / fadeTime);
-            _place = Mathf.MoveTowards(_place, PlaceVolume, Time.unscaledDeltaTime * 0.8f); // ~1 с переход
+            _place = Mathf.MoveTowards(_place, PlaceVolume, Time.unscaledDeltaTime * 0.8f); // ~1 s transition
             _source.volume = _place * t.volume * lib.mix * _fade;
         }
     }

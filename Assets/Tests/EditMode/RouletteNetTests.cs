@@ -4,7 +4,7 @@ using PocketHex.Gameplay;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Рулетка в сети: вращение упаковывается в одно число и распаковывается без потерь.</summary>
+    /// <summary>Online roulette: a spin is packed into a single number and unpacked without loss.</summary>
     public class RouletteNetTests
     {
         [TestCase(RouletteColor.Red, 32, 10)]

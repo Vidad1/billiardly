@@ -2,20 +2,20 @@ using System;
 
 namespace PocketHex.Core
 {
-    /// <summary>Фазы матча (заполняются логикой в блоке «Правила и ходы»).</summary>
+    /// <summary>Match phases (filled in by the logic of the "Rules and turns" block).</summary>
     public enum MatchPhase
     {
         None = 0,
-        CardDraft,   // перед кругом: каждому 3 карты на выбор
-        CardWindow,  // 5 секунд: баффы активного игрока и дебаффы соперников
-        Aiming,      // прицел и удар, идёт таймер хода
-        BallsMoving, // шары катятся, таймер стоит
-        TurnResolve, // подсчёт: забил — ещё удар, фол, переход хода
+        CardDraft,   // before a round: everyone picks cards
+        CardWindow,  // the card window: the shooter's buffs and the opponents' debuffs
+        Aiming,      // aim and shoot, the turn timer runs
+        BallsMoving, // balls rolling, the timer is stopped
+        TurnResolve, // scoring: potted — shoot again, foul, next player
         MatchOver,
     }
 
     /// <summary>
-    /// Настраиваемые параметры игры (без Unity). В редакторе редактируются через GameConfig.
+    /// Tunable game parameters (without Unity). Edited in the Editor via GameConfig.
     /// </summary>
     [Serializable]
     public sealed class GameRules
@@ -23,34 +23,34 @@ namespace PocketHex.Core
         public int MinPlayers = 2;
         public int MaxPlayers = 4;
 
-        /// <summary>Время на прицел и удар.</summary>
+        /// <summary>Time to aim and shoot.</summary>
         public double TurnTimeSeconds = 15;
 
-        /// <summary>Окно, когда можно сыграть карту перед ударом.</summary>
+        /// <summary>Window when a card can be played before the shot.</summary>
         public double CardWindowSeconds = 7;
 
-        /// <summary>Сколько точек вокруг стола доступно для удара.</summary>
+        /// <summary>How many spots around the table are available for shooting.</summary>
         public int SeatCount = 8;
 
-        /// <summary>Сколько карт предлагается на выбор за один раз (берётся одна).</summary>
+        /// <summary>How many cards are offered at a time (one is taken).</summary>
         public int CardsOffered = 2;
 
-        /// <summary>Слотов в руке.</summary>
+        /// <summary>Hand slots.</summary>
         public int HandSize = 3;
 
-        /// <summary>Раздача карт — перед игрой и затем каждые N кругов (круг — по одному ходу каждого игрока).</summary>
+        /// <summary>Card draft — before the game and then every N rounds (a round is one turn of each player).</summary>
         public int DraftEveryRounds = 3;
 
-        /// <summary>Сетевая игра: сколько секунд на каждый выбор карты при раздаче (потом берётся первая).</summary>
+        /// <summary>Online game: seconds for each card pick in the draft (then the first one is taken).</summary>
         public double DraftPickSeconds = 15;
 
-        /// <summary>Очков за забитый шар.</summary>
+        /// <summary>Points per potted ball.</summary>
         public int PointsPerBall = 1;
 
-        /// <summary>Штраф за фол (вычитается из очков).</summary>
+        /// <summary>Foul penalty (subtracted from points).</summary>
         public int FoulPenalty = 1;
 
-        /// <summary>До скольких очков идёт игра (0 — пока не забиты все шары).</summary>
+        /// <summary>Points needed to win (0 — until all balls are potted).</summary>
         public int TargetScore = 10;
 
         public string Validate()

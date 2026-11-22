@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PocketHex.Table
 {
-    /// <summary>Номер шара и его стартовая позиция на столе (x, z). Номер 0 — биток.</summary>
+    /// <summary>Ball number and its starting position on the table (x, z). Number 0 is the cue ball.</summary>
     public readonly struct BallPlacement
     {
         public readonly int Number;
@@ -16,7 +16,7 @@ namespace PocketHex.Table
         }
     }
 
-    /// <summary>Стартовая расстановка: биток на «доме» и пирамида из 15 шаров (8 в центре).</summary>
+    /// <summary>Starting layout: the cue ball on the head spot and a 15-ball triangle (8 in the middle).</summary>
     public static class RackLayout
     {
         public const int CueBallNumber = 0;
@@ -24,7 +24,7 @@ namespace PocketHex.Table
 
         private static readonly int[] RackOrder = { 1, 9, 2, 10, 8, 3, 11, 7, 14, 4, 5, 13, 15, 6, 12 };
 
-        /// <summary>Небольшой зазор между шарами пирамиды, чтобы разбой не зависел от порядка обработки касаний.</summary>
+        /// <summary>A small gap between the rack balls so the break does not depend on the order contacts are processed.</summary>
         public static List<BallPlacement> Standard(TableSettings table, float gap = 0.0003f)
         {
             var result = new List<BallPlacement>(ObjectBallCount + 1) { new BallPlacement(CueBallNumber, table.HeadSpot) };

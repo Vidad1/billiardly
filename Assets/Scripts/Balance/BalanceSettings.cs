@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PocketHex.Balance
 {
-    /// <summary>Правки баланса из Developer mode (сохраняются в balance_dev.json рядом с профилем).</summary>
+    /// <summary>Balance changes from Developer mode (saved to balance_dev.json next to the profile).</summary>
     [Serializable]
     public sealed class BalanceOverrides
     {
@@ -17,10 +17,10 @@ namespace PocketHex.Balance
     }
 
     /// <summary>
-    /// Откуда берётся баланс игры (карты, бот, экономика):
-    ///  1) значения по умолчанию — в коде (CardCatalog.Defaults, BotTuning, EconomyTuning);
-    ///  2) поверх них — ассеты из Assets/Resources/Balance (правятся в инспекторе, в Play — сразу);
-    ///  3) поверх них — правки Developer mode (только в одиночной игре: в сети у всех должен быть одинаковый баланс).
+    /// Where the game balance (cards, bot, economy) comes from:
+    ///  1) defaults — in code (CardCatalog.Defaults, BotTuning, EconomyTuning);
+    ///  2) on top of them — assets in Assets/Resources/Balance (edited in the Inspector, applied at once in Play);
+    ///  3) on top of them — Developer mode changes (singleplayer only: online everyone must have the same balance).
     /// </summary>
     public static class BalanceSettings
     {
@@ -32,7 +32,7 @@ namespace PocketHex.Balance
         private static BalanceOverrides _overrides;
         private static bool _overridesLoaded;
 
-        /// <summary>Developer mode включён (в настройках, по коду <see cref="DevCode"/>).</summary>
+        /// <summary>Developer mode is on (in the settings, via code <see cref="DevCode"/>).</summary>
         public static bool DevMode
         {
             get => PlayerPrefs.GetInt(DevModeKey, 0) == 1;
@@ -44,12 +44,12 @@ namespace PocketHex.Balance
             }
         }
 
-        /// <summary>Правки Developer mode сейчас действуют (включён и игра не сетевая).</summary>
+        /// <summary>Developer mode changes are in effect now (on, and the game is not online).</summary>
         public static bool OverridesActive => DevMode && !NetSession.IsOnline && Overrides != null;
 
         private static string OverridesPath => Path.Combine(Application.persistentDataPath, OverridesFile);
 
-        /// <summary>Сохранённые правки Developer mode (null — правок нет).</summary>
+        /// <summary>Saved Developer mode changes (null — no changes).</summary>
         public static BalanceOverrides Overrides
         {
             get
@@ -72,13 +72,13 @@ namespace PocketHex.Balance
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot() => Reapply();
 
-        // ------------------------------------------------------------------ ассеты
+        // ------------------------------------------------------------------ assets
 
         public static CardBalance CardAsset => Resources.Load<CardBalance>($"{Folder}/CardBalance");
         public static BotBalance BotAsset => Resources.Load<BotBalance>($"{Folder}/BotBalance");
         public static EconomyBalance EconomyAsset => Resources.Load<EconomyBalance>($"{Folder}/EconomyBalance");
 
-        /// <summary>Баланс из ассетов (без правок Developer mode) — с ним играют по сети.</summary>
+        /// <summary>Balance from the assets (without Developer mode changes) — used for online play.</summary>
         public static BalanceOverrides FromAssets()
         {
             var b = new BalanceOverrides();
@@ -94,7 +94,7 @@ namespace PocketHex.Balance
             return b;
         }
 
-        /// <summary>Применить баланс заново: ассеты, а в одиночной игре с Developer mode — ещё и его правки.</summary>
+        /// <summary>Re-apply the balance: the assets, plus Developer mode changes in singleplayer.</summary>
         public static void Reapply()
         {
             var b = OverridesActive ? Overrides : FromAssets();
@@ -105,10 +105,10 @@ namespace PocketHex.Balance
 
         // ------------------------------------------------------------------ Developer mode
 
-        /// <summary>Правки для окна Developer mode: сохранённые или (если их нет) копия баланса из ассетов.</summary>
+        /// <summary>Changes for the Developer mode window: the saved ones or (if none) a copy of the asset balance.</summary>
         public static BalanceOverrides EditableOverrides() => Overrides ?? FromAssets();
 
-        /// <summary>Сохранить правки Developer mode и сразу применить.</summary>
+        /// <summary>Save Developer mode changes and apply them at once.</summary>
         public static void SaveOverrides(BalanceOverrides overrides)
         {
             if (overrides == null) return;
@@ -125,7 +125,7 @@ namespace PocketHex.Balance
             Reapply();
         }
 
-        /// <summary>Убрать все правки Developer mode — снова баланс из ассетов.</summary>
+        /// <summary>Remove all Developer mode changes — back to the asset balance.</summary>
         public static void ClearOverrides()
         {
             _overrides = null;

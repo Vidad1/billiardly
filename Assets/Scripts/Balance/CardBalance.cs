@@ -5,9 +5,9 @@ using UnityEngine;
 namespace PocketHex.Balance
 {
     /// <summary>
-    /// Баланс карт (ассет Assets/Resources/Balance/CardBalance): у каждой из 11 карт — длительность, сила эффекта,
-    /// частота при раздаче, лимит за игру, складывается ли. В режиме Play правки применяются сразу.
-    /// Создаётся меню «Billiardly → Создать настройки баланса».
+    /// Card balance (asset Assets/Resources/Balance/CardBalance): for each of the 11 cards — duration, effect strength,
+    /// draft frequency, per-game limit, whether it stacks. In Play mode, changes apply immediately.
+    /// Created by the menu «Billiardly → Создать настройки баланса».
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Balance/Card Balance", fileName = "CardBalance")]
     public sealed class CardBalance : ScriptableObject
@@ -15,7 +15,7 @@ namespace PocketHex.Balance
         [Tooltip("По одной строке на карту. Карта, которой здесь нет, берёт значения по умолчанию из кода.")]
         public List<CardTuning> cards = new List<CardTuning>();
 
-        /// <summary>Заполнить значениями по умолчанию (для нового ассета и кнопки сброса).</summary>
+        /// <summary>Fill with default values (for a new asset and the reset button).</summary>
         public void ResetToDefaults()
         {
             cards = new List<CardTuning>();

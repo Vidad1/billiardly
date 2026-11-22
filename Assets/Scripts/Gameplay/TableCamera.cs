@@ -4,11 +4,11 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Камера над столом с двумя режимами:
-    ///  • «От игрока» (по умолчанию) — камера стоит за точкой у стола (как PlayerView) и смотрит на биток,
-    ///    пока игрок целится, и на центр стола, пока шары катятся; при смене точки плавно скользит по периметру;
-    ///  • «Обзор» — весь стол сверху под наклоном (для наблюдения, Tab).
-    /// Все параметры настраиваются в инспекторе.
+    /// Camera above the table with two modes:
+    ///  • "Player view" (default) — the camera stands behind a table spot (like PlayerView) and looks at the cue ball
+    ///    while the player aims, and at the table center while the balls roll; when the spot changes it glides along the perimeter;
+    ///  • "Overview" — the whole table from above at an angle (for watching; the camera view key).
+    /// All parameters are set in the Inspector.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     [ExecuteAlways]
@@ -58,7 +58,7 @@ namespace PocketHex.Gameplay
 
         private void OnEnable() => _camera = GetComponent<Camera>();
 
-        // камеру стола выключили (комната) — потолок и лампу снова показывать
+        // the table camera was turned off (room) — show the ceiling and the lamp again
         private void OnDisable()
         {
             if (_camera != null) _camera.cullingMask |= 1 << RoomLighting.OverheadLayer;
@@ -71,16 +71,16 @@ namespace PocketHex.Gameplay
             Apply(1f);
         }
 
-        /// <summary>Встать за точкой у стола (позиция на плоскости стола x,z и направление взгляда, радианы).</summary>
+        /// <summary>Stand behind a table spot (position on the table plane x,z and look direction, radians).</summary>
         public void FollowSeat(Vector2 seatPosition, float facingAngle, bool instant = false)
         {
             _seatPosition = seatPosition;
             _seatFacing = facingAngle;
-            _hasSeat = true; // режим не меняем: Tab и экран итогов могут держать «обзор»
+            _hasSeat = true; // the mode is kept: the view key and the results screen can hold the "overview"
             if (instant) _snap = true;
         }
 
-        /// <summary>Точка, на которую смотреть в режиме «От игрока» (биток); null — центр стола.</summary>
+        /// <summary>Point to look at in "Player view" mode (the cue ball); null — table center.</summary>
         public void SetFocus(Vector3? worldPoint) => _focus = worldPoint;
 
         public void SetMode(Mode mode)
@@ -89,20 +89,20 @@ namespace PocketHex.Gameplay
             _mode = mode;
         }
 
-        /// <summary>Сейчас вид сверху на весь стол.</summary>
+        /// <summary>Top view of the whole table right now.</summary>
         public bool IsOverview => _mode == Mode.Overview;
 
-        /// <summary>Tab: переключить вид и запомнить выбор игрока (новый ход его не сбрасывает).</summary>
+        /// <summary>Camera view key: switch the view and remember the player's choice (a new turn doesn't reset it).</summary>
         public void ToggleOverview()
         {
             SetMode(_mode == Mode.Overview ? Mode.Seat : Mode.Overview);
             PocketHex.App.GameSettings.TopView = _mode == Mode.Overview;
         }
 
-        /// <summary>Вид, который игрок выбрал клавишей Tab (сверху или от игрока).</summary>
+        /// <summary>The view the player chose with the camera view key (top or player view).</summary>
         public void ApplyPreferred() => SetMode(PocketHex.App.GameSettings.TopView ? Mode.Overview : Mode.Seat);
 
-        /// <summary>Отладка (DevBridge): как Tab — обзор стола сверху или обратно.</summary>
+        /// <summary>Debug (DevBridge): like the view key — top view of the table or back.</summary>
         public static string DebugToggleOverview()
         {
             var c = FindAnyObjectByType<TableCamera>();
@@ -116,13 +116,13 @@ namespace PocketHex.Gameplay
             float t = Application.isPlaying ? 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime) : 1f;
             Apply(t);
 
-            // потолок и лампа над столом не загораживают вид, когда камера выше лампы (обзор сверху)
+            // the ceiling and the lamp above the table don't block the view when the camera is above the lamp (top view)
             if (_camera == null) return;
             int bit = 1 << RoomLighting.OverheadLayer;
             _camera.cullingMask = transform.position.y > 1.1f ? _camera.cullingMask & ~bit : _camera.cullingMask | bit;
         }
 
-        /// <summary>Совместимость: пересчитать положение сразу.</summary>
+        /// <summary>Compatibility: recompute the position at once.</summary>
         public void Fit()
         {
             _snap = true;
@@ -161,7 +161,7 @@ namespace PocketHex.Gameplay
             var flat = _seatPosition - facing * seatBack;
             position = center + new Vector3(flat.x, seatHeight, flat.y);
 
-            // Смотрим на биток (с небольшим смещением к центру стола, чтобы был виден контекст).
+            // Look at the cue ball (slightly shifted toward the table center so the context is visible).
             var lookAt = _focus.HasValue ? Vector3.Lerp(center, _focus.Value, cueBallFocus) : center;
             var dir = lookAt - position;
             float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace PocketHex.Core
 {
-    /// <summary>Что можно настроить у персонажа и кия.</summary>
+    /// <summary>What can be customized on the character and the cue.</summary>
     public enum CosmeticSlot
     {
         Skin,
@@ -19,20 +19,20 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Предмет косметики. Color — цвет «#RRGGBB» (для цветов), Model — имя части модели персонажа
-    /// (Brows_2, Mustache_4, Hat_Crown…), Special — особая отделка (gold, chrome, stripes, hawaii, tuxedo, neon).
-    /// Shape — форма: для головы масштаб (ширина, высота, глубина), для тела (ширина, толщина рук).
-    /// Надписи — на английском. Price 0 — бесплатно.
+    /// A cosmetic item. Color — color «#RRGGBB» (for colors), Model — the name of a character model part
+    /// (Brows_2, Mustache_4, Hat_Crown…), Special — a special finish (gold, chrome, stripes, hawaii, tuxedo, neon).
+    /// Shape — shape: for the head a scale (width, height, depth), for the body (width, arm thickness).
+    /// Labels are in English. Price 0 — free.
     /// </summary>
     public sealed class CosmeticItem
     {
         public readonly string Id;
         public readonly CosmeticSlot Slot;
         public readonly string Name;
-        /// <summary>Цена в каталоге (до множителя цен из баланса).</summary>
+        /// <summary>Catalog price (before the balance price multiplier).</summary>
         public readonly int BasePrice;
 
-        /// <summary>Цена в магазине: цена каталога × множитель цен (баланс экономики).</summary>
+        /// <summary>Shop price: catalog price × price multiplier (economy balance).</summary>
         public int Price => BasePrice <= 0 ? 0 : Math.Max(1, (int)Math.Round(BasePrice * EconomyRules.PriceMultiplier));
         public readonly string Color;
         public readonly string Model;
@@ -56,7 +56,7 @@ namespace PocketHex.Core
         public override string ToString() => $"{Slot}: {Name}{(Free ? "" : $" ${Price}")}";
     }
 
-    /// <summary>Вся косметика: бесплатная и платная (особые раскраски, усы, головные уборы, кии).</summary>
+    /// <summary>All cosmetics: free and paid (special colors, mustaches, hats, cues).</summary>
     public static class CosmeticCatalog
     {
         public static readonly IReadOnlyList<CosmeticItem> All = Build();
@@ -67,14 +67,14 @@ namespace PocketHex.Core
 
         public static IReadOnlyList<CosmeticItem> BySlot(CosmeticSlot slot) => All.Where(i => i.Slot == slot).ToList();
 
-        /// <summary>Предмет по умолчанию в слоте (первый бесплатный).</summary>
+        /// <summary>The default item in a slot (the first free one).</summary>
         public static CosmeticItem Default(CosmeticSlot slot) => All.First(i => i.Slot == slot && i.Free);
 
         private static List<CosmeticItem> Build()
         {
             var list = new List<CosmeticItem>();
 
-            // кожа: большая палитра, плюс необычные платные
+            // skin: a big palette, plus unusual paid ones
             string[] skins =
             {
                 "FBE3CF", "F6D2B5", "F2C29B", "EAB38A", "E0A47A", "D3966C", "C98B62", "B97A52",
@@ -89,7 +89,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("skin_purple", CosmeticSlot.Skin, "Midnight Purple", 800, "8A63C9"));
             list.Add(new CosmeticItem("skin_lava", CosmeticSlot.Skin, "Lava Red", 1200, "D9502E", special: "glow"));
 
-            // рубашка
+            // shirt
             (string id, string name, string hex)[] shirts =
             {
                 ("orange", "Orange", "E8743A"), ("blue", "Blue", "3E6FB8"), ("green", "Green", "3F8C5A"), ("yellow", "Yellow", "E3B23C"),
@@ -104,12 +104,12 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("shirt_camo", CosmeticSlot.Shirt, "Camo", 1300, "FFFFFF", special: "camo"));
             list.Add(new CosmeticItem("shirt_gold", CosmeticSlot.Shirt, "Gold Silk", 2500, "E8B830", special: "gold"));
 
-            // брови
+            // brows
             list.Add(new CosmeticItem("brows_arched", CosmeticSlot.Brows, "Arched", model: "Brows_1"));
             list.Add(new CosmeticItem("brows_bushy", CosmeticSlot.Brows, "Bushy", model: "Brows_2"));
             list.Add(new CosmeticItem("brows_angry", CosmeticSlot.Brows, "Angry", model: "Brows_3"));
 
-            // усы
+            // mustache
             list.Add(new CosmeticItem("mustache_none", CosmeticSlot.Mustache, "None"));
             list.Add(new CosmeticItem("mustache_classic", CosmeticSlot.Mustache, "Classic", model: "Mustache_1"));
             list.Add(new CosmeticItem("mustache_pencil", CosmeticSlot.Mustache, "Pencil", model: "Mustache_2"));
@@ -117,7 +117,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("mustache_handlebar", CosmeticSlot.Mustache, "Handlebar", 1200, model: "Mustache_4"));
             list.Add(new CosmeticItem("mustache_fumanchu", CosmeticSlot.Mustache, "Fu Manchu", 1500, model: "Mustache_5"));
 
-            // цвет волос, бровей и усов
+            // hair, brow and mustache color
             (string id, string name, string hex)[] hair =
             {
                 ("darkbrown", "Dark Brown", "4A3326"), ("black", "Black", "1E1B22"), ("brown", "Brown", "6B4A30"), ("auburn", "Auburn", "8A3A22"),
@@ -128,7 +128,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("hair_blue", CosmeticSlot.HairColor, "Electric Blue", 500, "3A8CF0"));
             list.Add(new CosmeticItem("hair_green", CosmeticSlot.HairColor, "Toxic Green", 600, "6CE04A"));
 
-            // головные уборы
+            // hats
             list.Add(new CosmeticItem("hat_none", CosmeticSlot.Hat, "None"));
             list.Add(new CosmeticItem("hat_beanie", CosmeticSlot.Hat, "Beanie", model: "Hat_Beanie"));
             list.Add(new CosmeticItem("hat_cap", CosmeticSlot.Hat, "Cap", model: "Hat_Cap"));
@@ -141,7 +141,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("hat_viking", CosmeticSlot.Hat, "Viking Helmet", 2200, model: "Hat_Viking"));
             list.Add(new CosmeticItem("hat_crown", CosmeticSlot.Hat, "Crown", 2500, model: "Hat_Crown"));
 
-            // кий
+            // cue
             list.Add(new CosmeticItem("cue_classic", CosmeticSlot.Cue, "Classic"));
             list.Add(new CosmeticItem("cue_ebony", CosmeticSlot.Cue, "Ebony", color: "2A2630"));
             list.Add(new CosmeticItem("cue_ivory", CosmeticSlot.Cue, "Ivory", color: "F2EBDC"));
@@ -151,7 +151,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("cue_sapphire", CosmeticSlot.Cue, "Sapphire", 1200, "2A5BD7"));
             list.Add(new CosmeticItem("cue_chrome", CosmeticSlot.Cue, "Chrome", 2200, "D6DCE4", special: "chrome"));
 
-            // форма головы: масштаб (ширина, высота, глубина) — шапка, усы и брови меняются вместе с головой
+            // head shape: scale (width, height, depth) — the hat, mustache and brows change with the head
             list.Add(new CosmeticItem("head_round", CosmeticSlot.HeadShape, "Round", shape: new[] { 1f, 1f, 1f }));
             list.Add(new CosmeticItem("head_long", CosmeticSlot.HeadShape, "Long", shape: new[] { 0.93f, 1.12f, 0.97f }));
             list.Add(new CosmeticItem("head_wide", CosmeticSlot.HeadShape, "Wide", shape: new[] { 1.12f, 0.93f, 1.04f }));
@@ -159,7 +159,7 @@ namespace PocketHex.Core
             list.Add(new CosmeticItem("head_tiny", CosmeticSlot.HeadShape, "Tiny Head", 1000, shape: new[] { 0.8f, 0.8f, 0.8f }));
             list.Add(new CosmeticItem("head_big", CosmeticSlot.HeadShape, "Big Head", 1500, shape: new[] { 1.25f, 1.25f, 1.25f }));
 
-            // фигура: ширина тела, толщина рук
+            // figure: body width, arm thickness
             list.Add(new CosmeticItem("body_regular", CosmeticSlot.BodyShape, "Regular", shape: new[] { 1f, 1f }));
             list.Add(new CosmeticItem("body_slim", CosmeticSlot.BodyShape, "Slim", shape: new[] { 0.85f, 0.85f }));
             list.Add(new CosmeticItem("body_broad", CosmeticSlot.BodyShape, "Broad", 900, shape: new[] { 1.18f, 1.1f }));
@@ -169,7 +169,7 @@ namespace PocketHex.Core
         }
     }
 
-    /// <summary>Внешний вид: по предмету в каждом слоте (поля — для JsonUtility).</summary>
+    /// <summary>Appearance: one item per slot (fields are for JsonUtility).</summary>
     [Serializable]
     public sealed class Appearance
     {
@@ -212,12 +212,12 @@ namespace PocketHex.Core
             }
         }
 
-        /// <summary>Предмет слота (неизвестный id — предмет по умолчанию).</summary>
+        /// <summary>The slot's item (unknown id — the default item).</summary>
         public CosmeticItem Item(CosmeticSlot slot) => CosmeticCatalog.Get(Get(slot)) is { } item && item.Slot == slot ? item : CosmeticCatalog.Default(slot);
 
         public Appearance Clone() => (Appearance)MemberwiseClone();
 
-        /// <summary>Случайный вид (для ботов): в основном бесплатные вещи, иногда — платная.</summary>
+        /// <summary>A random look (for bots): mostly free items, sometimes a paid one.</summary>
         public static Appearance Random(Random rng, double paidChance = 0.15)
         {
             var a = new Appearance();
@@ -232,13 +232,13 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Профиль игрока (хранится локально): деньги, купленные вещи, внешний вид.
-    /// В начале у каждого $10, за победу в бильярде — $30; деньги тратятся на косметику и рулетку.
+    /// Player profile (stored locally): money, bought items, appearance.
+    /// Starting money and the win reward come from the economy balance ($10 and $300 by default); money is spent on cosmetics and roulette.
     /// </summary>
     [Serializable]
     public sealed class PlayerProfile
     {
-        /// <summary>Деньги в новом профиле и награда за победу — из баланса экономики.</summary>
+        /// <summary>Money in a new profile and the win reward — from the economy balance.</summary>
         public static int StartMoney => EconomyRules.StartMoney;
         public static int WinReward => EconomyRules.WinReward;
 
@@ -250,7 +250,7 @@ namespace PocketHex.Core
 
         public const int MaxNameLength = 16;
 
-        /// <summary>Ник для сетевой игры: буквы, цифры, пробел, «_» и «-», не длиннее 16 символов.</summary>
+        /// <summary>Nickname for online play: letters, digits, space, «_» and «-», no longer than 16 characters.</summary>
         public static string CleanName(string raw, string fallback = "Player")
         {
             var sb = new System.Text.StringBuilder();
@@ -265,10 +265,10 @@ namespace PocketHex.Core
             return name.Length > 0 ? name : fallback;
         }
 
-        /// <summary>Есть ли у игрока предмет (бесплатные — у всех).</summary>
+        /// <summary>Does the player own the item (free ones — everyone does).</summary>
         public bool Owns(CosmeticItem item) => item != null && (item.Free || owned.Contains(item.Id));
 
-        /// <summary>Купить предмет: хватает денег и ещё не куплен.</summary>
+        /// <summary>Buy an item: there is enough money and it isn't bought yet.</summary>
         public bool TryBuy(CosmeticItem item)
         {
             if (item == null || Owns(item) || money < item.Price) return false;
@@ -277,7 +277,7 @@ namespace PocketHex.Core
             return true;
         }
 
-        /// <summary>Надеть предмет (только купленный или бесплатный).</summary>
+        /// <summary>Equip an item (only a bought or free one).</summary>
         public bool Equip(CosmeticItem item)
         {
             if (!Owns(item)) return false;

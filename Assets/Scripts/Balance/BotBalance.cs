@@ -3,8 +3,8 @@ using UnityEngine;
 namespace PocketHex.Balance
 {
     /// <summary>
-    /// Баланс бота (ассет Assets/Resources/Balance/BotBalance): ошибки прицела и силы по уровням, веса оценки ударов,
-    /// сколько вариантов проигрывает Hard-бот. В режиме Play правки применяются сразу.
+    /// Bot balance (asset Assets/Resources/Balance/BotBalance): aim and power errors per level, shot scoring weights,
+    /// how many options the Hard bot plays out. In Play mode, changes apply immediately.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Balance/Bot Balance", fileName = "BotBalance")]
     public sealed class BotBalance : ScriptableObject

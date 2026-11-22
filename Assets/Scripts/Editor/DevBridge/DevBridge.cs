@@ -11,11 +11,11 @@ using UnityEngine.Rendering;
 namespace PocketHex.DevBridge
 {
     /// <summary>
-    /// Инструмент разработки: позволяет управлять открытым редактором из терминала.
-    /// Команда пишется одной строкой в Temp/DevBridge/cmd: "&lt;id&gt; &lt;команда&gt; [аргумент]".
-    /// Результат появляется в Temp/DevBridge/result-&lt;id&gt;.txt.
-    /// Команды: ping, refresh, tests, play, stop, open &lt;scene&gt;, menu &lt;path&gt;, screenshot &lt;file&gt;.
-    /// Работает только в редакторе, в сборку игры не попадает.
+    /// Development tool: lets you control the open Editor from the terminal.
+    /// A command is written as one line into Temp/DevBridge/cmd: "&lt;id&gt; &lt;command&gt; [argument]".
+    /// The result appears in Temp/DevBridge/result-&lt;id&gt;.txt.
+    /// Commands: ping, refresh, tests, play, stop, open &lt;scene&gt;, menu &lt;path&gt;, screenshot &lt;file&gt;.
+    /// Works only in the Editor and is not included in the game build.
     /// </summary>
     [InitializeOnLoad]
     internal static class DevBridge
@@ -90,7 +90,7 @@ namespace PocketHex.DevBridge
                     WriteResult(id, "refreshed");
                     break;
                 case "tests":
-                    // Test Runner спрашивает про несохранённую сцену модальным окном — это блокирует редактор.
+                    // The Test Runner asks about an unsaved scene with a modal dialog — that blocks the Editor.
                     var active = EditorSceneManager.GetActiveScene();
                     if (active.isDirty || string.IsNullOrEmpty(active.path) || !File.Exists(active.path))
                     {
@@ -128,7 +128,7 @@ namespace PocketHex.DevBridge
                     WriteResult(id, Screenshot(arg));
                     break;
                 case "gameshot":
-                    // Снимок окна Game вместе с интерфейсом (IMGUI) — файл появится в конце кадра.
+                    // A shot of the Game window including the UI (IMGUI) — the file appears at the end of the frame.
                     ScreenCapture.CaptureScreenshot(arg);
                     WriteResult(id, $"requested {arg}");
                     break;
@@ -176,10 +176,10 @@ namespace PocketHex.DevBridge
             }
         }
 
-        /// <summary>Вызвать публичный статический метод без параметров: "Полное.Имя.Типа.Метод".</summary>
+        /// <summary>Call a public static parameterless method: "Full.Type.Name.Method".</summary>
         private static string InvokeStatic(string fullName)
         {
-            // Type.Method или Type.Method(строка) — один строковый аргумент
+            // Type.Method or Type.Method(string) — one string argument
             string arg = null;
             int open = fullName.IndexOf('(');
             if (open > 0 && fullName.EndsWith(")"))

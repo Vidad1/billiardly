@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Оформление интерфейса: шрифт игры (Assets/Fonts) для старых экранов (IMGUI) и для uGUI (TextMeshPro).
-    /// Лежит в Resources/UiTheme — создаётся меню «Billiardly → Настроить интерфейс и шрифт».
+    /// UI look: the game font (Assets/Fonts) for old screens (IMGUI) and for uGUI (TextMeshPro).
+    /// Lives in Resources/UiTheme — created by the menu «Billiardly → Настроить интерфейс и шрифт».
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/UI Theme", fileName = "UiTheme")]
     public sealed class UiTheme : ScriptableObject

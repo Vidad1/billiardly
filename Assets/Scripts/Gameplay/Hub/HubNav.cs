@@ -4,9 +4,9 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Поиск пути ботов по комнате: пол делится на клетки, клетка занята, если в ней (с запасом на ширину персонажа)
-    /// есть твёрдый предмет — стена, бочка, ящик, стул, стойка, бортики стола. Путь — A* по свободным клеткам,
-    /// затем спрямление (идём напрямую, пока по прямой нет занятых клеток). Персонажи и триггеры не считаются препятствиями.
+    /// Bot pathfinding in the room: the floor is split into cells; a cell is taken if it holds (with a margin for the character width)
+    /// a solid object — a wall, barrel, crate, chair, counter, the table rails. The path is A* over free cells,
+    /// then straightened (walk directly while the straight line has no taken cells). Characters and triggers are not obstacles.
     /// </summary>
     public static class HubNav
     {
@@ -20,7 +20,7 @@ namespace PocketHex.Gameplay
 
         public static bool Ready => _blocked != null;
 
-        /// <summary>Построить сетку комнаты (после того как расставлены все коллайдеры).</summary>
+        /// <summary>Build the room grid (after all colliders are placed).</summary>
         public static int Build(Vector2 min, Vector2 max, float floorY)
         {
             Physics.SyncTransforms();
@@ -30,7 +30,7 @@ namespace PocketHex.Gameplay
             _nz = Mathf.CeilToInt((max.y - min.y) / Cell);
             _blocked = new bool[_nx, _nz];
             var buffer = new Collider[16];
-            // от щиколотки до головы: пол и ковёр не мешают, лампы под потолком — тоже
+            // from ankle to head: the floor and carpet don't count, nor the lamps under the ceiling
             var half = new Vector3(AgentRadius, 0.7f, AgentRadius);
             int count = 0;
             for (int x = 0; x < _nx; x++)
@@ -68,7 +68,7 @@ namespace PocketHex.Gameplay
             return _blocked[c.x, c.y];
         }
 
-        /// <summary>Ближайшая свободная клетка (если точка внутри препятствия — например, у самого стула).</summary>
+        /// <summary>Nearest free cell (if the point is inside an obstacle — e.g. right at a chair).</summary>
         private static Vector2Int NearestFree(Vector2Int c)
         {
             if (!_blocked[c.x, c.y]) return c;
@@ -92,7 +92,7 @@ namespace PocketHex.Gameplay
             return c;
         }
 
-        /// <summary>Путь от from до to в обход препятствий (точки на полу). Последняя точка — сама цель.</summary>
+        /// <summary>Path from from to to around obstacles (points on the floor). The last point is the goal itself.</summary>
         public static List<Vector3> FindPath(Vector3 from, Vector3 to)
         {
             var result = new List<Vector3>();
@@ -107,11 +107,11 @@ namespace PocketHex.Gameplay
             var cells = AStar(start, goal);
             if (cells == null)
             {
-                result.Add(to); // пути нет (не должно быть) — как раньше, напрямую
+                result.Add(to); // no path (shouldn't happen) — go directly, as before
                 return result;
             }
 
-            // спрямление: из текущей точки — в самую дальнюю видимую по прямой
+            // straightening: from the current point — to the farthest point visible in a straight line
             var pts = new List<Vector3> { from };
             int i = 0;
             while (i < cells.Count - 1)
@@ -123,13 +123,13 @@ namespace PocketHex.Gameplay
                 i = far;
             }
 
-            // первая точка — сам бот; если от него видно дальше — пропускаем лишнее
+            // the first point is the bot itself; if it can see farther, skip the extra points
             for (int k = 1; k < pts.Count; k++) result.Add(pts[k]);
             result.Add(to);
             return result;
         }
 
-        /// <summary>По прямой нет занятых клеток (проверка с шагом в полклетки).</summary>
+        /// <summary>No taken cells along the straight line (checked every half cell).</summary>
         public static bool Clear(Vector3 a, Vector3 b)
         {
             float len = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
@@ -186,7 +186,7 @@ namespace PocketHex.Gameplay
                 {
                     int nx = cur.x + d.x, nz = cur.y + d.y;
                     if (nx < 0 || nz < 0 || nx >= _nx || nz >= _nz || _blocked[nx, nz] || closed[nx, nz]) continue;
-                    // по диагонали — только если оба соседа свободны (не срезаем углы)
+                    // diagonally — only if both neighbours are free (no corner cutting)
                     if (d.x != 0 && d.y != 0 && (_blocked[cur.x + d.x, cur.y] || _blocked[cur.x, cur.y + d.y])) continue;
                     float ng = g[cur.x, cur.y] + (d.x != 0 && d.y != 0 ? 1.4142f : 1f);
                     if (ng >= g[nx, nz]) continue;
@@ -205,7 +205,7 @@ namespace PocketHex.Gameplay
             return Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz);
         }
 
-        /// <summary>Отладка: сколько клеток занято и путь между точками «x1,z1,x2,z2».</summary>
+        /// <summary>Debug: how many cells are taken and the path between points «x1,z1,x2,z2».</summary>
         public static string DebugPath(string args)
         {
             if (!Ready) return "сетки нет";

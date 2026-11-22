@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Правила игры, редактируемые в инспекторе. Ассет: Assets/Settings/Game/GameConfig.asset.
+    /// Game rules editable in the Inspector. Asset: Assets/Settings/Game/GameConfig.asset.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Game Config", fileName = "GameConfig")]
     public sealed class GameConfig : ScriptableObject
