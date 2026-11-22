@@ -101,6 +101,8 @@ namespace PocketHex.Core
     public sealed class CardTuning
     {
         public CardId card;
+        [UnityEngine.Tooltip("Card strength 1–10 (the agreed balance). Reference only: the draft weight is usually 1.5 − 0.125·rating.")]
+        [UnityEngine.Range(1, 10)] public int rating = 5;
         [UnityEngine.Tooltip("Выпадает при раздаче. Выключенная карта не выпадает (уже взятую сыграть можно).")]
         public bool enabled = true;
         [UnityEngine.Tooltip("Частота при раздаче: 1 — обычно, 0.5 — вдвое реже, 2 — вдвое чаще.")]
@@ -127,18 +129,25 @@ namespace PocketHex.Core
         /// <summary>Default balance (if there is no asset — e.g. in tests).</summary>
         public static IReadOnlyList<CardTuning> Defaults => new[]
         {
-            new CardTuning { card = CardId.LongSight, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 2f },
-            new CardTuning { card = CardId.ExtraTime, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 5f },
-            new CardTuning { card = CardId.MagnetPockets, turns = 1, oneShot = true, value = 4f },
-            new CardTuning { card = CardId.SafetyNet, turns = CardDefinition.WholeGame, maxPerGame = 1 },
-            new CardTuning { card = CardId.DoublePoints, turns = 1, oneShot = true, value = 2f },
-            new CardTuning { card = CardId.BlindAim, turns = 1 },
-            new CardTuning { card = CardId.WeakArm, turns = 2, value = 0.3f },
-            new CardTuning { card = CardId.ShakyHands, turns = 1, value = 2.5f },
-            new CardTuning { card = CardId.HurryUp, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 3f },
-            new CardTuning { card = CardId.SkipTurn, turns = 0, draftWeight = 0.4f }, // the strongest one — offered less often than the others
-            new CardTuning { card = CardId.BrickWall, turns = 1 },
+            // rating X/10 from the agreed balance; the draft weight follows it: weight = 1.5 − 0.125·rating
+            T(CardId.LongSight, 5, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 2f), // also cancels Blind Aim
+            T(CardId.ExtraTime, 3, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 5f),
+            T(CardId.MagnetPockets, 7, turns: 1, oneShot: true, value: 4f),
+            T(CardId.SafetyNet, 5, turns: CardDefinition.WholeGame, maxPerGame: 1),
+            T(CardId.DoublePoints, 6, turns: 1, oneShot: true, value: 2f),
+            T(CardId.BlindAim, 5, turns: 1),
+            T(CardId.WeakArm, 6, turns: 1, value: 0.5f),
+            T(CardId.ShakyHands, 6, turns: 1, oneShot: true, value: 2.5f),
+            T(CardId.HurryUp, 4, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 3f),
+            T(CardId.SkipTurn, 8, turns: 0),
+            T(CardId.BrickWall, 3, turns: 1),
         };
+
+        /// <summary>Draft weight from a 1–10 rating: the stronger the card, the rarer it is (3 → 1.125, 5 → 0.875, 8 → 0.5).</summary>
+        public static float WeightForRating(int rating) => Math.Max(0.1f, 1.5f - 0.125f * rating);
+
+        private static CardTuning T(CardId card, int rating, int turns, bool oneShot = false, int maxPerGame = 0, bool stacks = false, float value = 0f) =>
+            new CardTuning { card = card, rating = rating, draftWeight = WeightForRating(rating), turns = turns, oneShot = oneShot, maxPerGame = maxPerGame, stacks = stacks, value = value };
 
         private static IReadOnlyList<CardDefinition> _all;
         private static Dictionary<CardId, CardDefinition> _byId;
@@ -255,13 +264,13 @@ namespace PocketHex.Core
         public static ShotModifiers From(IEnumerable<CardEffect> effects)
         {
             var m = new ShotModifiers();
-            bool blind = false;
+            bool blind = false, longSight = false;
             if (effects == null) return m;
             foreach (var e in effects)
             {
                 switch (e.Card)
                 {
-                    case CardId.LongSight: m.AimLineScale *= LongSightScale; break;
+                    case CardId.LongSight: m.AimLineScale *= LongSightScale; longSight = true; break;
                     case CardId.ExtraTime: m.TimeBonusSeconds += ExtraTimeSeconds; break;
                     case CardId.MagnetPockets:
                         m.MagnetPockets = true;
@@ -277,7 +286,7 @@ namespace PocketHex.Core
                 }
             }
 
-            if (blind) m.AimLineScale = 0f;
+            if (blind && !longSight) m.AimLineScale = 0f; // Long Sight cancels Blind Aim
             m.PowerScale = Math.Max(MinPowerScale, m.PowerScale);
             return m;
         }

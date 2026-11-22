@@ -40,7 +40,8 @@ namespace PocketHex.Tests
             Assert.IsTrue(CardCatalog.Get(CardId.DoublePoints).OneShot, "x2 lasts one shot");
             Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
-            Assert.AreEqual(2, CardCatalog.Get(CardId.WeakArm).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.WeakArm).Turns);
+            Assert.IsTrue(CardCatalog.Get(CardId.ShakyHands).OneShot, "Shaky Hands lasts one shot");
             Assert.AreEqual(0, CardCatalog.Get(CardId.SkipTurn).Turns);
         }
 
@@ -167,14 +168,10 @@ namespace PocketHex.Tests
             Assert.AreEqual(1, cards.ModifiersFor(A).PointsMultiplier, "Double Points lasts one shot");
             Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f);
 
-            cards.EndTurn(A); // A's 1st turn is over
+            cards.EndTurn(A); // A's turn is over
             var m = cards.ModifiersFor(A);
-            Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f, "Weak Arm — one more turn");
+            Assert.AreEqual(1f, m.PowerScale, 1e-4f, "Weak Arm ended after one turn");
             Assert.AreEqual(ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
-
-            cards.EndTurn(A); // A's 2nd turn is over
-            m = cards.ModifiersFor(A);
-            Assert.AreEqual(1f, m.PowerScale, 1e-4f, "Weak Arm ended after two turns");
             for (int i = 0; i < 10; i++) cards.EndTurn(A);
             Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight — whole game");
         }
@@ -287,16 +284,15 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void BlindAim_HidesLine_EvenWithLongSight()
+        public void LongSight_CancelsBlindAim()
         {
             var cards = ThreePlayers();
-            cards.Give(A, CardId.LongSight);
             cards.Give(B, CardId.BlindAim);
-            cards.Play(A, CardId.LongSight, A);
+            cards.Give(A, CardId.LongSight);
             cards.Play(B, CardId.BlindAim, A);
-            Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale);
-            cards.EndTurn(A);
-            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "the line came back after a turn");
+            Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale, "Blind Aim alone hides the line");
+            cards.Play(A, CardId.LongSight, A);
+            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight cancels Blind Aim");
         }
 
         [Test]

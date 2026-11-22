@@ -44,7 +44,7 @@ namespace PocketHex.Tests
                 foreach (var id in CardDraft.Offer(rng, 2))
                     if (counts.ContainsKey(id)) counts[id]++;
             double others = counts.Where(kv => kv.Key != CardId.SkipTurn).Average(kv => kv.Value);
-            Assert.Less(counts[CardId.SkipTurn], others * 0.6, $"Skip Turn {counts[CardId.SkipTurn]} против {others:0} у остальных");
+            Assert.Less(counts[CardId.SkipTurn], others * 0.7, $"Skip Turn {counts[CardId.SkipTurn]} против {others:0} у остальных");
             Assert.Greater(counts[CardId.SkipTurn], 0, "но всё же выпадает");
         }
 
@@ -117,7 +117,9 @@ namespace PocketHex.Tests
         {
             Assert.AreEqual(2f, ShotModifiers.LongSightScale, 1e-4f);
             Assert.AreEqual(5f, ShotModifiers.ExtraTimeSeconds, 1e-4f);
-            Assert.AreEqual(0.3f, ShotModifiers.WeakArmScale, 1e-4f);
+            Assert.AreEqual(0.5f, ShotModifiers.WeakArmScale, 1e-4f);
+            Assert.AreEqual(0.5f, CardCatalog.Get(CardId.SkipTurn).DraftWeight, 1e-4f, "rating 8 → weight 0.5");
+            Assert.AreEqual(1.125f, CardCatalog.Get(CardId.BrickWall).DraftWeight, 1e-4f, "rating 3 → weight 1.125");
             Assert.AreEqual(3f, ShotModifiers.HurryUpSeconds, 1e-4f);
             Assert.AreEqual(300, PlayerProfile.WinReward);
             Assert.AreEqual(10, RouletteRules.MinBet);
