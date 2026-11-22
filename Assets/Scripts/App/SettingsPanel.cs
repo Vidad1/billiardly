@@ -56,14 +56,26 @@ namespace PocketHex.App
             }
 
             _content = UiKit.Rect(box, "TabContent").Fill(40, 146, 40, 86);
-            var back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
-            ((RectTransform)back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
+            _back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
+            ((RectTransform)_back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
+            // CONTROLS tab only: RESET KEYS to the right of BACK (BACK moves a bit to the left)
+            _resetKeys = UiKit.Button(box, "RESET KEYS", UiKit.Red, () =>
+            {
+                Controls.ResetAll();
+                Show(Tab.Controls);
+            }, 22f);
+            ((RectTransform)_resetKeys.transform).At(new Vector2(0.5f, 0f), new Vector2(125, 18), new Vector2(220, 54));
             Show(Tab.Game);
         }
+
+        private Button _back, _resetKeys;
 
         private void Show(Tab tab)
         {
             _tab = tab;
+            bool controls = tab == Tab.Controls;
+            _resetKeys.gameObject.SetActive(controls);
+            ((RectTransform)_back.transform).anchoredPosition = new Vector2(controls ? -125f : 0f, 18f);
             foreach (var kv in _tabs)
             {
                 var fill = kv.Value.targetGraphic as Image;
@@ -100,8 +112,8 @@ namespace PocketHex.App
         }
 
         /// <summary>
-        /// Developer mode: unlocked with a code (BalanceSettings.DevCode) and gives only the balance editor —
-        /// cards, bot, economy. Changes apply in singleplayer.
+        /// Developer mode: unlocked with a code (BalanceSettings.DevCode) and gives only one thing —
+        /// adding money to the local player's profile (the balance itself is edited in the Resources/Balance assets).
         /// </summary>
         private void DeveloperRow(RectTransform col)
         {
@@ -117,7 +129,7 @@ namespace PocketHex.App
                     Show(Tab.Game);
                 });
                 t.Size(40f, 300f);
-                UiKit.Button(row, "BALANCE EDITOR", UiKit.Orange, () => DevBalancePanel.Open(), 20f).Size(42f, 260f);
+                UiKit.Button(row, "ADD MONEY", UiKit.Orange, OpenAddMoney, 20f).Size(42f, 220f);
                 return;
             }
 
@@ -139,6 +151,56 @@ namespace PocketHex.App
             }, 20f).Size(42f, 160f);
             wrong = UiKit.Text(row, "", 16, UiKit.Red, TextAlignmentOptions.Left);
             wrong.Size(40f).flexibleWidth = 1f;
+        }
+
+        // ------------------------------------------------------------------ Developer mode: add money
+
+        private GameObject _moneyDialog;
+
+        /// <summary>A small window over the settings: amount, Accept / Cancel. Accept adds the amount to the player's money.</summary>
+        private void OpenAddMoney()
+        {
+            if (_moneyDialog != null) return;
+            var host = _content.parent;
+            var dim = UiKit.Image(UiKit.Rect(host, "MoneyDim").Fill(), new Color(0.05f, 0.04f, 0.08f, 0.45f), 16f);
+            dim.raycastTarget = true;
+            _moneyDialog = dim.gameObject;
+            var box = UiKit.Panel(dim.transform, "AddMoney", UiKit.Cream);
+            ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 250));
+            UiKit.Text(box, "ADD MONEY", 30, UiKit.Gold, TextAlignmentOptions.Center, 0.2f).rectTransform
+                .At(new Vector2(0.5f, 1f), new Vector2(0, -14), new Vector2(400, 40));
+            UiKit.Text(box, $"YOU HAVE ${ProfileStore.Current.money:N0}", 16, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Center).rectTransform
+                .At(new Vector2(0.5f, 1f), new Vector2(0, -56), new Vector2(400, 24));
+            string amount = "";
+            var input = UiKit.Input(box, "AMOUNT", "", 9, v => amount = v, 22f);
+            input.contentType = TMP_InputField.ContentType.IntegerNumber;
+            ((RectTransform)input.transform).At(new Vector2(0.5f, 1f), new Vector2(0, -90), new Vector2(260, 46));
+            var error = UiKit.Text(box, "", 15, UiKit.Red, TextAlignmentOptions.Center);
+            error.rectTransform.At(new Vector2(0.5f, 1f), new Vector2(0, -140), new Vector2(400, 22));
+
+            var buttons = UiKit.Rect(box, "Buttons").At(new Vector2(0.5f, 0f), new Vector2(0, 16), new Vector2(380, 50));
+            buttons.Row(16f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
+            UiKit.Button(buttons, "ACCEPT", UiKit.Green, () =>
+            {
+                if (!int.TryParse(amount.Trim(), out int add) || add <= 0)
+                {
+                    error.text = "ENTER A POSITIVE AMOUNT";
+                    return;
+                }
+                var profile = ProfileStore.Current;
+                profile.money = (int)System.Math.Min(int.MaxValue, (long)profile.money + add);
+                ProfileStore.Save();
+                PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Coins);
+                CloseAddMoney();
+            }, 20f);
+            UiKit.Button(buttons, "CANCEL", UiKit.Red, CloseAddMoney, 20f);
+            input.Select();
+        }
+
+        private void CloseAddMoney()
+        {
+            if (_moneyDialog != null) Destroy(_moneyDialog);
+            _moneyDialog = null;
         }
 
         private void BuildSound()
@@ -234,12 +296,6 @@ namespace PocketHex.App
                 AddFixedRows(list, group);
             }
 
-            var reset = UiKit.Button(list, "RESET KEYS", UiKit.Red, () =>
-            {
-                Controls.ResetAll();
-                Show(Tab.Controls);
-            }, 20f);
-            reset.Size(44f, 220f);
         }
 
         private static void AddFixedRows(RectTransform list, string section)
@@ -319,6 +375,12 @@ namespace PocketHex.App
 
         private void Update()
         {
+            if (_moneyDialog != null)
+            {
+                var k = UnityEngine.InputSystem.Keyboard.current;
+                if (k != null && k.escapeKey.wasPressedThisFrame) CloseAddMoney(); // Esc closes the dialog, not the settings
+                return;
+            }
             if (UpdateRebind()) return; // while waiting for a new key, Esc cancels the rebind instead of closing the window
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();

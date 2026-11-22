@@ -23,27 +23,27 @@ namespace PocketHex.Gameplay
         [SerializeField] private TableSettings table;
         [SerializeField] private Transform target;
 
-        [Header("Режим «От игрока»")]
-        [Tooltip("Высота камеры над сукном, м")]
+        [Header("'Player view' mode")]
+        [Tooltip("Camera height above the cloth, m")]
         [Min(0.1f)] public float seatHeight = 0.68f;
-        [Tooltip("Насколько камера стоит позади точки у стола, м")]
+        [Tooltip("How far behind the table spot the camera stands, m")]
         public float seatBack = 0.32f;
-        [Tooltip("Насколько взгляд смещён к битку: 1 — ровно на биток, 0 — на центр стола")]
+        [Tooltip("How much the view is shifted toward the cue ball: 1 — right at the cue ball, 0 — at the table center")]
         [Range(0f, 1f)] public float cueBallFocus = 0.85f;
-        [Tooltip("Пределы наклона камеры вниз, градусы")]
+        [Tooltip("Camera downward tilt limits, degrees")]
         [Range(5f, 89f)] public float seatMinPitch = 15f;
         [Range(5f, 89f)] public float seatMaxPitch = 65f;
         [Range(15f, 90f)] public float seatFieldOfView = 60f;
 
-        [Header("Режим «Обзор»")]
-        [Tooltip("Наклон камеры: 90 — строго сверху")]
+        [Header("'Overview' mode")]
+        [Tooltip("Camera tilt: 90 — straight from above")]
         [Range(40f, 90f)] public float pitch = 62f;
         [Range(15f, 70f)] public float fieldOfView = 32f;
-        [Tooltip("Запас вокруг стола, метры")]
+        [Tooltip("Margin around the table, meters")]
         [Min(0f)] public float margin = 0.45f;
 
-        [Header("Плавность")]
-        [Tooltip("Скорость, с которой камера догоняет нужное положение")]
+        [Header("Smoothing")]
+        [Tooltip("How fast the camera catches up with the target position")]
         [Min(0.1f)] public float followSharpness = 7f;
 
         private Camera _camera;
@@ -106,7 +106,7 @@ namespace PocketHex.Gameplay
         public static string DebugToggleOverview()
         {
             var c = FindAnyObjectByType<TableCamera>();
-            if (c == null) return "нет камеры стола";
+            if (c == null) return "no table camera";
             c.ToggleOverview();
             return c._mode.ToString();
         }

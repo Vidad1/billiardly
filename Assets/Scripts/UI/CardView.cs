@@ -92,7 +92,6 @@ namespace PocketHex.UI
             Gui.Round(r, DarkColor(card.Kind), r.width / 2);
             Gui.Round(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), KindColor(card.Kind), (r.width - 6) / 2);
             GUI.DrawTexture(new Rect(r.x + 5, r.y + 5, r.width - 10, r.height - 10), CardIcons.Get(card.Id));
-            Gui.Round(new Rect(r.center.x - 8, r.yMax + 2, 16, 4), playerColor, 2f);
             if (count > 1) Gui.OutlinedLabel(new Rect(r.xMax - 18, r.yMax - 18, 26, 20), $"×{count}", 15, Color.white);
             if (!effect.Permanent) Gui.OutlinedLabel(new Rect(r.xMax - 12, r.y - 7, 20, 18), effect.TurnsLeft.ToString(), 13, Color.white);
         }

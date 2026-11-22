@@ -15,6 +15,9 @@ namespace PocketHex.Balance
         [Tooltip("По одной строке на карту. Карта, которой здесь нет, берёт значения по умолчанию из кода.")]
         public List<CardTuning> cards = new List<CardTuning>();
 
+        [Tooltip("Draft variety: a card just offered to a player comes up less often for them in the next drafts.")]
+        public DraftVariety variety = new DraftVariety();
+
         /// <summary>Fill with default values (for a new asset and the reset button).</summary>
         public void ResetToDefaults()
         {

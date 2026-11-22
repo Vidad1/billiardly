@@ -38,7 +38,7 @@ namespace PocketHex.Gameplay
         public Vector3 EyePosition => transform.position + Vector3.up * (EyeHeight + _eyeOffset);
 
         // Mouse wheel (two fingers up/down on a touchpad): camera higher or lower, smoothly, within body height
-        private const float EyeOffsetMin = -0.55f, EyeOffsetMax = 0.3f, EyeOffsetPerNotch = 0.06f, EyeOffsetSpeed = 1.6f;
+        private const float EyeOffsetMin = -0.55f, EyeOffsetMax = 0.3f, EyeOffsetPerNotch = 0.06f, EyeOffsetSpeed = 1.6f, EyeOffsetKeySpeed = 0.8f;
         private float _eyeOffset, _eyeOffsetTarget;
         public Vector3 LookDirection => _camera != null ? _camera.transform.forward : transform.forward;
 
@@ -77,6 +77,12 @@ namespace PocketHex.Gameplay
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.001f)
                     _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + scroll * EyeOffsetPerNotch, EyeOffsetMin, EyeOffsetMax);
+            }
+            // arrow keys (CameraUp / CameraDown): the same height change as the wheel, works on any laptop
+            if (control)
+            {
+                int k = (Controls.Held(Control.CameraUp) ? 1 : 0) - (Controls.Held(Control.CameraDown) ? 1 : 0);
+                if (k != 0) _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + k * EyeOffsetKeySpeed * Time.deltaTime, EyeOffsetMin, EyeOffsetMax);
             }
             _eyeOffset = Mathf.MoveTowards(_eyeOffset, _eyeOffsetTarget, EyeOffsetSpeed * Time.deltaTime);
 

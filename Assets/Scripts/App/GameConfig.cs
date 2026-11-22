@@ -9,34 +9,34 @@ namespace PocketHex.App
     [CreateAssetMenu(menuName = "Billiardly/Game Config", fileName = "GameConfig")]
     public sealed class GameConfig : ScriptableObject
     {
-        [Header("Игроки")]
+        [Header("Players")]
         [Range(1, 4)] public int minPlayers = 2;
         [Range(1, 4)] public int maxPlayers = 4;
 
-        [Header("Время")]
-        [Tooltip("Секунд на прицел и удар")]
+        [Header("Time")]
+        [Tooltip("Seconds to aim and shoot")]
         [Min(1)] public float turnTimeSeconds = 15f;
-        [Tooltip("Секунд на розыгрыш карт перед ударом")]
+        [Tooltip("Seconds to play cards before the shot")]
         [Min(0)] public float cardWindowSeconds = 7f;
 
-        [Header("Точки у стола")]
-        [Tooltip("Сколько точек вокруг стола, с которых можно бить")]
+        [Header("Table spots")]
+        [Tooltip("How many spots around the table you can shoot from")]
         [Range(1, 32)] public int seatCount = 8;
-        [Tooltip("Отступ точек от внешнего края борта, метры")]
+        [Tooltip("Spot offset from the outer cushion edge, meters")]
         [Min(0)] public float seatMargin = 0.25f;
 
-        [Header("Карты")]
-        [Tooltip("Сколько карт на выбор за раз (берётся одна)")]
+        [Header("Cards")]
+        [Tooltip("How many cards are offered at a time (one is taken)")]
         [Range(1, 6)] public int cardsOffered = 2;
-        [Tooltip("Слотов в руке")]
+        [Tooltip("Hand slots")]
         [Range(1, 6)] public int handSize = 3;
-        [Tooltip("Раздача — перед игрой и затем каждые N кругов")]
+        [Tooltip("Draft — before the game and then every N rounds")]
         [Range(1, 10)] public int draftEveryRounds = 3;
 
-        [Header("Очки")]
+        [Header("Points")]
         public int pointsPerBall = 1;
         public int foulPenalty = 1;
-        [Tooltip("До скольких очков идёт игра (0 — пока не забиты все шары)")]
+        [Tooltip("Points needed to win (0 — until all balls are potted)")]
         [Min(0)] public int targetScore = 10;
 
         public GameRules ToRules() => new GameRules

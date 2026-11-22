@@ -6,11 +6,11 @@ namespace PocketHex.Balance
     [Serializable]
     public sealed class BotLevelTuning
     {
-        [UnityEngine.Tooltip("Разброс прицела, градусы (нормальный закон): больше — чаще мажет.")]
+        [UnityEngine.Tooltip("Aim spread, degrees (normal distribution): bigger — misses more often.")]
         [UnityEngine.Min(0f)] public float aimErrorDegrees;
-        [UnityEngine.Tooltip("Разброс силы удара, доля (0.1 = ±10%).")]
+        [UnityEngine.Tooltip("Shot power spread, fraction (0.1 = ±10%).")]
         [UnityEngine.Min(0f)] public float powerError;
-        [UnityEngine.Tooltip("Из скольких лучших ударов выбирать случайно (1 — всегда лучший).")]
+        [UnityEngine.Tooltip("How many of the best shots to pick from at random (1 — always the best).")]
         [UnityEngine.Min(1)] public int topChoices = 1;
 
         public BotLevelTuning Clone() => (BotLevelTuning)MemberwiseClone();
@@ -27,32 +27,32 @@ namespace PocketHex.Balance
         public BotLevelTuning medium = new BotLevelTuning { aimErrorDegrees = 1.2f, powerError = 0.1f, topChoices = 1 };
         public BotLevelTuning hard = new BotLevelTuning { aimErrorDegrees = 0.35f, powerError = 0.04f, topChoices = 1 };
 
-        [UnityEngine.Header("Оценка удара «на глаз»: score = cutWeight·cut − distanceWeight·(путь, м)")]
-        [UnityEngine.Tooltip("Вес прямоты удара (cut: 1 — прямой, 0 — 90°).")]
+        [UnityEngine.Header("'By eye' shot score: score = cutWeight·cut − distanceWeight·(path, m)")]
+        [UnityEngine.Tooltip("Weight of shot straightness (cut: 1 — straight, 0 — 90°).")]
         public float cutWeight = 2.2f;
-        [UnityEngine.Tooltip("Штраф за каждый метр пути битка до призрачного шара и шара до лузы.")]
+        [UnityEngine.Tooltip("Penalty per meter of the cue ball's path to the ghost ball and the ball's path to the pocket.")]
         public float distanceWeight = 0.35f;
-        [UnityEngine.Tooltip("Самый тонкий срез, который бот ещё рассматривает (0.25 ≈ 75°).")]
+        [UnityEngine.Tooltip("The thinnest cut the bot still considers (0.25 ≈ 75°).")]
         [UnityEngine.Range(0f, 1f)] public float minCut = 0.25f;
 
-        [UnityEngine.Header("Hard: пробные удары на копии стола")]
-        [UnityEngine.Tooltip("Сколько лучших ударов «на глаз» проверять.")]
+        [UnityEngine.Header("Hard: test shots on a copy of the table")]
+        [UnityEngine.Tooltip("How many of the best 'by eye' shots to test.")]
         [UnityEngine.Min(1)] public int hardCandidates = 6;
-        [UnityEngine.Tooltip("Множители силы для каждого проверяемого удара.")]
+        [UnityEngine.Tooltip("Power multipliers for each tested shot.")]
         public float[] hardPowerSteps = { 0.8f, 1f, 1.3f };
-        [UnityEngine.Tooltip("Сколько лучших вариантов перепроверить со сдвигом прицела.")]
+        [UnityEngine.Tooltip("How many of the best options to re-check with a shifted aim.")]
         [UnityEngine.Min(0)] public int hardRecheck = 3;
-        [UnityEngine.Tooltip("Сдвиг прицела при перепроверке, градусы.")]
+        [UnityEngine.Tooltip("Aim shift for the re-check, degrees.")]
         [UnityEngine.Min(0f)] public float hardRecheckDegrees = 0.6f;
-        [UnityEngine.Tooltip("Очки за каждый забитый шар в оценке пробного удара.")]
+        [UnityEngine.Tooltip("Points per potted ball when scoring a test shot.")]
         public float potReward = 10f;
-        [UnityEngine.Tooltip("Вес удобства следующего удара.")]
+        [UnityEngine.Tooltip("Weight of how good the next shot is.")]
         public float positionWeight = 1.5f;
-        [UnityEngine.Tooltip("Штраф за биток в лузе.")]
+        [UnityEngine.Tooltip("Penalty for the cue ball in a pocket.")]
         public float foulPenalty = 14f;
-        [UnityEngine.Tooltip("Сколько миллисекунд за кадр бот может думать (больше — быстрее решает, но может подтормаживать).")]
+        [UnityEngine.Tooltip("How many milliseconds per frame the bot may think (more — decides faster but may stutter).")]
         [UnityEngine.Min(1f)] public float hardMsPerFrame = 5f;
-        [UnityEngine.Tooltip("Предел раздумий Hard-бота, секунды.")]
+        [UnityEngine.Tooltip("Hard bot thinking limit, seconds.")]
         [UnityEngine.Min(0.5f)] public float hardMaxSeconds = 6f;
 
         public BotTuning Clone()

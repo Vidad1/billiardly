@@ -826,23 +826,23 @@ namespace PocketHex.Gameplay
         public static string DebugState()
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             var pos = h._fp != null ? h._fp.transform.position : Vector3.zero;
             if (h.Online)
             {
-                string remotes = string.Join(", ", h._remotes.Values.Select(r => $"{r.Name}@{r.transform.position:F1}{(r.Seat >= 0 ? " sit" + r.Seat : "")}{(r.HasPose ? "" : " (нет позы)")}"));
-                return $"хаб={h.Active} игрок={pos:F2} готов={h._ready} сеть: {NetSession.DebugState()} люди=[{remotes}]";
+                string remotes = string.Join(", ", h._remotes.Values.Select(r => $"{r.Name}@{r.transform.position:F1}{(r.Seat >= 0 ? " sit" + r.Seat : "")}{(r.HasPose ? "" : " (no pose)")}"));
+                return $"hub={h.Active} player={pos:F2} ready={h._ready} net: {NetSession.DebugState()} people=[{remotes}]";
             }
 
             var bots = string.Join(", ", h._bots.Select(b => $"{b.player.DisplayName}@{b.avatar.transform.position:F1}{(b.avatar.Sitting ? " sit" : "")}{(b.walker.ArrivedAtTable ? " ready" : "")}"));
-            return $"хаб={h.Active} игрок={pos:F2} цель={(h._hover != null ? h._hover.Prompt : "-")} деньги=${ProfileStore.Current.money} готов={h._ready} боты=[{bots}]";
+            return $"hub={h.Active} player={pos:F2} target={(h._hover != null ? h._hover.Prompt : "-")} money=${ProfileStore.Current.money} ready={h._ready} bots=[{bots}]";
         }
 
         /// <summary>Debug: which (non-seated) bots currently stand inside an obstacle on the HubNav grid.</summary>
         public static string DebugBotsInObstacles()
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             // sitting down or standing up (below the floor) and walking right up to a chair — that's normal
             bool nearSeat(Vector3 p) => HubLayout.Seats.Any(s => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.approach.x, s.approach.z)) < 0.45f);
             var bad = h._bots.Where(b => !b.avatar.Sitting && b.avatar.transform.position.y > HubLayout.FloorY - 0.05f
@@ -855,7 +855,7 @@ namespace PocketHex.Gameplay
         public static string DebugLook(string args)
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             var v = args.Split(',').Select(s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             var feet = new Vector3(v[0], HubLayout.FloorY, v[1]);
             var eye = feet + Vector3.up * FirstPersonController.EyeHeight;
@@ -871,18 +871,18 @@ namespace PocketHex.Gameplay
         public static string DebugUse()
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             var it = h.FindTarget();
-            if (it == null) return "под прицелом ничего";
+            if (it == null) return "nothing under the crosshair";
             it.OnUse?.Invoke();
-            return $"нажато: {it.Prompt}";
+            return $"used: {it.Prompt}";
         }
 
         /// <summary>Look at the point «x,y,z» without moving (also while seated).</summary>
         public static string DebugAim(string args)
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             var v = args.Split(',').Select(s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             var dir = new Vector3(v[0], v[1], v[2]) - h._cam.transform.position;
             h._fp.SetYawPitch(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg);
@@ -893,7 +893,7 @@ namespace PocketHex.Gameplay
         public static string DebugSeatedUse()
         {
             var h = Find();
-            if (h == null || h._mySeat < 0) return "не сидит";
+            if (h == null || h._mySeat < 0) return "not seated";
             var action = h.CurrentSeatedAction();
             if (action == SeatedAction.Drink) h.Drink();
             else if (action == SeatedAction.Eat) h.Eat();
@@ -904,7 +904,7 @@ namespace PocketHex.Gameplay
         public static string DebugSit(string k)
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             h.SitDown(int.Parse(k));
             return DebugState();
         }
@@ -912,7 +912,7 @@ namespace PocketHex.Gameplay
         public static string DebugReady()
         {
             var h = Find();
-            if (h == null) return "нет хаба";
+            if (h == null) return "no hub";
             h.OnReady();
             return "ready";
         }
@@ -920,9 +920,9 @@ namespace PocketHex.Gameplay
         public static string DebugCloseCustomization()
         {
             var h = Find();
-            if (h == null || !h._panel.IsOpen) return "окно закрыто";
+            if (h == null || !h._panel.IsOpen) return "the window is closed";
             h.CloseCustomization();
-            return "закрыто";
+            return "closed";
         }
     }
 }

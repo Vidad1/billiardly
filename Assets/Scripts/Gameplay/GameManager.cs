@@ -35,17 +35,17 @@ namespace PocketHex.Gameplay
             Over,
         }
 
-        [Header("Ссылки на сцену")]
+        [Header("Scene references")]
         [SerializeField] private GameConfig config;
         [SerializeField] private TablePhysics table;
         [SerializeField] private Transform cuesRoot;
         [SerializeField] private PlayerCue cuePrefab;
-        [Tooltip("Персонаж для комнаты-хаба и голов над киями (если не задан — матч начинается сразу)")]
+        [Tooltip("Character for the hub room and the heads above the cues (if not set, the match starts right away)")]
         [SerializeField] private CharacterAvatar characterPrefab;
-        [Tooltip("Камера стола (если не задана — найдётся в сцене)")]
+        [Tooltip("Table camera (if not set, it is found in the scene)")]
         [SerializeField] private TableCamera tableCamera;
 
-        [Header("Цвета игроков")]
+        [Header("Player colors")]
         [SerializeField] private Color[] playerColors =
         {
             new Color(0.93f, 0.42f, 0.2f),
@@ -54,8 +54,8 @@ namespace PocketHex.Gameplay
             new Color(0.95f, 0.78f, 0.25f),
         };
 
-        [Header("Темп")]
-        [Tooltip("Пауза после остановки шаров перед следующим ходом, секунды")]
+        [Header("Pace")]
+        [Tooltip("Pause after the balls stop before the next turn, seconds")]
         [Min(0f)] [SerializeField] private float pauseBetweenTurns = 1.2f;
 
         private readonly Dictionary<PlayerId, PlayerCue> _cues = new Dictionary<PlayerId, PlayerCue>();
@@ -128,12 +128,12 @@ namespace PocketHex.Gameplay
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
             _rules = config.ToRules();
-            PocketHex.Balance.BalanceSettings.Reapply(); // online — only the asset balance (Developer mode changes are offline only)
+            PocketHex.Balance.BalanceSettings.Reapply(); // the balance from the Resources/Balance assets
 
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);
             Commands.Register<ChangeSeatCommand>(HandleChangeSeat);
-            Commands.Rejected += (cmd, reason) => Debug.Log($"[Матч] команда {cmd} отклонена: {reason}");
+            Commands.Rejected += (cmd, reason) => Debug.Log($"[Match] command {cmd} rejected: {reason}");
 
             table.Rack();
             table.ShotFinished += OnShotFinished;
@@ -831,18 +831,18 @@ namespace PocketHex.Gameplay
         public static string DebugState()
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null || gm._match == null) return "нет матча";
+            if (gm == null || gm._match == null) return "no match";
             string scores = string.Join(", ", gm._roster.Players.Select(p => $"{p.DisplayName}={p.Score}"));
             int left = gm.table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
-            string net = gm._net != null ? $" сеть: {gm._net.DebugState()}" : "";
-            return $"фаза={gm._phase} ход={gm._match.Current.DisplayName} №{gm._match.TurnNumber} круг={gm._match.RoundNumber} шаров={left} [{scores}] «{gm._toast}»{net}";
+            string net = gm._net != null ? $" net: {gm._net.DebugState()}" : "";
+            return $"phase={gm._phase} turn={gm._match.Current.DisplayName} №{gm._match.TurnNumber} round={gm._match.RoundNumber} balls={left} [{scores}] «{gm._toast}»{net}";
         }
 
         /// <summary>Debug: the current player "pots" all remaining balls — to check the match end and results.</summary>
         public static string DebugEndMatch()
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null || gm._phase != Phase.Aiming) return "нужна фаза прицела";
+            if (gm == null || gm._phase != Phase.Aiming) return "needs the aiming phase";
             var rest = gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).ToList();
             var outcome = new ShotOutcome { FirstContactBall = rest[0].Number };
             gm._mods = ShotModifiers.None;
@@ -856,47 +856,47 @@ namespace PocketHex.Gameplay
             gm._input.EndTurn();
             gm._phase = Phase.Rolling;
             gm.OnShotFinished(outcome);
-            return $"забито {rest.Count}";
+            return $"potted {rest.Count}";
         }
 
         /// <summary>Debug: show walls at the pockets (comma-separated mask: «0,3»), an empty string — remove.</summary>
         public static string DebugWalls(string pockets)
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null) return "нет матча";
+            if (gm == null) return "no match";
             int mask = 0;
             foreach (var p in (pockets ?? "").Split(','))
                 if (int.TryParse(p.Trim(), out int i) && i >= 0 && i < 6) mask |= 1 << i;
             gm._fx.SetWalls(mask);
-            return $"стенки {mask}";
+            return $"walls {mask}";
         }
 
         /// <summary>Debug: «Back to room» on the results screen.</summary>
         public static string DebugBackToRoom()
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null || gm._phase != Phase.Over) return "матч не окончен";
+            if (gm == null || gm._phase != Phase.Over) return "the match isn't over";
             gm.RestartMatch();
-            return "в комнату";
+            return "to the room";
         }
 
         /// <summary>Debug: like pressing Esc in the match.</summary>
         public static string DebugEsc()
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null || gm._match == null) return "нет матча";
+            if (gm == null || gm._match == null) return "no match";
             gm.SetPaused(!Paused);
-            return Paused ? "пауза: окно выхода" : "продолжаем";
+            return Paused ? "paused: leave window" : "continue";
         }
 
         /// <summary>Debug: pot all balls but one (to check the match end).</summary>
         public static string DebugLeaveOneBall()
         {
             var gm = FindAnyObjectByType<GameManager>();
-            if (gm == null) return "нет матча";
+            if (gm == null) return "no match";
             foreach (var b in gm.table.Balls.Where(b => !b.IsCueBall && !b.Pocketed).Skip(1))
                 b.SendToPocket(0, gm.table.ToWorld(Vector2.zero, -1f));
-            return "остался один шар";
+            return "one ball left";
         }
     }
 }

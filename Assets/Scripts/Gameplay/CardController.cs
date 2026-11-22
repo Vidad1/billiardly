@@ -370,6 +370,7 @@ namespace PocketHex.Gameplay
             if (_cards == null) return;
             InfoOpen = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
                        && !ChatBox.Captures && !SettingsPanel.IsOpen && Controls.Held(Control.CardsInfo);
+            if (!InfoOpen) _hoverOwner = null; // closed — the next Tab opens with no card unfolded
             UpdateGrey();
             if (GameManager.Paused || ChatBox.Captures) return;
             var kb = Keyboard.current;
@@ -484,7 +485,13 @@ namespace PocketHex.Gameplay
         // ------------------------------------------------------------------ Tab: active cards on all players
 
         private float _handsTop = float.MaxValue; // top of the hand at the bottom right (the right window doesn't go over it)
-        private const float InfoWidth = 330f, InfoIcon = 40f, InfoGap = 12f, InfoPad = 14f, InfoTitle = 30f;
+        private const float InfoWidth = 280f, InfoIcon = 34f, InfoGap = 10f, InfoPad = 12f, InfoTitle = 26f, InfoDrop = 40f;
+
+        // sticky hover: which window/card is open; it closes only after the cursor has been away for HoverGrace seconds
+        private PlayerId? _hoverOwner;
+        private CardId _hoverCard;
+        private float _hoverLostAt = -1f;
+        private const float HoverGrace = 0.15f;
 
         private void DrawCardsInfo()
         {
@@ -493,10 +500,10 @@ namespace PocketHex.Gameplay
 
             // right: what is active on me — between the Round plate and the cards in hand
             var round = GameManager.RoundRect;
-            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f, InfoWidth, 0f), me, "Active on you", Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
+            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, "Active on you", Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
 
             // left: opponents (1–3) — under the scoreboard, one below another
-            float y = 16f + _game.Roster.Count * 42f + 8f;
+            float y = 16f + _game.Roster.Count * 42f + 8f + InfoDrop;
             foreach (var p in _game.Roster.Players)
             {
                 if (p == me) continue;
@@ -519,27 +526,52 @@ namespace PocketHex.Gameplay
             float iconsTop = r.y + InfoPad + InfoTitle;
             float iconsH = groups.Count == 0 ? 26f : rows * (InfoIcon + 18f);
 
-            // which icon is under the cursor
-            var mouse = Event.current.mousePosition;
-            int hover = -1;
             var rects = new Rect[groups.Count];
             for (int i = 0; i < groups.Count; i++)
             {
                 int row = i / perRow, col = i % perRow;
                 rects[i] = new Rect(r.x + InfoPad + col * (InfoIcon + InfoGap), iconsTop + 6f + row * (InfoIcon + 18f), InfoIcon, InfoIcon);
-                if (rects[i].Contains(mouse) || (_debugHover == i && player == (_game.LocalPlayer ?? CurrentShooter))) hover = i;
             }
 
-            // the full card is 1.15 size, but not below maxBottom (the hand is under the right window, bigger while choosing a card)
+            // the full card is 1.0 size, but not below maxBottom (the hand is under the right window, bigger while choosing a card)
             float room = maxBottom - (iconsTop + iconsH + 4f) - 30f - InfoPad;
-            float cardScale = Mathf.Clamp(room / CardH, 0.7f, 1.15f);
+            float cardScale = Mathf.Clamp(room / CardH, 0.7f, 1f);
             float cw = CardW * cardScale, ch = CardH * cardScale;
+            var cardArea = new Rect(r.x, iconsTop + iconsH, r.width, ch + 40f);
+
+            // which icon is under the cursor — decided only on Repaint and with a margin, so tiny cursor moves don't flicker the card
+            if (Event.current.type == EventType.Repaint)
+            {
+                var mouse = Event.current.mousePosition;
+                int under = -1;
+                for (int i = 0; i < groups.Count; i++)
+                {
+                    var grown = new Rect(rects[i].x - 6f, rects[i].y - 6f, rects[i].width + 12f, rects[i].height + 12f);
+                    if (grown.Contains(mouse) || (_debugHover == i && player == (_game.LocalPlayer ?? CurrentShooter))) under = i;
+                }
+                bool mine = _hoverOwner.HasValue && _hoverOwner.Value == player.Id;
+                if (under >= 0)
+                {
+                    _hoverOwner = player.Id;
+                    _hoverCard = groups[under].effect.Card;
+                    _hoverLostAt = -1f;
+                }
+                else if (mine && !cardArea.Contains(mouse))
+                {
+                    if (_hoverLostAt < 0f) _hoverLostAt = Time.unscaledTime;
+                    else if (Time.unscaledTime - _hoverLostAt > HoverGrace) _hoverOwner = null;
+                }
+                else if (mine) _hoverLostAt = -1f; // over the open card — keep it
+            }
+            int hover = -1;
+            if (_hoverOwner.HasValue && _hoverOwner.Value == player.Id)
+                hover = groups.FindIndex(g => g.effect.Card == _hoverCard);
             float extra = hover >= 0 ? ch + 40f : 0f; // the window grows to fit the full card
             r.height = InfoPad + InfoTitle + iconsH + InfoPad + extra;
 
             Gui.Card(r, Gui.Panel, 14f, 3f);
-            Gui.Round(new Rect(r.x + 10f, r.y + 12f, 8f, InfoTitle - 6f), _game.ColorOf(player), 4f);
-            Gui.Text(new Rect(r.x + 26f, r.y + 8f, r.width - 36f, InfoTitle), title, 18, Gui.Ink);
+            Gui.Round(new Rect(r.x + 10f, r.y + 11f, 7f, InfoTitle - 6f), _game.ColorOf(player), 3.5f);
+            Gui.Text(new Rect(r.x + 26f, r.y + 7f, r.width - 36f, InfoTitle), title, 16, Gui.Ink);
 
             if (groups.Count == 0)
                 Gui.Text(new Rect(r.x + InfoPad, iconsTop, r.width - 2f * InfoPad, 26f), "No active cards", 15, new Color(0.45f, 0.42f, 0.46f));
@@ -570,7 +602,7 @@ namespace PocketHex.Gameplay
         public static string DebugInfoHover(string i)
         {
             _debugHover = int.Parse(i);
-            return $"наведение на значок {_debugHover}";
+            return $"hover icon {_debugHover}";
         }
 
         private static bool _gallery;
@@ -580,14 +612,14 @@ namespace PocketHex.Gameplay
         public static string DebugHold()
         {
             _hold = !_hold;
-            return _hold ? "окно держится" : "окно идёт";
+            return _hold ? "window held" : "window running";
         }
 
         /// <summary>Debug: show all cards at once (to check the icons).</summary>
         public static string DebugGallery()
         {
             _gallery = !_gallery;
-            return _gallery ? "галерея включена" : "галерея выключена";
+            return _gallery ? "gallery on" : "gallery off";
         }
 
         private void DrawGallery()
@@ -766,27 +798,27 @@ namespace PocketHex.Gameplay
         public static string DebugState()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null || c._cards == null) return "нет карт";
+            if (c == null || c._cards == null) return "no cards";
             var hands = string.Join(" | ", c.Players.Select(p => $"{p.DisplayName}: {string.Join(",", c._cards.Hand(p.Id))}"));
             var effects = string.Join(",", c._cards.Effects.Select(e => $"{e.Card}→{e.Target}({(e.Permanent ? "∞" : e.TurnsLeft.ToString())})"));
             var focus = c.WindowFocus();
-            return $"раздача={c.DraftOpen} окно={c._windowOpen} ({c._windowLeft:0.0}) фокус={focus?.DisplayName} выбор={c._sel} руки [{hands}] эффекты [{effects}]";
+            return $"draft={c.DraftOpen} window={c._windowOpen} ({c._windowLeft:0.0}) focus={focus?.DisplayName} choice={c._sel} hands [{hands}] effects [{effects}]";
         }
 
         /// <summary>The human takes the chosen draft card.</summary>
         public static string DebugPick()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null || c._drafting == null) return "сейчас не раздача";
+            if (c == null || c._drafting == null) return "not drafting now";
             var p = c._drafting;
-            return c._game.Commands.Submit(new PickCardCommand(p.Id, c._sel)) ? $"{p.DisplayName} взял карту" : "отклонено";
+            return c._game.Commands.Submit(new PickCardCommand(p.Id, c._sel)) ? $"{p.DisplayName} took a card" : "rejected";
         }
 
         /// <summary>Move the choice with an arrow (dir = 1 — right).</summary>
         public static string DebugArrow()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null) return "нет карт";
+            if (c == null) return "no cards";
             if (c._drafting != null) c._sel = (c._sel + 1) % Mathf.Max(1, c._cards.Offer(c._drafting.Id).Count);
             else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c._fx.Preview(PocketOrder[c._pocketSel]); }
             else
@@ -806,13 +838,13 @@ namespace PocketHex.Gameplay
         public static string DebugSpace()
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null) return "нет карт";
+            if (c == null) return "no cards";
             if (c._drafting != null) return DebugPick();
             if (c._choosingPocket) { c.ConfirmPocket(); return DebugState(); }
             var focus = c.WindowFocus();
-            if (focus == null) return "окно закрыто";
+            if (focus == null) return "the window is closed";
             var playable = c.PlayableIndices(focus);
-            if (!playable.Contains(c._sel)) return "нечего играть";
+            if (!playable.Contains(c._sel)) return "nothing to play";
             c.Use(focus, c._cards.Hand(focus.Id)[c._sel]);
             return DebugState();
         }
@@ -821,10 +853,10 @@ namespace PocketHex.Gameplay
         public static string DebugGive(string cards)
         {
             var c = FindAnyObjectByType<CardController>();
-            if (c == null) return "нет карт";
+            if (c == null) return "no cards";
             foreach (var name in cards.Split(','))
             {
-                if (!System.Enum.TryParse<CardId>(name.Trim(), out var id)) return $"нет карты {name}";
+                if (!System.Enum.TryParse<CardId>(name.Trim(), out var id)) return $"no card {name}";
                 foreach (var p in c.Players.Where(p => !p.IsBot)) c._cards.Give(p.Id, id);
             }
 

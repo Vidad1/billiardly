@@ -11,9 +11,9 @@ namespace PocketHex.App
     public enum Control
     {
         // in the room
-        MoveForward, MoveBack, MoveLeft, MoveRight, Run, Interact, StandUp, CopyCode, Chat,
+        MoveForward, MoveBack, MoveLeft, MoveRight, Run, Interact, StandUp, CopyCode, Chat, CameraUp, CameraDown,
         // at the table
-        WalkLeft, WalkRight, PreciseAim, CancelShot, SpeedUp, CameraView, CardsInfo,
+        WalkLeft, WalkRight, AimLeft, AimRight, PreciseAim, CancelShot, SpeedUp, CameraView, CardsInfo,
         // cards
         CardLeft, CardRight, CardPlay, CardsDone, PocketBack,
     }
@@ -44,9 +44,13 @@ namespace PocketHex.App
             D(Control.StandUp, "IN THE ROOM", "stand up from a chair", Key.Space),
             D(Control.CopyCode, "IN THE ROOM", "copy the room code (online)", Key.C),
             D(Control.Chat, "IN THE ROOM", "write in chat (online)", Key.T),
+            D(Control.CameraUp, "IN THE ROOM", "camera higher", Key.UpArrow),
+            D(Control.CameraDown, "IN THE ROOM", "camera lower", Key.DownArrow),
 
             D(Control.WalkLeft, "AT THE TABLE", "walk around the table — left", Key.A),
             D(Control.WalkRight, "AT THE TABLE", "walk around the table — right", Key.D),
+            D(Control.AimLeft, "AT THE TABLE", "turn the cue left", Key.LeftArrow),
+            D(Control.AimRight, "AT THE TABLE", "turn the cue right", Key.RightArrow),
             D(Control.PreciseAim, "AT THE TABLE", "hold: slow, precise aim and walk", Key.LeftShift),
             D(Control.CancelShot, "AT THE TABLE", "cancel the shot", Key.E),
             D(Control.SpeedUp, "AT THE TABLE", "hold: speed up rolling balls", Key.LeftShift),

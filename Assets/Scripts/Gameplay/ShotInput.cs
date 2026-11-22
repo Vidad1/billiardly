@@ -181,6 +181,7 @@ namespace PocketHex.Gameplay
 
             var cuePos = _table.ToTable(cueBall.transform.position);
             bool info = CardController.InfoOpen; // the cards info key is held: the cursor is for hovering cards, the cue stays still
+            if (human && !info && !(_game.Cards != null && _game.Cards.KeyboardBusy)) KeyboardAim(cuePos); // arrows choose cards while picking
             if (human && mouse != null && !info)
             {
                 if (Cursor.lockState == CursorLockMode.Locked) TurnAim(mouse, kb, cuePos);
@@ -468,6 +469,23 @@ namespace PocketHex.Gameplay
             if (Mathf.Abs(dx) < 0.01f || _camera == null) return;
             float speed = AimRadiansPerPixel * (GameSettings.MouseSensitivity / GameSettings.DefaultSensitivity);
             if (kb != null && Controls.Held(Control.PreciseAim)) speed *= 0.25f;
+            _angle = Mathf.Repeat(_angle + AimSide(cuePos) * dx * speed + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
+        }
+
+        /// <summary>Arrow keys (AimLeft / AimRight) turn the cue like the mouse does; the precise key slows them down.</summary>
+        private void KeyboardAim(Vector2 cuePos)
+        {
+            int key = (Controls.Held(Control.AimRight) ? 1 : 0) - (Controls.Held(Control.AimLeft) ? 1 : 0);
+            if (key == 0 || _camera == null) return;
+            float speed = KeyboardAimRadiansPerSecond * (Controls.Held(Control.PreciseAim) ? 0.2f : 1f);
+            _angle = Mathf.Repeat(_angle + AimSide(cuePos) * key * speed * Time.unscaledDeltaTime + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
+        }
+
+        private const float KeyboardAimRadiansPerSecond = 0.9f;
+
+        /// <summary>Which way the angle must change so the line end moves to the right on screen (+1 or −1).</summary>
+        private float AimSide(Vector2 cuePos)
+        {
             var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
             var tangent = new Vector2(-dir.y, dir.x);
             float side;
@@ -487,7 +505,7 @@ namespace PocketHex.Gameplay
                 var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
                 side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
             }
-            _angle = Mathf.Repeat(_angle + side * dx * speed + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
+            return side;
         }
 
         private const float AimRadiansPerPixel = 0.0035f;

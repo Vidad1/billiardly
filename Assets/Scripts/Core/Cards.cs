@@ -287,10 +287,30 @@ namespace PocketHex.Core
     /// Random cards to choose from: buffs and debuffs equally (when choosing 1 of 2 — one buff and one debuff),
     /// no repeats, in random order.
     /// </summary>
+    /// <summary>Draft variety: a card that was just offered to a player comes up less often for them for a while.</summary>
+    [Serializable]
+    public sealed class DraftVariety
+    {
+        [UnityEngine.Tooltip("Weight multiplier for a card right after it was offered to the player (0.35 — about three times rarer next time; 1 — no effect).")]
+        [UnityEngine.Range(0f, 1f)] public float repeatPenalty = 0.35f;
+        [UnityEngine.Tooltip("How fast a penalized card recovers: its multiplier is multiplied by this on every new offer, up to 1.")]
+        [UnityEngine.Min(1f)] public float recovery = 1.6f;
+
+        public DraftVariety Clone() => (DraftVariety)MemberwiseClone();
+    }
+
     public static class CardDraft
     {
+        private static DraftVariety _variety = new DraftVariety();
+
+        /// <summary>Current draft variety settings (from the CardBalance asset; defaults without it).</summary>
+        public static DraftVariety Variety => _variety;
+
+        public static void Configure(DraftVariety variety) => _variety = variety?.Clone() ?? new DraftVariety();
+
         /// <param name="allowed">Which cards can still be offered to this player (per-game limit); null — all.</param>
-        public static List<CardId> Offer(Random rng, int count, Func<CardId, bool> allowed = null)
+        /// <param name="weightScale">Extra per-card weight multiplier (draft variety); null — 1 for every card.</param>
+        public static List<CardId> Offer(Random rng, int count, Func<CardId, bool> allowed = null, Func<CardId, float> weightScale = null)
         {
             // cards disabled in the balance or with zero weight are never offered
             bool Ok(CardDefinition c) => c.Enabled && c.DraftWeight > 0f && (allowed == null || allowed(c.Id));
@@ -303,7 +323,7 @@ namespace PocketHex.Core
                 var pool = (i % 2 == 0) == buffFirst ? buffs : debuffs;
                 if (pool.Count == 0) pool = buffs.Count > 0 ? buffs : debuffs;
                 if (pool.Count == 0) break;
-                int k = WeightedIndex(rng, pool);
+                int k = WeightedIndex(rng, pool, weightScale);
                 result.Add(pool[k]);
                 pool.RemoveAt(k);
             }
@@ -319,14 +339,15 @@ namespace PocketHex.Core
         }
 
         /// <summary>A random index weighted by the card's DraftWeight: weight 0.4 is offered 2.5 times less often than weight 1.</summary>
-        private static int WeightedIndex(Random rng, IReadOnlyList<CardId> pool)
+        private static int WeightedIndex(Random rng, IReadOnlyList<CardId> pool, Func<CardId, float> weightScale)
         {
+            double W(CardId id) => CardCatalog.Get(id).DraftWeight * (weightScale != null ? Math.Max(0.01f, weightScale(id)) : 1f);
             double total = 0;
-            foreach (var id in pool) total += CardCatalog.Get(id).DraftWeight;
+            foreach (var id in pool) total += W(id);
             double roll = rng.NextDouble() * total;
             for (int i = 0; i < pool.Count; i++)
             {
-                roll -= CardCatalog.Get(pool[i]).DraftWeight;
+                roll -= W(pool[i]);
                 if (roll < 0) return i;
             }
             return pool.Count - 1;
@@ -399,7 +420,22 @@ namespace PocketHex.Core
             return max <= 0 || TimesReceived(player, card) < max;
         }
 
-        private List<CardId> NewOffer(PlayerId player, Random rng) => CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c));
+        // draft variety: per-player weight multipliers of recently offered cards (1 — normal)
+        private readonly Dictionary<(PlayerId, CardId), float> _variety = new Dictionary<(PlayerId, CardId), float>();
+
+        /// <summary>The player's current draft weight multiplier for a card (below 1 — it was offered recently).</summary>
+        public float VarietyScale(PlayerId player, CardId card) => _variety.TryGetValue((player, card), out var v) ? v : 1f;
+
+        private List<CardId> NewOffer(PlayerId player, Random rng)
+        {
+            var offer = CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c), c => VarietyScale(player, c));
+            var v = CardDraft.Variety;
+            // older penalties recover, the cards just offered get a fresh penalty
+            foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())
+                _variety[key] = Math.Min(1f, _variety[key] * v.recovery);
+            foreach (var c in offer) _variety[(player, c)] = VarietyScale(player, c) * v.repeatPenalty;
+            return offer;
+        }
 
         /// <summary>
         /// Start a draft: everyone gets a pick per empty slot. A player who spent no cards (full hand) skips.

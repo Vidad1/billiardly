@@ -10,29 +10,29 @@ namespace PocketHex.Table
     [CreateAssetMenu(menuName = "Billiardly/Table Settings", fileName = "TableSettings")]
     public sealed class TableSettings : ScriptableObject
     {
-        [Header("Игровая поверхность")]
-        [Tooltip("Длина игровой поверхности (8-футовый стол ≈ 2.24 м)")]
+        [Header("Playing surface")]
+        [Tooltip("Playing surface length (an 8-foot table ≈ 2.24 m)")]
         [Min(0.5f)] public float length = 2.24f;
         [Min(0.25f)] public float width = 1.12f;
 
-        [Header("Шары")]
-        [Tooltip("Радиус шара (стандарт: диаметр 57.15 мм)")]
+        [Header("Balls")]
+        [Tooltip("Ball radius (standard: 57.15 mm diameter)")]
         [Min(0.01f)] public float ballRadius = 0.028575f;
 
-        [Header("Лузы")]
-        [Tooltip("На сколько борт не доходит до угла по каждой стороне — ширина «рта» угловой лузы")]
+        [Header("Pockets")]
+        [Tooltip("How far the cushion stops short of the corner on each side — the corner pocket mouth width")]
         [Min(0.02f)] public float cornerPocketCut = 0.075f;
-        [Tooltip("Ширина «рта» средней лузы")]
+        [Tooltip("Side pocket mouth width")]
         [Min(0.02f)] public float sidePocketMouth = 0.125f;
-        [Tooltip("Радиус лузы (для модели и точки падения шара)")]
+        [Tooltip("Pocket radius (for the model and the ball drop point)")]
         [Min(0.02f)] public float pocketRadius = 0.062f;
-        [Tooltip("На сколько радиусов шара центр должен уйти за линию борта в «рту» лузы, чтобы шар считался забитым")]
+        [Tooltip("How many ball radii the center must go past the cushion line in the pocket mouth for the ball to count as pocketed")]
         [Range(0.1f, 1.5f)] public float pocketCaptureDepth = 0.5f;
 
-        [Header("Борта")]
-        [Tooltip("Ширина борта от носа до внешнего края дерева")]
+        [Header("Cushions")]
+        [Tooltip("Cushion width from the nose to the outer edge of the wood")]
         [Min(0.02f)] public float railWidth = 0.12f;
-        [Tooltip("Высота коллайдера борта (шары не подпрыгивают, поэтому важна только для вида)")]
+        [Tooltip("Cushion collider height (balls don't jump, so it matters only for looks)")]
         [Min(0.02f)] public float cushionHeight = 0.045f;
 
         public float HalfLength => length / 2f;
@@ -47,10 +47,10 @@ namespace PocketHex.Table
         /// <summary>Validate the settings. Returns an error text or null.</summary>
         public string Validate()
         {
-            if (length < width) return "Длина стола должна быть не меньше ширины";
-            if (cornerPocketCut < ballRadius * 2) return "Угловая луза уже шара — шар не пролезет";
-            if (sidePocketMouth < ballRadius * 2) return "Средняя луза уже шара — шар не пролезет";
-            if (cornerPocketCut * 2 + sidePocketMouth >= length) return "Лузы занимают весь борт";
+            if (length < width) return "The table length must be at least its width";
+            if (cornerPocketCut < ballRadius * 2) return "The corner pocket is narrower than a ball — the ball won't fit";
+            if (sidePocketMouth < ballRadius * 2) return "The side pocket is narrower than a ball — the ball won't fit";
+            if (cornerPocketCut * 2 + sidePocketMouth >= length) return "The pockets take up the whole cushion";
             return null;
         }
 

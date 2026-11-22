@@ -33,14 +33,14 @@ namespace PocketHex.EditorTools
         public static string GameScenePath => $"{ScenesDir}/{SceneNames.Game}.unity";
         public static string MenuScenePath => $"{ScenesDir}/{SceneNames.MainMenu}.unity";
 
-        [MenuItem("Billiardly/Собрать префабы и сцены", priority = 0)]
+        [MenuItem("Billiardly/Build prefabs and scenes", priority = 0)]
         public static void BuildAll()
         {
             // The build recreates the scenes: the open scene will close, so unsaved work is left alone.
             var open = SceneManager.GetActiveScene();
             if (open.isDirty && !string.IsNullOrEmpty(open.path))
             {
-                Debug.LogError("[Billiardly] Сохраните или отмените изменения в открытой сцене перед пересборкой.");
+                Debug.LogError("[Billiardly] Save or discard the changes in the open scene before rebuilding.");
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace PocketHex.EditorTools
 
             EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
 
-            Debug.Log("[Billiardly] Сборка готова: префабы в Assets/Prefabs, сцены MainMenu и Game.");
+            Debug.Log("[Billiardly] Build done: prefabs in Assets/Prefabs, scenes MainMenu and Game.");
         }
 
         /// <summary>Game name, company and build identifier.</summary>
@@ -87,19 +87,19 @@ namespace PocketHex.EditorTools
         }
 
         /// <summary>Swap the model materials for the project materials (after re-exporting from Blender) — without rebuilding scenes.</summary>
-        [MenuItem("Billiardly/Обновить материалы моделей", priority = 10)]
+        [MenuItem("Billiardly/Update model materials", priority = 10)]
         public static void RefreshModelMaterials()
         {
             foreach (var name in new[] { "Table", "Cue", "Ball", "Room", "Character" }) LoadModel(name);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Billiardly] Материалы моделей обновлены.");
+            Debug.Log("[Billiardly] Model materials updated.");
         }
 
         /// <summary>
         /// Hub (block 9): the character prefab from Character.fbx, room colliders (to walk), the reference in the Game scene's GameManager.
         /// Doesn't rebuild the scene — only adds to it.
         /// </summary>
-        [MenuItem("Billiardly/Подключить персонажа и комнату-хаб", priority = 11)]
+        [MenuItem("Billiardly/Set up character and hub room", priority = 11)]
         public static void SetupHub()
         {
             string roomPath = $"{ModelsDir}/Room.fbx";
@@ -113,7 +113,7 @@ namespace PocketHex.EditorTools
             var model = LoadModel("Character");
             if (model == null)
             {
-                Debug.LogError("[Billiardly] Нет Assets/Models/Character.fbx — запустите Art/Blender/scripts/build_character.py");
+                Debug.LogError("[Billiardly] No Assets/Models/Character.fbx — run Art/Blender/scripts/build_character.py");
                 return;
             }
 
@@ -132,18 +132,18 @@ namespace PocketHex.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Billiardly] Персонаж и хаб подключены: Assets/Prefabs/Character.prefab, Game.unity.");
+            Debug.Log("[Billiardly] Character and hub set up: Assets/Prefabs/Character.prefab, Game.unity.");
         }
 
         /// <summary>
         /// Rebuild only the character prefab after re-exporting Character.fbx (new hats etc.):
         /// materials from StyleKit, the prefab in the same place (scene references are kept), no scenes are opened.
         /// </summary>
-        [MenuItem("Billiardly/Пересобрать префаб персонажа", priority = 12)]
+        [MenuItem("Billiardly/Rebuild character prefab", priority = 12)]
         public static string RebuildCharacterPrefab()
         {
             var model = LoadModel("Character");
-            if (model == null) return "error нет Assets/Models/Character.fbx";
+            if (model == null) return "error: no Assets/Models/Character.fbx";
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             instance.name = "Character";
@@ -153,23 +153,23 @@ namespace PocketHex.EditorTools
             int parts = instance.transform.childCount;
             Object.DestroyImmediate(instance);
             AssetDatabase.SaveAssets();
-            return $"префаб персонажа пересобран: {parts} частей";
+            return $"character prefab rebuilt: {parts} parts";
         }
 
         /// <summary>The same for DevBridge (invoke): returns a string.</summary>
         public static string DebugSetupHub()
         {
             SetupHub();
-            return "хаб подключён";
+            return "hub set up";
         }
 
-        [MenuItem("Billiardly/Открыть сцену Game", priority = 20)]
+        [MenuItem("Billiardly/Open scene Game", priority = 20)]
         public static void OpenGame()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(GameScenePath);
         }
 
-        [MenuItem("Billiardly/Открыть сцену MainMenu", priority = 21)]
+        [MenuItem("Billiardly/Open scene MainMenu", priority = 21)]
         public static void OpenMenu()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(MenuScenePath);
@@ -476,7 +476,7 @@ namespace PocketHex.EditorTools
         /// Main menu scene (block 11): the same room, lighting and table as in the game, the menu camera and the character on the table.
         /// Built as a separate scene next to the open one — the open one (even unsaved) is left alone.
         /// </summary>
-        [MenuItem("Billiardly/Собрать сцену главного меню", priority = 1)]
+        [MenuItem("Billiardly/Build main menu scene", priority = 1)]
         public static void BuildMenuSceneMenu() => Debug.Log("[Billiardly] " + BuildMenuSceneAdditive());
 
         /// <summary>
@@ -533,7 +533,7 @@ namespace PocketHex.EditorTools
             var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
             SetField(menu, "config", config);
 
-            string summary = $"сцена меню собрана: {MenuScenePath} (стол {(table != null ? "есть" : "нет")}, персонаж {(character != null ? "есть" : "нет")})";
+            string summary = $"menu scene built: {MenuScenePath} (table {(table != null ? "yes" : "no")}, character {(character != null ? "yes" : "no")})";
             EditorSceneManager.SaveScene(scene, MenuScenePath);
             if (alone) return summary;
             if (previous.IsValid()) SceneManager.SetActiveScene(previous);
@@ -545,7 +545,7 @@ namespace PocketHex.EditorTools
         /// Add (replace) the room lamps in the saved Game and MainMenu scenes without rebuilding them.
         /// An open unsaved scene is left alone.
         /// </summary>
-        [MenuItem("Billiardly/Обновить лампы в сценах", priority = 14)]
+        [MenuItem("Billiardly/Update lamps in scenes", priority = 14)]
         public static void UpdateRoomLightsMenu() => Debug.Log("[Billiardly] " + UpdateRoomLights());
 
         public static string UpdateRoomLights()
@@ -562,7 +562,7 @@ namespace PocketHex.EditorTools
                 }
                 else if (scene.isDirty)
                 {
-                    report.Append($"{path}: открыта с несохранёнными правками — пропущена; ");
+                    report.Append($"{path}: open with unsaved changes — skipped; ");
                     continue;
                 }
 
@@ -583,7 +583,7 @@ namespace PocketHex.EditorTools
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 if (opened) EditorSceneManager.CloseScene(scene, true);
-                report.Append($"{path}: лампы {count}; ");
+                report.Append($"{path}: lamps {count}; ");
             }
 
             return report.ToString();
@@ -712,7 +712,7 @@ namespace PocketHex.EditorTools
             var prop = so.FindProperty(field);
             if (prop == null)
             {
-                Debug.LogError($"[Billiardly] Нет поля {field} у {target.GetType().Name}");
+                Debug.LogError($"[Billiardly] No field {field} on {target.GetType().Name}");
                 return;
             }
 

@@ -72,8 +72,7 @@ namespace PocketHex.Gameplay
 
             // console: body, a screen on top, «−», «+»; under the screen — quick +$100 / +$300 / +$500
             var baseConsole = HubLayout.RouletteConsole;
-            // the body is a bit wider on the left (for the player — +X): the red bet reset button is there
-            Box("RouletteConsole", baseConsole + new Vector3(0.045f, 0.045f, 0f), new Vector3(0.71f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            Box("RouletteConsole", baseConsole + new Vector3(0f, 0.045f, 0f), new Vector3(0.62f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
             var console = baseConsole + new Vector3(0f, 0.09f, 0f); // top row
             var quickRow = baseConsole + new Vector3(0f, -0.015f, 0f);
             for (int i = 0; i < RouletteRules.QuickAdds.Count; i++)
@@ -92,10 +91,8 @@ namespace PocketHex.Gameplay
             var minus = Box("RouletteMinus", console + new Vector3(0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet −$10");
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
-            // red «C» left of «−»: reset the bet to the minimum ($10)
-            var reset = Box("RouletteReset", console + new Vector3(0.335f, 0.005f, 0.035f), new Vector3(0.08f, 0.08f, 0.03f), new Color(0.85f, 0.2f, 0.18f), $"Reset bet to ${RouletteRules.MinBet}");
-            Label(console + new Vector3(0.335f, 0.006f, 0.052f), "C", 0.0125f, Color.white);
-            reset.OnUse = ResetBet;
+            // red dome button on the table, right of the console (for the player — −X): reset the bet to the minimum ($10)
+            DomeButton(baseConsole + new Vector3(-0.39f, -0.065f, 0.06f));
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
@@ -107,6 +104,15 @@ namespace PocketHex.Gameplay
             UpdateScreen();
         }
 
+        /// <summary>A round red dome on a dark base, lying on the table: resets the bet to the minimum.</summary>
+        private void DomeButton(Vector3 tableSpot)
+        {
+            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.006f, 0f), new Vector3(0.09f, 0.006f, 0.09f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
+            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.012f, 0f), new Vector3(0.075f, 0.05f, 0.075f), new Color(0.88f, 0.16f, 0.14f),
+                $"Reset bet to ${RouletteRules.MinBet}", PrimitiveType.Sphere);
+            dome.OnUse = ResetBet;
+        }
+
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
         {
             var b = Box($"RouletteBet{bet}", field + new Vector3(0f, 0.02f, 0f), new Vector3(0.13f, 0.035f, 0.13f), color, $"Bet on {bet.ToString().ToUpperInvariant()}");
@@ -115,9 +121,9 @@ namespace PocketHex.Gameplay
             b.Enabled = () => !_spinning;
         }
 
-        private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt)
+        private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt, PrimitiveType shape = PrimitiveType.Cube)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var go = GameObject.CreatePrimitive(shape);
             go.name = name;
             go.transform.SetParent(transform, false);
             go.transform.position = center;
@@ -133,9 +139,10 @@ namespace PocketHex.Gameplay
             }
 
             // button: the trigger is a bit bigger than the button itself — easier to aim at
-            var col = go.GetComponent<BoxCollider>();
+            var col = go.GetComponent<Collider>();
             col.isTrigger = true;
-            col.size = Vector3.one * 1.3f;
+            if (col is BoxCollider box) box.size = Vector3.one * 1.3f;
+            else if (col is SphereCollider sphere) sphere.radius = 0.65f;
             var it = go.AddComponent<Interactable>();
             it.Prompt = prompt;
             it.MaxDistance = 2.2f;

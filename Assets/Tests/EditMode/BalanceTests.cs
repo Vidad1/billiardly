@@ -15,6 +15,7 @@ namespace PocketHex.Tests
         public void Defaults()
         {
             CardCatalog.Configure(null);
+            CardDraft.Configure(null);
             EconomyRules.Configure(null);
             BotTuning.Configure(null);
         }
@@ -45,6 +46,33 @@ namespace PocketHex.Tests
             double others = counts.Where(kv => kv.Key != CardId.SkipTurn).Average(kv => kv.Value);
             Assert.Less(counts[CardId.SkipTurn], others * 0.6, $"Skip Turn {counts[CardId.SkipTurn]} против {others:0} у остальных");
             Assert.Greater(counts[CardId.SkipTurn], 0, "но всё же выпадает");
+        }
+
+        [Test]
+        public void DraftVariety_RecentlyOfferedCardIsRarer()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B });
+            cards.StartDraft(new System.Random(2));
+            var first = cards.Offer(A).ToList();
+            foreach (var c in first)
+                Assert.Less(cards.VarietyScale(A, c), 1f, "a card just offered gets a lower draft weight");
+            Assert.AreEqual(1f, cards.VarietyScale(B, first[0]), 1e-4f, "only for the player who saw it");
+
+            // statistics: after Skip Turn is offered, it comes up less often in the very next offer
+            var rng = new System.Random(7);
+            int afterSkip = 0, afterSkipTotal = 0, baseline = 0, baselineTotal = 0;
+            for (int i = 0; i < 3000; i++)
+            {
+                var m = new MatchCards(Rules, new[] { A });
+                m.StartDraft(rng);
+                bool skipFirst = m.Offer(A).Contains(CardId.SkipTurn);
+                m.Pick(A, 0);
+                bool skipNext = m.Offer(A).Contains(CardId.SkipTurn);
+                if (skipFirst) { afterSkipTotal++; if (skipNext) afterSkip++; }
+                else { baselineTotal++; if (skipNext) baseline++; }
+            }
+            Assert.Less((double)afterSkip / afterSkipTotal, (double)baseline / baselineTotal * 0.7,
+                $"Skip Turn right after Skip Turn: {afterSkip}/{afterSkipTotal}, otherwise {baseline}/{baselineTotal}");
         }
 
         [Test]
