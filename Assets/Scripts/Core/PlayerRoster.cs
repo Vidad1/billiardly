@@ -23,6 +23,31 @@ namespace PocketHex.Core
         public int MaxPlayers => _maxPlayers;
         public bool IsFull => _players.Count >= _maxPlayers;
 
+        /// <summary>Team names («Bob's team» — after whoever joined that side first).</summary>
+        public readonly string[] TeamNames = { "Team 1", "Team 2" };
+
+        /// <summary>Team mode: exactly 4 players, 2 in each team.</summary>
+        public bool TeamMode
+        {
+            get
+            {
+                if (_players.Count != 4) return false;
+                int a = 0, b = 0;
+                foreach (var p in _players)
+                    if (p.Team == 0) a++;
+                    else if (p.Team == 1) b++;
+                return a == 2 && b == 2;
+            }
+        }
+
+        /// <summary>Back to everyone for themselves.</summary>
+        public void ClearTeams()
+        {
+            foreach (var p in _players) p.Team = -1;
+            TeamNames[0] = "Team 1";
+            TeamNames[1] = "Team 2";
+        }
+
         public event Action<PlayerInfo> PlayerAdded;
         public event Action<PlayerInfo> PlayerRemoved;
 

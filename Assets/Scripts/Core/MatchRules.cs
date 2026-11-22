@@ -119,42 +119,105 @@ namespace PocketHex.Core
         public static TurnResult SkipTurn(PlayerId player) => new TurnResult { Player = player, Skipped = true };
     }
 
-    /// <summary>Match state: whose turn, points, turn history.</summary>
+    /// <summary>
+    /// Turn order, decided once at the start of the match from the shared seed (online — the same for everyone):
+    /// everyone for themselves — a random order; teams — the teams alternate (A, B, A, B), the order inside a team and
+    /// the starting team are random.
+    /// </summary>
+    public static class TurnOrder
+    {
+        public static List<int> Make(PlayerRoster roster, int seed)
+        {
+            var rng = new Random(unchecked(seed * 31 + 17));
+            var all = Enumerable.Range(0, roster.Count).ToList();
+            if (!roster.TeamMode) return Shuffle(all, rng);
+            var a = Shuffle(all.Where(i => roster.Players[i].Team == 0).ToList(), rng);
+            var b = Shuffle(all.Where(i => roster.Players[i].Team == 1).ToList(), rng);
+            if (rng.Next(2) == 1) (a, b) = (b, a);
+            var order = new List<int>();
+            for (int k = 0; k < Math.Max(a.Count, b.Count); k++)
+            {
+                if (k < a.Count) order.Add(a[k]);
+                if (k < b.Count) order.Add(b[k]);
+            }
+
+            return order;
+        }
+
+        private static List<int> Shuffle(List<int> list, Random rng)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+
+            return list;
+        }
+    }
+
+    /// <summary>Match state: whose turn, points (per player and, in team mode, per team), turn history.</summary>
     public sealed class MatchState
     {
         private readonly PlayerRoster _roster;
         private readonly GameRules _rules;
         private readonly List<TurnResult> _history = new List<TurnResult>();
-        private readonly int _first;
-        private int _current;
+        private readonly List<int> _order;
+        private int _pos;
 
-        public MatchState(PlayerRoster roster, GameRules rules = null, int firstPlayerIndex = 0)
+        /// <param name="order">Turn order — roster indices (TurnOrder.Make); null — the roster order from firstPlayerIndex.</param>
+        public MatchState(PlayerRoster roster, GameRules rules = null, int firstPlayerIndex = 0, IReadOnlyList<int> order = null)
         {
             _roster = roster ?? throw new ArgumentNullException(nameof(roster));
             if (roster.Count == 0) throw new ArgumentException("No players", nameof(roster));
             _rules = rules ?? new GameRules();
-            _current = _first = Math.Max(0, Math.Min(firstPlayerIndex, roster.Count - 1));
+            if (order != null && order.Count == roster.Count && order.Distinct().Count() == roster.Count) _order = order.ToList();
+            else
+            {
+                int first = Math.Max(0, Math.Min(firstPlayerIndex, roster.Count - 1));
+                _order = Enumerable.Range(0, roster.Count).Select(i => (first + i) % roster.Count).ToList();
+            }
+
             foreach (var p in roster.Players) p.Score = 0;
         }
 
-        public PlayerInfo Current => _roster.Players[_current];
-        public int CurrentIndex => _current;
+        public PlayerInfo Current => _roster.Players[_order[_pos]];
+        public int CurrentIndex => _order[_pos];
         public int TurnNumber { get; private set; } = 1;
+
+        /// <summary>Players in turn order.</summary>
+        public IReadOnlyList<PlayerInfo> Order => _order.Select(i => _roster.Players[i]).ToList();
 
         /// <summary>Round number: grows when the order comes back to the first player (a card draft comes before a round).</summary>
         public int RoundNumber { get; private set; } = 1;
         public bool IsOver { get; private set; }
         public IReadOnlyList<TurnResult> History => _history;
 
-        /// <summary>Players by points (on a tie — in turn order).</summary>
-        public IReadOnlyList<PlayerInfo> Standings =>
-            _roster.Players.Select((p, i) => (p, i)).OrderByDescending(t => t.p.Score).ThenBy(t => t.i).Select(t => t.p).ToList();
+        public bool TeamMode => _roster.TeamMode;
 
-        /// <summary>Winners (several on a tie). Players who left can't win if someone else stayed.</summary>
+        /// <summary>A team's points: the sum of its players' points.</summary>
+        public int TeamScore(int team) => _roster.Players.Where(p => p.Team == team).Sum(p => p.Score);
+
+        /// <summary>What counts toward the target for this player: their own points, or their team's.</summary>
+        public int ScoreFor(PlayerInfo p) => TeamMode && p.Team >= 0 ? TeamScore(p.Team) : p.Score;
+
+        /// <summary>Players by points (on a tie — in turn order); in team mode — the leading team first.</summary>
+        public IReadOnlyList<PlayerInfo> Standings =>
+            _roster.Players.Select(p => (p, i: _order.IndexOf(_roster.Players.ToList().IndexOf(p))))
+                .OrderByDescending(t => ScoreFor(t.p)).ThenBy(t => t.p.Team).ThenByDescending(t => t.p.Score).ThenBy(t => t.i)
+                .Select(t => t.p).ToList();
+
+        /// <summary>Winners (several on a tie; in team mode — the whole team). Players who left can't win if someone else stayed.</summary>
         public IReadOnlyList<PlayerInfo> Winners
         {
             get
             {
+                if (TeamMode)
+                {
+                    int a = TeamScore(0), b = TeamScore(1);
+                    return _roster.Players.Where(p => a == b || p.Team == (a > b ? 0 : 1)).ToList();
+                }
+
                 var stayed = _roster.Players.Where(p => !p.Left).ToList();
                 if (stayed.Count == 0) stayed = _roster.Players.ToList();
                 int best = stayed.Max(p => p.Score);
@@ -176,7 +239,7 @@ namespace PocketHex.Core
             _history.Add(result);
 
             result.TargetScore = _rules.TargetScore;
-            if (_rules.TargetScore > 0 && result.PointsGained > 0 && player.Score >= _rules.TargetScore)
+            if (_rules.TargetScore > 0 && result.PointsGained > 0 && ScoreFor(player) >= _rules.TargetScore)
             {
                 result.ReachedTarget = true;
                 result.MatchOver = true;
@@ -191,8 +254,8 @@ namespace PocketHex.Core
 
             if (!result.ExtraTurn)
             {
-                _current = (_current + 1) % _roster.Count;
-                if (_current == _first) RoundNumber++;
+                _pos = (_pos + 1) % _order.Count;
+                if (_pos == 0) RoundNumber++;
             }
 
             TurnNumber++;

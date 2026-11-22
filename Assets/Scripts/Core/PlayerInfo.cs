@@ -54,6 +54,9 @@ namespace PocketHex.Core
         /// <summary>Left the online match: their turns are skipped and they can't be among the winners.</summary>
         public bool Left;
 
+        /// <summary>Team mode: 0 or 1; −1 — everyone for themselves.</summary>
+        public int Team = -1;
+
         /// <summary>Index of the table spot where the player currently stands.</summary>
         public int SeatIndex;
 

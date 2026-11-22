@@ -524,14 +524,16 @@ namespace PocketHex.Gameplay
 
             // right: what is active on me — between the Round plate and the cards in hand
             var round = GameManager.RoundRect;
-            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, "Active on you", Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
+            bool teams = _game.Roster.TeamMode; // team mode: next to the nickname — how many points they brought the team
+            string Title(PlayerInfo p, string name) => teams ? $"{name}  +{p.Score} pts" : name;
+            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, Title(me, "Active on you"), Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
 
             // left: opponents (1–3) — under the scoreboard, one below another
-            float y = 16f + _game.Roster.Count * 42f + 8f + InfoDrop;
+            float y = 16f + _game.ScoreboardRows * 42f + 8f + InfoDrop;
             foreach (var p in _game.Roster.Players)
             {
                 if (p == me) continue;
-                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, p.DisplayName, Gui.Height - 50f) + 10f;
+                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, Title(p, p.DisplayName + (teams && p.Team == me.Team ? " (ally)" : "")), Gui.Height - 50f) + 10f;
             }
         }
 

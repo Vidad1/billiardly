@@ -14,6 +14,7 @@ namespace PocketHex.Core
         public Appearance look = new Appearance();
         public bool ready;            // pressed Ready at the table
         public float startSeat = -1f; // the table spot where Ready was pressed
+        public int team = -1;         // team mode: the side of the table they joined (0 / 1)
         public bool spectator;        // joined during a match — watches, plays from the next one
         public int score;             // points in the running match (seen by those in the room)
         public string authId = "";    // the player in Unity's room service (so the host can free a dropped player's slot)
@@ -32,17 +33,30 @@ namespace PocketHex.Core
     {
         public int seed;
         public List<LobbyMember> players = new List<LobbyMember>();
+        public bool teamMode;
+        public string[] teamNames = { "Team 1", "Team 2" };
 
         /// <summary>Match roster: slots = PlayerId, nicknames from the room.</summary>
         public PlayerRoster BuildRoster()
         {
             var roster = new PlayerRoster(PlayerRoster.AbsoluteMaxPlayers);
-            foreach (var m in players.OrderBy(m => m.slot)) roster.AddAt(new PlayerId(m.slot), m.name);
+            foreach (var m in players.OrderBy(m => m.slot)) roster.AddAt(new PlayerId(m.slot), m.name).Team = teamMode ? m.team : -1;
+            if (teamMode && teamNames != null && teamNames.Length == 2)
+            {
+                roster.TeamNames[0] = teamNames[0];
+                roster.TeamNames[1] = teamNames[1];
+            }
+
+            if (!roster.TeamMode) roster.ClearTeams();
             return roster;
         }
 
         public static OnlineMatchStart From(OnlineLobby lobby, int seed) =>
-            new OnlineMatchStart { seed = seed, players = lobby.Players.Select(m => m.Clone()).ToList() };
+            new OnlineMatchStart
+            {
+                seed = seed, players = lobby.Players.Select(m => m.Clone()).ToList(),
+                teamMode = lobby.TeamsReady, teamNames = new[] { lobby.TeamName(0), lobby.TeamName(1) },
+            };
     }
 
     /// <summary>
@@ -58,6 +72,8 @@ namespace PocketHex.Core
         public bool matchRunning;
         public int matchRound;        // round of the running match
         public int currentSlot = -1;  // whose turn it is now
+        public bool teamMode;         // the host turned on team mode (Z at the table)
+        public int[] teamFounders = { -1, -1 }; // slot of whoever joined each side first — the team is named after them
 
         public int Count => members.Count;
         public bool IsFull => members.Count >= MaxMembers;
@@ -85,13 +101,37 @@ namespace PocketHex.Core
 
         public bool Leave(ulong clientId) => members.RemoveAll(m => m.clientId == clientId) > 0;
 
-        public void SetReady(ulong clientId, bool ready, float startSeat)
+        public void SetReady(ulong clientId, bool ready, float startSeat, int team = -1)
         {
             var m = Find(clientId);
             if (m == null || m.spectator) return;
             m.ready = ready;
             m.startSeat = ready ? startSeat : -1f;
+            m.team = ready && teamMode ? team : -1;
+            if (teamFounders == null || teamFounders.Length != 2) teamFounders = new[] { -1, -1 };
+            // the team is named after whoever joined the side first; if they left the side, the next one in
+            for (int t = 0; t < 2; t++)
+                if (teamFounders[t] >= 0 && !Players.Any(p => p.slot == teamFounders[t] && p.team == t)) teamFounders[t] = -1;
+            if (m.team >= 0 && teamFounders[m.team] < 0) teamFounders[m.team] = m.slot;
         }
+
+        /// <summary>Host: team mode on / off (off — everyone's team is cleared).</summary>
+        public void SetTeamMode(bool on)
+        {
+            teamMode = on;
+            teamFounders = new[] { -1, -1 };
+            if (!on) foreach (var m in members) m.team = -1;
+        }
+
+        /// <summary>«Bob's team» — after whoever joined the side first.</summary>
+        public string TeamName(int team)
+        {
+            var f = teamFounders != null && team >= 0 && team < teamFounders.Length ? FindSlot(teamFounders[team]) : null;
+            return f != null ? $"{f.name}'s team" : $"Team {team + 1}";
+        }
+
+        /// <summary>Team mode can start: 4 players, 2 on each side.</summary>
+        public bool TeamsReady => teamMode && Players.Count() == 4 && Players.Count(m => m.team == 0) == 2 && Players.Count(m => m.team == 1) == 2;
 
         /// <summary>Who plays in the next match (not spectators).</summary>
         public IEnumerable<LobbyMember> Players => members.Where(m => !m.spectator);
@@ -99,7 +139,8 @@ namespace PocketHex.Core
         public int ReadyCount => Players.Count(m => m.ready);
 
         /// <summary>All players at the table and at least two of them — the match can start.</summary>
-        public bool AllReady => !matchRunning && Players.Count() >= 2 && Players.All(m => m.ready);
+        /// <summary>In team mode — only when the teams are 2 vs 2 (otherwise the host can switch back with Z).</summary>
+        public bool AllReady => !matchRunning && Players.Count() >= 2 && Players.All(m => m.ready) && (!teamMode || TeamsReady);
 
         /// <summary>The match ended: everyone is back in the room, spectators become players, readiness resets.</summary>
         public void EndMatch()
@@ -113,7 +154,10 @@ namespace PocketHex.Core
                 m.score = 0;
                 m.ready = false;
                 m.startSeat = -1f;
+                m.team = -1;
             }
+
+            teamFounders = new[] { -1, -1 };
         }
 
         /// <summary>Identical nicknames in the room get a number: «Alex», «Alex 2».</summary>
@@ -132,6 +176,7 @@ namespace PocketHex.Core
         public OnlineLobby Snapshot() => new OnlineLobby
         {
             matchRunning = matchRunning, matchRound = matchRound, currentSlot = currentSlot,
+            teamMode = teamMode, teamFounders = (int[])teamFounders?.Clone() ?? new[] { -1, -1 },
             members = members.Select(m => m.Clone()).ToList(),
         };
     }

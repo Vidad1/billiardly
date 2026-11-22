@@ -331,6 +331,7 @@ namespace PocketHex.Net
             else Lobby.EndMatch();
             _myReady = false;
             _myStartSeat = -1f;
+            _myTeam = -1;
             LobbyUpdated();
         }
 
@@ -388,13 +389,28 @@ namespace PocketHex.Net
             PushState();
         }
 
-        /// <summary>Pressed Ready at the table (startSeat — the table spot where they stand).</summary>
-        public void SetReady(bool ready, float startSeat)
+        /// <summary>Pressed Ready at the table (startSeat — the table spot where they stand; team — the side in team mode).</summary>
+        public void SetReady(bool ready, float startSeat, int team = -1)
         {
-            if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat)) return;
+            if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat) && _myTeam == team) return;
             _myReady = ready;
             _myStartSeat = startSeat;
+            _myTeam = team;
             PushState();
+        }
+
+        private int _myTeam = -1;
+
+        /// <summary>Host: team mode on / off (Z at the table). Everyone's readiness is reset — the teams are picked again.</summary>
+        public void SetTeamMode(bool on)
+        {
+            if (!IsHost || State != Status.Online || Lobby.matchRunning) return;
+            Lobby.SetTeamMode(on);
+            foreach (var m in Lobby.members) { m.ready = false; m.startSeat = -1f; }
+            _myReady = false;
+            _myStartSeat = -1f;
+            _myTeam = -1;
+            LobbyUpdated();
         }
 
         public void SetLocalPose(Vector3 feet, float yaw, float walk, int seat)
@@ -438,12 +454,13 @@ namespace PocketHex.Net
             public Appearance look;
             public bool ready;
             public float startSeat;
+            public int team = -1;
             public string authId;
         }
 
         private MemberState CurrentState() => new MemberState
         {
-            name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat,
+            name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat, team = _myTeam,
             authId = AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "",
         };
 
@@ -459,7 +476,7 @@ namespace PocketHex.Net
             var m = Lobby.Join(clientId, s.name, s.look);
             if (m == null) return; // no free slots (the session lets in at most 4 anyway)
             m.authId = s.authId ?? "";
-            Lobby.SetReady(clientId, s.ready, s.startSeat);
+            Lobby.SetReady(clientId, s.ready, s.startSeat, s.team);
         }
 
         // ------------------------------------------------------------------ message handling

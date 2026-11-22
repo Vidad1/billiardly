@@ -121,6 +121,8 @@ namespace PocketHex.Gameplay
 
         private HubController _hub;
         private string _reward;
+        private string _orderText;
+        private float _orderUntil;
 
         private void Start()
         {
@@ -177,16 +179,21 @@ namespace PocketHex.Gameplay
                     if (p != null) p.SeatIndex = Mathf.RoundToInt(kv.Value) % _seats.Count;
                 }
 
-            _match = new MatchState(_roster, _rules);
+            // the turn order is random, decided once (online the seed is shared — everyone gets the same order);
+            // team mode — the teams alternate
+            _match = new MatchState(_roster, _rules, order: TurnOrder.Make(_roster, _seed));
             if (Online && !Replica)
                 NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, 0)), 1, _match.Current.Id.Value);
             _fx = gameObject.AddComponent<PocketFx>();
             _fx.Init(table);
             _cards = gameObject.AddComponent<CardController>();
             _cards.Init(this, _rules, _rng, _fx, _seed);
+            if (_roster.TeamMode) _cards.Cards.TeamOf = id => _roster.Find(id)?.Team ?? -1; // allies: buffs yes, debuffs no
             DressCues();
             gameObject.AddComponent<AutoPilot>().Init(this);
             if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
+            _orderText = "Turn order: " + string.Join(" → ", _match.Order.Select(p => p.DisplayName));
+            _orderUntil = Time.unscaledTime + 6f;
             BeginTurn(newTurn: true);
         }
 
@@ -740,6 +747,8 @@ namespace PocketHex.Gameplay
             DrawScoreboard();
             if (_phase != Phase.Over) DrawTurnBanner();
             DrawToast();
+            if (_orderText != null && Time.unscaledTime < _orderUntil && _phase != Phase.Over)
+                Gui.OutlinedLabel(new Rect(0, 148, Gui.Width, 30), _orderText, 19, new Color(1f, 0.92f, 0.65f)); // under «Card time!», above the toasts
             bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
             // keys come from the control settings (they can be rebound)
             string walk = $"{Controls.Name(Control.WalkLeft)}/{Controls.Name(Control.WalkRight)}";
@@ -814,8 +823,17 @@ namespace PocketHex.Gameplay
             Gui.Text(r, $"Round {_match.RoundNumber}", 20, Gui.Ink, TextAnchor.MiddleCenter);
         }
 
+        /// <summary>How many rows the scoreboard at the top left has (team mode — 2, the team names).</summary>
+        public int ScoreboardRows => _roster.TeamMode ? 2 : _roster.Count;
+
         private void DrawScoreboard()
         {
+            if (_roster.TeamMode)
+            {
+                DrawTeamScoreboard();
+                return;
+            }
+
             var players = _roster.Players;
             float x = 16, y = 16, w = 320, rowH = 34;
             for (int i = 0; i < players.Count; i++)
@@ -830,6 +848,25 @@ namespace PocketHex.Gameplay
                 Gui.Text(new Rect(r.x + 24, r.y, w - 96, rowH), label, 17, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
+            }
+        }
+
+        /// <summary>Team mode: only the team names and their shared points; the current team is highlighted.</summary>
+        private void DrawTeamScoreboard()
+        {
+            float x = 16, y = 16, w = 320, rowH = 34;
+            for (int t = 0; t < 2; t++)
+            {
+                bool current = _phase != Phase.Over && _match.Current.Team == t;
+                var members = _roster.Players.Where(p => p.Team == t).ToList();
+                var color = members.Count > 0 ? ColorOf(members[0]) : Color.white;
+                var r = new Rect(x + (current ? 10 : 0), y + t * (rowH + 8), w, rowH);
+                Gui.Card(r, current ? Color.Lerp(Gui.Panel, color, 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
+                for (int k = 0; k < members.Count; k++)
+                    Gui.Round(new Rect(r.x + 6 + k * 8, r.y + 6, 6, rowH - 12), ColorOf(members[k]), 3f);
+                Gui.Text(new Rect(r.x + 30, r.y, w - 100, rowH), _roster.TeamNames[t], 17, Gui.Ink);
+                int score = _match.TeamScore(t);
+                Gui.Text(new Rect(r.x, r.y, w - 12, rowH), _rules.TargetScore > 0 ? $"{score}/{_rules.TargetScore}" : score.ToString(), 22, Gui.Ink, TextAnchor.MiddleRight);
             }
         }
 
@@ -883,6 +920,29 @@ namespace PocketHex.Gameplay
         {
             int place = 1;
             float y = r.y + 70;
+            if (_roster.TeamMode)
+            {
+                // teams by points, under each — its players and how much each brought
+                foreach (int t in new[] { 0, 1 }.OrderByDescending(t => _match.TeamScore(t)))
+                {
+                    Gui.Text(new Rect(r.x + 24, y, r.width - 120, 34), $"{place}. {_roster.TeamNames[t]}", 21, Gui.Ink);
+                    Gui.Text(new Rect(r.x, y, r.width - 28, 34), _match.TeamScore(t).ToString(), 24, Gui.Ink, TextAnchor.MiddleRight);
+                    y += 34;
+                    foreach (var p in _roster.Players.Where(p => p.Team == t).OrderByDescending(p => p.Score))
+                    {
+                        Gui.Round(new Rect(r.x + 44, y + 6, 10, 20), ColorOf(p), 5f);
+                        Gui.Text(new Rect(r.x + 62, y, r.width - 160, 30), p.DisplayName + (p.Left ? " (left)" : ""), 17, new Color(0.35f, 0.32f, 0.36f));
+                        Gui.Text(new Rect(r.x, y, r.width - 30, 30), $"+{p.Score}", 17, new Color(0.35f, 0.32f, 0.36f), TextAnchor.MiddleRight);
+                        y += 28;
+                    }
+
+                    y += 6;
+                    place++;
+                }
+
+                return;
+            }
+
             foreach (var p in _match.Standings)
             {
                 Gui.Round(new Rect(r.x + 24, y + 4, 12, 26), ColorOf(p), 6f);
@@ -895,10 +955,12 @@ namespace PocketHex.Gameplay
 
         private void DrawResults()
         {
-            var r = Gui.Centered(460, 240 + _roster.Count * 40);
+            var r = Gui.Centered(460, _roster.TeamMode ? 240 + 2 * 40 + _roster.Count * 28 + 12 : 240 + _roster.Count * 40);
             Gui.Card(r, Gui.Panel, 20f, 4f);
             var winners = _match.Winners;
-            string title = winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
+            string title = _roster.TeamMode
+                ? winners.Count == _roster.Count ? "Draw!" : $"{_roster.TeamNames[winners[0].Team]} wins!"
+                : winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
             Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, Color.white);
             DrawStandingRows(r);
             if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, r.yMax - 100, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f));
