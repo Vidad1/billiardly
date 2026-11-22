@@ -53,7 +53,7 @@ namespace PocketHex.Gameplay
             return b;
         }
 
-        /// <summary>Shirt pattern. U — around the body (front is 0.25), V — bottom to top.</summary>
+        /// <summary>Shirt pattern. U — around the body (the chest is at 0.75: the character faces −Y in Blender), V — bottom to top.</summary>
         public static Texture2D Pattern(string kind)
         {
             if (Patterns.TryGetValue(kind, out var tex) && tex != null) return tex;
@@ -108,7 +108,7 @@ namespace PocketHex.Gameplay
                         break;
                     }
                     default: // tuxedo: black jacket, white shirt front, bow tie
-                        float front = Mathf.Abs(Mathf.DeltaAngle(u * 360f, 90f)) / 360f; // 0 — center of the chest
+                        float front = Mathf.Abs(Mathf.DeltaAngle(u * 360f, 270f)) / 360f; // 0 — center of the chest (the face looks along −Y: u = 0.75)
                         float shirtWidth = Mathf.Lerp(0.02f, 0.07f, v);
                         c = front < shirtWidth ? white : new Color(0.12f, 0.11f, 0.14f);
                         if (front < 0.035f && Mathf.Abs(v - 0.88f) < 0.035f) c = new Color(0.75f, 0.12f, 0.18f);
