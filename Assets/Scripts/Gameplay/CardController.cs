@@ -359,17 +359,26 @@ namespace PocketHex.Gameplay
         /// <summary>Игрок сейчас выбирает лузу для стенки (Esc тогда не открывает выход из партии).</summary>
         public bool PickingPocket => _choosingPocket;
 
+        /// <summary>
+        /// Зажат Tab (Control.CardsInfo): справа — окно с картами, действующими на тебя, слева — окна соперников;
+        /// появляется курсор, наведение на значок раскрывает полную карту. Пока окно открыто, прицел не крутится.
+        /// </summary>
+        public static bool InfoOpen { get; private set; }
+
         private void Update()
         {
             if (_cards == null) return;
+            InfoOpen = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
+                       && !ChatBox.Captures && !SettingsPanel.IsOpen && Controls.Held(Control.CardsInfo);
             UpdateGrey();
             if (GameManager.Paused || ChatBox.Captures) return;
             var kb = Keyboard.current;
             if (kb == null) return;
             // выбор карты: стрелки или A / D
-            int dir = (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame ? 1 : 0)
-                      - (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame ? 1 : 0);
-            bool space = kb.spaceKey.wasPressedThisFrame;
+            // карты выбираются стрелками и клавишами обхода стола (пока идёт выбор, обход стоит)
+            int dir = (Controls.Pressed(Control.CardRight) || Controls.Pressed(Control.WalkRight) ? 1 : 0)
+                      - (Controls.Pressed(Control.CardLeft) || Controls.Pressed(Control.WalkLeft) ? 1 : 0);
+            bool space = Controls.Pressed(Control.CardPlay);
 
             if (_drafting != null)
             {
@@ -403,7 +412,7 @@ namespace PocketHex.Gameplay
                 _pocketSel = ((_pocketSel + dir) % PocketOrder.Length + PocketOrder.Length) % PocketOrder.Length;
                 _fx.Preview(PocketOrder[_pocketSel]);
                 if (space) ConfirmPocket();
-                else if (kb.backspaceKey.wasPressedThisFrame) { _choosingPocket = false; _fx.Preview(-1); _game.SetOverview(false); }
+                else if (Controls.Pressed(Control.PocketBack)) { _choosingPocket = false; _fx.Preview(-1); _game.SetOverview(false); }
                 return;
             }
 
@@ -416,7 +425,7 @@ namespace PocketHex.Gameplay
                 _sel = playable[k];
             }
 
-            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) _game.Submit(new EndCardsCommand(focus.Id));
+            if (Controls.Pressed(Control.CardsDone)) _game.Submit(new EndCardsCommand(focus.Id));
             else if (space && playable.Contains(_sel)) Use(focus, _cards.Hand(focus.Id)[_sel]);
         }
 
@@ -466,7 +475,102 @@ namespace PocketHex.Gameplay
             if (_drafting != null) DrawDraft();
             else if (_game.Online && DraftOpen) DrawDraftWaiting();
             if (_skipCard != null && Time.unscaledTime < _skipUntil) DrawSkip();
+            if (InfoOpen) DrawCardsInfo();
             if (_gallery) DrawGallery();
+        }
+
+        private void OnDisable() => InfoOpen = false;
+
+        // ------------------------------------------------------------------ Tab: действующие карты на всех игроках
+
+        private float _handsTop = float.MaxValue; // верх руки внизу справа (окно справа не залезает на неё)
+        private const float InfoWidth = 330f, InfoIcon = 40f, InfoGap = 12f, InfoPad = 14f, InfoTitle = 30f;
+
+        private void DrawCardsInfo()
+        {
+            var me = _game.LocalPlayer ?? CurrentShooter;
+            if (me == null) return;
+
+            // справа: что действует на меня — между плашкой Round и картами в руке
+            var round = GameManager.RoundRect;
+            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f, InfoWidth, 0f), me, "Active on you", Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
+
+            // слева: соперники (1–3) — под таблицей счёта, друг под другом
+            float y = 16f + _game.Roster.Count * 42f + 8f;
+            foreach (var p in _game.Roster.Players)
+            {
+                if (p == me) continue;
+                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, p.DisplayName, Gui.Height - 50f) + 10f;
+            }
+        }
+
+        /// <summary>Окно одного игрока: значки действующих карт (×2 — сложились); наведённая карта — целиком ниже. Возвращает низ окна.</summary>
+        private float InfoWindow(Rect r, PlayerInfo player, string title, float maxBottom)
+        {
+            var groups = _cards.EffectsOn(player.Id).GroupBy(e => e.Card).Select(g =>
+            {
+                var list = g.ToList();
+                var shown = list.FirstOrDefault(e => e.Permanent) ?? list.OrderByDescending(e => e.TurnsLeft).First();
+                return (effect: shown, count: list.Count);
+            }).ToList();
+
+            int perRow = Mathf.Max(1, Mathf.FloorToInt((r.width - 2f * InfoPad + InfoGap) / (InfoIcon + InfoGap)));
+            int rows = Mathf.Max(1, Mathf.CeilToInt(groups.Count / (float)perRow));
+            float iconsTop = r.y + InfoPad + InfoTitle;
+            float iconsH = groups.Count == 0 ? 26f : rows * (InfoIcon + 18f);
+
+            // какой значок под курсором
+            var mouse = Event.current.mousePosition;
+            int hover = -1;
+            var rects = new Rect[groups.Count];
+            for (int i = 0; i < groups.Count; i++)
+            {
+                int row = i / perRow, col = i % perRow;
+                rects[i] = new Rect(r.x + InfoPad + col * (InfoIcon + InfoGap), iconsTop + 6f + row * (InfoIcon + 18f), InfoIcon, InfoIcon);
+                if (rects[i].Contains(mouse) || (_debugHover == i && player == (_game.LocalPlayer ?? CurrentShooter))) hover = i;
+            }
+
+            // полная карта — 1.15 размера, но не ниже maxBottom (справа под окном — рука, при выборе карты она крупнее)
+            float room = maxBottom - (iconsTop + iconsH + 4f) - 30f - InfoPad;
+            float cardScale = Mathf.Clamp(room / CardH, 0.7f, 1.15f);
+            float cw = CardW * cardScale, ch = CardH * cardScale;
+            float extra = hover >= 0 ? ch + 40f : 0f; // окно удлиняется под полную карту
+            r.height = InfoPad + InfoTitle + iconsH + InfoPad + extra;
+
+            Gui.Card(r, Gui.Panel, 14f, 3f);
+            Gui.Round(new Rect(r.x + 10f, r.y + 12f, 8f, InfoTitle - 6f), _game.ColorOf(player), 4f);
+            Gui.Text(new Rect(r.x + 26f, r.y + 8f, r.width - 36f, InfoTitle), title, 18, Gui.Ink);
+
+            if (groups.Count == 0)
+                Gui.Text(new Rect(r.x + InfoPad, iconsTop, r.width - 2f * InfoPad, 26f), "No active cards", 15, new Color(0.45f, 0.42f, 0.46f));
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (i == hover) Gui.Round(new Rect(rects[i].x - 5f, rects[i].y - 5f, rects[i].width + 10f, rects[i].height + 10f), new Color(1f, 0.85f, 0.3f), (rects[i].width + 10f) / 2f);
+                CardView.BadgeIcon(rects[i], groups[i].effect, ByColor(groups[i].effect), groups[i].count);
+            }
+
+            if (hover >= 0)
+            {
+                var e = groups[hover].effect;
+                var cardRect = new Rect(r.x + (r.width - cw) / 2f, iconsTop + iconsH + 4f, cw, ch);
+                CardView.Draw(cardRect, e.Definition, selected: false);
+                string left = e.Permanent ? "Whole game" : e.Definition.OneShot ? "This shot" : e.TurnsLeft == 1 ? "1 turn left" : $"{e.TurnsLeft} turns left";
+                if (groups[hover].count > 1) left += $"  •  x{groups[hover].count}";
+                var by = _game.Roster.Find(e.By);
+                if (by != null && by != player) left += $"  •  from {by.DisplayName}";
+                Gui.Text(new Rect(r.x, cardRect.yMax + 4f, r.width, 26f), left, 15, Gui.Ink, TextAnchor.MiddleCenter);
+            }
+
+            return r.yMax;
+        }
+
+        private static int _debugHover = -1;
+
+        /// <summary>Отладка: «навести» курсор на значок i в окне Tab справа (−1 — убрать).</summary>
+        public static string DebugInfoHover(string i)
+        {
+            _debugHover = int.Parse(i);
+            return $"наведение на значок {_debugHover}";
         }
 
         private static bool _gallery;
@@ -503,6 +607,7 @@ namespace PocketHex.Gameplay
         private void DrawHands()
         {
             var humans = LocalHumans.ToList();
+            _handsTop = float.MaxValue;
             if (humans.Count == 0) return;
             var focus = WindowFocus();
             float scale = humans.Count > 1 ? 0.62f : 0.82f;
@@ -520,6 +625,7 @@ namespace PocketHex.Gameplay
                 float x = Gui.Width - 22 - rowW;
                 float y = rowBottom - h;
                 rowBottom = y - 60 * z;
+                _handsTop = Mathf.Min(_handsTop, y - 50f * z);
 
                 if (focused)
                 {

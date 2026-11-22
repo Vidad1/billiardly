@@ -555,7 +555,7 @@ namespace PocketHex.Gameplay
 
             if (_panel.IsOpen)
             {
-                if (kb != null && (kb.eKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) CloseCustomization();
+                if (kb != null && (Controls.Pressed(Control.Interact) || kb.escapeKey.wasPressedThisFrame)) CloseCustomization();
                 return;
             }
 
@@ -573,10 +573,10 @@ namespace PocketHex.Gameplay
                 LockCursor(Cursor.lockState != CursorLockMode.Locked);
             }
 
-            if (_mySeat >= 0 && kb != null && kb.spaceKey.wasPressedThisFrame && !_busyEating) StandUp();
+            if (_mySeat >= 0 && Controls.Pressed(Control.StandUp) && !_busyEating) StandUp();
 
             // C — скопировать код комнаты (отправить друзьям)
-            if (Online && kb != null && kb.cKey.wasPressedThisFrame) CopyCode();
+            if (Online && Controls.Pressed(Control.CopyCode)) CopyCode();
 
             // тело в зеркале повторяет игрока: поворот и шаги
             if (_self != null)
@@ -591,7 +591,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            bool use = (kb != null && kb.eKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+            bool use = Controls.Pressed(Control.Interact) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
             if (_mySeat >= 0)
             {
                 // сидя: E — съесть краба или выпить пива (что ближе к взгляду)
@@ -719,8 +719,9 @@ namespace PocketHex.Gameplay
             }
 
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), _mySeat >= 0
-                ? "E — eat / drink  •  Space — stand up"
-                : "WASD — move  •  Shift — run  •  E — interact", 17, Color.white);
+                ? $"{Controls.Name(Control.Interact)} — eat / drink  •  {Controls.Name(Control.StandUp)} — stand up"
+                : $"{Controls.Name(Control.MoveForward)}{Controls.Name(Control.MoveLeft)}{Controls.Name(Control.MoveBack)}{Controls.Name(Control.MoveRight)} — move  •  " +
+                  $"{Controls.Name(Control.Run)} — run  •  {Controls.Name(Control.Interact)} — interact", 17, Color.white);
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {

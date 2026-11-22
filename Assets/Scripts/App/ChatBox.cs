@@ -78,7 +78,7 @@ namespace PocketHex.App
             }
 
             var kb = Keyboard.current;
-            if (!Typing && InGame && kb != null && kb.tKey.wasPressedThisFrame && Time.frameCount - _closedFrame > 1)
+            if (!Typing && InGame && kb != null && Controls.Pressed(Control.Chat) && Time.frameCount - _closedFrame > 1)
             {
                 Typing = true;
                 _draft = "";

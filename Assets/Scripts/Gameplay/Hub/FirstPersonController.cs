@@ -90,13 +90,13 @@ namespace PocketHex.Gameplay
             var move = Vector3.zero;
             if (control && kb != null)
             {
-                if (kb.wKey.isPressed) move.z += 1;
-                if (kb.sKey.isPressed) move.z -= 1;
-                if (kb.dKey.isPressed) move.x += 1;
-                if (kb.aKey.isPressed) move.x -= 1;
+                if (Controls.Held(Control.MoveForward)) move.z += 1;
+                if (Controls.Held(Control.MoveBack)) move.z -= 1;
+                if (Controls.Held(Control.MoveRight)) move.x += 1;
+                if (Controls.Held(Control.MoveLeft)) move.x -= 1;
             }
 
-            float speed = kb != null && kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+            float speed = Controls.Held(Control.Run) ? runSpeed : walkSpeed;
             var world = Quaternion.Euler(0f, _yaw, 0f) * Vector3.ClampMagnitude(move, 1f) * speed;
             _fall = _cc.isGrounded ? -1f : _fall - 9.81f * Time.deltaTime;
             world.y = _fall;

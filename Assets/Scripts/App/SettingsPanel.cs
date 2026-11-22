@@ -11,7 +11,7 @@ namespace PocketHex.App
     /// Окно настроек (uGUI) с вкладками:
     ///  • GAME — мышь, обзор, экран;
     ///  • SOUND — громкость игры (один ползунок; отдельные звуки — в Unity, Resources/SoundLibrary);
-    ///  • CONTROLS — все кнопки управления (комната, стол, карты, чат).
+    ///  • CONTROLS — все кнопки управления; клавиши можно переназначить (Controls).
     /// Открывается из главного меню и из паузы в комнате; Back или Esc — закрыть.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
@@ -136,63 +136,111 @@ namespace PocketHex.App
             PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.BallClack, 0.8f);
         }
 
-        /// <summary>Все кнопки управления по разделам.</summary>
-        public static readonly (string section, (string keys, string action)[] rows)[] Controls =
+        /// <summary>Что не переназначается (мышь, Esc, отправка в чате) — показывается просто текстом.</summary>
+        private static readonly (string section, string keys, string action)[] FixedRows =
         {
-            ("IN THE ROOM", new[]
-            {
-                ("W A S D", "move"),
-                ("SHIFT", "run"),
-                ("MOUSE", "look around"),
-                ("E / LEFT CLICK", "use: table, mirror, roulette, chair"),
-                ("SPACE", "stand up from a chair"),
-                ("ESC", "pause (and the room code online)"),
-                ("C", "copy the room code (online)"),
-            }),
-            ("AT THE TABLE", new[]
-            {
-                ("A / D", "walk around the table (hold SHIFT — slowly)"),
-                ("MOUSE", "turn the cue (hold SHIFT — slowly)"),
-                ("HOLD LEFT CLICK", "charge the shot, release to shoot"),
-                ("E", "cancel the shot"),
-                ("TAB", "view the whole table"),
-                ("SPACE", "speed up rolling balls (singleplayer)"),
-                ("ESC", "leave the match"),
-            }),
-            ("CARDS", new[]
-            {
-                ("A / D OR ARROWS", "choose a card or a pocket"),
-                ("SPACE", "take or play the card"),
-                ("ENTER", "skip: done with cards this turn"),
-                ("BACKSPACE", "cancel choosing a pocket (Brick Wall)"),
-            }),
-            ("CHAT (ONLINE)", new[]
-            {
-                ("T", "write a message"),
-                ("ENTER", "send"),
-                ("ESC", "cancel"),
-            }),
+            ("IN THE ROOM", "MOUSE", "look around"),
+            ("IN THE ROOM", "MOUSE WHEEL", "camera higher / lower (two fingers on a touchpad)"),
+            ("IN THE ROOM", "ESC", "pause (and the room code online)"),
+            ("AT THE TABLE", "MOUSE", "turn the cue"),
+            ("AT THE TABLE", "HOLD LEFT CLICK", "charge the shot, release to shoot"),
+            ("AT THE TABLE", "ESC", "pause / leave the match"),
+            ("CHAT (ONLINE)", "ENTER", "send"),
+            ("CHAT (ONLINE)", "ESC", "cancel"),
         };
+
+        // переназначение: какое действие ждёт новую клавишу и его кнопка
+        private Control? _waiting;
+        private Button _waitingButton;
+        private int _waitStartFrame;
 
         private void BuildControls()
         {
             var list = UiKit.Scroll(_content, out _);
             ((RectTransform)list.parent.parent).Fill();
-            foreach (var (section, rows) in Controls)
+            UiKit.Text(list, "CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)", 15, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left).Size(26f);
+
+            string section = null;
+            foreach (var d in Controls.All)
             {
-                UiKit.Text(list, section, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
-                foreach (var (keys, action) in rows)
+                if (d.Section != section)
                 {
-                    var row = UiKit.Rect(list, "Row");
-                    row.Row(16f);
-                    row.Size(30f);
-                    var k = UiKit.Text(row, keys, 18, UiKit.Ink, TextAlignmentOptions.Right);
-                    k.Size(30f, 230f);
-                    k.textWrappingMode = TextWrappingModes.NoWrap;
-                    var a = UiKit.Text(row, action.ToUpperInvariant(), 18, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
-                    a.Size(30f).flexibleWidth = 1f;
+                    if (section != null) AddFixedRows(list, section);
+                    section = d.Section;
+                    UiKit.Text(list, section, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
                 }
+
+                var row = UiKit.Rect(list, "Row");
+                row.Row(16f);
+                row.Size(38f);
+                var def = d;
+                Button key = null;
+                key = UiKit.Button(row, Controls.Name(d.Id), UiKit.Grey, () => StartRebind(def.Id, key), 17f);
+                key.Size(34f, 160f);
+                var a = UiKit.Text(row, d.Label.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                a.Size(34f).flexibleWidth = 1f;
             }
+            if (section != null) AddFixedRows(list, section);
+            foreach (var group in new[] { "CHAT (ONLINE)" })
+            {
+                UiKit.Text(list, group, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
+                AddFixedRows(list, group);
+            }
+
+            var reset = UiKit.Button(list, "RESET KEYS", UiKit.Red, () =>
+            {
+                Controls.ResetAll();
+                Show(Tab.Controls);
+            }, 20f);
+            reset.Size(44f, 220f);
+        }
+
+        private static void AddFixedRows(RectTransform list, string section)
+        {
+            foreach (var (s, keys, action) in FixedRows)
+            {
+                if (s != section) continue;
+                var row = UiKit.Rect(list, "Row");
+                row.Row(16f);
+                row.Size(30f);
+                var k = UiKit.Text(row, keys, 17, UiKit.Ink, TextAlignmentOptions.Center);
+                k.Size(30f, 160f);
+                k.textWrappingMode = TextWrappingModes.NoWrap;
+                var a = UiKit.Text(row, action.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                a.Size(30f).flexibleWidth = 1f;
+            }
+        }
+
+        private void StartRebind(Control c, Button button)
+        {
+            if (_waitingButton != null && _waiting.HasValue) _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+            _waiting = c;
+            _waitingButton = button;
+            _waitStartFrame = Time.frameCount;
+            button.SetLabel("PRESS A KEY");
+        }
+
+        /// <summary>Ждём новую клавишу: Esc — отмена, любая другая — новая клавиша действия.</summary>
+        private bool UpdateRebind()
+        {
+            if (!_waiting.HasValue) return false;
+            if (Time.frameCount <= _waitStartFrame) return true; // клик мышью по кнопке — не клавиша
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return true;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+                _waiting = null;
+                return true;
+            }
+
+            var key = Controls.PressedKeyThisFrame();
+            if (key == UnityEngine.InputSystem.Key.None) return true;
+            Controls.Set(_waiting.Value, key);
+            _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+            _waiting = null;
+            PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick);
+            return true;
         }
 
         // ------------------------------------------------------------------ детали
@@ -224,6 +272,7 @@ namespace PocketHex.App
 
         private void Update()
         {
+            if (UpdateRebind()) return; // пока ждём новую клавишу, Esc — отмена переназначения, а не закрытие окна
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
         }

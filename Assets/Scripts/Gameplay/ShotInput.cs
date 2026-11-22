@@ -155,8 +155,8 @@ namespace PocketHex.Gameplay
             // пробел ускоряет только катящиеся шары (в остальное время пробел — выбор карты)
             if (GameManager.Paused) return; // окно «выйти из партии?» — время стоит, ввод не работает
             // в сети не ускоряем: шары считает хост, у всех должно идти одно время
-            Time.timeScale = kb != null && kb.spaceKey.isPressed && _table.ShotInProgress && !_game.Online ? 4f : 1f;
-            if (kb != null && kb.tabKey.wasPressedThisFrame && _camera3D != null) _camera3D.ToggleOverview();
+            Time.timeScale = kb != null && Controls.Held(Control.SpeedUp) && _table.ShotInProgress && !_game.Online ? 4f : 1f;
+            if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
@@ -180,7 +180,8 @@ namespace PocketHex.Gameplay
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            if (human && mouse != null)
+            bool info = CardController.InfoOpen; // зажат Tab: курсор — для наведения на карты, кий стоит
+            if (human && mouse != null && !info)
             {
                 if (Cursor.lockState == CursorLockMode.Locked) TurnAim(mouse, kb, cuePos);
                 else if (TryGetTablePoint(mouse.position.ReadValue(), out var point))
@@ -190,7 +191,7 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (human && !AimLocked) HandleCharge(kb, mouse);
+            if (human && !AimLocked && !info) HandleCharge(kb, mouse);
             else if (AimLocked) _waitRelease = mouse != null && mouse.leftButton.isPressed;
             UpdateVisuals(cuePos);
         }
@@ -216,12 +217,12 @@ namespace PocketHex.Gameplay
             int dir = 0;
             if (kb != null && !_charging)
             {
-                if (kb.aKey.isPressed) dir -= 1; // стрелки заняты выбором карт
-                if (kb.dKey.isPressed) dir += 1;
+                if (Controls.Held(Control.WalkLeft)) dir -= 1; // стрелки заняты выбором карт
+                if (Controls.Held(Control.WalkRight)) dir += 1;
             }
 
             if (dir == 0) return;
-            float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
+            float speed = SlideMetersPerSecond / SeatSpacing * (Controls.Held(Control.PreciseAim) ? 0.3f : 1f);
             _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
             int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
             if (nearest != _seatTarget && _game.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
@@ -271,9 +272,9 @@ namespace PocketHex.Gameplay
         private void SlideView(Keyboard kb)
         {
             if (kb == null) return;
-            int dir = (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
+            int dir = (Controls.Held(Control.WalkRight) ? 1 : 0) - (Controls.Held(Control.WalkLeft) ? 1 : 0);
             if (dir == 0) return;
-            float speed = SlideMetersPerSecond / SeatSpacing * (kb.shiftKey.isPressed ? 0.3f : 1f);
+            float speed = SlideMetersPerSecond / SeatSpacing * (Controls.Held(Control.PreciseAim) ? 0.3f : 1f);
             _viewSeat = Mathf.Repeat(_viewSeat + dir * speed * Time.unscaledDeltaTime, SeatCount);
         }
 
@@ -312,7 +313,7 @@ namespace PocketHex.Gameplay
             if (mouse == null) return;
 
             // E — отменить набранный удар; новый набор только после отпускания кнопки мыши.
-            if (_charging && kb != null && kb.eKey.wasPressedThisFrame)
+            if (_charging && kb != null && Controls.Pressed(Control.CancelShot))
             {
                 _charging = false;
                 _power = 0f;
@@ -466,7 +467,7 @@ namespace PocketHex.Gameplay
             float dx = mouse.delta.ReadValue().x;
             if (Mathf.Abs(dx) < 0.01f || _camera == null) return;
             float speed = AimRadiansPerPixel * (GameSettings.MouseSensitivity / GameSettings.DefaultSensitivity);
-            if (kb != null && kb.shiftKey.isPressed) speed *= 0.25f;
+            if (kb != null && Controls.Held(Control.PreciseAim)) speed *= 0.25f;
             var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
             var tangent = new Vector2(-dir.y, dir.x);
             float side;

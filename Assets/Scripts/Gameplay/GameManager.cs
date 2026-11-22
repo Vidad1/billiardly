@@ -612,7 +612,7 @@ namespace PocketHex.Gameplay
         private void LateUpdate()
         {
             if (_match == null) return;
-            bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures;
+            bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures || CardController.InfoOpen; // Tab — курсор для наведения на карты
             if (Cursor.visible != show) Cursor.visible = show;
             // курсор захвачен: мышь крутит кий вокруг битка (ShotInput.TurnAim) и не упирается в края экрана
             var mode = show ? CursorLockMode.None : CursorLockMode.Locked;
@@ -661,13 +661,16 @@ namespace PocketHex.Gameplay
             if (_phase != Phase.Over) DrawTurnBanner();
             DrawToast();
             bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
+            // клавиши — из настроек управления (их можно переназначить)
+            string walk = $"{Controls.Name(Control.WalkLeft)}/{Controls.Name(Control.WalkRight)}";
+            string view = $"{Controls.Name(Control.CameraView)} — view  •  hold {Controls.Name(Control.CardsInfo)} — cards";
             string controls = Cards != null && Cards.ChoosingCard
                 ? Cards.PickingPocket
-                    ? "A/D — pick a pocket  •  Space — build the wall  •  Backspace — back  •  Tab — overview"
-                    : "A/D — choose a card  •  Space — play it  •  Enter — skip  •  Tab — overview"
+                    ? $"{walk} — pick a pocket  •  {Controls.Name(Control.CardPlay)} — build the wall  •  {Controls.Name(Control.PocketBack)} — back  •  {view}"
+                    : $"{walk} — choose a card  •  {Controls.Name(Control.CardPlay)} — play it  •  {Controls.Name(Control.CardsDone)} — skip  •  {view}"
                 : myTurn
-                    ? "A/D — walk around  •  Mouse — aim  •  LMB — shoot  •  E — cancel  •  Tab — overview" + SpeedUpHint
-                    : "A/D — walk around the table  •  Tab — overview" + SpeedUpHint;
+                    ? $"{walk} — walk around  •  Mouse — aim  •  LMB — shoot  •  {Controls.Name(Control.CancelShot)} — cancel  •  {view}" + SpeedUpHint
+                    : $"{walk} — walk around the table  •  {view}" + SpeedUpHint;
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white);
 
             DrawRound();
@@ -675,8 +678,8 @@ namespace PocketHex.Gameplay
             else if (Paused) DrawLeaveDialog();
         }
 
-        /// <summary>Пробел ускоряет катящиеся шары (только не в сети: там время у всех одно).</summary>
-        private string SpeedUpHint => Online ? "" : "  •  Space — speed up";
+        /// <summary>Shift (переназначается) ускоряет катящиеся шары — только не в сети: там время у всех одно.</summary>
+        private string SpeedUpHint => Online ? "" : $"  •  hold {Controls.Name(Control.SpeedUp)} — speed up";
 
         /// <summary>Esc в партии: пауза — Continue, Settings (громкость, музыка…), Leave match (с подтверждением).</summary>
         private bool _confirmLeave;
