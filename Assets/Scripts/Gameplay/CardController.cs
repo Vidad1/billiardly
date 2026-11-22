@@ -296,12 +296,17 @@ namespace PocketHex.Gameplay
         private IEnumerator BotWindow(PlayerInfo bot, float delay)
         {
             for (float t = 0f; t < delay && !_hurryBots; t += Time.deltaTime) yield return null;
-            int played = 0;
-            foreach (var card in BotChooseCards(bot))
+            for (int round = 0; round < 2; round++) // a second look only after Steal (it doesn't use up the turn's card)
             {
-                if (!_windowOpen || played >= 1) break; // at most one card per turn
-                int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
-                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) played++;
+                CardId? played = null;
+                foreach (var card in BotChooseCards(bot))
+                {
+                    if (!_windowOpen) break;
+                    int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
+                    if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) { played = card; break; } // at most one card per turn
+                }
+
+                if (played != CardId.Steal) break;
             }
 
             _done.Add(bot.Id);

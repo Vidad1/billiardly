@@ -263,6 +263,7 @@ namespace PocketHex.Gameplay
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
             bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // the walk keys are choosing a card now
+            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall); // camera arrows: higher / lower
             if (human && !cardsBusy) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
             if (Watching && !cardsBusy) SlideView(kb);
@@ -407,6 +408,7 @@ namespace PocketHex.Gameplay
         private void StepSeat(int dir)
         {
             int next = ((Mathf.RoundToInt(_seatPos) + dir) % SeatCount + SeatCount) % SeatCount;
+            if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, Margin, SeatLayout.Evaluate(_table.Table, SeatCount, Margin, next).Position, _allowedSide)) return; // Bad Angle
             if (_game.Submit(new ChangeSeatCommand(_player.Id, next)))
             {
                 _seatTarget = next;
@@ -577,10 +579,18 @@ namespace PocketHex.Gameplay
                 if (t < best) { best = t; hit = b; }
             }
 
-            if (hit == null) return;
+            if (hit == null)
+            {
+                end = cuePos + dir * best; // nothing in the way: the line goes all the way to the cushion
+                return;
+            }
+
             var contact = cuePos + dir * best;
-            end = contact;
             var ballPos = _table.ToTable(hit.transform.position);
+            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
+            var toBall = ballPos - cuePos;
+            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
+            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
             var push = (ballPos - contact).normalized;
             float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
             var to = ballPos + push * len;

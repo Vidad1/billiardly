@@ -648,7 +648,7 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             // the music stops while the pause is open (it plays in the settings window — to hear the volume sliders)
-            Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && !_settingsOpen && (_panel == null || !_panel.IsOpen);
+            Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && (_panel == null || !_panel.IsOpen); // quieter in the pause and the settings
             if (!Active) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
@@ -854,20 +854,22 @@ namespace PocketHex.Gameplay
                 if (_settingsOpen) return; // the settings window (uGUI) is open
 
                 bool showCode = Online && !string.IsNullOrEmpty(_net.Code);
-                var r = Gui.Centered(320, showCode ? 290 : 220);
+                var r = Gui.Centered(320, showCode ? 340 : 270);
                 Gui.Card(r, Gui.Panel, 18f);
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f)))
                 {
                     _settingsOpen = true;
-                    SettingsPanel.Open(() =>
-                    {
-                        _settingsOpen = false;
-                        _settingsClosedFrame = Time.frameCount;
-                    });
+                    SettingsPanel.Open(OnPanelClosed);
                 }
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Main menu", new Color(0.3f, 0.5f, 0.8f)))
+                // the rules and all the cards — to read them while waiting in the room
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Game rules", new Color(0.62f, 0.45f, 0.8f)))
+                {
+                    _settingsOpen = true;
+                    RulesPanel.Open(OnPanelClosed);
+                }
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 214, r.width - 60, 40), "Main menu", new Color(0.3f, 0.5f, 0.8f)))
                 {
                     if (Online) GameSession.Instance.LeaveOnline();
                     else GameSession.GoToMenu();
@@ -876,10 +878,17 @@ namespace PocketHex.Gameplay
                 // the room code — under the button: for friends to join (C or the button — copy)
                 if (showCode)
                 {
-                    Gui.Text(new Rect(r.x, r.y + 214, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
-                    if (Gui.CartoonButton(new Rect(r.x + 90, r.y + 246, r.width - 180, 30), "Copy", new Color(0.55f, 0.55f, 0.6f))) CopyCode();
+                    Gui.Text(new Rect(r.x, r.y + 264, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
+                    if (Gui.CartoonButton(new Rect(r.x + 90, r.y + 296, r.width - 180, 30), "Copy", new Color(0.55f, 0.55f, 0.6f))) CopyCode();
                 }
             }
+        }
+
+        /// <summary>The settings or the rules window (opened from the pause) closed — back to the pause.</summary>
+        private void OnPanelClosed()
+        {
+            _settingsOpen = false;
+            _settingsClosedFrame = Time.frameCount;
         }
 
         /// <summary>By the table: which mode the next match is in, and how to switch it (Z — only the host).</summary>
@@ -914,7 +923,7 @@ namespace PocketHex.Gameplay
             var lobby = _net.Lobby;
             var members = lobby.members;
             bool match = lobby.matchRunning;
-            var r = new Rect(16, 16, 320, 16 + members.Count * 30 + (match ? 28 : 0));
+            var r = new Rect(16, 16, 400, 16 + members.Count * 30 + (match ? 28 : 0));
             Gui.Card(r, Gui.Panel, 12f, 2f);
             float y = r.y + 8;
             if (match)
@@ -927,7 +936,9 @@ namespace PocketHex.Gameplay
             {
                 Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
                 string who = m.name + (IsHostMember(m) ? " (host)" : "");
-                Gui.Text(new Rect(r.x + 32, y, r.width - 110, 30), who, 17, Gui.Ink);
+                Gui.Text(new Rect(r.x + 32, y, 190, 30), who, 17, Gui.Ink);
+                if (m.money >= 0) // everyone's money, next to the nickname
+                    Gui.Text(new Rect(r.x + 222, y, 96, 30), $"${m.money:N0}", 15, new Color(0.25f, 0.55f, 0.25f));
                 string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score
                     : m.ready ? (lobby.teamMode && m.team >= 0 ? lobby.TeamName(m.team) : "ready") : "";
                 Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);

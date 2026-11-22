@@ -343,13 +343,14 @@ namespace PocketHex.Gameplay
             table.Effects = effects;
             _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
             _input.SetCardEffects(_mods.Trajectory, _mods.InvertAim, _mods.AllowedSide);
+            _fx.SetPocketScale(_mods.PocketScale); // before the walls: a wall is as wide as the (widened) mouth
             _fx.SetWalls(_mods.WallMask);
             _fx.SetMagnet(_mods.MagnetPockets);
-            _fx.SetPocketScale(_mods.PocketScale);
             // fog and the Bad Angle walls: on the shooter's screen; online the others watch the table as usual
             bool shooterHere = shooter != null && (!Online || shooter == LocalPlayer);
             _fx.SetFog(_mods.Fog && shooterHere);
             _fx.SetSideWalls(_mods.AllowedSide, config.seatMargin, shooterHere);
+            if (tableCamera != null) tableCamera.OverviewLocked = _mods.AllowedSide >= 0 && shooterHere && !shooter.IsBot; // Bad Angle: no top view for the shooter
             PocketHex.Gameplay.BotBrain.AllowedSide = _mods.AllowedSide;
         }
 
@@ -925,7 +926,8 @@ namespace PocketHex.Gameplay
             Gui.OutlinedLabel(new Rect(0, 186, Gui.Width, 60), _toast, size, _toastColor);
         }
 
-        private void DrawStandingRows(Rect r)
+        /// <summary>The standings; returns where the last row ends (y).</summary>
+        private float DrawStandingRows(Rect r)
         {
             int place = 1;
             float y = r.y + 70;
@@ -949,7 +951,7 @@ namespace PocketHex.Gameplay
                     place++;
                 }
 
-                return;
+                return y - 6;
             }
 
             foreach (var p in _match.Standings)
@@ -960,6 +962,8 @@ namespace PocketHex.Gameplay
                 y += 40;
                 place++;
             }
+
+            return y - 6;
         }
 
         private void DrawResults()
@@ -971,10 +975,11 @@ namespace PocketHex.Gameplay
                 ? winners.Count == _roster.Count ? "Draw!" : $"{_roster.TeamNames[winners[0].Team]} wins!"
                 : winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
             Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, Color.white);
-            DrawStandingRows(r);
-            if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, r.yMax - 100, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f));
-
+            float rowsBottom = DrawStandingRows(r);
             float by = r.yMax - 66;
+            // the reward — centered, exactly halfway between the last player and the top of the buttons
+            if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, (rowsBottom + by) / 2f - 15f, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f), TextAnchor.MiddleCenter);
+
             if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Back to room", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
             if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
         }

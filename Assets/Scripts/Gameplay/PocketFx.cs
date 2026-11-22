@@ -58,6 +58,7 @@ namespace PocketHex.Gameplay
                 bool on = (mask & (1 << i)) != 0;
                 if (on && _walls[i] == null) _walls[i] = CreateWall(i, _brickMat, "BrickWall_" + i);
                 if (_walls[i] != null) _walls[i].SetActive(on);
+                if (_walls[i] != null && on) PlaceWall(_walls[i], i); // Big Pockets: between the pulled-back jaws
             }
         }
 
@@ -109,6 +110,20 @@ namespace PocketHex.Gameplay
             }
 
             return go;
+        }
+
+        /// <summary>A placed brick wall follows the mouth (Big Pockets moves the jaws apart).</summary>
+        private void PlaceWall(GameObject go, int pocket)
+        {
+            var (center, along, width) = TablePhysics.WallGeometry(_table.Table, pocket, _pocketTarget);
+            float length = width - 0.006f;
+            go.transform.position = _table.ToWorld(center, WallHeight / 2f);
+            go.transform.rotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
+            var sc = go.transform.localScale;
+            go.transform.localScale = new Vector3(length, sc.y, sc.z);
+            var block = new MaterialPropertyBlock();
+            block.SetVector("_BaseMap_ST", new Vector4(length / 0.15f, 1f, 0f, 0f));
+            go.GetComponent<MeshRenderer>().SetPropertyBlock(block);
         }
 
         // ------------------------------------------------------------------ magnet light

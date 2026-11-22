@@ -437,7 +437,6 @@ namespace PocketHex.App
         private static readonly (string section, string keys, string action)[] FixedRows =
         {
             ("IN THE ROOM", "MOUSE", "look around"),
-            ("IN THE ROOM", "MOUSE WHEEL", "camera higher / lower (two fingers on a touchpad)"),
             ("IN THE ROOM", "ESC", "pause (and the room code online)"),
             ("AT THE TABLE", "MOUSE", "turn the cue"),
             ("AT THE TABLE", "HOLD LEFT CLICK", "charge the shot, release to shoot"),

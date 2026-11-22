@@ -157,6 +157,26 @@ namespace PocketHex.UI
             GUI.Label(r, text, _paragraph);
         }
 
+        /// <summary>A paragraph that always fits its rect: the font gets smaller (down to minSize) until the wrapped text fits.</summary>
+        public static void ParagraphFit(Rect r, string text, int fontSize, int minSize, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            if (_paragraph == null)
+            {
+                _paragraph = PlainLabel();
+                _paragraph.wordWrap = true;
+            }
+
+            _paragraph.fontStyle = FontStyle.Normal;
+            int size = fontSize;
+            for (; size > minSize; size--)
+            {
+                _paragraph.fontSize = size;
+                if (_paragraph.CalcHeight(new GUIContent(text), r.width) <= r.height) break;
+            }
+
+            Paragraph(r, text, size, color, anchor);
+        }
+
         /// <summary>A cartoon button. Returns true when pressed.</summary>
         public static bool CartoonButton(Rect r, string text, Color fill)
         {

@@ -400,6 +400,7 @@ namespace PocketHex.Net
         }
 
         private int _myTeam = -1;
+        private int _sentMoney = int.MinValue;
 
         /// <summary>Host: team mode on / off (Z at the table). Everyone's readiness is reset — the teams are picked again.</summary>
         public void SetTeamMode(bool on)
@@ -456,11 +457,13 @@ namespace PocketHex.Net
             public float startSeat;
             public int team = -1;
             public string authId;
+            public int money = -1;
         }
 
         private MemberState CurrentState() => new MemberState
         {
             name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat, team = _myTeam,
+            money = PocketHex.App.ProfileStore.Current != null ? PocketHex.App.ProfileStore.Current.money : -1,
             authId = AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "",
         };
 
@@ -476,6 +479,7 @@ namespace PocketHex.Net
             var m = Lobby.Join(clientId, s.name, s.look);
             if (m == null) return; // no free slots (the session lets in at most 4 anyway)
             m.authId = s.authId ?? "";
+            m.money = s.money;
             Lobby.SetReady(clientId, s.ready, s.startSeat, s.team);
         }
 
@@ -632,6 +636,14 @@ namespace PocketHex.Net
             {
                 LostConnection("Couldn't join the room.");
                 return;
+            }
+
+            // money changed (roulette, a won match) — the others see the new amount next to the nickname
+            int money = PocketHex.App.ProfileStore.Current != null ? PocketHex.App.ProfileStore.Current.money : -1;
+            if (money != _sentMoney)
+            {
+                _sentMoney = money;
+                PushState();
             }
 
             float now = Time.unscaledTime;

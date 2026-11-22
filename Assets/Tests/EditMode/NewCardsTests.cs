@@ -171,7 +171,7 @@ namespace PocketHex.Tests
             var spec = ScriptableObject.CreateInstance<TableSettings>();
             float half = spec.sidePocketMouth / 2f, r = spec.ballRadius;
             Object.DestroyImmediate(spec);
-            float offset = half + r * 0.3f; // hits the cushion right beside the jaw
+            float offset = half - r * 0.5f; // hits the normal jaw; the pulled-back jaws (×1.3) let it through
             Assert.IsFalse(RollIntoSidePocket(offset, 1f), "a normal pocket misses it");
             Assert.IsTrue(RollIntoSidePocket(offset, 1.3f), "a big pocket takes it");
         }

@@ -226,11 +226,11 @@ namespace PocketHex.Core
                 CardId.BigPockets => ("Big Pockets", CardKind.Buff, $"All pockets grow {Math.Round(v * 100f):0}% wider."),
                 CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim and Shaky Hands this turn."),
                 CardId.BallInHand => ("Ball in Hand", CardKind.Buff, "Place the cue ball anywhere on the table."),
-                CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent's hand."),
+                CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent. You may still play a card."),
                 CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
                 CardId.MouseInverse => ("Mouse Inverse", CardKind.Debuff, "The mouse turns the cue the other way."),
                 CardId.TinyPockets => ("Tiny Pockets", CardKind.Debuff, $"All pockets get {Math.Round(v * 100f):0}% narrower."),
-                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "Rope barriers at the corners: the shooter can't walk off their side of the table."),
+                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "The shooter can't walk off their side of the table."),
                 _ => (t.card.ToString(), CardKind.Buff, ""),
             };
             return new CardDefinition(t.card, name, text, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, v, t.draftWeight, t.enabled);
@@ -563,7 +563,7 @@ namespace PocketHex.Core
             if (kind == CardKind.Buff ? player != shooter && !IsTeammate(player, shooter) : player == shooter) return false;
             if (kind == CardKind.Debuff && IsTeammate(player, shooter)) return false; // no debuffs on your own team
             if (ShotModifiers.Steadied(card) && _effects.Any(e => e.Target == shooter && e.Card == CardId.SteadyHands)) return false;
-            if (card == CardId.Steal && !StealVictims(player).Any()) return false;
+            if (card == CardId.Steal && (!StealVictims(player).Any() || _stoleThisTurn.Contains(player))) return false; // one Steal per turn
             // Only Extra Time, Hurry Up and Long Sight stack. Other identical effects don't:
             // a second x2, a second Weak Arm etc. can't be played while the first is active.
             return CardCatalog.Get(card).Stacks || !_effects.Any(e => e.Target == shooter && e.Card == card);
@@ -574,7 +574,13 @@ namespace PocketHex.Core
         private readonly HashSet<PlayerId> _playedThisTurn = new HashSet<PlayerId>();
 
         /// <summary>Start of a turn: everyone may play one card again.</summary>
-        public void StartTurn() => _playedThisTurn.Clear();
+        public void StartTurn()
+        {
+            _playedThisTurn.Clear();
+            _stoleThisTurn.Clear();
+        }
+
+        private readonly HashSet<PlayerId> _stoleThisTurn = new HashSet<PlayerId>();
 
         /// <summary>The player already played a card this turn (more than one per turn isn't allowed).</summary>
         public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
@@ -586,7 +592,9 @@ namespace PocketHex.Core
             if (card == CardId.BrickWall && (pocket < 0 || pocket > 5)) return false;
             if (card == CardId.BadAngle && (pocket < 0 || pocket > 3)) return false;
             _hands[player].Remove(card);
-            _playedThisTurn.Add(player);
+            // Steal doesn't use up the turn's card: after stealing the player may still play one (the stolen one too)
+            if (card != CardId.Steal) _playedThisTurn.Add(player);
+            else _stoleThisTurn.Add(player);
 
             var def = CardCatalog.Get(card);
             _plays++;

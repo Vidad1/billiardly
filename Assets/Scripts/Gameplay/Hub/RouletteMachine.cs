@@ -196,14 +196,32 @@ namespace PocketHex.Gameplay
             tm.alignment = TextAlignment.Center;
             tm.fontStyle = FontStyle.Bold;
             tm.color = color;
-            go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            go.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(tm.font);
             return tm;
         }
+
+        private static Material _labelMat;
+
+        /// <summary>
+        /// The font's own material draws on top of everything (the GUI text shader ignores depth) — the digits showed through objects.
+        /// A copy with a normal depth test is hidden behind things like any other object.
+        /// </summary>
+        private static Material LabelMaterial(Font font)
+        {
+            if (_labelMat != null) return _labelMat;
+            _labelMat = new Material(font.material) { name = "RouletteLabel" };
+            _labelMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+            return _labelMat;
+        }
+
+        /// <summary>Any bet button: the result on the screen gives way to the bet at once.</summary>
+        private void ClearMessage() => _messageUntil = 0f;
 
         private void ChangeBet(int dir)
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
             UpdateScreen();
         }
@@ -212,6 +230,7 @@ namespace PocketHex.Gameplay
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.MinBet;
             UpdateScreen();
         }
@@ -220,6 +239,7 @@ namespace PocketHex.Gameplay
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.AddBet(_bet, amount, ProfileStore.Current.money);
             UpdateScreen();
         }
@@ -357,7 +377,7 @@ namespace PocketHex.Gameplay
             }
 
             _message = screen;
-            _messageUntil = Time.time + 3f;
+            _messageUntil = Time.time + 2f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
             _spinning = false;
             UpdateScreen();

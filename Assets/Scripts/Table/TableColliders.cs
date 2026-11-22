@@ -99,9 +99,10 @@ namespace PocketHex.Table
         }
 
         /// <summary>Pocket "mouths" in the same order as PocketCenters. The bot is better off aiming here than at the pocket center behind the corner.</summary>
-        public static PocketMouth[] PocketMouths(TableSettings s)
+        /// <param name="scale">pocket width multiplier (Big / Tiny Pockets): the jaws are where Cushions(s, scale) ends the cushions</param>
+        public static PocketMouth[] PocketMouths(TableSettings s, float scale = 1f)
         {
-            float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut, side = s.sidePocketMouth / 2f, r = s.ballRadius;
+            float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut * scale, side = s.sidePocketMouth / 2f * scale, r = s.ballRadius;
             PocketMouth Corner(float sx, float sz) => new PocketMouth(
                 new Vector2(sx * (hx - cut / 2f), sz * (hz - cut / 2f)),
                 new Vector2(sx * (hx - cut), sz * hz),

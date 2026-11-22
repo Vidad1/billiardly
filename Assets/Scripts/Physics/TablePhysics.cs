@@ -206,7 +206,6 @@ namespace PocketHex.Simulation
             _time += dt;
 
             DetectCushionContacts();
-            if (ShotInProgress && PocketScale > 1.001f) CheckWidePockets();
             CheckPockets();
 
             if (_stepEvents.Count > 0)
@@ -254,34 +253,6 @@ namespace PocketHex.Simulation
 
         // ------------------------------------------------------------------ pocket size (Big Pockets / Tiny Pockets)
 
-        /// <summary>
-        /// Big Pockets: a moving object ball or cue ball that touches a cushion near a pocket mouth — within the widened mouth —
-        /// drops in, as if the jaws had moved apart. Pockets behind a wall don't grow.
-        /// </summary>
-        private void CheckWidePockets()
-        {
-            float r = table.ballRadius, eps = 0.012f; // PhysX bounces a ball up to its contact offset (1 cm) before it touches
-            var mouths = TableColliders.PocketMouths(table);
-            var pockets = TableColliders.PocketCenters(table);
-            foreach (var b in _balls)
-            {
-                if (b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
-                var p = ToTable(b.transform.position);
-                bool atCushion = Mathf.Abs(p.x) >= table.HalfLength - r - eps || Mathf.Abs(p.y) >= table.HalfWidth - r - eps;
-                if (!atCushion) continue;
-                for (int i = 0; i < mouths.Length; i++)
-                {
-                    if ((_effects.WallMask & (1 << i)) != 0) continue;
-                    var mid = (mouths[i].JawA + mouths[i].JawB) / 2f;
-                    float half = Vector2.Distance(mouths[i].JawA, mouths[i].JawB) / 2f;
-                    if (Vector2.Distance(p, mid) > half * PocketScale * 1.12f) continue; // a bit more: the pulled-back cushion ends are the real edge
-                    b.SendToPocket(i, ToWorld(pockets[i], -table.ballRadius * 3f));
-                    _stepEvents.Add(new ShotEvent(ShotEventType.Pocketed, _time, b.Number, pocket: i));
-                    break;
-                }
-            }
-        }
-
         private float _jawScale = 1f;
 
         /// <summary>
@@ -306,9 +277,9 @@ namespace PocketHex.Simulation
         /// Wall in front of a pocket (table coordinates): stands in the pocket mouth between the jaws, slightly inside the table —
         /// so it doesn't go into the cushions or the pocket rim. width — the mouth width (jaw to jaw).
         /// </summary>
-        public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket)
+        public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket, float scale = 1f)
         {
-            var mouth = TableColliders.PocketMouths(spec)[pocket];
+            var mouth = TableColliders.PocketMouths(spec, Mathf.Max(1f, scale))[pocket]; // Big Pockets: between the pulled-back jaws
             var along = (mouth.JawB - mouth.JawA).normalized;
             var outward = new Vector2(-along.y, along.x);
             var mid = (mouth.JawA + mouth.JawB) / 2f;
@@ -323,6 +294,16 @@ namespace PocketHex.Simulation
                 bool on = (mask & (1 << i)) != 0;
                 var wall = FindWall(i, create: on);
                 if (wall != null && wall.gameObject.activeSelf != on) wall.gameObject.SetActive(on);
+                if (wall != null && on)
+                {
+                    // Big Pockets pulls the cushion ends back — the wall stands between the new jaws
+                    var (center, along, width) = WallGeometry(table, i, PocketScale);
+                    wall.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);
+                    wall.transform.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
+                    var size = wall.size;
+                    size.x = width + 0.02f;
+                    wall.size = size;
+                }
             }
         }
 

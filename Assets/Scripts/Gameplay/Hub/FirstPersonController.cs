@@ -73,17 +73,10 @@ namespace PocketHex.Gameplay
                 _yaw += d.x * sens;
                 _pitch = Mathf.Clamp(_pitch - d.y * sens * (GameSettings.InvertY ? -1f : 1f), -75f, 80f);
 
-                // the Input System brings scrolling to one scale: a wheel notch ≈ 1, a touchpad gives fractional values
-                float scroll = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > 0.001f)
-                    _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + scroll * EyeOffsetPerNotch, EyeOffsetMin, EyeOffsetMax);
             }
-            // arrow keys (CameraUp / CameraDown): the same height change as the wheel, works on any laptop
-            if (control)
-            {
-                int k = (Controls.Held(Control.CameraUp) ? 1 : 0) - (Controls.Held(Control.CameraDown) ? 1 : 0);
-                if (k != 0) _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + k * EyeOffsetKeySpeed * Time.deltaTime, EyeOffsetMin, EyeOffsetMax);
-            }
+
+            // the camera height doesn't change in the room (only at the pool table, with the arrows)
+            _eyeOffsetTarget = 0f;
             _eyeOffset = Mathf.MoveTowards(_eyeOffset, _eyeOffsetTarget, EyeOffsetSpeed * Time.deltaTime);
 
             if (_seated)
