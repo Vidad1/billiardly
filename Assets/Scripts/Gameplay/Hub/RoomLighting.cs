@@ -93,6 +93,7 @@ namespace PocketHex.Gameplay
             }
 
             if (GameObject.Find(RootName) == null) Build(null);
+            CandleFlame.Ensure(); // the candle on the dresser by the mirror burns
             RememberAmbient();
             Apply();
         }

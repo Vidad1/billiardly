@@ -92,7 +92,7 @@ namespace PocketHex.Gameplay
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
             // red dome button on the table, right of the console (for the player — −X): reset the bet to the minimum ($10)
-            DomeButton(baseConsole + new Vector3(-0.39f, -0.065f, 0.06f));
+            DomeButton(HubLayout.BetRed + new Vector3(-0.36f, 0.004f, 0f)); // in the free felt strip next to the red field
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
@@ -104,13 +104,32 @@ namespace PocketHex.Gameplay
             UpdateScreen();
         }
 
-        /// <summary>A round red dome on a dark base, lying on the table: resets the bet to the minimum.</summary>
+        /// <summary>A big round red dome with a white cross on a dark base, lying on the table: resets the bet to the minimum.</summary>
         private void DomeButton(Vector3 tableSpot)
         {
-            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.006f, 0f), new Vector3(0.09f, 0.006f, 0.09f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
-            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.012f, 0f), new Vector3(0.075f, 0.05f, 0.075f), new Color(0.88f, 0.16f, 0.14f),
+            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.007f, 0f), new Vector3(0.125f, 0.007f, 0.125f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
+            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.014f, 0f), new Vector3(0.105f, 0.07f, 0.105f), new Color(0.88f, 0.16f, 0.14f),
                 $"Reset bet to ${RouletteRules.MinBet}", PrimitiveType.Sphere);
             dome.OnUse = ResetBet;
+            // a white cross on top of the dome (two flat bars, 45°) — part of the button, it lights up with it
+            var top = tableSpot + new Vector3(0f, 0.014f + 0.035f, 0f);
+            var bars = new System.Collections.Generic.List<Renderer>(dome.Highlight);
+            foreach (float yaw in new[] { 45f, -45f })
+            {
+                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = "RouletteResetCross";
+                Destroy(bar.GetComponent<Collider>());
+                bar.transform.SetParent(dome.transform, true);
+                bar.transform.position = top + new Vector3(0f, -0.002f, 0f);
+                bar.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                bar.transform.localScale = Vector3.Scale(new Vector3(0.06f, 0.008f, 0.014f), new Vector3(1f / 0.105f, 1f / 0.07f, 1f / 0.105f));
+                var r = bar.GetComponent<MeshRenderer>();
+                r.material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                r.material.SetColor("_BaseColor", Color.white);
+                bars.Add(r);
+            }
+
+            dome.Highlight = bars.ToArray();
         }
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
