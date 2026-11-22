@@ -57,8 +57,17 @@ namespace PocketHex.Core
         /// <summary>Эффект складывается, если сыграть карту ещё раз (остальные — нельзя, пока действует первая).</summary>
         public readonly bool Stacks;
 
+        /// <summary>Сила эффекта (что значит — зависит от карты, см. CardTuning.Value). 0 — у карты нет числа.</summary>
+        public readonly float Value;
+
+        /// <summary>Вес при раздаче: 1 — обычная частота, 0.5 — выпадает вдвое реже, 0 — не выпадает.</summary>
+        public readonly float DraftWeight;
+
+        /// <summary>Карта участвует в раздаче (выключенная не выпадает, но уже взятую можно сыграть).</summary>
+        public readonly bool Enabled;
+
         public CardDefinition(CardId id, string name, string description, CardKind kind, int turns,
-            bool oneShot = false, int maxPerGame = 0, bool stacks = false)
+            bool oneShot = false, int maxPerGame = 0, bool stacks = false, float value = 0f, float draftWeight = 1f, bool enabled = true)
         {
             Id = id;
             Name = name;
@@ -68,6 +77,9 @@ namespace PocketHex.Core
             OneShot = oneShot;
             MaxPerGame = maxPerGame;
             Stacks = stacks;
+            Value = value;
+            DraftWeight = draftWeight;
+            Enabled = enabled;
         }
 
         public string DurationText => OneShot ? "1 SHOT" : Turns switch
@@ -82,31 +94,114 @@ namespace PocketHex.Core
     }
 
     /// <summary>Набор карт: 5 баффов и 6 дебаффов.</summary>
+    /// <summary>
+    /// Настраиваемые числа одной карты (баланс). Значения по умолчанию — в CardCatalog.Defaults;
+    /// в игре их подменяет ассет Resources/Balance/CardBalance (инспектор) или Developer mode.
+    /// </summary>
+    [Serializable]
+    public sealed class CardTuning
+    {
+        public CardId card;
+        [UnityEngine.Tooltip("Выпадает при раздаче. Выключенная карта не выпадает (уже взятую сыграть можно).")]
+        public bool enabled = true;
+        [UnityEngine.Tooltip("Частота при раздаче: 1 — обычно, 0.5 — вдвое реже, 2 — вдвое чаще.")]
+        [UnityEngine.Min(0f)] public float draftWeight = 1f;
+        [UnityEngine.Tooltip("Сколько ходов цели действует. −1 — вся игра, 0 — сразу (Skip Turn).")]
+        [UnityEngine.Min(-1)] public int turns = 1;
+        [UnityEngine.Tooltip("Действует только на один удар, а не на весь ход.")]
+        public bool oneShot;
+        [UnityEngine.Tooltip("Сколько раз игрок может получить карту за игру. 0 — без ограничений.")]
+        [UnityEngine.Min(0)] public int maxPerGame;
+        [UnityEngine.Tooltip("Повторный розыгрыш складывается (×2). Иначе вторую нельзя сыграть, пока действует первая.")]
+        public bool stacks;
+        [UnityEngine.Tooltip("Сила эффекта. Long Sight — во сколько раз длиннее линия; Extra Time / Hurry Up — секунды; " +
+                             "Weak Arm — доля силы удара (0.3 = на 70% слабее); Shaky Hands — размах дрожи, градусы; " +
+                             "Double Points — множитель очков; Magnet Pockets — притяжение луз, м/с². У остальных не используется.")]
+        public float value;
+
+        public CardTuning Clone() => (CardTuning)MemberwiseClone();
+    }
+
+    /// <summary>Набор карт: 5 баффов и 6 дебаффов. Числа — из CardTuning (по умолчанию — Defaults).</summary>
     public static class CardCatalog
     {
-        public static readonly IReadOnlyList<CardDefinition> All = new[]
+        /// <summary>Баланс по умолчанию (если ассета нет — например, в тестах).</summary>
+        public static IReadOnlyList<CardTuning> Defaults => new[]
         {
-            new CardDefinition(CardId.LongSight, "Long Sight", "Your aim line is twice as long.", CardKind.Buff, CardDefinition.WholeGame,
-                maxPerGame: 2, stacks: true),
-            new CardDefinition(CardId.ExtraTime, "Extra Time", "+5 seconds for every shot.", CardKind.Buff, CardDefinition.WholeGame,
-                maxPerGame: 2, stacks: true),
-            new CardDefinition(CardId.MagnetPockets, "Magnet Pockets", "Pockets pull in balls that roll close.", CardKind.Buff, 1, oneShot: true),
-            new CardDefinition(CardId.SafetyNet, "Safety Net", "No penalty when the cue ball drops.", CardKind.Buff, CardDefinition.WholeGame,
-                maxPerGame: 1),
-            new CardDefinition(CardId.DoublePoints, "Double Points", "Balls you pot are worth double.", CardKind.Buff, 1, oneShot: true),
-
-            new CardDefinition(CardId.BlindAim, "Blind Aim", "The shooter has no aim line.", CardKind.Debuff, 1),
-            new CardDefinition(CardId.WeakArm, "Weak Arm", "Shooter's shots are 70% weaker.", CardKind.Debuff, 2),
-            new CardDefinition(CardId.ShakyHands, "Shaky Hands", "Shooter's aim wobbles.", CardKind.Debuff, 1),
-            new CardDefinition(CardId.HurryUp, "Hurry Up", "Shooter gets 3 seconds less per shot.", CardKind.Debuff, CardDefinition.WholeGame,
-                maxPerGame: 2, stacks: true),
-            new CardDefinition(CardId.SkipTurn, "Skip Turn", "The shooter skips this turn.", CardKind.Debuff, 0),
-            new CardDefinition(CardId.BrickWall, "Brick Wall", "Block one pocket with a wall.", CardKind.Debuff, 1),
+            new CardTuning { card = CardId.LongSight, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 2f },
+            new CardTuning { card = CardId.ExtraTime, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 5f },
+            new CardTuning { card = CardId.MagnetPockets, turns = 1, oneShot = true, value = 4f },
+            new CardTuning { card = CardId.SafetyNet, turns = CardDefinition.WholeGame, maxPerGame = 1 },
+            new CardTuning { card = CardId.DoublePoints, turns = 1, oneShot = true, value = 2f },
+            new CardTuning { card = CardId.BlindAim, turns = 1 },
+            new CardTuning { card = CardId.WeakArm, turns = 2, value = 0.3f },
+            new CardTuning { card = CardId.ShakyHands, turns = 1, value = 2.5f },
+            new CardTuning { card = CardId.HurryUp, turns = CardDefinition.WholeGame, maxPerGame = 2, stacks = true, value = 3f },
+            new CardTuning { card = CardId.SkipTurn, turns = 0, draftWeight = 0.4f }, // самая сильная — выпадает реже остальных
+            new CardTuning { card = CardId.BrickWall, turns = 1 },
         };
 
-        private static readonly Dictionary<CardId, CardDefinition> ById = All.ToDictionary(c => c.Id);
+        private static IReadOnlyList<CardDefinition> _all;
+        private static Dictionary<CardId, CardDefinition> _byId;
 
-        public static CardDefinition Get(CardId id) => ById[id];
+        public static IReadOnlyList<CardDefinition> All
+        {
+            get
+            {
+                if (_all == null) Configure(null);
+                return _all;
+            }
+        }
+
+        public static CardDefinition Get(CardId id)
+        {
+            if (_byId == null) Configure(null);
+            return _byId[id];
+        }
+
+        /// <summary>
+        /// Применить баланс. Карты, которых нет в списке (или null), берут значения по умолчанию.
+        /// В сети у всех должен быть одинаковый баланс — иначе матчи разойдутся.
+        /// </summary>
+        public static void Configure(IEnumerable<CardTuning> tuning)
+        {
+            var given = new Dictionary<CardId, CardTuning>();
+            if (tuning != null)
+                foreach (var t in tuning)
+                    if (t != null) given[t.card] = t;
+
+            var list = new List<CardDefinition>();
+            foreach (var d in Defaults)
+            {
+                var t = given.TryGetValue(d.card, out var g) ? g : d;
+                list.Add(Build(t));
+            }
+            _all = list;
+            _byId = list.ToDictionary(c => c.Id);
+        }
+
+        private static CardDefinition Build(CardTuning t)
+        {
+            float v = t.value;
+            var (name, kind, text) = t.card switch
+            {
+                CardId.LongSight => ("Long Sight", CardKind.Buff, $"Your aim line is {Times(v)} as long."),
+                CardId.ExtraTime => ("Extra Time", CardKind.Buff, $"+{v:0.#} seconds for every shot."),
+                CardId.MagnetPockets => ("Magnet Pockets", CardKind.Buff, "Pockets pull in balls that roll close. Not on the break."),
+                CardId.SafetyNet => ("Safety Net", CardKind.Buff, "No penalty when the cue ball drops."),
+                CardId.DoublePoints => ("Double Points", CardKind.Buff, Math.Abs(v - 2f) < 0.01f ? "Balls you pot are worth double." : $"Balls you pot are worth x{v:0.#}."),
+                CardId.BlindAim => ("Blind Aim", CardKind.Debuff, "The shooter has no aim line."),
+                CardId.WeakArm => ("Weak Arm", CardKind.Debuff, $"Shooter's shots are {Math.Round((1f - v) * 100f):0}% weaker."),
+                CardId.ShakyHands => ("Shaky Hands", CardKind.Debuff, "Shooter's aim wobbles."),
+                CardId.HurryUp => ("Hurry Up", CardKind.Debuff, $"Shooter gets {v:0.#} seconds less per shot."),
+                CardId.SkipTurn => ("Skip Turn", CardKind.Debuff, "The shooter skips this turn."),
+                CardId.BrickWall => ("Brick Wall", CardKind.Debuff, "Block one pocket with a wall."),
+                _ => (t.card.ToString(), CardKind.Buff, ""),
+            };
+            return new CardDefinition(t.card, name, text, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, v, t.draftWeight, t.enabled);
+        }
+
+        private static string Times(float v) => Math.Abs(v - 2f) < 0.01f ? "twice" : Math.Abs(v - 3f) < 0.01f ? "three times" : $"{v:0.#}x";
     }
 
     /// <summary>Действующий эффект карты: на кого, кто сыграл, сколько ходов цели осталось.</summary>
@@ -145,15 +240,18 @@ namespace PocketHex.Core
         /// <summary>Лузы, закрытые стенкой (биты 0..5).</summary>
         public int WallMask;
 
+        /// <summary>Притяжение луз, м/с² (Magnet Pockets; 0 — нет).</summary>
+        public float MagnetPull;
+
         public static readonly ShotModifiers None = new ShotModifiers();
 
-        // Сила эффектов — здесь, чтобы баланс правился в одном месте.
-        public const float LongSightScale = 2f;
-        public const float ExtraTimeSeconds = 5f;
-        public const float WeakArmScale = 0.3f;   // на 70% слабее
+        // Сила эффектов — из баланса карт (CardTuning.value), см. CardCatalog.
+        public static float LongSightScale => CardCatalog.Get(CardId.LongSight).Value;
+        public static float ExtraTimeSeconds => CardCatalog.Get(CardId.ExtraTime).Value;
+        public static float WeakArmScale => CardCatalog.Get(CardId.WeakArm).Value;
         public const float MinPowerScale = 0.1f;
-        public const float ShakyDegrees = 2.5f;
-        public const float HurryUpSeconds = 3f;
+        public static float ShakyDegrees => CardCatalog.Get(CardId.ShakyHands).Value;
+        public static float HurryUpSeconds => CardCatalog.Get(CardId.HurryUp).Value;
 
         public static ShotModifiers From(IEnumerable<CardEffect> effects)
         {
@@ -166,9 +264,12 @@ namespace PocketHex.Core
                 {
                     case CardId.LongSight: m.AimLineScale *= LongSightScale; break;
                     case CardId.ExtraTime: m.TimeBonusSeconds += ExtraTimeSeconds; break;
-                    case CardId.MagnetPockets: m.MagnetPockets = true; break;
+                    case CardId.MagnetPockets:
+                        m.MagnetPockets = true;
+                        m.MagnetPull = Math.Max(m.MagnetPull, CardCatalog.Get(CardId.MagnetPockets).Value);
+                        break;
                     case CardId.SafetyNet: m.FoulShield = true; break;
-                    case CardId.DoublePoints: m.PointsMultiplier *= 2; break;
+                    case CardId.DoublePoints: m.PointsMultiplier *= Math.Max(1, (int)Math.Round(CardCatalog.Get(CardId.DoublePoints).Value)); break;
                     case CardId.BlindAim: blind = true; break;
                     case CardId.WeakArm: m.PowerScale *= WeakArmScale; break;
                     case CardId.ShakyHands: m.AimWobbleDegrees += ShakyDegrees; break;
@@ -192,7 +293,8 @@ namespace PocketHex.Core
         /// <param name="allowed">Какие карты ещё могут выпасть этому игроку (лимит за игру); null — все.</param>
         public static List<CardId> Offer(Random rng, int count, Func<CardId, bool> allowed = null)
         {
-            bool Ok(CardDefinition c) => allowed == null || allowed(c.Id);
+            // выключенные в балансе и с нулевым весом не выпадают
+            bool Ok(CardDefinition c) => c.Enabled && c.DraftWeight > 0f && (allowed == null || allowed(c.Id));
             var buffs = CardCatalog.All.Where(c => c.Kind == CardKind.Buff && Ok(c)).Select(c => c.Id).ToList();
             var debuffs = CardCatalog.All.Where(c => c.Kind == CardKind.Debuff && Ok(c)).Select(c => c.Id).ToList();
             var result = new List<CardId>(count);
@@ -202,7 +304,7 @@ namespace PocketHex.Core
                 var pool = (i % 2 == 0) == buffFirst ? buffs : debuffs;
                 if (pool.Count == 0) pool = buffs.Count > 0 ? buffs : debuffs;
                 if (pool.Count == 0) break;
-                int k = rng.Next(pool.Count);
+                int k = WeightedIndex(rng, pool);
                 result.Add(pool[k]);
                 pool.RemoveAt(k);
             }
@@ -215,6 +317,20 @@ namespace PocketHex.Core
             }
 
             return result;
+        }
+
+        /// <summary>Случайный индекс с учётом веса карты (DraftWeight): вес 0.4 — выпадает в 2.5 раза реже веса 1.</summary>
+        private static int WeightedIndex(Random rng, IReadOnlyList<CardId> pool)
+        {
+            double total = 0;
+            foreach (var id in pool) total += CardCatalog.Get(id).DraftWeight;
+            double roll = rng.NextDouble() * total;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                roll -= CardCatalog.Get(pool[i]).DraftWeight;
+                if (roll < 0) return i;
+            }
+            return pool.Count - 1;
         }
     }
 
@@ -324,10 +440,14 @@ namespace PocketHex.Core
 
         // ------------------------------------------------------------------ розыгрыш
 
+        /// <summary>Сейчас разбой (первый удар матча): Magnet Pockets на нём играть нельзя — пирамида и так рассыпется к лузам.</summary>
+        public bool BreakShot { get; set; }
+
         /// <summary>Может ли игрок сыграть карту на ход shooter: бафф — только сам, дебафф — только соперник.</summary>
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
             if (_playedThisTurn.Contains(player)) return false; // не больше одной карты за ход
+            if (card == CardId.MagnetPockets && BreakShot) return false;
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
             if (kind == CardKind.Buff ? player != shooter : player == shooter) return false;

@@ -205,6 +205,7 @@ namespace PocketHex.Gameplay
             // Новый ход: каждый снова может сыграть одну карту. Сбрасываем ДО проверки «есть ли что играть» —
             // иначе отметка с прошлого хода не давала окну открыться, и карту можно было сыграть только раз за игру.
             _cards.StartTurn();
+            _cards.BreakShot = _game.IsBreakShot; // на разбое магнит не играется
             if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
             _windowTurn = _game.Match.TurnNumber;
@@ -570,18 +571,16 @@ namespace PocketHex.Gameplay
             }).ToList();
             if (groups.Count == 0) return;
 
-            // только значки, без надписей — сразу под баннером хода, между таблицей счёта слева и «Round» справа
-            // (в один или два ряда, не выходя за края); цифра сверху — сколько ходов осталось, «×2» — сложились
-            const float side = 362f, y = 100f;
-            float room = Gui.Width - side * 2f;
-            const float icon = 32, igap = 12;
-            int perRow = Mathf.Max(1, Mathf.FloorToInt((room + igap) / (icon + igap)));
+            // только значки, без надписей — между баннером хода и плашкой «Round», слева направо;
+            // не помещаются в ряд — следующий ряд ниже (цифра сверху — сколько ходов осталось, «×2» — сложились)
+            var banner = GameManager.TurnBannerRect;
+            float left = banner.xMax + 18f, right = GameManager.RoundRect.x - 12f;
+            const float icon = 32, igap = 12, rowH = icon + 18;
+            int perRow = Mathf.Max(1, Mathf.FloorToInt((right - left + igap) / (icon + igap)));
             for (int i = 0; i < groups.Count; i++)
             {
                 int row = i / perRow, col = i % perRow;
-                int inRow = Mathf.Min(perRow, groups.Count - row * perRow);
-                float rowW = inRow * (icon + igap) - igap;
-                var r = new Rect((Gui.Width - rowW) / 2f + col * (icon + igap), y + row * (icon + 16), icon, icon);
+                var r = new Rect(left + col * (icon + igap), banner.y + 6f + row * rowH, icon, icon);
                 CardView.BadgeIcon(r, groups[i].effect, ByColor(groups[i].effect), groups[i].count);
             }
         }

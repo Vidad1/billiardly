@@ -29,7 +29,11 @@ namespace PocketHex.Core
         public readonly string Id;
         public readonly CosmeticSlot Slot;
         public readonly string Name;
-        public readonly int Price;
+        /// <summary>Цена в каталоге (до множителя цен из баланса).</summary>
+        public readonly int BasePrice;
+
+        /// <summary>Цена в магазине: цена каталога × множитель цен (баланс экономики).</summary>
+        public int Price => BasePrice <= 0 ? 0 : Math.Max(1, (int)Math.Round(BasePrice * EconomyRules.PriceMultiplier));
         public readonly string Color;
         public readonly string Model;
         public readonly string Special;
@@ -41,14 +45,14 @@ namespace PocketHex.Core
             Id = id;
             Slot = slot;
             Name = name;
-            Price = price;
+            BasePrice = price;
             Color = color;
             Model = model;
             Special = special;
             Shape = shape;
         }
 
-        public bool Free => Price <= 0;
+        public bool Free => BasePrice <= 0;
         public override string ToString() => $"{Slot}: {Name}{(Free ? "" : $" ${Price}")}";
     }
 
@@ -234,8 +238,9 @@ namespace PocketHex.Core
     [Serializable]
     public sealed class PlayerProfile
     {
-        public const int StartMoney = 10;
-        public const int WinReward = 300;
+        /// <summary>Деньги в новом профиле и награда за победу — из баланса экономики.</summary>
+        public static int StartMoney => EconomyRules.StartMoney;
+        public static int WinReward => EconomyRules.WinReward;
 
         public int money = StartMoney;
         public List<string> owned = new List<string>();

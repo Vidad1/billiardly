@@ -73,6 +73,8 @@ namespace PocketHex.Gameplay
         private readonly System.Random _rng = new System.Random();
         private bool _firstTurn = true;
         private bool _breakPending = true; // первый удар матча (разбой) ещё не сделан
+        /// <summary>Следующий удар — разбой пирамиды (первый удар матча).</summary>
+        public bool IsBreakShot => _breakPending;
         private ShotSimulator _simulator;
         private Coroutine _botRoutine;
         private CardController _cards;
@@ -126,6 +128,7 @@ namespace PocketHex.Gameplay
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
             _rules = config.ToRules();
+            PocketHex.Balance.BalanceSettings.Reapply(); // в сети — только баланс из ассетов (правки Developer mode — офлайн)
 
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);
@@ -325,7 +328,7 @@ namespace PocketHex.Gameplay
             _mods = shooter != null ? _cards.Cards.ModifiersFor(shooter.Id) : ShotModifiers.None;
             var effects = TableEffects.None;
             effects.PowerScale = _mods.PowerScale;
-            effects.PocketPull = _mods.MagnetPockets ? TablePhysics.MagnetPull : 0f;
+            effects.PocketPull = _mods.MagnetPockets ? _mods.MagnetPull : 0f; // сила — из баланса карт
             effects.WallMask = _mods.WallMask;
             table.Effects = effects;
             _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
@@ -712,11 +715,16 @@ namespace PocketHex.Gameplay
             if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Leave match", new Color(0.85f, 0.35f, 0.3f))) _confirmLeave = true;
         }
 
+        /// <summary>Баннер «чей ход» сверху посередине (тонкий: имя и секунды в одну строку).</summary>
+        public static Rect TurnBannerRect => new Rect((Gui.Width - 300f) / 2f, 14f, 300f, 40f);
+
+        /// <summary>Плашка номера круга в правом верхнем углу.</summary>
+        public static Rect RoundRect => new Rect(Gui.Width - 130f - 16f, 16f, 130f, 40f);
+
         /// <summary>Номер круга в правом верхнем углу.</summary>
         private void DrawRound()
         {
-            const float w = 130, h = 40;
-            var r = new Rect(Gui.Width - w - 16, 16, w, h);
+            var r = RoundRect;
             Gui.Card(r, Gui.Panel, 12f, 2f);
             Gui.Text(r, $"Round {_match.RoundNumber}", 20, Gui.Ink, TextAnchor.MiddleCenter);
         }
@@ -743,17 +751,17 @@ namespace PocketHex.Gameplay
         private void DrawTurnBanner()
         {
             var p = _match.Current;
-            const float w = 240, h = 54;
-            var r = new Rect((Gui.Width - w) / 2, 14, w, h);
-            Gui.Card(r, ColorOf(p), 18f);
+            var r = TurnBannerRect;
+            float w = r.width, h = r.height;
+            Gui.Card(r, ColorOf(p), 14f);
             string who = p.DisplayName;
-            int size = who.Length <= 9 ? 22 : who.Length <= 12 ? 18 : 15; // длинный ник — мельче, чтобы влез до таймера
-            Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 84, h), who, size, Color.white, TextAnchor.MiddleLeft);
+            int size = who.Length <= 12 ? 20 : 16; // длинный ник — мельче, чтобы влез до таймера
+            Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 76, h), who, size, Color.white, TextAnchor.MiddleLeft);
 
             // таймер: круглая плашка с секундами и полоска под баннером
             float t = Mathf.Max(0f, _turnTimeLeft);
-            var circle = new Rect(r.xMax - 64, r.y + 5, 52, 44);
-            Gui.Round(circle, Gui.Ink, 22f);
+            var circle = new Rect(r.xMax - 54, r.y + 4, 46, h - 8);
+            Gui.Round(circle, Gui.Ink, (h - 8) / 2f);
             Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
             string circleText = _phase switch
             {
@@ -762,7 +770,7 @@ namespace PocketHex.Gameplay
                 _ => "…",
             };
             if (_phase == Phase.CardWindow) tc = new Color(1f, 0.85f, 0.3f);
-            Gui.OutlinedLabel(circle, circleText, 24, tc);
+            Gui.OutlinedLabel(circle, circleText, 21, tc);
 
             if (_phase == Phase.CardWindow && _cards.WindowOpen)
                 Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), "Card time!", 17, new Color(1f, 0.88f, 0.4f));

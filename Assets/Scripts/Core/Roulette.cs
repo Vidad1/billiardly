@@ -16,8 +16,9 @@ namespace PocketHex.Core
     /// </summary>
     public static class RouletteRules
     {
-        public const int BetStep = 10;
-        public const int MinBet = 10;
+        /// <summary>Шаг ставки и минимальная ставка — из баланса экономики (по умолчанию $10).</summary>
+        public static int BetStep => EconomyRules.BetStep;
+        public static int MinBet => EconomyRules.BetStep;
 
         /// <summary>Порядок номеров на колесе (как в модели Room.fbx — сектор i против часовой от оси X колеса).</summary>
         public static readonly IReadOnlyList<int> WheelOrder = new[]
@@ -44,14 +45,14 @@ namespace PocketHex.Core
         public static int Payout(RouletteColor bet, int amount, int number)
         {
             if (amount <= 0 || ColorOf(number) != bet) return 0;
-            return bet == RouletteColor.Green ? amount * 36 : amount * 2;
+            return bet == RouletteColor.Green ? amount * EconomyRules.GreenPayout : amount * EconomyRules.RedBlackPayout;
         }
 
         /// <summary>Следующая ставка по кнопкам «−» / «+» (шаг $10, от $10 до всех денег).</summary>
         public static int StepBet(int bet, int direction, int money) => AddBet(bet, direction * BetStep, money);
 
         /// <summary>Быстрые кнопки +$100 / +$300 / +$500: прибавить к ставке, но не больше всех денег.</summary>
-        public static readonly IReadOnlyList<int> QuickAdds = new[] { 100, 300, 500 };
+        public static IReadOnlyList<int> QuickAdds => EconomyRules.QuickAdds;
 
         /// <summary>Ставка + amount (шаг $10), от $10 до всех денег.</summary>
         public static int AddBet(int bet, int amount, int money)

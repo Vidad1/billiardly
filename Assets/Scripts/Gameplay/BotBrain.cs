@@ -6,6 +6,7 @@ using System.Linq;
 using PocketHex.Core;
 using PocketHex.Simulation;
 using PocketHex.Table;
+using PocketHex.Balance;
 using UnityEngine;
 
 namespace PocketHex.Gameplay
@@ -42,12 +43,13 @@ namespace PocketHex.Gameplay
             public int TopChoices;   // из скольких лучших выбирать случайно
         }
 
-        private static Profile For(BotLevel level) => level switch
+        // числа уровней — из баланса бота (Resources/Balance/BotBalance, по умолчанию как раньше)
+        private static Profile For(BotLevel level)
         {
-            BotLevel.Easy => new Profile { AimErrorDegrees = 3.0f, PowerError = 0.22f, TopChoices = 3 },
-            BotLevel.Hard => new Profile { AimErrorDegrees = 0.35f, PowerError = 0.04f, TopChoices = 1 },
-            _ => new Profile { AimErrorDegrees = 1.2f, PowerError = 0.1f, TopChoices = 1 },
-        };
+            var t = BotTuning.Current;
+            var l = level switch { BotLevel.Easy => t.easy, BotLevel.Hard => t.hard, _ => t.medium };
+            return new Profile { AimErrorDegrees = l.aimErrorDegrees, PowerError = l.powerError, TopChoices = Mathf.Max(1, l.topChoices) };
+        }
 
         // ------------------------------------------------------------------ удары «на глаз»
 
@@ -55,9 +57,11 @@ namespace PocketHex.Gameplay
         /// Все удары в лузу «через призрачный шар»: точку, куда должен прийти биток, чтобы прицельный шар
         /// покатился в лузу. Без помех на пути, срез не больше ~75°. Отсортированы от лучшего.
         /// </summary>
-        public static List<BotShot> Candidates(TablePhysics table, float minCut = 0.25f)
+        public static List<BotShot> Candidates(TablePhysics table, float minCut = -1f)
         {
             var list = new List<BotShot>();
+            var tune = BotTuning.Current;
+            if (minCut < 0f) minCut = tune.minCut;
             var cue = table.CueBall;
             if (cue == null || cue.Pocketed) return list;
             var cuePos = table.ToTable(cue.transform.position);
@@ -95,7 +99,7 @@ namespace PocketHex.Gameplay
                         Power = power,
                         TargetBall = ball.Number,
                         Pocket = p,
-                        Score = cut * 2.2f - (distCG + distBP) * 0.35f,
+                        Score = cut * tune.cutWeight - (distCG + distBP) * tune.distanceWeight,
                     });
                 }
             }
@@ -158,9 +162,10 @@ namespace PocketHex.Gameplay
         public static float ScoreOutcome(ShotOutcome outcome, float nextQuality)
         {
             if (outcome == null) return -100f;
-            if (outcome.CueBallPocketed) return -14f + outcome.PocketedBalls.Count; // фол: очки не идут, ход уходит
+            var t = BotTuning.Current;
+            if (outcome.CueBallPocketed) return -t.foulPenalty + outcome.PocketedBalls.Count; // фол: очки не идут, ход уходит
             if (outcome.PocketedBalls.Count > 0)
-                return 10f * outcome.PocketedBalls.Count + 1.5f * nextQuality; // забил — бью ещё, важна позиция
+                return t.potReward * outcome.PocketedBalls.Count + t.positionWeight * nextQuality; // забил — бью ещё, важна позиция
             return -1f * nextQuality; // не забил — удобная позиция достанется сопернику
         }
 
@@ -169,15 +174,19 @@ namespace PocketHex.Gameplay
         /// Результат (уже с небольшой ошибкой руки) отдаётся в done. maxSeconds — предел «раздумий».
         /// </summary>
         public static IEnumerator ChooseHard(TablePhysics table, ShotSimulator sim, System.Random rng, Action<BotShot> done,
-            float maxSeconds = 6f, float msPerFrame = 5f)
+            float maxSeconds = -1f, float msPerFrame = -1f)
         {
+            var tune = BotTuning.Current;
+            if (maxSeconds <= 0f) maxSeconds = tune.hardMaxSeconds;
+            if (msPerFrame <= 0f) msPerFrame = tune.hardMsPerFrame;
             var clock = Stopwatch.StartNew();
             bool OutOfTime() => clock.Elapsed.TotalSeconds > maxSeconds;
 
             // 1. Варианты: лучшие удары «на глаз» с тремя силами, плюс прямые удары по ближайшим шарам.
             var plans = new List<BotShot>();
-            foreach (var c in Candidates(table, 0.2f).Take(6))
-            foreach (float k in new[] { 0.8f, 1f, 1.3f })
+            var steps = tune.hardPowerSteps != null && tune.hardPowerSteps.Length > 0 ? tune.hardPowerSteps : new[] { 1f };
+            foreach (var c in Candidates(table, Mathf.Max(0f, tune.minCut - 0.05f)).Take(tune.hardCandidates))
+            foreach (float k in steps)
             {
                 var s = c;
                 s.Power = Mathf.Clamp(c.Power * k, 0.15f, 1f);
@@ -200,7 +209,7 @@ namespace PocketHex.Gameplay
 
             // 3. Три лучших — проверить со сдвигом прицела ±0.6° (надёжность), взять среднее.
             var order = Enumerable.Range(0, plans.Count).Where(i => scores[i] > float.MinValue)
-                .OrderByDescending(i => scores[i]).Take(3).ToList();
+                .OrderByDescending(i => scores[i]).Take(Mathf.Max(1, tune.hardRecheck)).ToList();
             if (order.Count == 0)
             {
                 done(WithError(Candidates(table).DefaultIfEmpty(Fallback(table)).First(), BotLevel.Hard, rng));
@@ -210,8 +219,8 @@ namespace PocketHex.Gameplay
             var robust = new List<(float angle, float power)>();
             foreach (int i in order)
             {
-                robust.Add((plans[i].Angle + 0.6f * Mathf.Deg2Rad, plans[i].Power));
-                robust.Add((plans[i].Angle - 0.6f * Mathf.Deg2Rad, plans[i].Power));
+                robust.Add((plans[i].Angle + tune.hardRecheckDegrees * Mathf.Deg2Rad, plans[i].Power));
+                robust.Add((plans[i].Angle - tune.hardRecheckDegrees * Mathf.Deg2Rad, plans[i].Power));
             }
 
             var extra = new float[robust.Count];
