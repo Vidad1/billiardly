@@ -43,6 +43,13 @@ namespace PocketHex.Gameplay
             public int TopChoices;   // how many of the best to pick from at random
         }
 
+        /// <summary>Bad Angle on the bot: the only table side it may shoot from (−1 — any) and the spots' margin.</summary>
+        public static int AllowedSide = -1;
+        public static float SideMargin = 0.35f;
+
+        private static bool Allowed(TablePhysics table, Vector2 cuePos, float angle) =>
+            SeatLayout.AngleFromSide(table.Table, SideMargin, cuePos, angle, AllowedSide);
+
         // level numbers come from the bot balance (Resources/Balance/BotBalance, defaults as before)
         private static Profile For(BotLevel level)
         {
@@ -75,9 +82,13 @@ namespace PocketHex.Gameplay
                 for (int p = 0; p < mouths.Length; p++)
                 {
                     var target = mouths[p].Target;
-                    // the ball must pass between the pocket jaws without touching them
-                    if (SegmentDistance(b, target, mouths[p].JawA) < r * 1.05f ||
-                        SegmentDistance(b, target, mouths[p].JawB) < r * 1.05f) continue;
+                    // the ball must pass between the pocket jaws without touching them (Tiny Pockets — the jaws are closer)
+                    var mid = (mouths[p].JawA + mouths[p].JawB) / 2f;
+                    float jaw = Mathf.Min(1f, table.PocketScale);
+                    var jawA = mid + (mouths[p].JawA - mid) * jaw;
+                    var jawB = mid + (mouths[p].JawB - mid) * jaw;
+                    if (SegmentDistance(b, target, jawA) < r * 1.05f ||
+                        SegmentDistance(b, target, jawB) < r * 1.05f) continue;
                     var toPocket = target - b;
                     float distBP = toPocket.magnitude;
                     if (distBP < 1e-4f) continue;
@@ -92,6 +103,7 @@ namespace PocketHex.Gameplay
                     if (cut < minCut) continue;
                     if (Blocked(table, cuePos, ghost, r, cue, ball) || Blocked(table, b, target, r, cue, ball)) continue;
 
+                    if (!Allowed(table, cuePos, Mathf.Atan2(dirCG.y, dirCG.x))) continue; // Bad Angle
                     float power = Mathf.Clamp(0.22f + (distCG + distBP / Mathf.Max(cut, 0.4f)) * 0.2f, 0.2f, 0.85f);
                     list.Add(new BotShot
                     {
@@ -127,7 +139,7 @@ namespace PocketHex.Gameplay
             {
                 if (ball.IsCueBall || ball.Pocketed) continue;
                 var d = table.ToTable(ball.transform.position) - cuePos;
-                if (d.magnitude >= nearest) continue;
+                if (d.magnitude >= nearest || !Allowed(table, cuePos, Mathf.Atan2(d.y, d.x))) continue;
                 nearest = d.magnitude;
                 best.Angle = Mathf.Atan2(d.y, d.x);
                 best.TargetBall = ball.Number;
@@ -270,6 +282,7 @@ namespace PocketHex.Gameplay
             {
                 var d = table.ToTable(ball.transform.position) - cuePos;
                 float angle = Mathf.Atan2(d.y, d.x);
+                if (!Allowed(table, cuePos, angle)) continue;
                 foreach (float power in new[] { 0.4f, 0.7f })
                     yield return new BotShot { Angle = angle, Power = power, TargetBall = ball.Number, Pocket = -1, Score = -2f };
             }

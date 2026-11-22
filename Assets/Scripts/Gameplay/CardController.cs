@@ -62,7 +62,7 @@ namespace PocketHex.Gameplay
             _rng = rng;
             _draftRng = new System.Random(seed);
             _fx = fx;
-            _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id));
+            _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id)) { StealSeed = seed };
             game.Commands.Register<PickCardCommand>(HandlePick);
             game.Commands.Register<PlayCardCommand>(HandlePlay);
             game.Commands.Register<EndCardsCommand>(HandleEndCards);
@@ -135,9 +135,15 @@ namespace PocketHex.Gameplay
             var player = _game.Roster.Find(cmd.Issuer);
             var card = CardCatalog.Get(cmd.Card);
             Sfx.Play(cmd.Card == CardId.BrickWall ? SoundId.BrickWall : card.Kind == CardKind.Buff ? SoundId.CardBuff : SoundId.CardDebuff);
-            string text = card.Kind == CardKind.Buff
-                ? $"{player.DisplayName}: {card.Name}!"
-                : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
+            string text;
+            if (cmd.Card == CardId.Steal)
+            {
+                var victim = _game.Roster.Find(_cards.LastPlayed.Target);
+                text = $"{player.DisplayName} stole {CardCatalog.Get(_cards.LastStolen).Name} from {victim?.DisplayName}!";
+            }
+            else if (card.Kind == CardKind.Buff)
+                text = cmd.Issuer == _shooter.Id ? $"{player.DisplayName}: {card.Name}!" : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
+            else text = $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
             _game.ShowToast(text, Color.white);
             _game.RefreshEffects(_shooter);
 
@@ -189,6 +195,15 @@ namespace PocketHex.Gameplay
             CardId.HurryUp => 2.5f,
             CardId.ShakyHands => 2f,
             CardId.BlindAim => 1.5f,
+            CardId.BallInHand => 4.5f,
+            CardId.Steal => 3.5f,
+            CardId.BigPockets => 3.5f,
+            CardId.TinyPockets => 3f,
+            CardId.BadAngle => 3f,
+            CardId.SteadyHands => 2f,
+            CardId.Fog => 1.5f,
+            CardId.MouseInverse => 1.5f,
+            CardId.Trajectory => 0.5f,
             _ => 0.5f, // the bot hardly needs Long Sight
         };
 
@@ -262,7 +277,7 @@ namespace PocketHex.Gameplay
             foreach (var card in BotChooseCards(bot))
             {
                 if (!_windowOpen || played >= 1) break; // at most one card per turn
-                int pocket = card == CardId.BrickWall ? BestPocketForShooter() : -1;
+                int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
                 if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) played++;
             }
 
@@ -291,6 +306,15 @@ namespace PocketHex.Gameplay
                     CardId.BlindAim => !_shooter.IsBot && Roll(p),         // bots don't need the line — useless against a bot
                     CardId.SkipTurn => threat || shotQuality > 0.8f || Roll(p * 0.4f),
                     CardId.BrickWall => shotQuality > 0.6f || threat ? Roll(0.8f) : Roll(p * 0.3f),
+                    CardId.Trajectory => Roll(0.1f),                      // the bot doesn't need lines
+                    CardId.BigPockets => shotQuality > 0.2f ? Roll(p + 0.2f) : Roll(p * 0.5f),
+                    CardId.BallInHand => shotQuality < 0.4f ? Roll(0.9f) : Roll(p * 0.3f), // a bad position — put the cue ball where it's easy
+                    CardId.Steal => Roll(p),
+                    CardId.SteadyHands => _cards.EffectsOn(_shooter.Id).Any(e => ShotModifiers.Steadied(e.Card)) ? Roll(0.9f) : Roll(p * 0.15f),
+                    CardId.Fog => !_shooter.IsBot && Roll(p),               // fog and the mouse don't bother a bot
+                    CardId.MouseInverse => !_shooter.IsBot && Roll(p),
+                    CardId.TinyPockets => shotQuality > 0.5f || threat ? Roll(0.7f) : Roll(p * 0.5f),
+                    CardId.BadAngle => shotQuality > 0.6f || threat ? Roll(0.7f) : Roll(p * 0.4f),
                     _ => threat ? Roll(0.9f) : Roll(p),
                 };
                 if (play) result.Add(card);
@@ -313,7 +337,7 @@ namespace PocketHex.Gameplay
         private PlayerInfo WindowFocus()
         {
             if (!_windowOpen || _shooter == null) return null;
-            var order = LocalHumans.OrderBy(h => h == _shooter ? 0 : 1);
+            var order = LocalHumans.OrderBy(h => h == _shooter ? 0 : _cards.IsTeammate(h.Id, _shooter.Id) ? 1 : 2);
             return order.FirstOrDefault(h => !_done.Contains(h.Id) && _cards.HasPlayable(h.Id, _shooter.Id));
         }
 
@@ -449,7 +473,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            _game.Submit(new PlayCardCommand(player.Id, card));
+            _game.Submit(new PlayCardCommand(player.Id, card, card == CardId.BadAngle ? _game.ShooterSide() : -1));
         }
 
         private void ConfirmPocket()
@@ -626,12 +650,14 @@ namespace PocketHex.Gameplay
         {
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.1f, 0.1f, 0.12f, 0.9f), 0f);
             var all = CardCatalog.All;
-            const float w = 150, h = 205, gap = 18;
+            const int perRow = 7;
+            const float w = 120, h = 164, gap = 14;
             for (int i = 0; i < all.Count; i++)
             {
-                int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
-                float rowW = (row == 0 ? 6 : all.Count - 6) * (w + gap) - gap;
-                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 60 + row * (h + 70), w, h), all[i], selected: i == 1, dim: i == 3);
+                int row = i / perRow, col = i % perRow;
+                int inRow = Mathf.Min(perRow, all.Count - row * perRow);
+                float rowW = inRow * (w + gap) - gap;
+                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 30 + row * (h + 24), w, h), all[i], selected: i == 1, dim: i == 3);
             }
         }
 
@@ -661,7 +687,7 @@ namespace PocketHex.Gameplay
 
                 if (focused)
                 {
-                    bool buff = player == _shooter;
+                    bool buff = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
                     float c = 40f * z;
                     var circle = new Rect(x, y - c - 12 * z, c, c);
                     Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);

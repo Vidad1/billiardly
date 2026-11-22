@@ -18,6 +18,11 @@ namespace PocketHex.Core
         MagnetPockets = 3,
         SafetyNet = 4,
         DoublePoints = 5,
+        Trajectory = 6,
+        BigPockets = 7,
+        SteadyHands = 8,
+        BallInHand = 9,
+        Steal = 10,
 
         // debuffs — played by the opponents on the shooter
         BlindAim = 100,
@@ -26,6 +31,10 @@ namespace PocketHex.Core
         HurryUp = 103,
         SkipTurn = 105,
         BrickWall = 106,
+        Fog = 107,
+        MouseInverse = 108,
+        TinyPockets = 109,
+        BadAngle = 110,
     }
 
     public enum CardKind
@@ -123,7 +132,7 @@ namespace PocketHex.Core
         public CardTuning Clone() => (CardTuning)MemberwiseClone();
     }
 
-    /// <summary>The card set: 5 buffs and 6 debuffs. Numbers come from CardTuning (Defaults by default).</summary>
+    /// <summary>The card set: 10 buffs and 10 debuffs. Numbers come from CardTuning (Defaults by default).</summary>
     public static class CardCatalog
     {
         /// <summary>Default balance (if there is no asset — e.g. in tests).</summary>
@@ -141,6 +150,15 @@ namespace PocketHex.Core
             T(CardId.HurryUp, 4, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 3f),
             T(CardId.SkipTurn, 8, turns: 0),
             T(CardId.BrickWall, 3, turns: 1),
+            T(CardId.Trajectory, 7, turns: 1, oneShot: true),
+            T(CardId.BigPockets, 5, turns: 1, oneShot: true, value: 0.3f),
+            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim and Shaky Hands for the turn
+            T(CardId.BallInHand, 7, turns: 1, oneShot: true),
+            T(CardId.Steal, 6, turns: 0),
+            T(CardId.Fog, 7, turns: 1, oneShot: true),
+            T(CardId.MouseInverse, 5, turns: 1, oneShot: true),
+            T(CardId.TinyPockets, 5, turns: 1, oneShot: true, value: 0.2f),
+            T(CardId.BadAngle, 6, turns: 1),
         };
 
         /// <summary>Draft weight from a 1–10 rating: the stronger the card, the rarer it is (3 → 1.125, 5 → 0.875, 8 → 0.5).</summary>
@@ -195,7 +213,7 @@ namespace PocketHex.Core
             {
                 CardId.LongSight => ("Long Sight", CardKind.Buff, $"Your aim line is {Times(v)} as long."),
                 CardId.ExtraTime => ("Extra Time", CardKind.Buff, $"+{v:0.#} seconds for every shot."),
-                CardId.MagnetPockets => ("Magnet Pockets", CardKind.Buff, "Pockets pull in balls that roll close. Not on the break."),
+                CardId.MagnetPockets => ("Magnet Pockets", CardKind.Buff, "Pockets pull in nearby balls. Not on the break."),
                 CardId.SafetyNet => ("Safety Net", CardKind.Buff, "No penalty when the cue ball drops."),
                 CardId.DoublePoints => ("Double Points", CardKind.Buff, Math.Abs(v - 2f) < 0.01f ? "Balls you pot are worth double." : $"Balls you pot are worth x{v:0.#}."),
                 CardId.BlindAim => ("Blind Aim", CardKind.Debuff, "The shooter has no aim line."),
@@ -204,6 +222,15 @@ namespace PocketHex.Core
                 CardId.HurryUp => ("Hurry Up", CardKind.Debuff, $"Shooter gets {v:0.#} seconds less per shot."),
                 CardId.SkipTurn => ("Skip Turn", CardKind.Debuff, "The shooter skips this turn."),
                 CardId.BrickWall => ("Brick Wall", CardKind.Debuff, "Block one pocket with a wall."),
+                CardId.Trajectory => ("Trajectory", CardKind.Buff, "Your aim line also shows where the object ball goes."),
+                CardId.BigPockets => ("Big Pockets", CardKind.Buff, $"All pockets grow {Math.Round(v * 100f):0}% wider."),
+                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim and Shaky Hands this turn."),
+                CardId.BallInHand => ("Ball in Hand", CardKind.Buff, "Place the cue ball anywhere on the table."),
+                CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent's hand."),
+                CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
+                CardId.MouseInverse => ("Mouse Inverse", CardKind.Debuff, "The mouse turns the cue the other way."),
+                CardId.TinyPockets => ("Tiny Pockets", CardKind.Debuff, $"All pockets get {Math.Round(v * 100f):0}% narrower."),
+                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "Walls at the shooter's corners: shoot only from your side."),
                 _ => (t.card.ToString(), CardKind.Buff, ""),
             };
             return new CardDefinition(t.card, name, text, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, v, t.draftWeight, t.enabled);
@@ -251,6 +278,24 @@ namespace PocketHex.Core
         /// <summary>Pocket pull, m/s² (Magnet Pockets; 0 — none).</summary>
         public float MagnetPull;
 
+        /// <summary>Pocket width multiplier: Big Pockets above 1, Tiny Pockets below 1.</summary>
+        public float PocketScale = 1f;
+
+        /// <summary>The aim line also shows the object ball's path (Trajectory).</summary>
+        public bool Trajectory;
+
+        /// <summary>The shooter places the cue ball before the shot (Ball in Hand).</summary>
+        public bool BallInHand;
+
+        /// <summary>Fog over the table (Fog).</summary>
+        public bool Fog;
+
+        /// <summary>The mouse and the aim keys turn the cue the other way (Mouse Inverse).</summary>
+        public bool InvertAim;
+
+        /// <summary>Bad Angle: the only table side (0..3, see SeatLayout.SideOf) the shooter may shoot from; −1 — any.</summary>
+        public int AllowedSide = -1;
+
         public static readonly ShotModifiers None = new ShotModifiers();
 
         // Effect strength comes from the card balance (CardTuning.value), see CardCatalog.
@@ -266,8 +311,11 @@ namespace PocketHex.Core
             var m = new ShotModifiers();
             bool blind = false, longSight = false;
             if (effects == null) return m;
-            foreach (var e in effects)
+            var list = effects as ICollection<CardEffect> ?? effects.ToList();
+            bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these three
+            foreach (var e in list)
             {
+                if (steady && Steadied(e.Card)) continue;
                 switch (e.Card)
                 {
                     case CardId.LongSight: m.AimLineScale *= LongSightScale; longSight = true; break;
@@ -283,6 +331,13 @@ namespace PocketHex.Core
                     case CardId.ShakyHands: m.AimWobbleDegrees += ShakyDegrees; break;
                     case CardId.HurryUp: m.TimeBonusSeconds -= HurryUpSeconds; break;
                     case CardId.BrickWall when e.Pocket >= 0: m.WallMask |= 1 << e.Pocket; break;
+                    case CardId.Trajectory: m.Trajectory = true; break;
+                    case CardId.BigPockets: m.PocketScale *= 1f + CardCatalog.Get(CardId.BigPockets).Value; break;
+                    case CardId.TinyPockets: m.PocketScale *= Math.Max(0.5f, 1f - CardCatalog.Get(CardId.TinyPockets).Value); break;
+                    case CardId.BallInHand: m.BallInHand = true; break;
+                    case CardId.Fog: m.Fog = true; break;
+                    case CardId.MouseInverse: m.InvertAim = true; break;
+                    case CardId.BadAngle when e.Pocket >= 0: m.AllowedSide = e.Pocket; break;
                 }
             }
 
@@ -290,6 +345,9 @@ namespace PocketHex.Core
             m.PowerScale = Math.Max(MinPowerScale, m.PowerScale);
             return m;
         }
+
+        /// <summary>Debuffs that Steady Hands removes and blocks.</summary>
+        public static bool Steadied(CardId card) => card == CardId.WeakArm || card == CardId.BlindAim || card == CardId.ShakyHands;
     }
 
     /// <summary>
@@ -487,14 +545,18 @@ namespace PocketHex.Core
         /// <summary>This is the break (the first shot of the match): Magnet Pockets can't be played on it — the rack scatters toward the pockets anyway.</summary>
         public bool BreakShot { get; set; }
 
-        /// <summary>Can the player play a card on shooter's turn: a buff — only on themselves, a debuff — only an opponent.</summary>
+        /// <summary>Can the player play a card on shooter's turn: a buff — on themselves (or a teammate), a debuff — only on an opponent.</summary>
         public bool CanPlay(PlayerId player, CardId card, PlayerId shooter)
         {
             if (_playedThisTurn.Contains(player)) return false; // at most one card per turn
             if (card == CardId.MagnetPockets && BreakShot) return false;
             if (!_hands.TryGetValue(player, out var hand) || !hand.Contains(card)) return false;
             var kind = CardCatalog.Get(card).Kind;
-            if (kind == CardKind.Buff ? player != shooter : player == shooter) return false;
+            // a buff — on yourself, or (team mode) on a teammate who is shooting; a debuff — only on an opponent
+            if (kind == CardKind.Buff ? player != shooter && !IsTeammate(player, shooter) : player == shooter) return false;
+            if (kind == CardKind.Debuff && IsTeammate(player, shooter)) return false; // no debuffs on your own team
+            if (ShotModifiers.Steadied(card) && _effects.Any(e => e.Target == shooter && e.Card == CardId.SteadyHands)) return false;
+            if (card == CardId.Steal && !StealVictims(player).Any()) return false;
             // Only Extra Time, Hurry Up and Long Sight stack. Other identical effects don't:
             // a second x2, a second Weak Arm etc. can't be played while the first is active.
             return CardCatalog.Get(card).Stacks || !_effects.Any(e => e.Target == shooter && e.Card == card);
@@ -510,15 +572,35 @@ namespace PocketHex.Core
         /// <summary>The player already played a card this turn (more than one per turn isn't allowed).</summary>
         public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
 
-        /// <summary>Play a card on shooter's turn. pocket — for Brick Wall (0..5).</summary>
+        /// <summary>Play a card on shooter's turn. pocket — the pocket for Brick Wall (0..5), the table side for Bad Angle (0..3).</summary>
         public bool Play(PlayerId player, CardId card, PlayerId shooter, int pocket = -1)
         {
             if (!CanPlay(player, card, shooter)) return false;
             if (card == CardId.BrickWall && (pocket < 0 || pocket > 5)) return false;
+            if (card == CardId.BadAngle && (pocket < 0 || pocket > 3)) return false;
             _hands[player].Remove(card);
             _playedThisTurn.Add(player);
 
             var def = CardCatalog.Get(card);
+            _plays++;
+            if (card == CardId.Steal)
+            {
+                // the same "random" on every copy of the game: the seed and the play counter are shared
+                var rng = new Random(unchecked(StealSeed * 7919 + _plays * 104729));
+                var victims = StealVictims(player).ToList();
+                var victim = victims[rng.Next(victims.Count)];
+                var victimHand = _hands[victim];
+                var stolen = victimHand[rng.Next(victimHand.Count)];
+                victimHand.Remove(stolen);
+                _hands[player].Add(stolen);
+                LastStolen = stolen;
+                _lastPlayed = new CardEffect { Card = card, Target = victim, By = player, TurnsLeft = 0 };
+                return true;
+            }
+
+            if (card == CardId.SteadyHands)
+                _effects.RemoveAll(e => e.Target == shooter && ShotModifiers.Steadied(e.Card));
+
             if (card == CardId.SkipTurn)
             {
                 _skipPending.Add(shooter);
@@ -532,6 +614,22 @@ namespace PocketHex.Core
         }
 
         private CardEffect _lastPlayed;
+        private int _plays;
+
+        /// <summary>Shared seed for Steal (the draft seed: online it's the same everywhere).</summary>
+        public int StealSeed { get; set; }
+
+        /// <summary>The card the last Steal took.</summary>
+        public CardId LastStolen { get; private set; }
+
+        /// <summary>Opponents (not teammates) who have cards to steal.</summary>
+        public IEnumerable<PlayerId> StealVictims(PlayerId thief) =>
+            _order.Where(p => !p.Equals(thief) && !IsTeammate(thief, p) && _hands[p].Count > 0);
+
+        /// <summary>Team of each player in team mode (null — everyone for themselves).</summary>
+        public Func<PlayerId, int> TeamOf { get; set; }
+
+        public bool IsTeammate(PlayerId a, PlayerId b) => TeamOf != null && !a.Equals(b) && TeamOf(a) == TeamOf(b);
 
         /// <summary>The last card played (for messages).</summary>
         public CardEffect LastPlayed => _lastPlayed;

@@ -420,6 +420,9 @@ namespace PocketHex.Gameplay
                 case EndCardsCommand e:
                     w.Write((byte)5); w.Write(e.Issuer.Value);
                     break;
+                case PlaceCueBallCommand p:
+                    w.Write((byte)6); w.Write(p.Issuer.Value); w.Write(p.X); w.Write(p.Y);
+                    break;
                 default:
                     throw new ArgumentException($"Command {cmd.GetType().Name} is not sent over the network");
             }
@@ -436,6 +439,7 @@ namespace PocketHex.Gameplay
                 case 3: return new PlayCardCommand(issuer, (CardId)r.ReadInt32(), r.ReadInt32());
                 case 4: return new ChangeSeatCommand(issuer, r.ReadInt32());
                 case 5: return new EndCardsCommand(issuer);
+                case 6: return new PlaceCueBallCommand(issuer, r.ReadSingle(), r.ReadSingle());
                 default: return null;
             }
         }

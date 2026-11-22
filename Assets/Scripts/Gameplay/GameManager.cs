@@ -133,6 +133,7 @@ namespace PocketHex.Gameplay
             Commands = new CommandBus();
             Commands.Register<ShotCommand>(HandleShot);
             Commands.Register<ChangeSeatCommand>(HandleChangeSeat);
+            Commands.Register<PlaceCueBallCommand>(HandlePlaceCueBall);
             Commands.Rejected += (cmd, reason) => Debug.Log($"[Match] command {cmd} rejected: {reason}");
 
             table.Rack();
@@ -289,6 +290,7 @@ namespace PocketHex.Gameplay
             if (_breakPending) _seatPositions[player.Id] = BreakSeat();
             PlaceIdleCues(player);
             _input.AimLocked = true;
+            _cuePlaced = false; // Ball in Hand: a new shot — the cue ball can be placed again
             bool human = Online ? player == LocalPlayer : !player.IsBot; // online only our own player is controlled
             _input.BeginTurn(player, _cues[player.Id], human, _seatPositions[player.Id], instantCamera: _firstTurn);
             _firstTurn = false;
@@ -330,16 +332,85 @@ namespace PocketHex.Gameplay
             effects.PowerScale = _mods.PowerScale;
             effects.PocketPull = _mods.MagnetPockets ? _mods.MagnetPull : 0f; // strength comes from the card balance
             effects.WallMask = _mods.WallMask;
+            effects.PocketScale = _mods.PocketScale;
             table.Effects = effects;
             _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
+            _input.SetCardEffects(_mods.Trajectory, _mods.InvertAim, _mods.AllowedSide);
             _fx.SetWalls(_mods.WallMask);
             _fx.SetMagnet(_mods.MagnetPockets);
+            _fx.SetPocketScale(_mods.PocketScale);
+            // fog and the Bad Angle walls: on the shooter's screen; online the others watch the table as usual
+            bool shooterHere = shooter != null && (!Online || shooter == LocalPlayer);
+            _fx.SetFog(_mods.Fog && shooterHere);
+            _fx.SetSideWalls(_mods.AllowedSide, config.seatMargin, shooterHere);
+            PocketHex.Gameplay.BotBrain.AllowedSide = _mods.AllowedSide;
+            PocketHex.Gameplay.BotBrain.SideMargin = config.seatMargin;
+        }
+
+        // ------------------------------------------------------------------ Ball in Hand
+
+        private bool _cuePlaced;
+
+        /// <summary>Ball in Hand: the shooter still has to put the cue ball down before aiming.</summary>
+        public bool BallInHandPending => _phase == Phase.Aiming && _mods.BallInHand && !_cuePlaced && table.CueBall != null && !table.CueBall.Pocketed;
+
+        private bool HandlePlaceCueBall(PlaceCueBallCommand cmd)
+        {
+            if (_match == null || cmd.Issuer != _match.Current.Id || !BallInHandPending) return false;
+            var cue = table.CueBall;
+            var spot = new Vector2(cmd.X, cmd.Y);
+            if (!table.IsSpotFree(spot, cue)) return false;
+            table.Respot(0, spot);
+            _cuePlaced = true;
+            Sfx.Play(SoundId.CardBuff, cue.transform.position, 0.5f);
+            _input.AfterCuePlaced();
+            return true;
+        }
+
+        /// <summary>Where the bot puts the cue ball: behind the easiest straight shot (tries spots and keeps the best position).</summary>
+        private Vector2 BotCueSpot()
+        {
+            var cue = table.CueBall;
+            var spec = table.Table;
+            float r = spec.ballRadius;
+            var keep = table.ToTable(cue.transform.position);
+            var best = keep;
+            float bestQuality = float.MinValue;
+            var mouths = TableColliders.PocketMouths(spec);
+            foreach (var ball in table.Balls)
+            {
+                if (ball.IsCueBall || ball.Pocketed) continue;
+                var b = table.ToTable(ball.transform.position);
+                foreach (var m in mouths)
+                foreach (float back in new[] { 0.22f, 0.4f })
+                {
+                    var dir = (m.Target - b).normalized;
+                    var spot = b - dir * (2f * r + back);
+                    if (!table.IsSpotFree(spot, cue)) continue;
+                    table.Respot(0, spot);
+                    float q = BotBrain.PositionQuality(table);
+                    if (q <= bestQuality) continue;
+                    bestQuality = q;
+                    best = spot;
+                }
+            }
+
+            table.Respot(0, keep);
+            return best;
         }
 
         /// <summary>Bot turn: think (hard — play out options on a copy of the table), walk around the table, shoot.</summary>
         private IEnumerator BotTurn(PlayerInfo bot)
         {
             BotShot shot = default;
+            if (BallInHandPending)
+            {
+                yield return new WaitForSeconds(0.5f);
+                var spot = BotCueSpot();
+                Commands.Submit(new PlaceCueBallCommand(bot.Id, spot.x, spot.y));
+                yield return new WaitForSeconds(0.5f);
+            }
+
             if (bot.BotLevel == BotLevel.Hard)
             {
                 _simulator ??= ShotSimulator.CreateFor(table);
@@ -356,6 +427,8 @@ namespace PocketHex.Gameplay
 
             _botRoutine = null;
             if (_phase != Phase.Aiming || _match.Current != bot) yield break;
+            if (_mods.AllowedSide >= 0 && table.CueBall != null) // Bad Angle: only from its side
+                shot.Angle = SeatLayout.ClampAngleToSide(table.Table, config.seatMargin, table.ToTable(table.CueBall.transform.position), shot.Angle, _mods.AllowedSide);
             _lastBotShot = shot;
             _input.PlayBotShot(shot.Angle, shot.Power);
         }
@@ -377,7 +450,7 @@ namespace PocketHex.Gameplay
 
         private bool HandleShot(ShotCommand cmd)
         {
-            if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id) return false;
+            if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id || BallInHandPending) return false;
             // an online client doesn't compute physics: the host shows the balls, the shot result comes from it
             if (!Replica && !table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
             _seatPositions[cmd.Issuer] = _input.SeatPosition;
@@ -612,11 +685,19 @@ namespace PocketHex.Gameplay
         private void LateUpdate()
         {
             if (_match == null) return;
-            bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures || CardController.InfoOpen; // Tab — the cursor for hovering the cards
+            bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures || CardController.InfoOpen // Tab — the cursor for hovering the cards
+                        || (_input.PlacingCueBall); // Ball in Hand — the cursor moves the cue ball
             if (Cursor.visible != show) Cursor.visible = show;
             // the cursor is locked: the mouse turns the cue around the cue ball (ShotInput.TurnAim) and doesn't hit the screen edges
             var mode = show ? CursorLockMode.None : CursorLockMode.Locked;
             if (Cursor.lockState != mode) Cursor.lockState = mode;
+        }
+
+        /// <summary>Bad Angle: which table side the shooter is on now (0..3) — the side they'll be kept to.</summary>
+        public int ShooterSide()
+        {
+            var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _input.SeatPosition);
+            return SeatLayout.SideOf(table.Table, config.seatMargin, seat.Position);
         }
 
         /// <summary>Temporarily show the table from above (choosing a pocket for Brick Wall); false — back to the view the player chose.</summary>
@@ -663,7 +744,9 @@ namespace PocketHex.Gameplay
             // keys come from the control settings (they can be rebound)
             string walk = $"{Controls.Name(Control.WalkLeft)}/{Controls.Name(Control.WalkRight)}";
             string view = $"{Controls.Name(Control.CameraView)} — view  •  hold {Controls.Name(Control.CardsInfo)} — cards";
-            string controls = Cards != null && Cards.ChoosingCard
+            string controls = _input.PlacingCueBall
+                ? $"Mouse or {walk} / arrows — move the cue ball  •  LMB or {Controls.Name(Control.CardPlay)} — put it down"
+                : Cards != null && Cards.ChoosingCard
                 ? Cards.PickingPocket
                     ? $"{walk} — pick a pocket  •  {Controls.Name(Control.CardPlay)} — build the wall  •  {Controls.Name(Control.PocketBack)} — back  •  {view}"
                     : $"{walk} — choose a card  •  {Controls.Name(Control.CardPlay)} — play it  •  {Controls.Name(Control.CardsDone)} — skip  •  {view}"

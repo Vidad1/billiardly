@@ -94,6 +94,74 @@ namespace PocketHex.Table
             return from + dir * Mathf.Min(tx, ty);
         }
 
+        /// <summary>
+        /// Which side of the spots' rectangle a perimeter point is on: 0 — left (x = −hx), 1 — bottom (y = −hy),
+        /// 2 — right, 3 — top. A corner belongs to both sides (see OnSide).
+        /// </summary>
+        public static int SideOf(TableSettings table, float margin, Vector2 point)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            // relative distance to each side — the nearest one wins
+            float dl = Mathf.Abs(point.x + hx), dr = Mathf.Abs(point.x - hx);
+            float db = Mathf.Abs(point.y + hy), dt = Mathf.Abs(point.y - hy);
+            float min = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(db, dt));
+            return min == dl ? 0 : min == db ? 1 : min == dr ? 2 : 3;
+        }
+
+        /// <summary>The two corners of a side (perimeter points), in the order of growing seat position.</summary>
+        public static (Vector2 a, Vector2 b) SideCorners(TableSettings table, float margin, int side)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            return side switch
+            {
+                0 => (new Vector2(-hx, hy), new Vector2(-hx, -hy)),
+                1 => (new Vector2(-hx, -hy), new Vector2(hx, -hy)),
+                2 => (new Vector2(hx, -hy), new Vector2(hx, hy)),
+                _ => (new Vector2(hx, hy), new Vector2(-hx, hy)),
+            };
+        }
+
+        /// <summary>Is a perimeter point on the side (corners count, with a small tolerance)?</summary>
+        public static bool OnSide(TableSettings table, float margin, Vector2 point, int side, float tolerance = 0.02f)
+        {
+            float hx = table.HalfLength + table.railWidth + margin;
+            float hy = table.HalfWidth + table.railWidth + margin;
+            return side switch
+            {
+                0 => point.x <= -hx + tolerance,
+                1 => point.y <= -hy + tolerance,
+                2 => point.x >= hx - tolerance,
+                _ => point.y >= hy - tolerance,
+            };
+        }
+
+        /// <summary>
+        /// Bad Angle: can the cue strike at this angle when the shooter must stand on the given side?
+        /// The cue lies behind the cue ball, so the ray backward from the cue ball has to reach that side.
+        /// </summary>
+        public static bool AngleFromSide(TableSettings table, float margin, Vector2 cueBall, float angle, int side)
+        {
+            if (side < 0) return true;
+            var back = -new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            return OnSide(table, margin, RayToPerimeter(table, margin, cueBall, back), side);
+        }
+
+        /// <summary>The nearest allowed angle (Bad Angle): unchanged if allowed, otherwise just inside the nearer corner.</summary>
+        public static float ClampAngleToSide(TableSettings table, float margin, Vector2 cueBall, float angle, int side)
+        {
+            if (AngleFromSide(table, margin, cueBall, angle, side)) return angle;
+            var (a, b) = SideCorners(table, margin, side);
+            float ToAngle(Vector2 corner) { var d = cueBall - corner; return Mathf.Atan2(d.y, d.x); }
+            float aa = ToAngle(a), ab = ToAngle(b);
+            float mid = ToAngle((a + b) / 2f);
+            float pick = Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, aa * Mathf.Rad2Deg)) <
+                         Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, ab * Mathf.Rad2Deg)) ? aa : ab;
+            // a little inside, toward the side's middle
+            return pick + Mathf.DeltaAngle(pick * Mathf.Rad2Deg, mid * Mathf.Rad2Deg) * Mathf.Deg2Rad * 0.03f;
+        }
+
         private static Vector2 PointOnPerimeter(float hx, float hy, float s)
         {
             if (s < hy) return new Vector2(-hx, -s);
