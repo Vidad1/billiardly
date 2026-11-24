@@ -113,56 +113,122 @@ namespace PocketHex.App
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
-            // check boxes: one neat column of fixed-size rows (they don't stretch to fill the window)
+            // check boxes: one neat column of equal rows (they don't stretch to fill the window); Developer mode is the last one
             var toggles = UiKit.Rect(col, "Toggles");
-            var list = toggles.Column(8f, 0, TextAnchor.UpperLeft);
+            var list = toggles.Column(ToggleGap, 0, TextAnchor.UpperLeft);
             list.childForceExpandWidth = false;
-            toggles.Size(2 * 34f + 8f).flexibleHeight = 0f;
-            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(34f, 320f).flexibleHeight = 0f;
-            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(34f, 320f).flexibleHeight = 0f;
-            DeveloperRow(col);
+            toggles.Size(3 * ToggleRow + 2 * ToggleGap).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
+            DeveloperRow(toggles);
         }
 
+        private const float ToggleRow = 34f, ToggleGap = 10f;
+
         /// <summary>
-        /// Developer mode: unlocked with a code (BalanceSettings.DevCode) and gives only one thing —
-        /// adding money to the local player's profile (the balance itself is edited in the Resources/Balance assets).
+        /// Developer mode: a check box like the others. Clicking the empty box shows the code field; the right code
+        /// turns the box green and shows ADD MONEY. Wrong codes lock the field for a while (<see cref="PocketHex.Balance.DevAccess"/>).
+        /// Unchecking turns the mode off.
         /// </summary>
         private void DeveloperRow(RectTransform col)
         {
             var row = UiKit.Rect(col, "Developer");
-            row.Row(14f);
-            row.Size(44f).flexibleHeight = 0f;
-            if (PocketHex.Balance.BalanceSettings.DevMode)
+            row.Row(14f).childForceExpandHeight = false;
+            var le = row.Size(ToggleRow);
+            le.flexibleHeight = 0f;
+            le.flexibleWidth = 1f;
+            bool on = PocketHex.Balance.BalanceSettings.DevMode;
+            Toggle box = null;
+            box = UiKit.Toggle(row, "DEVELOPER MODE", on, v =>
             {
-                var t = UiKit.Toggle(row, "DEVELOPER MODE", true, v =>
+                if (PocketHex.Balance.BalanceSettings.DevMode)
                 {
                     if (v) return;
-                    PocketHex.Balance.BalanceSettings.DevMode = false;
+                    PocketHex.Balance.BalanceSettings.DevMode = false; // unchecked — off
                     Show(Tab.Game);
-                });
-                t.Size(40f, 300f);
-                UiKit.Button(row, "ADD MONEY", UiKit.Orange, OpenAddMoney, 20f).Size(42f, 220f);
+                    return;
+                }
+
+                box.SetIsOnWithoutNotify(false); // stays empty until the right code
+                SetCodeVisible(_devCodeArea == null || !_devCodeArea.activeSelf);
+            });
+            var boxLe = box.Size(ToggleRow, 250f);
+            boxLe.flexibleHeight = 0f;
+            boxLe.flexibleWidth = 0f; // the field / ADD MONEY sit right after the label
+            if (on)
+            {
+                UiKit.Button(row, "ADD MONEY", UiKit.Orange, OpenAddMoney, 18f).Size(ToggleRow + 4f, 200f);
                 return;
             }
 
-            var label = UiKit.Text(row, "DEVELOPER MODE", 20, UiKit.Ink, TextAlignmentOptions.Left);
-            label.Size(40f, 230f);
+            // the code field: hidden until the box is clicked
+            var area = UiKit.Rect(row, "Code");
+            area.Row(10f).childForceExpandHeight = false;
+            area.Size(ToggleRow, 120f + 10f + 70f + 10f + 330f); // the field, OK and the message — side by side, no gaps
+            _devCodeArea = area.gameObject;
             string code = "";
-            var input = UiKit.Input(row, "CODE", "", 8, v => code = v, 20f);
+            var input = UiKit.Input(area, "CODE", "", 8, v => code = v, 18f);
             input.contentType = TMP_InputField.ContentType.Pin;
-            input.Size(42f, 140f);
-            TextMeshProUGUI wrong = null;
-            UiKit.Button(row, "UNLOCK", UiKit.Grey, () =>
+            input.Size(ToggleRow, 120f);
+            _devCodeInput = input;
+            var status = UiKit.Text(area, "", 15, UiKit.Red, TextAlignmentOptions.Left);
+            void Submit()
             {
-                if (code.Trim() == PocketHex.Balance.BalanceSettings.DevCode)
+                switch (PocketHex.Balance.DevAccess.TryUnlock(code))
                 {
-                    PocketHex.Balance.BalanceSettings.DevMode = true;
-                    Show(Tab.Game);
+                    case PocketHex.Balance.DevAccess.Result.Ok:
+                        Show(Tab.Game); // rebuilt: a green box and ADD MONEY
+                        return;
+                    case PocketHex.Balance.DevAccess.Result.Wrong:
+                        int left = PocketHex.Balance.DevAccess.TriesLeft;
+                        status.text = $"WRONG CODE — {left} {(left == 1 ? "TRY" : "TRIES")} LEFT";
+                        break;
+                    default:
+                        status.text = LockText();
+                        break;
                 }
-                else if (wrong != null) wrong.text = "WRONG CODE";
-            }, 20f).Size(42f, 160f);
-            wrong = UiKit.Text(row, "", 16, UiKit.Red, TextAlignmentOptions.Left);
-            wrong.Size(40f).flexibleWidth = 1f;
+
+                input.SetTextWithoutNotify("");
+                code = "";
+            }
+
+            input.onSubmit.AddListener(_ => Submit());
+            UiKit.Button(area, "OK", UiKit.Grey, Submit, 18f).Size(ToggleRow + 4f, 70f);
+            status.Size(ToggleRow, 330f);
+            status.transform.SetAsLastSibling(); // the message goes after OK
+            _devStatus = status;
+            area.gameObject.SetActive(false);
+        }
+
+        private GameObject _devCodeArea;
+        private TMP_InputField _devCodeInput;
+        private TextMeshProUGUI _devStatus;
+
+        private static string LockText() => $"LOCKED — TRY AGAIN IN {Mathf.CeilToInt(PocketHex.Balance.DevAccess.LockedFor)} S";
+
+        /// <summary>A live countdown while the code field is locked; when it ends the field works again.</summary>
+        private void UpdateDevLock()
+        {
+            if (_devCodeArea == null || !_devCodeArea.activeInHierarchy) return;
+            bool locked = PocketHex.Balance.DevAccess.LockedFor > 0f;
+            if (locked) _devStatus.text = LockText();
+            else if (!_devCodeInput.interactable)
+            {
+                _devStatus.text = "";
+                _devCodeInput.interactable = true;
+            }
+            if (locked) _devCodeInput.interactable = false;
+        }
+
+        private void SetCodeVisible(bool visible)
+        {
+            if (_devCodeArea == null) return;
+            _devCodeArea.SetActive(visible);
+            if (!visible) return;
+            bool locked = PocketHex.Balance.DevAccess.LockedFor > 0f;
+            _devStatus.text = locked ? LockText() : "";
+            _devCodeInput.interactable = !locked;
+            if (!locked) _devCodeInput.ActivateInputField();
         }
 
         // ------------------------------------------------------------------ Developer mode: add money
@@ -571,6 +637,7 @@ namespace PocketHex.App
                 if (k != null && k.escapeKey.wasPressedThisFrame) CloseAddMoney(); // Esc closes the dialog, not the settings
                 return;
             }
+            UpdateDevLock();
             if (UpdateRebind()) return; // while waiting for a new key, Esc cancels the rebind instead of closing the window
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;

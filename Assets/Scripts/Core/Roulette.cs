@@ -45,7 +45,8 @@ namespace PocketHex.Core
         public static int Payout(RouletteColor bet, int amount, int number)
         {
             if (amount <= 0 || ColorOf(number) != bet) return 0;
-            return bet == RouletteColor.Green ? amount * EconomyRules.GreenPayout : amount * EconomyRules.RedBlackPayout;
+            long win = (long)amount * (bet == RouletteColor.Green ? EconomyRules.GreenPayout : EconomyRules.RedBlackPayout);
+            return (int)Math.Min(int.MaxValue, win); // a huge bet × 36 must not overflow into a negative payout
         }
 
         /// <summary>Next bet for the «−» / «+» buttons (step $10, from $10 up to all your money).</summary>

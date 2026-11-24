@@ -59,7 +59,9 @@ namespace PocketHex.App
             }
             catch (System.Exception e)
             {
+                // keep the broken file next to it (profile.json.broken) — the next save must not wipe it for good
                 Debug.LogWarning($"[Profile] could not be read, starting over: {e.Message}");
+                try { File.Copy(FilePath, FilePath + ".broken", true); } catch (System.Exception) { }
             }
 
             _current ??= new PlayerProfile();
@@ -75,7 +77,11 @@ namespace PocketHex.App
             if (_current == null) return;
             try
             {
-                File.WriteAllText(FilePath, JsonUtility.ToJson(_current, true));
+                // write a temp file and swap it in: a crash or a full disk mid-write never leaves a half-written profile
+                string tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, JsonUtility.ToJson(_current, true));
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+                else File.Move(tmp, FilePath);
             }
             catch (System.Exception e)
             {

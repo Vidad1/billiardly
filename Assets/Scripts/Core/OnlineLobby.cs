@@ -18,7 +18,7 @@ namespace PocketHex.Core
         public bool spectator;        // joined during a match — watches, plays from the next one
         public int score;             // points in the running match (seen by those in the room)
         public int money = -1;        // the player's money (shown next to the nickname in the room); −1 — unknown
-        public string authId = "";    // the player in Unity's room service (so the host can free a dropped player's slot)
+        [NonSerialized] public string authId = ""; // the player in Unity's room service (host only: never sent to the others)
 
         public LobbyMember Clone()
         {

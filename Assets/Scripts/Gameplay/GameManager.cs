@@ -364,6 +364,7 @@ namespace PocketHex.Gameplay
         private bool HandlePlaceCueBall(PlaceCueBallCommand cmd)
         {
             if (_match == null || cmd.Issuer != _match.Current.Id || !BallInHandPending) return false;
+            if (!PocketHex.Net.NetGuard.Finite(cmd.X) || !PocketHex.Net.NetGuard.Finite(cmd.Y)) return false;
             var cue = table.CueBall;
             var spot = new Vector2(cmd.X, cmd.Y);
             if (!table.IsSpotFree(spot, cue)) return false;
@@ -457,6 +458,7 @@ namespace PocketHex.Gameplay
         private bool HandleShot(ShotCommand cmd)
         {
             if (_phase != Phase.Aiming || cmd.Issuer != _match.Current.Id || BallInHandPending) return false;
+            if (!PocketHex.Net.NetGuard.Finite(cmd.Angle) || !PocketHex.Net.NetGuard.Finite(cmd.Power) || !PocketHex.Net.NetGuard.Finite(cmd.TopSpin)) return false;
             // an online client doesn't compute physics: the host shows the balls, the shot result comes from it
             if (!Replica && !table.Strike((float)cmd.Angle, (float)cmd.Power, (float)cmd.TopSpin)) return false;
             _seatPositions[cmd.Issuer] = _input.SeatPosition;

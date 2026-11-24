@@ -116,6 +116,7 @@ namespace PocketHex.App
             if (!_net.IsHost) return;
             int slot = _net.SlotOf(sender);
             if (slot < 0) return;
+            if (sender != _net.LocalClientId && !PocketHex.Net.NetGuard.Allow(sender, "chat", 0.5f, 4f)) return; // anti-spam: 4 at once, then one per 2 s
             string text;
             using (var r = new BinaryReader(new MemoryStream(data))) text = Clean(r.ReadString());
             if (text.Length == 0) return;
@@ -178,6 +179,7 @@ namespace PocketHex.App
             {
                 if (sb.Length >= MaxLength) break;
                 if (char.IsControl(c)) continue;
+                if (c == '<' || c == '>') continue; // no rich-text tags: <size=500> or <color> in a message would take over everyone's screen
                 if (c == ' ' && (sb.Length == 0 || sb[sb.Length - 1] == ' ')) continue;
                 sb.Append(c);
             }

@@ -197,6 +197,7 @@ namespace PocketHex.Gameplay
             tm.fontStyle = FontStyle.Bold;
             tm.color = color;
             go.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(tm.font);
+            go.AddComponent<FogTint>(); // the text shader has no fog: without this the digits glowed through the Fog card
             return tm;
         }
 

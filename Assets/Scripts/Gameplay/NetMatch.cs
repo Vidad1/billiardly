@@ -320,6 +320,8 @@ namespace PocketHex.Gameplay
             using var r = new BinaryReader(new MemoryStream(data));
             int slot = r.ReadByte();
             float seat = r.ReadSingle(), angle = r.ReadSingle(), power = r.ReadSingle();
+            if (!NetGuard.Finite(seat) || !NetGuard.Finite(angle) || !NetGuard.Finite(power)) return;
+            power = Mathf.Clamp01(power);
             if (IsHost)
             {
                 if (slot != _net.SlotOf(sender)) return;
@@ -434,12 +436,21 @@ namespace PocketHex.Gameplay
             var issuer = new PlayerId(r.ReadInt32());
             switch (type)
             {
-                case 1: return new ShotCommand(issuer, r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+                case 1:
+                {
+                    double angle = r.ReadDouble(), power = r.ReadDouble(), spin = r.ReadDouble();
+                    // NaN or ∞ would break the physics for the whole room
+                    return NetGuard.Finite(angle) && NetGuard.Finite(power) && NetGuard.Finite(spin) ? new ShotCommand(issuer, angle, power, spin) : null;
+                }
                 case 2: return new PickCardCommand(issuer, r.ReadInt32());
                 case 3: return new PlayCardCommand(issuer, (CardId)r.ReadInt32(), r.ReadInt32());
                 case 4: return new ChangeSeatCommand(issuer, r.ReadInt32());
                 case 5: return new EndCardsCommand(issuer);
-                case 6: return new PlaceCueBallCommand(issuer, r.ReadSingle(), r.ReadSingle());
+                case 6:
+                {
+                    float x = r.ReadSingle(), y = r.ReadSingle();
+                    return NetGuard.Finite(x) && NetGuard.Finite(y) ? new PlaceCueBallCommand(issuer, x, y) : null;
+                }
                 default: return null;
             }
         }
