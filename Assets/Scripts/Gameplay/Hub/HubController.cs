@@ -501,6 +501,16 @@ namespace PocketHex.Gameplay
             Toast(_teamMode ? "Team mode! Pick a side: E at a short end of the table" : "Everyone plays for themselves", new Color(1f, 0.85f, 0.35f), 3f);
         }
 
+        /// <summary>Ready is taken back (the player walked away from the table): E at the table makes them ready again.</summary>
+        private void CancelReady()
+        {
+            _ready = false;
+            if (_game.LocalPlayer != null) _startSeats.Remove(_game.LocalPlayer.Id);
+            if (Online) _net.SetReady(false, -1f);
+            Sfx.Play(SoundId.UiClick);
+            Toast("Not ready — you walked away from the table", new Color(1f, 0.75f, 0.4f), 2.5f);
+        }
+
         /// <summary>Online: the host switched team mode — readiness is picked again (and teams with it).</summary>
         private void WatchLobbyTeamMode()
         {
@@ -732,6 +742,9 @@ namespace PocketHex.Gameplay
                 SetHover(FindTarget()); // the table — only when you look at it (and stand close)
                 if (use && _hover != null) _hover.OnUse?.Invoke();
             }
+
+            // walked more than a meter away from the rails — no longer ready (the match doesn't start without you)
+            if (_ready && !_starting && !AutoPilot.Enabled && !CloseToTable()) CancelReady();
 
             // everyone is at the table — start (online the host starts the match — the next step)
             if (!Online && _ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
