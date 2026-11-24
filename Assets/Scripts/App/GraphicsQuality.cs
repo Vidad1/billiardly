@@ -62,20 +62,26 @@ namespace PocketHex.App
 
         private static Options? _cached;
 
+        /// <summary>
+        /// What a new player starts with (chosen by the author): full render scale, MSAA 2x, all lamp shadows,
+        /// post-processing and bloom, no SMAA, FPS limited to 120 (VSync is off by default — see GameSettings.VSync).
+        /// </summary>
+        public static readonly Options Default = new Options { Render = 2, Msaa = 1, Shadows = 2, Post = true, Bloom = true, Smaa = false, Fps = 120 };
+
         /// <summary>The saved options (the first time — from the old preset if there was one).</summary>
         public static Options Current
         {
             get
             {
                 if (_cached.HasValue) return _cached.Value;
-                var o = Options.For((Preset)Mathf.Clamp(PlayerPrefs.GetInt(LegacyPresetKey, (int)Preset.High), 0, 2));
+                var o = PlayerPrefs.HasKey(LegacyPresetKey) ? Options.For((Preset)Mathf.Clamp(PlayerPrefs.GetInt(LegacyPresetKey), 0, 2)) : Default;
                 o.Render = Mathf.Clamp(PlayerPrefs.GetInt(RenderKey, o.Render), 0, 2);
                 o.Msaa = Mathf.Clamp(PlayerPrefs.GetInt(MsaaKey, o.Msaa), 0, 3);
                 o.Shadows = Mathf.Clamp(PlayerPrefs.GetInt(ShadowKey, o.Shadows), 0, 2);
                 o.Post = PlayerPrefs.GetInt(PostKey, o.Post ? 1 : 0) == 1;
                 o.Bloom = PlayerPrefs.GetInt(BloomKey, o.Bloom ? 1 : 0) == 1;
                 o.Smaa = PlayerPrefs.GetInt(SmaaKey, o.Smaa ? 1 : 0) == 1;
-                o.Fps = Mathf.Max(0, PlayerPrefs.GetInt(FpsKey, 0));
+                o.Fps = Mathf.Max(0, PlayerPrefs.GetInt(FpsKey, o.Fps));
                 _cached = o;
                 return o;
             }

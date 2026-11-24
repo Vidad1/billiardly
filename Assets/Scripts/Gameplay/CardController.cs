@@ -687,7 +687,7 @@ namespace PocketHex.Gameplay
                 int row = i / perRow, col = i % perRow;
                 int inRow = Mathf.Min(perRow, all.Count - row * perRow);
                 float rowW = inRow * (w + gap) - gap;
-                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 30 + row * (h + 24), w, h), all[i], selected: i == 1, dim: i == 3);
+                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 30 + row * (h + 24), w, h), all[i]);
             }
         }
 

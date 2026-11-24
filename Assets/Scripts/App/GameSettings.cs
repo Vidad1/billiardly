@@ -57,7 +57,7 @@ namespace PocketHex.App
 
         public static bool VSync
         {
-            get => PlayerPrefs.GetInt(VSyncKey, 1) == 1;
+            get => PlayerPrefs.GetInt(VSyncKey, 0) == 1; // off by default: the FPS limit (120) keeps the frame rate even
             set
             {
                 PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0);
