@@ -303,9 +303,14 @@ namespace PocketHex.Gameplay
             };
             _spawned.Add(_panel.gameObject);
 
+            // the room has no reflection probe, so metal reflects the bluish default sky: at grazing angles the brass mirror frame
+            // got a white rim (most visible on Low). Indoors the sky reflection is kept faint.
+            RenderSettings.reflectionIntensity = 0.3f;
+
             // mirror: a real reflection of the room and of the player
             var mirrorFx = new GameObject("Mirror").AddComponent<MirrorReflection>();
-            mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.035f, HubLayout.MirrorFacing, 0.335f, 1 << 31);
+            mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.025f, // 3 mm above the glass, deep inside the frame (its edge was flickering on Low)
+                 HubLayout.MirrorFacing, 0.335f, 1 << 31);
             _spawned.Add(mirrorFx.gameObject);
 
             // dining table: sit down, eat a crab, drink beer

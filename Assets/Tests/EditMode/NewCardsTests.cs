@@ -78,6 +78,22 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Steal_SkipsCardsTheThiefCantUse()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B });
+            cards.Give(A, CardId.SafetyNet);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(A, CardId.SafetyNet, A), "A's Safety Net is on for the whole game");
+            cards.Give(A, CardId.Steal);
+            cards.Give(B, CardId.SafetyNet);
+            cards.StartTurn();
+            Assert.IsFalse(cards.CanPlay(A, CardId.Steal, A), "a second Safety Net is of no use to A");
+            cards.Give(B, CardId.WeakArm);
+            Assert.IsTrue(cards.Play(A, CardId.Steal, A));
+            Assert.AreEqual(CardId.WeakArm, cards.LastStolen, "Steal takes the usable card");
+        }
+
+        [Test]
         public void Steal_NeedsAVictim()
         {
             var cards = new MatchCards(Rules, new[] { A, B });

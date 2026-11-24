@@ -605,9 +605,11 @@ namespace PocketHex.Core
                 var victims = StealVictims(player).ToList();
                 var victim = victims[rng.Next(victims.Count)];
                 var victimHand = _hands[victim];
-                var stolen = victimHand[rng.Next(victimHand.Count)];
+                var loot = victimHand.Where(c => Stealable(player, c)).ToList();
+                var stolen = loot[rng.Next(loot.Count)];
                 victimHand.Remove(stolen);
                 _hands[player].Add(stolen);
+                _received[(player, stolen)] = TimesReceived(player, stolen) + 1; // counts toward the card's per-game limit
                 LastStolen = stolen;
                 _lastPlayed = new CardEffect { Card = card, Target = victim, By = player, TurnsLeft = 0 };
                 return true;
@@ -637,9 +639,20 @@ namespace PocketHex.Core
         /// <summary>The card the last Steal took.</summary>
         public CardId LastStolen { get; private set; }
 
-        /// <summary>Opponents (not teammates) who have cards to steal.</summary>
+        /// <summary>Opponents (not teammates) who hold a card the thief could still use.</summary>
         public IEnumerable<PlayerId> StealVictims(PlayerId thief) =>
-            _order.Where(p => !p.Equals(thief) && !IsTeammate(thief, p) && _hands[p].Count > 0);
+            _order.Where(p => !p.Equals(thief) && !IsTeammate(thief, p) && _hands[p].Any(c => Stealable(thief, c)));
+
+        /// <summary>
+        /// Would the card be of any use to the thief: limited cards (Safety Net ×1, Extra Time ×2…) only while the thief
+        /// is under the per-game limit, and a lasting non-stacking effect (Safety Net) not while it is already on the thief.
+        /// </summary>
+        public bool Stealable(PlayerId thief, CardId card)
+        {
+            if (!CanReceive(thief, card)) return false;
+            var def = CardCatalog.Get(card);
+            return def.Stacks || !_effects.Any(e => e.Target == thief && e.Card == card && e.Permanent);
+        }
 
         /// <summary>Team of each player in team mode (null — everyone for themselves).</summary>
         public Func<PlayerId, int> TeamOf { get; set; }

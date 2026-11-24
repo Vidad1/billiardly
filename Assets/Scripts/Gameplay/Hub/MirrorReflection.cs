@@ -69,7 +69,7 @@ namespace PocketHex.Gameplay
         private static RenderTexture MakeTexture()
         {
             int size = PocketHex.App.GraphicsQuality.MirrorResolution;
-            return new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2 };
+            return new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2, wrapMode = TextureWrapMode.Clamp };
         }
 
         private void OnGraphicsChanged()

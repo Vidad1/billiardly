@@ -741,11 +741,14 @@ namespace PocketHex.Gameplay
         {
             var local = LocalPlayer;
             if (local == null || !_match.Winners.Contains(local)) return;
+            // the reward depends on the hardest bot on the other side: easy $100, medium $300, hard $1000 (online — the base reward)
+            var bots = _roster.Players.Where(p => p.IsBot && (local.Team < 0 || p.Team != local.Team)).Select(p => p.BotLevel).ToList();
+            int reward = EconomyRules.WinRewardAgainst(bots.Count > 0 ? bots.Max() : (BotLevel?)null);
             var profile = ProfileStore.Current;
-            profile.Add(PlayerProfile.WinReward);
+            profile.Add(reward);
             profile.wins++;
             ProfileStore.Save();
-            _reward = $"+${PlayerProfile.WinReward} for the win!";
+            _reward = $"+${reward} for the win!";
         }
 
         // ------------------------------------------------------------------ turn screen (temporary IMGUI)
@@ -769,6 +772,10 @@ namespace PocketHex.Gameplay
                 ? Cards.PickingPocket
                     ? $"{walk} — pick a pocket  •  {Controls.Name(Control.CardPlay)} — build the wall  •  {Controls.Name(Control.PocketBack)} — back  •  {view}"
                     : $"{walk} — choose a card  •  {Controls.Name(Control.CardPlay)} — play it  •  {Controls.Name(Control.CardsDone)} — skip  •  {view}"
+                : myTurn && _input.IsCharging
+                    ? "" // the shot itself: no aiming hints under the cue
+                : myTurn && _phase != Phase.Aiming
+                    ? $"{view}" + SpeedUpHint // the balls are rolling
                 : myTurn
                     ? $"{walk} — walk around  •  Mouse — aim  •  LMB — shoot  •  {Controls.Name(Control.CancelShot)} — cancel  •  {view}" + SpeedUpHint
                     : $"{walk} — walk around the table  •  {view}" + SpeedUpHint;

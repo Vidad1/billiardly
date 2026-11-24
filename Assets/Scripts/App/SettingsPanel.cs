@@ -113,11 +113,13 @@ namespace PocketHex.App
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
+            // check boxes: one neat column of fixed-size rows (they don't stretch to fill the window)
             var toggles = UiKit.Rect(col, "Toggles");
-            toggles.Row(24f);
-            toggles.Size(38f);
-            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(38f, 300f);
-            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(38f).flexibleWidth = 1f;
+            var list = toggles.Column(8f, 0, TextAnchor.UpperLeft);
+            list.childForceExpandWidth = false;
+            toggles.Size(2 * 34f + 8f).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(34f, 320f).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(34f, 320f).flexibleHeight = 0f;
             DeveloperRow(col);
         }
 
@@ -129,7 +131,7 @@ namespace PocketHex.App
         {
             var row = UiKit.Rect(col, "Developer");
             row.Row(14f);
-            row.Size(44f);
+            row.Size(44f).flexibleHeight = 0f;
             if (PocketHex.Balance.BalanceSettings.DevMode)
             {
                 var t = UiKit.Toggle(row, "DEVELOPER MODE", true, v =>

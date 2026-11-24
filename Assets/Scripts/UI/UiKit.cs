@@ -272,7 +272,7 @@ namespace PocketHex.UI
         public static Toggle Toggle(Transform parent, string label, bool value, Action<bool> onChange, float fontSize = 20f)
         {
             var root = Rect(parent, "Toggle " + label);
-            root.Row(12f);
+            root.Row(12f).childForceExpandHeight = false; // the box stays a 32×32 square however tall the row is
             var box = Rect(root, "Box");
             box.Size(32f, 32f);
             var bg = Image(box, Ink, 8f);

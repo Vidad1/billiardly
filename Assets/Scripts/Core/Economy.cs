@@ -12,8 +12,14 @@ namespace PocketHex.Core
     {
         [UnityEngine.Tooltip("Money in a new profile.")]
         [UnityEngine.Min(0)] public int startMoney = 10;
-        [UnityEngine.Tooltip("Reward for winning a match.")]
+        [UnityEngine.Tooltip("Reward for winning a match against people (online).")]
         [UnityEngine.Min(0)] public int winReward = 300;
+        [UnityEngine.Tooltip("Reward for beating an easy bot (the hardest bot on the other side counts).")]
+        [UnityEngine.Min(0)] public int winRewardEasy = 100;
+        [UnityEngine.Tooltip("Reward for beating a medium bot.")]
+        [UnityEngine.Min(0)] public int winRewardMedium = 300;
+        [UnityEngine.Tooltip("Reward for beating a hard bot.")]
+        [UnityEngine.Min(0)] public int winRewardHard = 1000;
         [UnityEngine.Tooltip("Cosmetics price multiplier: 1 — catalog price, 0.5 — half price.")]
         [UnityEngine.Min(0f)] public float priceMultiplier = 1f;
         [UnityEngine.Tooltip("Roulette: red/black payout (bet × this number; 2 — pays 1 to 1).")]
@@ -46,6 +52,15 @@ namespace PocketHex.Core
 
         public static int StartMoney => _t.startMoney;
         public static int WinReward => _t.winReward;
+
+        /// <summary>The win reward: by the hardest bot among the opponents (null — no bots, a match against people).</summary>
+        public static int WinRewardAgainst(BotLevel? hardestBot) => hardestBot switch
+        {
+            BotLevel.Easy => _t.winRewardEasy,
+            BotLevel.Medium => _t.winRewardMedium,
+            BotLevel.Hard => _t.winRewardHard,
+            _ => _t.winReward,
+        };
         public static float PriceMultiplier => _t.priceMultiplier;
         public static int RedBlackPayout => _t.redBlackPayout;
         public static int GreenPayout => _t.greenPayout;

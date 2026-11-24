@@ -15,6 +15,9 @@ MonoBehaviour:
   economy:
     startMoney: 10
     winReward: 300
+    winRewardEasy: 100
+    winRewardMedium: 300
+    winRewardHard: 1000
     priceMultiplier: 1
     redBlackPayout: 2
     greenPayout: 36
