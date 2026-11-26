@@ -76,20 +76,20 @@ UV_SCALE = 0.5  # UV units per metre: one tile of the wear texture covers 2 m
 
 
 def box_uvs(bm):
-    """UVs by box projection in world space: each face takes the two axes it lies along (same texel size everywhere)."""
+    """UVs by box projection in world space: each face takes the two axes it lies along (same texel size everywhere).
+    V goes along the part's longer side in that plane — the texture's wood grain then runs along each plank, beam or leg."""
     uv = bm.loops.layers.uv.new("UVMap")
+    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
+    hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    size = [hi[i] - lo[i] for i in range(3)]
     for f in bm.faces:
         n = f.normal
         ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        a, b = (0, 1) if az >= ax and az >= ay else (1, 2) if ax >= ay else (0, 2)
+        u_axis, v_axis = (a, b) if size[b] >= size[a] else (b, a)
         for loop in f.loops:
             co = loop.vert.co
-            if az >= ax and az >= ay:
-                u, v = co.x, co.y
-            elif ax >= ay:
-                u, v = co.y, co.z
-            else:
-                u, v = co.x, co.z
-            loop[uv].uv = (u * UV_SCALE, v * UV_SCALE)
+            loop[uv].uv = (co[u_axis] * UV_SCALE, co[v_axis] * UV_SCALE)
 
 
 def add(bm, material, name="part", parts=PARTS, smooth=False):
@@ -327,26 +327,28 @@ def crate(cx, cy, s=0.55, h=0.5, z=FZ):
 BOTTLE_KINDS = ("wine", "beer", "liquor", "flask", "tall")
 
 
-def curved_label(cx, cy, r, z0, z1, face, arc, material, seg=10):
-    """A paper label wrapped around a round bottle: a thin curved band (arc radians) centred on direction face."""
+def curved_label(cx, cy, r, z0, z1, face, arc, material, seg=14):
+    """A paper label hugging a round bottle: one thin surface 0.8 mm off the glass. Its corners sit on the same angles
+    as the bottle's own facets (the bottle is a lathe of seg sides), so it lies parallel to every facet — no gap, no thickness."""
+    step = 2 * math.pi / seg
+    n = max(1, min(seg, int(round(arc / step))))
+    first = int(round(face / step)) - n // 2
+    rr = r + 0.0008
     bm = bmesh.new()
-    rows = []
-    for rr in (r + 0.0012, r + 0.0032):
-        ring = []
-        for i in range(seg + 1):
-            a = face - arc / 2 + arc * i / seg
-            ring.append((bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z0)),
-                         bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z1))))
-        rows.append(ring)
-    inner, outer = rows
-    for i in range(seg):
-        bm.faces.new((outer[i][0], outer[i + 1][0], outer[i + 1][1], outer[i][1]))      # front
-        bm.faces.new((inner[i][1], inner[i + 1][1], inner[i + 1][0], inner[i][0]))      # back
-        bm.faces.new((outer[i][1], outer[i + 1][1], inner[i + 1][1], inner[i][1]))      # top edge
-        bm.faces.new((inner[i][0], inner[i + 1][0], outer[i + 1][0], outer[i][0]))      # bottom edge
-    for i in (0, seg):
-        bm.faces.new((inner[i][0], outer[i][0], outer[i][1], inner[i][1]) if i == 0 else (outer[i][0], inner[i][0], inner[i][1], outer[i][1]))
+    cols = []
+    for j in range(n + 1 if n < seg else n):
+        a = (first + j) * step
+        cols.append((bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z0)),
+                     bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z1))))
+    for j in range(n):
+        c0, c1 = cols[j], cols[(j + 1) % len(cols)]
+        bm.faces.new((c0[0], c1[0], c1[1], c0[1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # recalc may point a lone strip inward — make every face look away from the bottle's axis
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if (c.x - cx) * f.normal.x + (c.y - cy) * f.normal.y < 0:
+            f.normal_flip()
     return add(bm, material, "Label", smooth=True)
 
 
@@ -360,7 +362,7 @@ def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
                (0.0, z + 0.24 * s)], 4, cx, cy, color, "Bottle", smooth=False, rot=math.pi / 4 + face)
         lathe([(0.0, z + 0.24 * s), (0.018 * s, z + 0.24 * s), (0.018 * s, z + 0.265 * s), (0.0, z + 0.265 * s)], 10, cx, cy, "Cork", "Cap")
         dx, dy = math.cos(face), math.sin(face)
-        d = w * 0.72 + 0.002                       # in front of the flat face (the square's half-width at 45°)
+        d = w * 0.7071 + 0.0008                    # 0.8 mm in front of the flat face (the square's half-width at 45°)
         px, py = cx + dx * d, cy + dy * d
         tx, ty = -dy, dx
         hw = w * 0.5
@@ -375,7 +377,7 @@ def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
         lathe([(0.0, z), (rb * 0.6, z), (rb, z + 0.04 * s), (rb, z + 0.08 * s), (rb * 0.55, z + 0.12 * s), (0.012 * s, z + 0.15 * s),
                (0.012 * s, z + 0.22 * s), (0.016 * s, z + 0.225 * s), (0.016 * s, z + 0.235 * s), (0.0, z + 0.235 * s)], seg, cx, cy, color, "Bottle", smooth=True)
         lathe([(0.0, z + 0.235 * s), (0.011 * s, z + 0.235 * s), (0.011 * s, z + 0.26 * s), (0.0, z + 0.26 * s)], 8, cx, cy, "Cork", "Cork")
-        curved_label(cx, cy, rb, z + 0.045 * s, z + 0.075 * s, face, 2.0, label)
+        curved_label(cx, cy, rb, z + 0.045 * s, z + 0.075 * s, face, 2.2, label)
         return
     # round bottles: wine (wide, sloping shoulders), beer (short, long neck), tall (slim)
     r, body, neck_r, top = {"wine": (0.037, 0.19, 0.013, 0.31), "beer": (0.031, 0.13, 0.011, 0.23), "tall": (0.028, 0.22, 0.011, 0.34)}[kind]
@@ -389,7 +391,7 @@ def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
     lathe([(0.0, z + top), (neck_r * 1.05, z + top), (neck_r * 1.05, z + top + 0.012 * s), (0.0, z + top + 0.014 * s)], 8, cx, cy, cap, "Cap")
     curved_label(cx, cy, r, z + body * 0.3, z + body * 0.78, face, 2.2, label)
     if kind != "beer":
-        curved_label(cx, cy, neck_r * 1.02, z + shoulder + 0.03 * s, z + shoulder + 0.05 * s, face, 2 * math.pi - 0.05, "LabelB", seg=12)
+        curved_label(cx, cy, neck_r, z + shoulder + 0.03 * s, z + shoulder + 0.05 * s, face, 2 * math.pi, "LabelB")
 
 
 def separate_mug(name, parts):

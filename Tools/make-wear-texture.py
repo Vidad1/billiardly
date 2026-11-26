@@ -1,12 +1,14 @@
 """Billiardly: the wear texture for the room's wood and walls (Assets/Textures/Wear.png).
-A seamless 512×512 greyscale tile (2 m of surface): grain, faint blotches, scratches, dents.
-It is multiplied with each material's own color, so it stays light (0.78…1.0).
+A seamless 512×512 greyscale tile (2 m of surface): mostly a fine wood grain, with only a light touch of wear
+(a few faint blotches, scratches and dents — the first version was ten times stronger and looked dirty).
+It is multiplied with each material's own color, so it stays light (0.86…1.0).
 Run: python3 Tools/make-wear-texture.py"""
 import math, random, struct, zlib
 
 N = 512
 rnd = random.Random(11)
-img = [[0.95] * N for _ in range(N)]
+img = [[0.955] * N for _ in range(N)]
+WEAR = 0.1  # how much of the original wear (blotches, scratches, dents) is left
 
 
 def lattice(freq, seed):
@@ -27,7 +29,7 @@ def value_noise(x, y, grid, freq):
 
 
 # soft blotches (big, faint) and grain (fine)
-octaves = [(4, 0.06), (9, 0.035), (24, 0.02), (64, 0.012)]
+octaves = [(4, 0.06 * WEAR), (9, 0.035 * WEAR), (24, 0.02 * WEAR), (64, 0.012)]  # the finest octave is wood texture, kept
 grids = [lattice(f, 100 + i) for i, (f, _) in enumerate(octaves)]
 for y in range(N):
     row = img[y]
@@ -43,22 +45,32 @@ def put(x, y, d):
     img[y][x] += d
 
 
-# wood grain: long faint streaks along V (along the planks on the walls)
-GX, GY = 110, 5
-grain = [[random.Random(7 + j).random() for _ in range(GX)] for j in range(GY)]
-for y in range(N):
-    for x in range(N):
-        fx, fy = x * GX / N, y * GY / N
-        x0, y0 = int(fx) % GX, int(fy) % GY
-        x1, y1 = (x0 + 1) % GX, (y0 + 1) % GY
-        tx, ty = fx - int(fx), fy - int(fy)
-        g = lambda xx, yy: grain[yy][xx] if yy < len(grain) and xx < len(grain[0]) else 0.5
-        a_ = g(x0, y0) + (g(x1, y0) - g(x0, y0)) * tx
-        b_ = g(x0, y1) + (g(x1, y1) - g(x0, y1)) * tx
-        img[y][x] += (a_ + (b_ - a_) * ty - 0.5) * 0.07
+# wood grain: long streaks along V (along the planks on the walls) — two layers, broad and fine
+def grain_layer(gx, gy, seed, amp):
+    rows = [[random.Random(seed + j * 1000 + i).random() for i in range(gx)] for j in range(gy)]
+    for y in range(N):
+        fy = y * gy / N
+        y0 = int(fy) % gy
+        y1 = (y0 + 1) % gy
+        ty = fy - int(fy)
+        r0, r1 = rows[y0], rows[y1]
+        line = img[y]
+        for x in range(N):
+            fx = x * gx / N
+            x0 = int(fx) % gx
+            x1 = (x0 + 1) % gx
+            tx = fx - int(fx)
+            tx = tx * tx * (3 - 2 * tx)
+            a_ = r0[x0] + (r0[x1] - r0[x0]) * tx
+            b_ = r1[x0] + (r1[x1] - r1[x0]) * tx
+            line[x] += (a_ + (b_ - a_) * ty - 0.5) * amp
+
+
+grain_layer(70, 4, 7, 0.10)
+grain_layer(230, 6, 31, 0.06)
 
 # scratches: thin lines at random angles, darker in the middle, a few light ones
-for i in range(110):
+for i in range(11):
     x, y = rnd.uniform(0, N), rnd.uniform(0, N)
     a = rnd.uniform(0, math.pi)
     length = rnd.uniform(10, 70)
@@ -74,7 +86,7 @@ for i in range(110):
         put(px + 0.7, py, depth * fade * 0.35)
 
 # dents and old stains: soft round spots
-for i in range(26):
+for i in range(3):
     cx, cy = rnd.uniform(0, N), rnd.uniform(0, N)
     r = rnd.uniform(4, 26)
     d = rnd.uniform(0.04, 0.1)
@@ -88,7 +100,7 @@ raw = bytearray()
 for row in img:
     raw.append(0)
     for v in row:
-        c = max(0, min(255, int(round(max(0.78, min(1.0, v)) * 255))))
+        c = max(0, min(255, int(round(max(0.86, min(1.0, v)) * 255))))
         raw += bytes((c, c, c))
 
 
