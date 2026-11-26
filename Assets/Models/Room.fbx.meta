@@ -157,6 +157,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Foam
+    second: {fileID: 2100000, guid: e1750dcce881c498f9225f6210574663, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Label
     second: {fileID: 2100000, guid: 9942ad7e50c8c4afa936edc038376d61, type: 2}
   - first:

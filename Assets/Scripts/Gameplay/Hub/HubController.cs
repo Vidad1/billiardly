@@ -964,7 +964,7 @@ namespace PocketHex.Gameplay
             }
 
             string bottle = _bottles != null && _bottles.Holding
-                ? (_bottles.HoldingFull ? "LMB — drink the bottle  •  " : "") + $"{Controls.Name(Control.ThrowBottle)} — throw it  •  "
+                ? (_bottles.HoldingFull ? "LMB — drink the bottle  •  " : $"{Controls.Name(Control.ThrowBottle)} — throw it  •  ")
                 : null;
             Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), bottle != null
                 ? bottle + (_mySeat >= 0 ? $"{Controls.Name(Control.StandUp)} — stand up" : $"{Controls.Name(Control.Interact)} — sit down")

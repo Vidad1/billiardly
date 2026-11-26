@@ -73,7 +73,7 @@ namespace PocketHex.EditorTools
                 // bottles (block 18): more glass colors, paper labels, corks
                 ["Bottle4"] = ("B9782E", 0.75f, 0f, 0f), ["Bottle5"] = ("2E4A36", 0.75f, 0f, 0f),
                 ["Label"] = ("EFE5CB", 0.05f, 0f, 0f), ["LabelB"] = ("D9B45A", 0.3f, 0f, 0f), ["LabelC"] = ("B8442A", 0.05f, 0f, 0f),
-                ["Cork"] = ("9C7248", 0.05f, 0f, 0f),
+                ["Cork"] = ("9C7248", 0.05f, 0f, 0f), ["Foam"] = ("F7F1E1", 0.1f, 0f, 0f),
                 // character (CH_Skin, CH_Shirt, CH_Hair are recolored by code — default colors here)
                 ["CH_Skin"] = ("F2C29B", 0.25f, 0f, 0f), ["CH_Shirt"] = ("E8743A", 0.1f, 0f, 0f), ["CH_Pants"] = ("3B4A6B", 0.1f, 0f, 0f),
                 ["CH_Boot"] = ("3A2A22", 0.3f, 0f, 0f), ["CH_Belt"] = ("2A2026", 0.3f, 0f, 0f), ["CH_Hair"] = ("4A3326", 0.2f, 0f, 0f),

@@ -7,8 +7,9 @@ import math, random, struct, zlib
 
 N = 512
 rnd = random.Random(11)
-img = [[0.955] * N for _ in range(N)]
-WEAR = 0.1  # how much of the original wear (blotches, scratches, dents) is left
+img = [[0.975] * N for _ in range(N)]
+DETAIL = 0.5  # the whole texture at half strength (the full grain was too busy)
+WEAR = 0.1 * DETAIL  # how much of the original wear (blotches, scratches, dents) is left
 
 
 def lattice(freq, seed):
@@ -29,7 +30,7 @@ def value_noise(x, y, grid, freq):
 
 
 # soft blotches (big, faint) and grain (fine)
-octaves = [(4, 0.06 * WEAR), (9, 0.035 * WEAR), (24, 0.02 * WEAR), (64, 0.012)]  # the finest octave is wood texture, kept
+octaves = [(4, 0.06 * WEAR), (9, 0.035 * WEAR), (24, 0.02 * WEAR), (64, 0.012 * DETAIL)]  # the finest octave is wood texture, kept
 grids = [lattice(f, 100 + i) for i, (f, _) in enumerate(octaves)]
 for y in range(N):
     row = img[y]
@@ -66,15 +67,15 @@ def grain_layer(gx, gy, seed, amp):
             line[x] += (a_ + (b_ - a_) * ty - 0.5) * amp
 
 
-grain_layer(70, 4, 7, 0.10)
-grain_layer(230, 6, 31, 0.06)
+grain_layer(70, 4, 7, 0.10 * DETAIL)
+grain_layer(230, 6, 31, 0.06 * DETAIL)
 
 # scratches: thin lines at random angles, darker in the middle, a few light ones
 for i in range(11):
     x, y = rnd.uniform(0, N), rnd.uniform(0, N)
     a = rnd.uniform(0, math.pi)
     length = rnd.uniform(10, 70)
-    depth = rnd.uniform(0.05, 0.14) * (-1 if i % 5 else 0.6)  # every 5th scratch is lighter (worn to bare wood)
+    depth = rnd.uniform(0.05, 0.14) * (-1 if i % 5 else 0.6) * DETAIL  # every 5th scratch is lighter (worn to bare wood)
     bend = rnd.uniform(-0.0006, 0.0006)
     steps = int(length * 2)
     for s in range(steps):
@@ -89,7 +90,7 @@ for i in range(11):
 for i in range(3):
     cx, cy = rnd.uniform(0, N), rnd.uniform(0, N)
     r = rnd.uniform(4, 26)
-    d = rnd.uniform(0.04, 0.1)
+    d = rnd.uniform(0.04, 0.1) * DETAIL
     for yy in range(int(-r * 1.5), int(r * 1.5)):
         for xx in range(int(-r * 1.5), int(r * 1.5)):
             k = math.exp(-(xx * xx + yy * yy) / (r * r))
@@ -100,7 +101,7 @@ raw = bytearray()
 for row in img:
     raw.append(0)
     for v in row:
-        c = max(0, min(255, int(round(max(0.86, min(1.0, v)) * 255))))
+        c = max(0, min(255, int(round(max(0.93, min(1.0, v)) * 255))))
         raw += bytes((c, c, c))
 
 

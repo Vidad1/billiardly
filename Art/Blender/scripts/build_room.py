@@ -54,7 +54,7 @@ PALETTE = {
     "Mug": "E7DCC6", "Beer": "E9A93A",
     "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
     "Ceiling": "B88A62", "CeilingB": "AD7F58", "Shade": "2F6E4F",
-    "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
+    "Foam": "F7F1E1", "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
 }
 M = {}
 for k, v in PALETTE.items():
@@ -257,11 +257,11 @@ def window(x0, x1, z0, z1):
     Every board stands a few millimetres off the wall planks — no two faces share a plane (they flickered)."""
     y = -FY
     lin = 0.025                    # lining boards inside the hole cover the cut ends of the planks
-    box(x0, x1, y - 0.12, y + 0.001, z0, z0 + lin, "WallTrim", "Lining")
+    box(x0, x1, y - 0.12, y + 0.001, z0, z0 + lin - 0.002, "WallTrim", "Lining")  # 2 mm under the sill's top: no shared plane
     box(x0, x1, y - 0.12, y + 0.001, z1 - lin, z1, "WallTrim", "Lining")
     for sx in (x0, x1 - lin):
         box(sx, sx + lin, y - 0.12, y + 0.001, z0 + lin, z1 - lin, "WallTrim", "Lining")
-    f0, f1 = y + 0.003, y + 0.03   # the frame lies on the wall face
+    f0, f1 = y - 0.01, y + 0.03    # the frame is set 1 cm into the wall: no gap between it and the planks at any angle
     box(x0 - 0.08, x1 + 0.08, f0, f1, z1, z1 + 0.08, "WallTrim", "Frame")
     for sx in (x0 - 0.08, x1):
         box(sx, sx + 0.08, f0, f1, z0, z1, "WallTrim", "Frame")
@@ -396,7 +396,7 @@ def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
 
 def separate_mug(name, parts):
     """A mug object and its beer as a second object «<name>_Beer» (the game lowers the beer while someone drinks)."""
-    beer = [o for o in parts if o.name.split(".")[0] == "Beer"]
+    beer = [o for o in parts if o.name.split(".")[0].startswith("Beer")]  # the beer and its foam
     SEPARATE.append((name, [o for o in parts if o not in beer]))
     SEPARATE.append((name + "_Beer", beer))
 
@@ -404,6 +404,9 @@ def separate_mug(name, parts):
 def mug(cx, cy, z):
     lathe([(0.0, z), (0.04, z), (0.042, z + 0.11), (0.036, z + 0.11), (0.036, z + 0.02), (0.0, z + 0.02)], 10, cx, cy, "Mug", "Mug")
     lathe([(0.0, z + 0.02), (0.035, z + 0.02), (0.035, z + 0.095), (0.0, z + 0.095)], 10, cx, cy, "Beer", "Beer")
+    # a ring of white foam along the rim; the middle stays beer-colored (part of the beer object: it sinks with the level)
+    lathe([(0.021, z + 0.0945), (0.0352, z + 0.0945), (0.0356, z + 0.1), (0.031, z + 0.1045), (0.025, z + 0.103)], 10, cx, cy,
+          "Foam", "BeerFoam", smooth=True, loop=True)
     box(cx + 0.04, cx + 0.065, cy - 0.008, cy + 0.008, z + 0.03, z + 0.09, "Mug", "Handle")
 
 
@@ -979,12 +982,17 @@ wall_y(FX, +1)
 
 # the door in the front wall
 dz1 = FZ + 2.1
-box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.04, FY, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
+# the frame and the planks go 1 cm into the wall (they used to stand off it — the wall showed through the gaps);
+# a dark board behind the planks fills the seams between them
+box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.045, FY + 0.01, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
 for sx in (DOOR[0] - 0.09, DOOR[1]):
-    box(sx, sx + 0.09, FY - 0.04, FY, FZ, dz1, "WallTrim", "DoorFrame")
+    box(sx, sx + 0.09, FY - 0.045, FY + 0.01, FZ, dz1, "WallTrim", "DoorFrame")
+box(DOOR[0], DOOR[1], FY - 0.035, FY + 0.01, FZ, dz1 - 0.002, "WoodDark", "DoorBack")
 xx, k = DOOR[0], 0
 while xx < DOOR[1] - 0.01:
-    box(xx + 0.004, min(xx + 0.2, DOOR[1]) - 0.004, FY - 0.06, FY - 0.01, FZ + 0.01, dz1, "Wood" if k % 2 else "Barrel", "Door")
+    xa = xx + (0.003 if k > 0 else 0.0)
+    xb = min(xx + 0.2, DOOR[1]) - (0.003 if xx + 0.2 < DOOR[1] - 0.01 else 0.0)
+    box(xa, xb, FY - 0.06, FY - 0.036, FZ + 0.01, dz1 - 0.004, "Wood" if k % 2 else "Barrel", "Door")
     xx += 0.2
     k += 1
 for zz in (FZ + 0.4, FZ + 1.6):
