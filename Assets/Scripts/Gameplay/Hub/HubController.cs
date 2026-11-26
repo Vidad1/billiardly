@@ -843,12 +843,12 @@ namespace PocketHex.Gameplay
             {
             Gui.Round(new Rect(c.x - 4, c.y - 4, 8, 8), new Color(0f, 0f, 0f, 0.5f), 4f);
             Gui.Round(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), _hover != null ? new Color(1f, 0.85f, 0.3f) : Color.white, 2.5f);
-            if (_hover != null) Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"E — {_hover.Prompt}", 20, Color.white);
+            if (_hover != null) Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"{Controls.Name(Control.Interact)} — {_hover.Prompt}", 20, Color.white);
             else if (_mySeat >= 0)
             {
                 var action = CurrentSeatedAction();
                 if (action != SeatedAction.None)
-                    Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), action == SeatedAction.Drink ? "E — Drink beer" : "E — Eat crab", 20, Color.white);
+                    Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"{Controls.Name(Control.Interact)} — " + (action == SeatedAction.Drink ? "Drink beer" : "Eat crab"), 20, Color.white);
             }
             }
 
@@ -949,25 +949,37 @@ namespace PocketHex.Gameplay
             var lobby = _net.Lobby;
             var members = lobby.members;
             bool match = lobby.matchRunning;
-            var r = new Rect(16, 16, 400, 16 + members.Count * 30 + (match ? 28 : 0));
+            // the panel is as wide as its longest row: nickname, money and state columns are measured
+            var rows = members.Select(m => (
+                m,
+                who: m.name + (IsHostMember(m) ? " (host)" : ""),
+                money: m.money >= 0 ? $"${m.money:N0}" : "",
+                state: m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score
+                    : m.ready ? (lobby.teamMode && m.team >= 0 ? lobby.TeamName(m.team) : "ready") : "")).ToList();
+            float nameW = rows.Count > 0 ? rows.Max(x => Gui.MeasureText(x.who, 17)) : 0f;
+            float moneyW = rows.Count > 0 ? rows.Max(x => Gui.MeasureText(x.money, 15)) : 0f;
+            float stateW = rows.Count > 0 ? rows.Max(x => Gui.MeasureText(x.state, 15)) : 0f;
+            const float pad = 14f, mark = 18f, gap = 14f;
+            string header = $"Match in progress — round {Mathf.Max(1, lobby.matchRound)}";
+            float width = pad + mark + nameW + (moneyW > 0 ? gap + moneyW : 0f) + (stateW > 0 ? gap + stateW : 0f) + pad;
+            if (match) width = Mathf.Max(width, pad + Gui.MeasureText(header, 15) + pad);
+            var r = new Rect(16, 16, Mathf.Max(160f, width), 16 + members.Count * 30 + (match ? 28 : 0));
             Gui.Card(r, Gui.Panel, 12f, 2f);
             float y = r.y + 8;
             if (match)
             {
                 // a match is running: the score and whose turn (seen by those who stayed in the room)
-                Gui.Text(new Rect(r.x + 14, y, r.width - 28, 26), $"Match in progress — round {Mathf.Max(1, lobby.matchRound)}", 15, new Color(0.7f, 0.4f, 0.15f));
+                Gui.Text(new Rect(r.x + pad, y, r.width - 2 * pad, 26), header, 15, new Color(0.7f, 0.4f, 0.15f));
                 y += 28;
             }
-            foreach (var m in members)
+            foreach (var x in rows)
             {
-                Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
-                string who = m.name + (IsHostMember(m) ? " (host)" : "");
-                Gui.Text(new Rect(r.x + 32, y, 190, 30), who, 17, Gui.Ink);
-                if (m.money >= 0) // everyone's money, next to the nickname
-                    Gui.Text(new Rect(r.x + 222, y, 96, 30), $"${m.money:N0}", 15, new Color(0.25f, 0.55f, 0.25f));
-                string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score
-                    : m.ready ? (lobby.teamMode && m.team >= 0 ? lobby.TeamName(m.team) : "ready") : "";
-                Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
+                Gui.Round(new Rect(r.x + pad, y + 6, 10, 18), _game.ColorOfSlot(x.m.slot), 5f);
+                float nx = r.x + pad + mark;
+                Gui.Text(new Rect(nx, y, nameW + 4, 30), x.who, 17, Gui.Ink);
+                if (x.money.Length > 0) // everyone's money, next to the nickname
+                    Gui.Text(new Rect(nx + nameW + gap, y, moneyW + 4, 30), x.money, 15, new Color(0.25f, 0.55f, 0.25f));
+                Gui.Text(new Rect(r.x, y, r.width - pad, 30), x.state, 15, x.m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
                 y += 30;
             }
         }

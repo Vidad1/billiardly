@@ -11,7 +11,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Customization window at the mirror (temporary IMGUI). Left — the character (a separate camera renders it into a texture),
-    /// right — the categories. ↑ / ↓ — category, ← / → — item (tried on at once), Space — buy / equip,
+    /// right — the categories. ↑ / ↓ (or the move keys W / S) — category, ← / → (A / D) — item (tried on at once), Space — buy / equip,
     /// E or Esc — close (unbought items come off). The cue is shown next to the character.
     /// </summary>
     public sealed class CustomizationPanel : MonoBehaviour
@@ -119,9 +119,14 @@ namespace PocketHex.Gameplay
 
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.upArrowKey.wasPressedThisFrame) { _slot = (_slot + Slots.Length - 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
-            if (kb.downArrowKey.wasPressedThisFrame) { _slot = (_slot + 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
-            int dir = (kb.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+            // arrows, and the movement keys too (W/A/S/D by default — or whatever the player rebound them to)
+            bool up = kb.upArrowKey.wasPressedThisFrame || Controls.Pressed(Control.MoveForward);
+            bool down = kb.downArrowKey.wasPressedThisFrame || Controls.Pressed(Control.MoveBack);
+            bool left = kb.leftArrowKey.wasPressedThisFrame || Controls.Pressed(Control.MoveLeft);
+            bool right = kb.rightArrowKey.wasPressedThisFrame || Controls.Pressed(Control.MoveRight);
+            if (up) { _slot = (_slot + Slots.Length - 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
+            if (down) { _slot = (_slot + 1) % Slots.Length; Sfx.Play(SoundId.UiTick); }
+            int dir = (right ? 1 : 0) - (left ? 1 : 0);
             if (dir != 0)
             {
                 Step(dir);
@@ -231,7 +236,7 @@ namespace PocketHex.Gameplay
             Gui.Text(new Rect(x, y + 4, w, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
             if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, y + 32, w, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
-                "↑ ↓ — category  •  ← → — item  •  Space — buy / equip  •  E — close", 14, Color.white);
+                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — close", 14, Color.white);
         }
 
         private void OnDestroy()
