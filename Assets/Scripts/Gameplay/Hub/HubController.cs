@@ -237,6 +237,13 @@ namespace PocketHex.Gameplay
         /// <summary>Another player drank beer, ate a crab or spun the roulette — show it here.</summary>
         private void OnRemoteAct(int slot, HubAct act, int seat)
         {
+            if (act == HubAct.Bet)
+            {
+                string bettor = _remotes.TryGetValue(slot, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : "Someone";
+                _roulette?.ShowRemoteBet(bettor, seat); // "seat" here is the amount
+                return;
+            }
+
             if (act == HubAct.Roulette)
             {
                 // "seat" here is the packed spin (color, number, bet)
@@ -338,6 +345,7 @@ namespace PocketHex.Gameplay
                 _roulette.Announce += (text, color) => Toast(text, color, 3f);
                 // network: everyone in the room sees our spin
                 _roulette.Spun += (color, amount, number) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount));
+                _roulette.BetChanged += amount => { if (Online) _net.SendAct(HubAct.Bet, amount); }; // the others see our bet on their screen
             }
         }
 

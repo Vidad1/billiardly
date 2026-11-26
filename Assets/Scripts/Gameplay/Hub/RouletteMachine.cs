@@ -34,6 +34,23 @@ namespace PocketHex.Gameplay
         /// <summary>The player at this computer spun the wheel: color, bet, number drawn (online — broadcast to the others).</summary>
         public event Action<RouletteColor, int, int> Spun;
 
+        /// <summary>The player at this computer changed the bet (sent at most twice a second — online the others see it on their screen).</summary>
+        public event Action<int> BetChanged;
+
+        private bool _betDirty;
+        private float _nextBetSend;
+        private string _remoteBet;
+        private float _remoteBetUntil;
+
+        /// <summary>Someone else in the room changed their bet: their name and amount on the screen for a few seconds.</summary>
+        public void ShowRemoteBet(string who, int amount)
+        {
+            if (_spinning) return;
+            _remoteBet = $"{who}: ${amount:N0}";
+            _remoteBetUntil = Time.time + 3f;
+            UpdateScreen();
+        }
+
         /// <summary>The wheel is spinning now (our own or someone else's spin).</summary>
         public bool Busy => _spinning;
 
@@ -197,26 +214,44 @@ namespace PocketHex.Gameplay
             tm.fontStyle = FontStyle.Bold;
             tm.color = color;
             go.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(tm.font);
-            go.AddComponent<FogTint>(); // the text shader has no fog: without this the digits glowed through the Fog card
             return tm;
         }
 
         private static Material _labelMat;
 
         /// <summary>
-        /// The font's own material draws on top of everything (the GUI text shader ignores depth) — the digits showed through objects.
-        /// A copy with a normal depth test is hidden behind things like any other object.
+        /// Our own world-text shader (Resources/Shaders/WorldText): a real depth test (the GUI text shader's one is a global
+        /// the UI changes — the digits showed through players), the scene fog (the Fog card) and correct colors.
+        /// The font's atlas is rebuilt when it needs new characters (another texture!) — then the material takes the new one,
+        /// otherwise the labels went blank.
         /// </summary>
         private static Material LabelMaterial(Font font)
         {
             if (_labelMat != null) return _labelMat;
-            _labelMat = new Material(font.material) { name = "RouletteLabel" };
-            _labelMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+            var shader = Shader.Find("PocketHex/WorldText");
+            _labelMat = shader != null ? new Material(shader) : new Material(font.material);
+            _labelMat.name = "RouletteLabel";
+            _labelMat.mainTexture = font.material.mainTexture;
+            _labelFont = font;
+            Font.textureRebuilt -= OnFontRebuilt;
+            Font.textureRebuilt += OnFontRebuilt;
             return _labelMat;
         }
 
-        /// <summary>Any bet button: the result on the screen gives way to the bet at once.</summary>
-        private void ClearMessage() => _messageUntil = 0f;
+        private static Font _labelFont;
+
+        private static void OnFontRebuilt(Font font)
+        {
+            if (font == _labelFont && _labelMat != null) _labelMat.mainTexture = font.material.mainTexture;
+        }
+
+        /// <summary>Any bet button: the result (or a friend's bet) on the screen gives way to our bet at once; the others get the new amount.</summary>
+        private void ClearMessage()
+        {
+            _messageUntil = 0f;
+            _remoteBetUntil = 0f;
+            _betDirty = true;
+        }
 
         private void ChangeBet(int dir)
         {
@@ -249,8 +284,10 @@ namespace PocketHex.Gameplay
         {
             if (_screen == null) return;
             bool result = Time.time < _messageUntil;
-            SetScreen(result ? _message : $"${_bet:N0}");
-            _screen.color = result && _message.StartsWith("-") ? new Color(1f, 0.45f, 0.4f) : new Color(0.45f, 1f, 0.55f);
+            bool remote = !result && Time.time < _remoteBetUntil;
+            SetScreen(result ? _message : remote ? _remoteBet : $"${_bet:N0}");
+            _screen.color = remote ? new Color(1f, 0.85f, 0.35f) // a friend's bet — yellow
+                : result && _message.StartsWith("-") ? new Color(1f, 0.45f, 0.4f) : new Color(0.45f, 1f, 0.55f);
         }
 
         /// <summary>Text on the console screen: a long one is smaller so it fits.</summary>
@@ -264,6 +301,12 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             if (!_spinning) UpdateScreen();
+            if (_betDirty && Time.time >= _nextBetSend)
+            {
+                _betDirty = false;
+                _nextBetSend = Time.time + 0.5f;
+                BetChanged?.Invoke(_bet);
+            }
         }
 
         private void Spin(RouletteColor bet)
@@ -288,7 +331,13 @@ namespace PocketHex.Gameplay
         private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number, string remoteText = null)
         {
             _spinning = true;
-            SetScreen("...");
+            // someone else's spin: their bet and color on the screen while the wheel turns
+            if (remoteText != null)
+            {
+                SetScreen($"${amount:N0} {bet.ToString().ToUpperInvariant()}");
+                _screen.color = new Color(1f, 0.85f, 0.35f);
+            }
+            else SetScreen("...");
             int sector = RouletteRules.SectorOf(number);
             var center = _wheel.position;
             const float total = 6.5f, freeTime = 3.2f, dropTime = 1.8f;
