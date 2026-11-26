@@ -44,6 +44,7 @@ namespace PocketHex.EditorTools
             SoundId.Chair => (0.7f, 0.05f, true, 0.2f, 2, "sat down or stood up"),
             SoundId.Eat => (0.85f, 0.04f, true, 0.3f, 2, "ate a crab"),
             SoundId.Drink => (0.85f, 0.04f, true, 0.3f, 2, "drank beer"),
+            SoundId.GlassBreak => (0.9f, 0.08f, true, 0.05f, 3, "a thrown bottle breaks"),
             SoundId.RouletteRoll => (0.7f, 0f, true, 0.5f, 1, "roulette: the ball runs around"),
             SoundId.RouletteSettle => (0.8f, 0f, true, 0.5f, 1, "roulette: the ball bounces and settles"),
             SoundId.Coins => (0.85f, 0f, false, 0.2f, 1, "roulette win, purchase"),

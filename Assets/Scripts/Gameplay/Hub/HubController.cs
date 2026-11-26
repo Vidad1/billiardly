@@ -30,6 +30,9 @@ namespace PocketHex.Gameplay
         private FirstPersonController _fp;
         private CustomizationPanel _panel;
         private RouletteMachine _roulette;
+        private BarBottles _bottles;
+        private readonly HashSet<Interactable> _chairs = new HashSet<Interactable>(); // with a bottle in the hand only these work
+        private const string MsgBottle = "bl.bottle";
         private readonly Dictionary<PlayerId, Appearance> _looks = new Dictionary<PlayerId, Appearance>();
         private readonly List<(PlayerInfo player, CharacterAvatar avatar, BotWalker walker)> _bots = new List<(PlayerInfo, CharacterAvatar, BotWalker)>();
         private readonly List<GameObject> _spawned = new List<GameObject>();
@@ -146,6 +149,7 @@ namespace PocketHex.Gameplay
                 _lastLobbyTeamMode = _net.Lobby.teamMode;
                 _net.LobbyChanged += SyncRemotes;
                 _net.ActReceived += OnRemoteAct;
+                _net.RegisterMessage(MsgBottle, OnBottleMessage);
                 if (_game.Net != null) _game.Net.MatchStarting += OnOnlineMatchStart;
                 SyncRemotes();
                 if (_net.IsHost) Toast("Room created — press Esc to see the code for your friends", new Color(1f, 0.85f, 0.35f), 6f);
@@ -179,6 +183,7 @@ namespace PocketHex.Gameplay
             if (_net == null) return;
             _net.LobbyChanged -= SyncRemotes;
             _net.ActReceived -= OnRemoteAct;
+            _net.UnregisterMessage(MsgBottle);
             if (_game != null && _game.Net != null) _game.Net.MatchStarting -= OnOnlineMatchStart;
         }
 
@@ -224,6 +229,7 @@ namespace PocketHex.Gameplay
             {
                 var r = _remotes[slot];
                 Toast($"{r.Name} left the room", new Color(1f, 0.6f, 0.5f), 3f);
+                _bottles?.RemoteDrop(slot);
                 _spawned.Remove(r.gameObject);
                 Destroy(r.gameObject);
                 _remotes.Remove(slot);
@@ -233,6 +239,69 @@ namespace PocketHex.Gameplay
         }
 
         private bool RemoteOn(int seat) => _remotes.Values.Any(r => r.Seat == seat);
+
+        // ------------------------------------------------------------------ bottles over the network
+        // bytes: kind (1 take, 2 drink, 3 throw), slot, bottle; a throw adds position, velocity and spin (3 floats each).
+        // A client sends to the host; the host checks it (the sender's own slot, finite numbers, a sane speed), plays it and passes it on.
+
+        private void SendBottle(byte kind, int bottle, Vector3 pos = default, Vector3 vel = default, Vector3 spin = default)
+        {
+            if (!Online || _net.Me == null) return;
+            var data = PackBottle(kind, _net.Me.slot, bottle, pos, vel, spin);
+            if (_net.IsHost) _net.SendToClients(MsgBottle, data);
+            else _net.SendToHost(MsgBottle, data);
+        }
+
+        private static byte[] PackBottle(byte kind, int slot, int bottle, Vector3 pos, Vector3 vel, Vector3 spin)
+        {
+            using var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms))
+            {
+                w.Write(kind);
+                w.Write((byte)slot);
+                w.Write((byte)bottle);
+                if (kind == 3)
+                    foreach (var v in new[] { pos, vel, spin }) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+            }
+
+            return ms.ToArray();
+        }
+
+        private void OnBottleMessage(ulong sender, byte[] data)
+        {
+            if (_bottles == null) return;
+            using var r = new System.IO.BinaryReader(new System.IO.MemoryStream(data));
+            byte kind = r.ReadByte();
+            int slot = r.ReadByte(), bottle = r.ReadByte();
+            Vector3 pos = default, vel = default, spin = default;
+            if (kind == 3)
+            {
+                pos = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                vel = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                spin = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                if (!Finite(pos) || !Finite(vel) || !Finite(spin) || (pos - _fp.transform.position).sqrMagnitude > 400f) return;
+                vel = Vector3.ClampMagnitude(vel, BarBottles.MaxThrowSpeed);
+                spin = Vector3.ClampMagnitude(spin, 50f);
+            }
+
+            if (kind < 1 || kind > 3 || bottle >= _bottles.Count) return;
+            if (_net.IsHost)
+            {
+                if (slot != _net.SlotOf(sender)) return; // only about yourself
+                _net.SendToClients(MsgBottle, data, except: sender);
+            }
+
+            if (_net.Me != null && slot == _net.Me.slot) return;
+            _remotes.TryGetValue(slot, out var who);
+            switch (kind)
+            {
+                case 1: _bottles.RemoteTake(slot, bottle, who != null ? who.transform : null); break;
+                case 2: if (who != null) { who.Avatar.HandToMouth(1.8f); _bottles.RemoteDrink(slot, who.Avatar.MouthPosition); } break;
+                default: _bottles.RemoteThrow(slot, bottle, pos, vel, spin, who != null ? who.GetComponent<Collider>() : null); break;
+            }
+        }
+
+        private static bool Finite(Vector3 v) => PocketHex.Net.NetGuard.Finite(v.x) && PocketHex.Net.NetGuard.Finite(v.y) && PocketHex.Net.NetGuard.Finite(v.z);
 
         /// <summary>Another player drank beer, ate a crab or spun the roulette — show it here.</summary>
         private void OnRemoteAct(int slot, HubAct act, int seat)
@@ -332,8 +401,26 @@ namespace PocketHex.Gameplay
                 var chair = Interactable.Create($"Seat_{k}", s.seat + Vector3.up * (s.height * 0.5f + 0.25f), new Vector3(0.5f, s.height + 0.5f, 0.5f), "Sit", () => SitDown(k));
                 chair.MaxDistance = 2.2f;
                 chair.Enabled = () => _mySeat < 0 && !_seatTaken[k] && !RemoteOn(k);
+                _chairs.Add(chair);
                 _spawned.Add(chair.gameObject);
             }
+
+            // bottles on the bar: take (E), drink (LMB), throw (Q)
+            _bottles = new GameObject("BarBottles").AddComponent<BarBottles>();
+            _bottles.Init(FindByName, _cam, _fp.GetComponent<CharacterController>());
+            _spawned.Add(_bottles.gameObject);
+            for (int b = 0; b < _bottles.Count; b++)
+            {
+                int k = b;
+                var take = Interactable.Create($"Bottle_{k}", _bottles.SpotPosition(k), new Vector3(0.16f, 0.34f, 0.16f), "Take the bottle", () => _bottles.Take(k));
+                take.MaxDistance = 2.2f;
+                take.Enabled = () => _bottles.Available(k) && !_bottles.Holding;
+                _spawned.Add(take.gameObject);
+            }
+
+            _bottles.Taken += k => SendBottle(1, k);
+            _bottles.Drunk += () => SendBottle(2, 0);
+            _bottles.Thrown += (k, pos, vel, spin) => SendBottle(3, k, pos, vel, spin);
 
             // roulette
             var wheel = FindByName("RouletteWheel");
@@ -733,12 +820,15 @@ namespace PocketHex.Gameplay
                 _tableJoin.Prompt = !TeamModeOn ? "Join the game"
                     : AtShortEnd(out int side) ? $"Join {TeamLabel(side)}" : "Pick a team at a short end of the table";
 
-            bool use = Controls.Pressed(Control.Interact) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+            bool holding = _bottles != null && _bottles.Holding;
+            // with a bottle the left button drinks from it, so only E uses things (and only chairs)
+            bool use = Controls.Pressed(Control.Interact) || (!holding && mouse != null && mouse.leftButton.wasPressedThisFrame);
+            if (holding) _bottles.UpdateInput();
             if (_mySeat >= 0)
             {
-                // seated: E — eat a crab or drink beer (whichever is closer to the gaze)
+                // seated: E — eat a crab or drink beer (whichever is closer to the gaze); not with a bottle in the hand
                 SetHover(null);
-                if (use)
+                if (use && !holding)
                 {
                     var action = CurrentSeatedAction();
                     if (action == SeatedAction.Drink) Drink();
@@ -778,6 +868,7 @@ namespace PocketHex.Gameplay
             {
                 if (h.collider.transform.IsChildOf(_fp.transform)) continue;
                 var it = h.collider.GetComponent<Interactable>();
+                if (it != null && _bottles != null && _bottles.Holding && !_chairs.Contains(it)) return null; // a bottle in the hand: only sitting down
                 if (it == _tableJoin) return NearTable(); // the table — only if you stand close
                 if (it != null) return h.distance <= it.MaxDistance && it.IsEnabled ? it : null;
                 if (!h.collider.isTrigger) return null;
@@ -797,6 +888,7 @@ namespace PocketHex.Gameplay
         private IEnumerator StartMatch()
         {
             _starting = true;
+            _bottles?.Clear(); // the match starts: the bottle in the hand is gone
             if (!Online && !_game.Roster.TeamMode) _game.Roster.ClearTeams(); // team mode needs 4 players, 2 vs 2
             Toast("Let's play!", new Color(1f, 0.85f, 0.35f), 1.5f);
             yield return new WaitForSeconds(1f);
@@ -870,7 +962,12 @@ namespace PocketHex.Gameplay
                 DrawNameTags();
             }
 
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), _mySeat >= 0
+            string bottle = _bottles != null && _bottles.Holding
+                ? (_bottles.HoldingFull ? "LMB — drink the bottle  •  " : "") + $"{Controls.Name(Control.ThrowBottle)} — throw it  •  "
+                : null;
+            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), bottle != null
+                ? bottle + (_mySeat >= 0 ? $"{Controls.Name(Control.StandUp)} — stand up" : $"{Controls.Name(Control.Interact)} — sit down")
+                : _mySeat >= 0
                 ? $"{Controls.Name(Control.Interact)} — eat / drink  •  {Controls.Name(Control.StandUp)} — stand up"
                 : $"{Controls.Name(Control.MoveForward)}{Controls.Name(Control.MoveLeft)}{Controls.Name(Control.MoveBack)}{Controls.Name(Control.MoveRight)} — move  •  " +
                   $"{Controls.Name(Control.Run)} — run  •  {Controls.Name(Control.Interact)} — interact", 17, Color.white);

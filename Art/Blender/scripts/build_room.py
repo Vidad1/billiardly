@@ -434,7 +434,7 @@ def bar(x_in, y0, y1):
         box(x_in - 0.1, x_in + 0.001, by - 0.015, by + 0.015, FZ + 0.165, FZ + 0.195, "Brass", "BarFootrailBracket")
     # bottles on the counter — each its own object: they can be taken and drunk (they come back in the game)
     cols = ["Bottle", "Bottle2", "Bottle3"]
-    for k, yy in enumerate([y0 + 0.3, y0 + 1.5, y1 - 0.3]):
+    for k, yy in enumerate([y0 + 0.15, y0 + 1.0, y0 + 2.0]):  # between the stools, not behind the mugs
         n0 = len(PARTS)
         bottle(x_in + 0.3, yy, FZ + h, cols[k % 3])
         SEPARATE.append((f"BarBottle_{k}", PARTS[n0:]))
