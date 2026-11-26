@@ -37,8 +37,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Bottle4
+    second: {fileID: 2100000, guid: 9c73c697fd6ca496b911ec2244f3d7be, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Bottle5
+    second: {fileID: 2100000, guid: efcaf2b146c9f48d2813258fad35f830, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Brass
     second: {fileID: 2100000, guid: 02cc698df51fd4e8c85751b517cb174a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ceiling
+    second: {fileID: 2100000, guid: e469b54b4bfa440ffa68a709bb3bd712, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CeilingB
+    second: {fileID: 2100000, guid: a02b4f8d06df141b6a3f9a395643de0f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -49,6 +69,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: CoatDark
     second: {fileID: 2100000, guid: ecbab802d9796410f9da37492992e4ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cork
+    second: {fileID: 2100000, guid: 7eacacec4df0f4e149d9a6d1a769c0cd, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -132,6 +157,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Label
+    second: {fileID: 2100000, guid: 9942ad7e50c8c4afa936edc038376d61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LabelB
+    second: {fileID: 2100000, guid: 38b23bf39658b4a24a3f4a7498e4fa87, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LabelC
+    second: {fileID: 2100000, guid: d93e77e40441c4cfc97ee00ab3ab0f7d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LampGlow
     second: {fileID: 2100000, guid: 4d7ff83f8f79346f6b08c780b284ff9a, type: 2}
   - first:
@@ -209,6 +249,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Sea
     second: {fileID: 2100000, guid: 3e1feb1f0feab462493e22a4b2ca5dd7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shade
+    second: {fileID: 2100000, guid: 3fc37cd69b6ad4d45919aea4db050079, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

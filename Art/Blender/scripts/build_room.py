@@ -54,10 +54,11 @@ PALETTE = {
     "Mug": "E7DCC6", "Beer": "E9A93A",
     "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
     "Ceiling": "B88A62", "CeilingB": "AD7F58", "Shade": "2F6E4F",
+    "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
 }
 M = {}
 for k, v in PALETTE.items():
-    M[k] = mat(k, v, 0.05 if k == "Mirror" else (0.35 if k.startswith(("Bottle", "Brass", "Plate")) else 0.85),
+    M[k] = mat(k, v, 0.05 if k == "Mirror" else (0.2 if k.startswith("Bottle") else 0.35 if k.startswith(("Brass", "Plate")) else 0.85),
                1.0 if k == "Mirror" else (0.6 if k == "Brass" else (0.4 if k == "Metal" else 0.0)),
                3.0 if k == "LampGlow" else (0.6 if k == "Sky" else 0.0))
 
@@ -71,7 +72,30 @@ PARTS = []
 SEPARATE = []  # (name, parts) — objects that move separately from the room in the game
 
 
+UV_SCALE = 0.5  # UV units per metre: one tile of the wear texture covers 2 m
+
+
+def box_uvs(bm):
+    """UVs by box projection in world space: each face takes the two axes it lies along (same texel size everywhere)."""
+    uv = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for loop in f.loops:
+            co = loop.vert.co
+            if az >= ax and az >= ay:
+                u, v = co.x, co.y
+            elif ax >= ay:
+                u, v = co.y, co.z
+            else:
+                u, v = co.x, co.z
+            loop[uv].uv = (u * UV_SCALE, v * UV_SCALE)
+
+
 def add(bm, material, name="part", parts=PARTS, smooth=False):
+    if not bm.loops.layers.uv:
+        bm.normal_update()
+        box_uvs(bm)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -280,29 +304,92 @@ def barrel(cx, cy, h=0.85, r=0.3):
 
 
 def crate(cx, cy, s=0.55, h=0.5, z=FZ):
+    """A slatted crate. No two faces share a plane (it flickered): the posts stop under the lid,
+    the side slats stop short of the end slats, and the end slats stick out past the posts."""
     t = 0.04
+    lid = 0.02
     for sx in (-1, 1):
         for sy in (-1, 1):
             box(cx + sx * s / 2 - (t if sx > 0 else 0), cx + sx * s / 2 + (t if sx < 0 else 0),
-                cy + sy * s / 2 - (t if sy > 0 else 0), cy + sy * s / 2 + (t if sy < 0 else 0), z, z + h, "WoodDark", "CratePost")
+                cy + sy * s / 2 - (t if sy > 0 else 0), cy + sy * s / 2 + (t if sy < 0 else 0), z, z + h - lid, "WoodDark", "CratePost")
     for k in range(4):
         zz = z + 0.03 + k * (h - 0.06) / 4
-        for side in range(4):
-            if side == 0:
-                box(cx - s / 2, cx + s / 2, cy - s / 2 - 0.01, cy - s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            elif side == 1:
-                box(cx - s / 2, cx + s / 2, cy + s / 2 - 0.01, cy + s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            elif side == 2:
-                box(cx - s / 2 - 0.01, cx - s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            else:
-                box(cx + s / 2 - 0.01, cx + s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-    box(cx - s / 2, cx + s / 2, cy - s / 2, cy + s / 2, z + h - 0.02, z + h, "Wood", "CrateTop")
+        z1 = zz + (h - 0.1) / 4 - 0.02
+        for sy in (-1, 1):   # end slats (along X), 1 cm outside the posts
+            y = cy + sy * (s / 2 + 0.002)
+            box(cx - s / 2 - 0.006, cx + s / 2 + 0.006, y - 0.01, y + 0.01, zz, z1, "Wood", "Slat")
+        for sx in (-1, 1):   # side slats (along Y), between the end slats, a little lower
+            x = cx + sx * (s / 2 + 0.002)
+            box(x - 0.01, x + 0.01, cy - s / 2 + 0.013, cy + s / 2 - 0.013, zz + 0.004, z1 - 0.004, "Wood", "Slat")
+    box(cx - s / 2 - 0.004, cx + s / 2 + 0.004, cy - s / 2 - 0.004, cy + s / 2 + 0.004, z + h - lid, z + h, "Wood", "CrateTop")
 
 
-def bottle(cx, cy, z, color, h=0.28, r=0.035):
-    lathe([(0.0, z), (r, z), (r, z + h * 0.6), (r * 0.45, z + h * 0.78), (r * 0.3, z + h * 0.82), (r * 0.3, z + h), (0.0, z + h)],
-          10, cx, cy, color, "Bottle", smooth=True)
-    box(cx - r * 0.6, cx + r * 0.6, cy - r - 0.002, cy - r + 0.004, z + h * 0.2, z + h * 0.45, "RingWhite", "Label")
+BOTTLE_KINDS = ("wine", "beer", "liquor", "flask", "tall")
+
+
+def curved_label(cx, cy, r, z0, z1, face, arc, material, seg=10):
+    """A paper label wrapped around a round bottle: a thin curved band (arc radians) centred on direction face."""
+    bm = bmesh.new()
+    rows = []
+    for rr in (r + 0.0012, r + 0.0032):
+        ring = []
+        for i in range(seg + 1):
+            a = face - arc / 2 + arc * i / seg
+            ring.append((bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z0)),
+                         bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z1))))
+        rows.append(ring)
+    inner, outer = rows
+    for i in range(seg):
+        bm.faces.new((outer[i][0], outer[i + 1][0], outer[i + 1][1], outer[i][1]))      # front
+        bm.faces.new((inner[i][1], inner[i + 1][1], inner[i + 1][0], inner[i][0]))      # back
+        bm.faces.new((outer[i][1], outer[i + 1][1], inner[i + 1][1], inner[i][1]))      # top edge
+        bm.faces.new((inner[i][0], inner[i + 1][0], outer[i + 1][0], outer[i][0]))      # bottom edge
+    for i in (0, seg):
+        bm.faces.new((inner[i][0], outer[i][0], outer[i][1], inner[i][1]) if i == 0 else (outer[i][0], inner[i][0], inner[i][1], outer[i][1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return add(bm, material, "Label", smooth=True)
+
+
+def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
+    """A bottle standing at (cx, cy) on height z; kind — its shape; s — size; face — where the label looks (radians, π = −X)."""
+    seg = 14
+    if kind == "liquor":
+        # a square bottle: four-sided body with chamfers, a short neck, a flat label on the front
+        w = 0.042 * s
+        lathe([(0.0, z), (w, z), (w * 1.02, z + 0.15 * s), (w * 0.55, z + 0.18 * s), (0.014 * s, z + 0.2 * s), (0.014 * s, z + 0.24 * s),
+               (0.0, z + 0.24 * s)], 4, cx, cy, color, "Bottle", smooth=False, rot=math.pi / 4 + face)
+        lathe([(0.0, z + 0.24 * s), (0.018 * s, z + 0.24 * s), (0.018 * s, z + 0.265 * s), (0.0, z + 0.265 * s)], 10, cx, cy, "Cork", "Cap")
+        dx, dy = math.cos(face), math.sin(face)
+        d = w * 0.72 + 0.002                       # in front of the flat face (the square's half-width at 45°)
+        px, py = cx + dx * d, cy + dy * d
+        tx, ty = -dy, dx
+        hw = w * 0.5
+        bm = bmesh.new()
+        q = [bm.verts.new((px + tx * hw * sx, py + ty * hw * sx, zz)) for sx, zz in ((-1, z + 0.04 * s), (1, z + 0.04 * s), (1, z + 0.12 * s), (-1, z + 0.12 * s))]
+        bm.faces.new(q)
+        add(bm, label, "Label")
+        return
+    if kind == "flask":
+        # a round-bellied bottle with a long thin neck
+        rb = 0.05 * s
+        lathe([(0.0, z), (rb * 0.6, z), (rb, z + 0.04 * s), (rb, z + 0.08 * s), (rb * 0.55, z + 0.12 * s), (0.012 * s, z + 0.15 * s),
+               (0.012 * s, z + 0.22 * s), (0.016 * s, z + 0.225 * s), (0.016 * s, z + 0.235 * s), (0.0, z + 0.235 * s)], seg, cx, cy, color, "Bottle", smooth=True)
+        lathe([(0.0, z + 0.235 * s), (0.011 * s, z + 0.235 * s), (0.011 * s, z + 0.26 * s), (0.0, z + 0.26 * s)], 8, cx, cy, "Cork", "Cork")
+        curved_label(cx, cy, rb, z + 0.045 * s, z + 0.075 * s, face, 2.0, label)
+        return
+    # round bottles: wine (wide, sloping shoulders), beer (short, long neck), tall (slim)
+    r, body, neck_r, top = {"wine": (0.037, 0.19, 0.013, 0.31), "beer": (0.031, 0.13, 0.011, 0.23), "tall": (0.028, 0.22, 0.011, 0.34)}[kind]
+    r, body, neck_r, top = r * s, body * s, neck_r * s, top * s
+    shoulder = body + (0.06 if kind == "wine" else 0.045) * s
+    lathe([(0.0, z + 0.008 * s), (r * 0.6, z + 0.004 * s), (r * 0.92, z), (r, z + 0.012 * s), (r, z + body),
+           (r * 0.82, z + body + (shoulder - body) * 0.45), (neck_r * 1.25, z + shoulder), (neck_r, z + shoulder + 0.02 * s),
+           (neck_r, z + top - 0.012 * s), (neck_r * 1.3, z + top - 0.01 * s), (neck_r * 1.3, z + top), (0.0, z + top)],
+          seg, cx, cy, color, "Bottle", smooth=True)
+    cap = "Cork" if kind != "beer" else "Metal"
+    lathe([(0.0, z + top), (neck_r * 1.05, z + top), (neck_r * 1.05, z + top + 0.012 * s), (0.0, z + top + 0.014 * s)], 8, cx, cy, cap, "Cap")
+    curved_label(cx, cy, r, z + body * 0.3, z + body * 0.78, face, 2.2, label)
+    if kind != "beer":
+        curved_label(cx, cy, neck_r * 1.02, z + shoulder + 0.03 * s, z + shoulder + 0.05 * s, face, 2 * math.pi - 0.05, "LabelB", seg=12)
 
 
 def separate_mug(name, parts):
@@ -433,20 +520,29 @@ def bar(x_in, y0, y1):
         by = y0 + (y1 - y0) * i / (n - 1)
         box(x_in - 0.1, x_in + 0.001, by - 0.015, by + 0.015, FZ + 0.165, FZ + 0.195, "Brass", "BarFootrailBracket")
     # bottles on the counter — each its own object: they can be taken and drunk (they come back in the game)
-    cols = ["Bottle", "Bottle2", "Bottle3"]
-    for k, yy in enumerate([y0 + 0.15, y0 + 1.0, y0 + 2.0]):  # between the stools, not behind the mugs
+    cols = ["Bottle", "Bottle2", "Bottle3", "Bottle4", "Bottle5"]
+    labels = ["Label", "Label", "LabelB", "LabelC"]
+    for k, (yy, kind) in enumerate(zip([y0 + 0.15, y0 + 1.0, y0 + 2.0], ["wine", "beer", "liquor"])):  # between the stools
         n0 = len(PARTS)
-        bottle(x_in + 0.3, yy, FZ + h, cols[k % 3])
+        bottle(x_in + 0.3, yy, FZ + h, cols[k % len(cols)], kind, 1.0, math.pi + random.uniform(-0.3, 0.3), labels[k % len(labels)])
         SEPARATE.append((f"BarBottle_{k}", PARTS[n0:]))
         del PARTS[n0:]
+    # bottle shelves on the wall: a jumble of shapes and sizes, uneven gaps, slightly turned — each bottle can be taken
+    rnd = random.Random(7)
+    shelf_k = 0
     for shelf_z in (FZ + 1.5, FZ + 1.95):
         box(FX - 0.32, FX - 0.08, y0 + 0.2, y1 - 0.2, shelf_z - 0.03, shelf_z, "WoodDark", "Shelf")
-        yy = y0 + 0.35
-        k = 0
+        yy = y0 + 0.3 + rnd.uniform(0.0, 0.08)
         while yy < y1 - 0.3:
-            bottle(FX - 0.2, yy, shelf_z, cols[(k + int(shelf_z * 10)) % 3], 0.24, 0.03)
-            yy += 0.22
-            k += 1
+            kind = rnd.choice(BOTTLE_KINDS)
+            size = rnd.uniform(0.82, 1.12)
+            n0 = len(PARTS)
+            bottle(FX - 0.2 + rnd.uniform(-0.05, 0.05), yy, shelf_z, rnd.choice(cols), kind, size,
+                   math.pi + rnd.uniform(-0.6, 0.6), rnd.choice(labels))
+            SEPARATE.append((f"ShelfBottle_{shelf_k}", PARTS[n0:]))
+            del PARTS[n0:]
+            shelf_k += 1
+            yy += (0.09 if kind in ("beer", "tall") else 0.11) * size + rnd.uniform(0.05, 0.2)  # sometimes a wide gap
     for k, yy in enumerate(range(3)):
         sy = y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2)
         stool(x_in - 0.45, sy)
@@ -979,7 +1075,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

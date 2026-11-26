@@ -412,7 +412,8 @@ namespace PocketHex.Gameplay
             for (int b = 0; b < _bottles.Count; b++)
             {
                 int k = b;
-                var take = Interactable.Create($"Bottle_{k}", _bottles.SpotPosition(k), new Vector3(0.16f, 0.34f, 0.16f), "Take the bottle", () => _bottles.Take(k));
+                float bh = _bottles.SpotHeight(k);
+                var take = Interactable.Create($"Bottle_{k}", _bottles.SpotPosition(k), new Vector3(0.12f, bh + 0.04f, 0.12f), "Take the bottle", () => _bottles.Take(k));
                 take.MaxDistance = 2.2f;
                 take.Enabled = () => _bottles.Available(k) && !_bottles.Holding;
                 _spawned.Add(take.gameObject);

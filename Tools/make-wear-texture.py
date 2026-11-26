@@ -1,0 +1,101 @@
+"""Billiardly: the wear texture for the room's wood and walls (Assets/Textures/Wear.png).
+A seamless 512×512 greyscale tile (2 m of surface): grain, faint blotches, scratches, dents.
+It is multiplied with each material's own color, so it stays light (0.78…1.0).
+Run: python3 Tools/make-wear-texture.py"""
+import math, random, struct, zlib
+
+N = 512
+rnd = random.Random(11)
+img = [[0.95] * N for _ in range(N)]
+
+
+def lattice(freq, seed):
+    r = random.Random(seed)
+    return [[r.random() for _ in range(freq)] for _ in range(freq)]
+
+
+def value_noise(x, y, grid, freq):
+    """Tileable value noise: the lattice wraps around."""
+    fx, fy = x * freq / N, y * freq / N
+    x0, y0 = int(fx) % freq, int(fy) % freq
+    x1, y1 = (x0 + 1) % freq, (y0 + 1) % freq
+    tx, ty = fx - int(fx), fy - int(fy)
+    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+    a = grid[y0][x0] + (grid[y0][x1] - grid[y0][x0]) * tx
+    b = grid[y1][x0] + (grid[y1][x1] - grid[y1][x0]) * tx
+    return a + (b - a) * ty
+
+
+# soft blotches (big, faint) and grain (fine)
+octaves = [(4, 0.06), (9, 0.035), (24, 0.02), (64, 0.012)]
+grids = [lattice(f, 100 + i) for i, (f, _) in enumerate(octaves)]
+for y in range(N):
+    row = img[y]
+    for x in range(N):
+        v = 0.0
+        for (f, amp), g in zip(octaves, grids):
+            v += (value_noise(x, y, g, f) - 0.5) * 2 * amp
+        row[x] += v + (rnd.random() - 0.5) * 0.02
+
+
+def put(x, y, d):
+    x, y = int(x) % N, int(y) % N
+    img[y][x] += d
+
+
+# wood grain: long faint streaks along V (along the planks on the walls)
+GX, GY = 110, 5
+grain = [[random.Random(7 + j).random() for _ in range(GX)] for j in range(GY)]
+for y in range(N):
+    for x in range(N):
+        fx, fy = x * GX / N, y * GY / N
+        x0, y0 = int(fx) % GX, int(fy) % GY
+        x1, y1 = (x0 + 1) % GX, (y0 + 1) % GY
+        tx, ty = fx - int(fx), fy - int(fy)
+        g = lambda xx, yy: grain[yy][xx] if yy < len(grain) and xx < len(grain[0]) else 0.5
+        a_ = g(x0, y0) + (g(x1, y0) - g(x0, y0)) * tx
+        b_ = g(x0, y1) + (g(x1, y1) - g(x0, y1)) * tx
+        img[y][x] += (a_ + (b_ - a_) * ty - 0.5) * 0.07
+
+# scratches: thin lines at random angles, darker in the middle, a few light ones
+for i in range(110):
+    x, y = rnd.uniform(0, N), rnd.uniform(0, N)
+    a = rnd.uniform(0, math.pi)
+    length = rnd.uniform(10, 70)
+    depth = rnd.uniform(0.05, 0.14) * (-1 if i % 5 else 0.6)  # every 5th scratch is lighter (worn to bare wood)
+    bend = rnd.uniform(-0.0006, 0.0006)
+    steps = int(length * 2)
+    for s in range(steps):
+        t = s / steps
+        fade = math.sin(t * math.pi)
+        a2 = a + bend * s
+        px, py = x + math.cos(a2) * s * 0.5, y + math.sin(a2) * s * 0.5
+        put(px, py, depth * fade)
+        put(px + 0.7, py, depth * fade * 0.35)
+
+# dents and old stains: soft round spots
+for i in range(26):
+    cx, cy = rnd.uniform(0, N), rnd.uniform(0, N)
+    r = rnd.uniform(4, 26)
+    d = rnd.uniform(0.04, 0.1)
+    for yy in range(int(-r * 1.5), int(r * 1.5)):
+        for xx in range(int(-r * 1.5), int(r * 1.5)):
+            k = math.exp(-(xx * xx + yy * yy) / (r * r))
+            if k > 0.02:
+                put(cx + xx, cy + yy, -d * k)
+
+raw = bytearray()
+for row in img:
+    raw.append(0)
+    for v in row:
+        c = max(0, min(255, int(round(max(0.78, min(1.0, v)) * 255))))
+        raw += bytes((c, c, c))
+
+
+def chunk(tag, data):
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", N, N, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+open("Assets/Textures/Wear.png", "wb").write(png)
+print("Assets/Textures/Wear.png", len(png), "bytes")

@@ -10,7 +10,8 @@ using UnityEngine.Rendering;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Bottles on the bar counter (BarBottle_k in the room model).
+    /// Bottles on the bar counter and on the wall shelves behind it (BarBottle_k, ShelfBottle_k in the room model) —
+    /// different shapes and sizes, each can be taken.
     ///  • E on a bottle — take it (no need to sit down); a new one appears on the counter 15 s later;
     ///  • left mouse button — drink it (on the move too); the empty bottle stays in the hand;
     ///  • Q (Control.ThrowBottle) — throw it where you look: it flies with physics and breaks on whatever it hits
@@ -26,6 +27,7 @@ namespace PocketHex.Gameplay
         {
             public Transform T;
             public Vector3 Pos, Scale, WorldScale;
+            public float Height;
             public Quaternion Rot;
         }
 
@@ -49,18 +51,25 @@ namespace PocketHex.Gameplay
         public int Count => _spots.Count;
         public bool Available(int k) => k >= 0 && k < _spots.Count && _spots[k].T.gameObject.activeSelf;
         public Vector3 SpotPosition(int k) => _spots[k].Pos;
+        public float SpotHeight(int k) => _spots[k].Height;
 
         public void Init(Func<string, Transform> find, Camera cam, Collider player)
         {
             _cam = cam;
             _player = player;
-            for (int k = 0; ; k++)
-            {
-                var t = find($"BarBottle_{k}");
-                if (t == null) break;
-                foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c);
-                _spots.Add(new Spot { T = t, Pos = t.position, Rot = t.rotation, Scale = t.localScale, WorldScale = t.lossyScale });
-            }
+            foreach (var prefix in new[] { "BarBottle_", "ShelfBottle_" })
+                for (int k = 0; ; k++)
+                {
+                    var t = find(prefix + k);
+                    if (t == null) break;
+                    foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c);
+                    var r = t.GetComponent<Renderer>();
+                    _spots.Add(new Spot
+                    {
+                        T = t, Pos = t.position, Rot = t.rotation, Scale = t.localScale, WorldScale = t.lossyScale,
+                        Height = r != null ? r.bounds.size.y : 0.28f,
+                    });
+                }
         }
 
         // ------------------------------------------------------------------ the local player
@@ -69,6 +78,7 @@ namespace PocketHex.Gameplay
         {
             if (Holding || !Available(k)) return;
             _heldIndex = k;
+            _heldHeight = _spots[k].Height;
             _held = CopyOf(k, _cam.transform);
             _held.localPosition = HandPose;
             _held.localRotation = HandTilt;
@@ -80,9 +90,10 @@ namespace PocketHex.Gameplay
 
         private static readonly Vector3 HandPose = new Vector3(0.26f, -0.3f, 0.6f);
         private static readonly Quaternion HandTilt = Quaternion.Euler(-8f, 0f, -6f);
-        // drinking: the neck at the mouth, the bottom raised (the bottle's top points down toward the camera)
-        private static readonly Vector3 MouthPose = new Vector3(0.02f, 0.03f, 0.2f);
+        // drinking: the neck at the mouth (just under the eyes), the bottle tilted up 30° — its center is half a bottle further
         private static readonly Quaternion MouthTilt = Quaternion.Euler(-120f, 0f, 0f);
+        private Vector3 MouthPose => new Vector3(0.02f, -0.04f + 0.25f * _heldHeight, 0.06f + 0.433f * _heldHeight);
+        private float _heldHeight = 0.28f;
 
         /// <summary>Mouse and keys (HubController calls this only while the player controls the room: no chat, no pause).</summary>
         public void UpdateInput()
@@ -290,13 +301,23 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
-            if (!_broken && Time.time - _born > 4f) Break(transform.position, Vector3.zero);
+            if (!_broken && Time.time - _born > 4f)
+            {
+                WetStain.SpawnBelow(transform.position);
+                Break(transform.position, Vector3.zero);
+            }
         }
 
         private void OnCollisionEnter(Collision c)
         {
             if (_broken || c.relativeVelocity.magnitude < 1.2f) return;
-            Break(c.contactCount > 0 ? c.GetContact(0).point : transform.position, c.relativeVelocity);
+            var contact = c.contactCount > 0 ? c.GetContact(0) : default;
+            var at = c.contactCount > 0 ? contact.point : transform.position;
+            // a wet stain on what it hit — a wall, the floor, furniture; on a person or anything that moves — on the floor below
+            bool still = c.rigidbody == null && c.collider is not CharacterController && c.collider.GetComponentInParent<CharacterAvatar>() == null;
+            if (still && c.contactCount > 0) WetStain.Spawn(at, contact.normal, c.collider);
+            else WetStain.SpawnBelow(at);
+            Break(at, c.relativeVelocity);
         }
 
         private void Break(Vector3 at, Vector3 hit)
@@ -347,6 +368,103 @@ namespace PocketHex.Gameplay
             float age = Time.time - _born, life = BarBottles.ShardSeconds;
             if (age > life - 0.5f) transform.localScale = _scale * Mathf.Clamp01((life - age) / 0.5f);
             if (age >= life) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// A wet stain where a bottle broke: an uneven dark blot lying on the surface it hit, it spreads out a little,
+    /// then dries up (fades away) — 14 s in all.
+    /// </summary>
+    public sealed class WetStain : MonoBehaviour
+    {
+        public const float Life = 14f, FadeTime = 5f;
+        private static Material _mat;
+        private static readonly int ColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly Color Wet = new Color(0.12f, 0.08f, 0.05f, 0.5f);
+        private MaterialPropertyBlock _block;
+        private Renderer _renderer;
+        private float _born, _size;
+
+        /// <summary>On the floor (or a table) under a point.</summary>
+        public static void SpawnBelow(Vector3 at)
+        {
+            if (Physics.Raycast(at + Vector3.up * 0.1f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.rigidbody == null && hit.collider is not CharacterController)
+                Spawn(hit.point, hit.normal, hit.collider);
+        }
+
+        public static void Spawn(Vector3 at, Vector3 normal, Collider on)
+        {
+            if (normal.sqrMagnitude < 0.5f) return;
+            var go = new GameObject("WetStain");
+            // a few millimetres off the surface (stains on top of each other at slightly different heights — no flicker)
+            go.transform.position = at + normal * UnityEngine.Random.Range(0.003f, 0.006f);
+            go.transform.rotation = Quaternion.LookRotation(normal) * Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));
+            go.AddComponent<MeshFilter>().sharedMesh = Blot();
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = StainMaterial();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            var s = go.AddComponent<WetStain>();
+            s._renderer = r;
+            s._size = UnityEngine.Random.Range(0.28f, 0.42f) * (normal.y > 0.7f ? 1f : 0.7f); // smaller on walls
+        }
+
+        private void Start()
+        {
+            _born = Time.time;
+            _block = new MaterialPropertyBlock();
+        }
+
+        private void Update()
+        {
+            float age = Time.time - _born;
+            transform.localScale = Vector3.one * (_size * Mathf.Lerp(0.4f, 1f, Mathf.SmoothStep(0f, 1f, age / 0.35f)));
+            var c = Wet;
+            c.a *= Mathf.Clamp01((Life - age) / FadeTime);
+            _block.SetColor(ColorId, c);
+            _renderer.SetPropertyBlock(_block);
+            if (age >= Life) Destroy(gameObject);
+        }
+
+        /// <summary>An uneven round blot of radius ~0.5 in the XY plane facing +Z (a new shape every time).</summary>
+        private static Mesh Blot()
+        {
+            const int n = 18;
+            var v = new Vector3[n + 1];
+            var t = new int[n * 3];
+            float phase = UnityEngine.Random.Range(0f, 10f);
+            for (int i = 0; i < n; i++)
+            {
+                float a = 2f * Mathf.PI * i / n;
+                float r = 0.5f * (0.75f + 0.2f * Mathf.Sin(a * 3f + phase) + 0.12f * Mathf.Sin(a * 5f + phase * 2f) + UnityEngine.Random.Range(-0.06f, 0.06f));
+                v[i + 1] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f);
+                t[i * 3] = 0;
+                t[i * 3 + 1] = 1 + (i + 1) % n;
+                t[i * 3 + 2] = 1 + i;
+            }
+
+            var m = new Mesh { name = "WetStain", vertices = v, triangles = t };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private static Material StainMaterial()
+        {
+            if (_mat != null) return _mat;
+            _mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "WetStain" };
+            _mat.SetFloat("_Surface", 1f);
+            _mat.SetFloat("_Blend", 0f);
+            _mat.SetOverrideTag("RenderType", "Transparent");
+            _mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            _mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            _mat.SetFloat("_ZWrite", 0f);
+            _mat.SetFloat("_Cull", (float)CullMode.Off);
+            _mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            _mat.renderQueue = (int)RenderQueue.Transparent - 10;
+            _mat.SetColor(ColorId, Wet);
+            return _mat;
         }
     }
 }
