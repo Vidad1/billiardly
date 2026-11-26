@@ -314,11 +314,11 @@ namespace PocketHex.App
                 _gfx.Fps = fps;
             }, "SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)");
             ArrowRowUi(col, "RENDER QUALITY", () => Levels[_gfx.Render] + (_gfx.Render switch { 0 => "  70%", 1 => "  85%", _ => "  100%" }),
-                d => _gfx.Render = Wrap(_gfx.Render + d, 3), "RENDER RESOLUTION AND THE MIRROR (LOW — THE MIRROR UPDATES EVERY OTHER FRAME)");
+                d => _gfx.Render = Wrap(_gfx.Render + d, 3), "RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)");
             ArrowRowUi(col, "MSAA", () => _gfx.Msaa switch { 0 => "OFF", 1 => "2X", 2 => "4X", _ => "8X" },
                 d => _gfx.Msaa = Wrap(_gfx.Msaa + d, 4), "SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE");
             ArrowRowUi(col, "SHADOWS", () => Levels[_gfx.Shadows], d => _gfx.Shadows = Wrap(_gfx.Shadows + d, 3),
-                "LOW — ONLY THE LAMP ABOVE THE TABLE, 6 M  •  MEDIUM — NO LANTERNS, 8 M  •  HIGH — ALL LAMPS, 10 M");
+                "LOW — NO WALL LANTERNS, NONE IN THE MIRROR  •  MEDIUM — ALL LAMPS, LOWER DETAIL  •  HIGH — ALL LAMPS, SHARPEST");
             ArrowRowUi(col, "POST-PROCESSING", () => OnOff(_gfx.Post), _ => _gfx.Post = !_gfx.Post, "COLOR GRADING, TONEMAPPING AND VIGNETTE");
             ArrowRowUi(col, "BLOOM", () => OnOff(_gfx.Bloom), _ => _gfx.Bloom = !_gfx.Bloom, "THE GLOW AROUND LAMPS AND BRIGHT LIGHTS");
             ArrowRowUi(col, "SMAA", () => OnOff(_gfx.Smaa), _ => _gfx.Smaa = !_gfx.Smaa, "EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN");

@@ -45,7 +45,8 @@ namespace PocketHex.Gameplay
             _mirrorCam.enabled = false;
             var data = go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing = false; // color grading happens on the main camera when it renders the mirror
-            data.renderShadows = true;
+            data.renderShadows = PocketHex.App.GraphicsQuality.MirrorShadows; // Low — the reflection is drawn without lamp shadows
+            _mirrorData = data;
 
             // the mirror disc with UVs matching the mirror camera's frame
             var disc = new GameObject("MirrorSurface");
@@ -72,8 +73,11 @@ namespace PocketHex.Gameplay
             return new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "MirrorRT", antiAliasing = 2, wrapMode = TextureWrapMode.Clamp };
         }
 
+        private UnityEngine.Rendering.Universal.UniversalAdditionalCameraData _mirrorData;
+
         private void OnGraphicsChanged()
         {
+            if (_mirrorData != null) _mirrorData.renderShadows = PocketHex.App.GraphicsQuality.MirrorShadows;
             if (_rt == null || _rt.width == PocketHex.App.GraphicsQuality.MirrorResolution) return;
             var old = _rt;
             _rt = MakeTexture();
