@@ -96,11 +96,11 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void DraftRounds_EveryThreeRounds()
+        public void DraftRounds_EveryTwoRounds()
         {
             var cards = ThreePlayers();
             var draft = Enumerable.Range(1, 10).Where(cards.IsDraftRound).ToArray();
-            CollectionAssert.AreEqual(new[] { 1, 4, 7, 10 }, draft);
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 7, 9 }, draft);
         }
 
         [Test]

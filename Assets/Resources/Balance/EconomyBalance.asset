@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PocketHex::PocketHex.Balance.EconomyBalance
   economy:
     startMoney: 10
-    winReward: 300
+    winReward: 1000
     winRewardEasy: 100
     winRewardMedium: 300
     winRewardHard: 1000

@@ -404,9 +404,10 @@ def separate_mug(name, parts):
 def mug(cx, cy, z):
     lathe([(0.0, z), (0.04, z), (0.042, z + 0.11), (0.036, z + 0.11), (0.036, z + 0.02), (0.0, z + 0.02)], 10, cx, cy, "Mug", "Mug")
     lathe([(0.0, z + 0.02), (0.035, z + 0.02), (0.035, z + 0.095), (0.0, z + 0.095)], 10, cx, cy, "Beer", "Beer")
-    # a ring of white foam along the rim; the middle stays beer-colored (part of the beer object: it sinks with the level)
-    lathe([(0.021, z + 0.0945), (0.0352, z + 0.0945), (0.0356, z + 0.1), (0.031, z + 0.1045), (0.025, z + 0.103)], 10, cx, cy,
-          "Foam", "BeerFoam", smooth=True, loop=True)
+    # foam like on a real pint: it climbs the glass at the rim and slopes down to the beer level toward the middle,
+    # where the beer itself shows (a concave meniscus, not a ring). Part of the beer object: it sinks with the level.
+    lathe([(0.0352, z + 0.0945), (0.014, z + 0.0945), (0.014, z + 0.0951), (0.021, z + 0.0962), (0.027, z + 0.0985),
+           (0.0315, z + 0.1015), (0.0345, z + 0.1045), (0.0352, z + 0.1052)], 12, cx, cy, "Foam", "BeerFoam", smooth=True, loop=True)
     box(cx + 0.04, cx + 0.065, cy - 0.008, cy + 0.008, z + 0.03, z + 0.09, "Mug", "Handle")
 
 
@@ -456,16 +457,17 @@ def crab(cx, cy, z, ang):
     ob = ellipsoid(bx, by, bz, 0.075, 0.055, 0.03, "Crab", "CrabBody", 10, 6)
     ob.rotation_euler.z = 0  # the shape is already rotated via P
     for side in (-1, 1):
-        # claws
-        x0, y0, z0 = P(0.07, side * 0.045, 0.02)
-        x1, y1, z1 = P(0.12, side * 0.06, 0.03)
-        rod((x0, y0, z0), (x1, y1, z1), 0.009, "CrabDark", "Arm", 5)
-        ex, ey, ez = P(0.135, side * 0.065, 0.032)
+        # claws: the arm starts inside the shell, a joint, and the pincer sits on the arm's end (nothing floats)
+        x0, y0, z0 = P(0.045, side * 0.03, 0.022)
+        x1, y1, z1 = P(0.105, side * 0.062, 0.03)
+        rod((x0, y0, z0), (x1, y1, z1), 0.011, "CrabDark", "Arm", 6)
+        ellipsoid(x1, y1, z1, 0.013, 0.013, 0.012, "CrabDark", "ClawJoint", 6, 4)
+        ex, ey, ez = P(0.128, side * 0.07, 0.032)
         ellipsoid(ex, ey, ez, 0.028, 0.02, 0.016, "Crab", "Claw", 8, 5)
         # legs
         for k in range(3):
             lx = -0.03 + k * 0.03
-            a0 = P(lx, side * 0.05, 0.02)
+            a0 = P(lx, side * 0.035, 0.02)  # inside the shell
             a1 = P(lx - 0.02, side * 0.1, 0.03)
             a2 = P(lx - 0.035, side * 0.13, 0.0)
             rod(a0, a1, 0.006, "CrabDark", "Leg", 4)

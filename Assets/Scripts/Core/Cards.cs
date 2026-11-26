@@ -455,7 +455,7 @@ namespace PocketHex.Core
         public bool HandFull(PlayerId player) => Hand(player).Count >= _rules.HandSize;
         public IReadOnlyList<CardEffect> Effects => _effects;
 
-        /// <summary>Draft in this round: the first one and then every DraftEveryRounds (1, 4, 7… for 3).</summary>
+        /// <summary>Draft in this round: the first one and then every DraftEveryRounds (1, 3, 5… for 2).</summary>
         public bool IsDraftRound(int round) => round == 1 || (round - 1) % _rules.DraftEveryRounds == 0;
 
         // ------------------------------------------------------------------ draft
@@ -490,12 +490,30 @@ namespace PocketHex.Core
         // draft variety: per-player weight multipliers of recently offered cards (1 — normal)
         private readonly Dictionary<(PlayerId, CardId), float> _variety = new Dictionary<(PlayerId, CardId), float>();
 
+        /// <summary>The players' scores (set by the game): used to help whoever is far behind.</summary>
+        public Func<PlayerId, int> ScoreOf { get; set; }
+
+        /// <summary>Behind the leader by more than this many points — Double Points comes up more often.</summary>
+        public const int CatchUpGap = 4;
+
+        public const float CatchUpBonus = 1.2f; // +20 % to Double Points' draft weight
+
+        /// <summary>×1.2 for Double Points when the player trails the best score by more than 4 points, otherwise ×1.</summary>
+        public float CatchUpScale(PlayerId player)
+        {
+            if (ScoreOf == null) return 1f;
+            int best = _order.Max(p => ScoreOf(p));
+            return best - ScoreOf(player) > CatchUpGap ? CatchUpBonus : 1f;
+        }
+
         /// <summary>The player's current draft weight multiplier for a card (below 1 — it was offered recently).</summary>
         public float VarietyScale(PlayerId player, CardId card) => _variety.TryGetValue((player, card), out var v) ? v : 1f;
 
         private List<CardId> NewOffer(PlayerId player, Random rng)
         {
-            var offer = CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c), c => VarietyScale(player, c));
+            float trailing = CatchUpScale(player);
+            var offer = CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
+                c => VarietyScale(player, c) * (c == CardId.DoublePoints ? trailing : 1f));
             var v = CardDraft.Variety;
             // older penalties recover, the cards just offered get a fresh penalty
             foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())

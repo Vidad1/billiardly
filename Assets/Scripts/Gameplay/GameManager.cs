@@ -189,6 +189,7 @@ namespace PocketHex.Gameplay
             _cards = gameObject.AddComponent<CardController>();
             _cards.Init(this, _rules, _rng, _fx, _seed);
             if (_roster.TeamMode) _cards.Cards.TeamOf = id => _roster.Find(id)?.Team ?? -1; // allies: buffs yes, debuffs no
+            _cards.Cards.ScoreOf = id => _roster.Find(id)?.Score ?? 0; // far behind the leader — Double Points comes up more often
             DressCues();
             gameObject.AddComponent<AutoPilot>().Init(this);
             if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
@@ -220,6 +221,9 @@ namespace PocketHex.Gameplay
                 // players don't see their own head — only the others'
                 if (characterPrefab != null && p != LocalPlayer) CueHead.Create(characterPrefab, cue, look);
             }
+
+            // Bad Angle: the shooter's head stays at their spot behind the ropes (the cue still turns freely)
+            CueHead.PinTo = cue => BadAngleSpot(cue);
         }
 
         /// <summary>Cues of those waiting stand upright at their spots (butt up — head on top).</summary>
@@ -710,6 +714,15 @@ namespace PocketHex.Gameplay
             // the cursor is locked: the mouse turns the cue around the cue ball (ShotInput.TurnAim) and doesn't hit the screen edges
             var mode = show ? CursorLockMode.None : CursorLockMode.Locked;
             if (Cursor.lockState != mode) Cursor.lockState = mode;
+        }
+
+        /// <summary>Where the shooter's head must stay while Bad Angle holds them (their spot on the side), or null.</summary>
+        private Vector3? BadAngleSpot(PlayerCue cue)
+        {
+            if (_match == null || _phase == Phase.Over || _mods.AllowedSide < 0) return null;
+            if (!_cues.TryGetValue(_match.Current.Id, out var shooterCue) || shooterCue != cue) return null;
+            var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _input.SeatPosition);
+            return table.ToWorld(seat.Position, 0f);
         }
 
         /// <summary>Bad Angle: which table side the shooter is on now (0..3) — the side they'll be kept to.</summary>

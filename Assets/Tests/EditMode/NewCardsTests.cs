@@ -94,6 +94,16 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void DoublePoints_MoreLikely_WhenFarBehind()
+        {
+            var scores = new System.Collections.Generic.Dictionary<PlayerId, int> { [A] = 9, [B] = 4, [C] = 5 };
+            var cards = new MatchCards(Rules, new[] { A, B, C }) { ScoreOf = p => scores[p] };
+            Assert.AreEqual(1.2f, cards.CatchUpScale(B), 1e-4f, "5 behind the leader");
+            Assert.AreEqual(1f, cards.CatchUpScale(C), 1e-4f, "exactly 4 behind — no bonus");
+            Assert.AreEqual(1f, cards.CatchUpScale(A), 1e-4f, "the leader");
+        }
+
+        [Test]
         public void Steal_NeedsAVictim()
         {
             var cards = new MatchCards(Rules, new[] { A, B });

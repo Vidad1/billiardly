@@ -23,6 +23,15 @@ namespace PocketHex.Gameplay
     {
         public const float RespawnSeconds = 15f, ShardSeconds = 5f, ThrowSpeed = 11f, MaxThrowSpeed = 25f;
 
+        /// <summary>Thrown bottles and shards live on this layer; the pool table's top (TableTopLayer) collides only with it.</summary>
+        public const int BottleLayer = 27, TableTopLayer = 28;
+
+        /// <summary>The pool table's solid top for bottles (balls and players don't feel it): set the collision matrix once.</summary>
+        public static void SetupLayers()
+        {
+            for (int i = 0; i < 32; i++) Physics.IgnoreLayerCollision(TableTopLayer, i, i != BottleLayer);
+        }
+
         private sealed class Spot
         {
             public Transform T;
@@ -271,6 +280,7 @@ namespace PocketHex.Gameplay
             var s = _spots[k];
             var go = Instantiate(s.T.gameObject, pos, s.Rot);
             go.name = "ThrownBottle";
+            go.layer = BottleLayer;
             go.SetActive(true);
             go.transform.localScale = s.WorldScale;
             var col = go.AddComponent<CapsuleCollider>();
@@ -292,28 +302,63 @@ namespace PocketHex.Gameplay
         }
     }
 
-    /// <summary>A bottle in flight: breaks on the first real hit (or after 4 s anyway) into shards that vanish after 5 s.</summary>
+    /// <summary>
+    /// A bottle in flight: breaks on the first real hit (or after 4 s anyway) into shards that vanish after 5 s.
+    /// The pool table is the exception — out of respect for the game, a bottle only bounces off it and never breaks there;
+    /// if it comes to rest on the table, it just fades away.
+    /// </summary>
     public sealed class ThrownBottle : MonoBehaviour
     {
-        private float _born;
-        private bool _broken;
+        private float _born, _tableUntil;
+        private bool _broken, _fading;
 
         private void Start() => _born = Time.time;
 
         private void Update()
         {
-            if (!_broken && Time.time - _born > 4f) Break(transform.position, Vector3.zero);
+            if (_broken || _fading || Time.time - _born <= 4f) return;
+            if (Time.time < _tableUntil) StartCoroutine(FadeAway()); // lying on the table: no shards there
+            else Break(transform.position, Vector3.zero);
         }
+
+        private static bool IsTable(Collider c) =>
+            c.gameObject.layer == BarBottles.TableTopLayer || c.GetComponentInParent<PocketHex.Simulation.TablePhysics>() != null
+            || c.GetComponent<TableBlocker>() != null;
 
         private void OnCollisionEnter(Collision c)
         {
-            if (_broken || c.relativeVelocity.magnitude < 1.2f) return;
+            if (_broken) return;
+            if (IsTable(c.collider))
+            {
+                _tableUntil = Time.time + 0.5f;
+                return;
+            }
+
+            if (c.relativeVelocity.magnitude < 1.2f) return;
             Break(c.contactCount > 0 ? c.GetContact(0).point : transform.position, c.relativeVelocity);
+        }
+
+        private void OnCollisionStay(Collision c)
+        {
+            if (IsTable(c.collider)) _tableUntil = Time.time + 0.5f;
+        }
+
+        private IEnumerator FadeAway()
+        {
+            _fading = true;
+            var start = transform.localScale;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
+            {
+                transform.localScale = start * (1f - t);
+                yield return null;
+            }
+
+            Destroy(gameObject);
         }
 
         /// <summary>
         /// A flat piece of glass of a random shape — a triangle, a rhombus, a long sliver or an uneven four-sided chip —
-        /// with random proportions and size (1.5–5 cm), 3–6 mm thick. No two breaks look alike.
+        /// with random proportions and size (1.5–5 cm), 6–10 mm thick. No two breaks look alike.
         /// </summary>
         private static Mesh ShardMesh()
         {
@@ -338,7 +383,7 @@ namespace PocketHex.Gameplay
                     break;
             }
 
-            float half = UnityEngine.Random.Range(0.0015f, 0.003f);
+            float half = UnityEngine.Random.Range(0.003f, 0.005f); // 6–10 mm thick: chunky enough to read as glass, not paper
             int n = outline.Length;
             var v = new List<Vector3>();
             var tris = new List<int>();
@@ -389,7 +434,7 @@ namespace PocketHex.Gameplay
             int count = UnityEngine.Random.Range(8, 14);
             for (int i = 0; i < count; i++)
             {
-                var shard = new GameObject("Shard");
+                var shard = new GameObject("Shard") { layer = BarBottles.BottleLayer };
                 shard.transform.position = at + UnityEngine.Random.insideUnitSphere * 0.05f;
                 shard.transform.rotation = UnityEngine.Random.rotation;
                 var mesh = ShardMesh();
@@ -409,6 +454,11 @@ namespace PocketHex.Gameplay
 
             Destroy(gameObject);
         }
+    }
+
+    /// <summary>Marks the invisible walls around the pool table: a bottle bounces off them, it doesn't break.</summary>
+    public sealed class TableBlocker : MonoBehaviour
+    {
     }
 
     /// <summary>A glass shard: lies for a while, then shrinks away (5 s in all). Its mesh is destroyed with it.</summary>

@@ -8,11 +8,11 @@ using UnityEngine.Rendering.Universal;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Editor tool (run in Play, in the room): paints the wall picture «The Regulars» — five club regulars in front of the pool table,
+    /// Editor tool (run in Play, in the room): paints the wall picture «The Regulars» — four club regulars in front of the pool table,
     /// dressed in the shop's cosmetics, photographed inside the real room (ceiling, lamps, the game's own light and shadows).
     /// Writes Assets/Textures/Painting_Friends.png. Call PaintingStudio.Shoot() (script eval / DevBridge), then refresh assets.
     /// The looks are picked by hand — each regular is a character, not a random mix:
-    /// the old captain, the cowboy, the gentleman with his cue, the king with a beer and the wizard.
+    /// the cowboy, the old captain and the king clinking mugs, and the gentleman with his cue.
     /// </summary>
     public static class PaintingStudio
     {
@@ -26,11 +26,10 @@ namespace PocketHex.Gameplay
         // (x in the room, look, pose) — left to right as seen in the painting
         private static readonly (float x, float z, Appearance look, Pose pose)[] Regulars =
         {
-            (-1.35f, -1.05f, Look("skin_6", "shirt_plaid", "hair_ginger", "brows_bushy", "mustache_handlebar", "hat_cowboy", "head_long", "body_slim"), Pose.HandOnHip),
-            (-0.68f, -1.25f, Look("skin_3", "shirt_sailor", "hair_white", "brows_bushy", "mustache_walrus", "hat_pirate", "head_round", "body_broad"), Pose.ToastLeft),
-            (0.0f, -1.05f, Look("skin_2", "shirt_tuxedo", "hair_black", "brows_arched", "mustache_pencil", "hat_tophat", "head_egg", "body_regular"), Pose.HoldCue),
-            (0.68f, -1.25f, Look("skin_4", "shirt_red", "hair_auburn", "brows_arched", "mustache_classic", "hat_crown", "head_big", "body_chunky"), Pose.ToastRight),
-            (1.35f, -1.05f, Look("skin_purple", "shirt_hawaii", "hair_white", "brows_angry", "mustache_fumanchu", "hat_wizard", "head_wide", "body_regular"), Pose.Magic),
+            (-1.08f, -1.1f, Look("skin_6", "shirt_plaid", "hair_ginger", "brows_bushy", "mustache_handlebar", "hat_cowboy", "head_long", "body_slim"), Pose.HandOnHip),
+            (-0.37f, -1.28f, Look("skin_3", "shirt_sailor", "hair_white", "brows_bushy", "mustache_walrus", "hat_pirate", "head_round", "body_broad"), Pose.ToastLeft),
+            (0.37f, -1.28f, Look("skin_4", "shirt_red", "hair_auburn", "brows_arched", "mustache_classic", "hat_crown", "head_big", "body_chunky"), Pose.ToastRight),
+            (1.08f, -1.1f, Look("skin_2", "shirt_tuxedo", "hair_black", "brows_arched", "mustache_pencil", "hat_tophat", "head_egg", "body_regular"), Pose.HoldCue),
         };
 
         private static readonly List<GameObject> Spawned = new List<GameObject>();
@@ -66,10 +65,17 @@ namespace PocketHex.Gameplay
             fill.type = LightType.Point;
             fill.transform.position = new Vector3(0.6f, floor + 2.3f, -2.8f);
             fill.range = 6f;
-            fill.intensity = 1.4f;
+            fill.intensity = 2.6f; // a bright, warm portrait
             fill.color = new Color(1f, 0.9f, 0.78f);
             fill.shadows = LightShadows.Soft;
             Spawned.Add(fill.gameObject);
+            var fill2 = new GameObject("PaintingFill2").AddComponent<Light>();
+            fill2.type = LightType.Point;
+            fill2.transform.position = new Vector3(-1.4f, floor + 1.9f, -2.4f);
+            fill2.range = 5f;
+            fill2.intensity = 1.2f;
+            fill2.color = new Color(1f, 0.95f, 0.88f);
+            Spawned.Add(fill2.gameObject);
 
             var cam = new GameObject("PaintingCamera").AddComponent<Camera>();
             cam.transform.position = new Vector3(0f, floor + 1.45f, -4.25f);
@@ -164,10 +170,10 @@ namespace PocketHex.Gameplay
                     Mug(Hand(armR, len));
                     if (head != null) head.localRotation = Quaternion.Euler(-8f, 0f, 6f);
                     break;
-                case Pose.HoldCue: // a cue standing on the floor by the right hand
-                    armR.localRotation = Quaternion.Euler(-14f, 0f, 24f);
-                    armL.localRotation = Quaternion.Euler(-4f, 0f, 4f);
-                    Cue(Hand(armR, len));
+                case Pose.HoldCue: // a cue standing on the floor by the outer (left) hand, clear of the others
+                    armL.localRotation = Quaternion.Euler(-14f, 0f, -24f);
+                    armR.localRotation = Quaternion.Euler(-4f, 0f, -4f);
+                    Cue(Hand(armL, len));
                     if (head != null) head.localRotation = Quaternion.Euler(4f, 0f, 5f);
                     break;
                 case Pose.Magic: // the outer (left) hand up and out, as if casting a spell

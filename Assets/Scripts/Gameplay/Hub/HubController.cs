@@ -349,6 +349,7 @@ namespace PocketHex.Gameplay
                 go.transform.SetParent(blockers, false);
                 go.transform.position = c;
                 go.AddComponent<BoxCollider>().size = s;
+                go.AddComponent<TableBlocker>(); // thrown bottles bounce off the table, they don't break on it
             }
 
             float y = (HubLayout.FloorY + 0.12f) / 2f, h = 0.12f - HubLayout.FloorY;
@@ -356,6 +357,13 @@ namespace PocketHex.Gameplay
             Wall(new Vector3(0f, y, -hz - 0.05f), new Vector3(hx * 2f + 0.2f, h, 0.1f));
             Wall(new Vector3(hx + 0.05f, y, 0f), new Vector3(0.1f, h, hz * 2f + 0.2f));
             Wall(new Vector3(-hx - 0.05f, y, 0f), new Vector3(0.1f, h, hz * 2f + 0.2f));
+            // the table's top and rails, solid for thrown bottles only (its own layer — the balls and the players don't feel it)
+            BarBottles.SetupLayers();
+            var top = new GameObject("TableTopForBottles") { layer = BarBottles.TableTopLayer };
+            top.transform.SetParent(blockers, false);
+            top.transform.position = new Vector3(0f, -0.13f, 0f);
+            top.AddComponent<BoxCollider>().size = new Vector3(hx * 2f, 0.26f, hz * 2f);
+            top.AddComponent<TableBlocker>();
 
             _tableJoin = Interactable.Create("JoinTable", new Vector3(0f, -0.2f, 0f), new Vector3(hx * 2f + 0.3f, 0.9f, hz * 2f + 0.3f), "Join the game", OnReady);
             _tableJoin.MaxDistance = 1.8f;

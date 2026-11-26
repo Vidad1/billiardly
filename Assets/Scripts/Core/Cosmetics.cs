@@ -233,7 +233,7 @@ namespace PocketHex.Core
 
     /// <summary>
     /// Player profile (stored locally): money, bought items, appearance.
-    /// Starting money and the win reward come from the economy balance ($10 and $300 by default); money is spent on cosmetics and roulette.
+    /// Starting money and the win reward come from the economy balance ($10 by default; a win pays $100–$1000, see EconomyRules.WinRewardAgainst); money is spent on cosmetics and roulette.
     /// </summary>
     [Serializable]
     public sealed class PlayerProfile

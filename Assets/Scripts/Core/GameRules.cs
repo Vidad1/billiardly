@@ -39,7 +39,7 @@ namespace PocketHex.Core
         public int HandSize = 3;
 
         /// <summary>Card draft — before the game and then every N rounds (a round is one turn of each player).</summary>
-        public int DraftEveryRounds = 3;
+        public int DraftEveryRounds = 2;
 
         /// <summary>Online game: seconds for each card pick in the draft (then the first one is taken).</summary>
         public double DraftPickSeconds = 15;

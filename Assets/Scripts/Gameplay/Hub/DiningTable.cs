@@ -7,14 +7,14 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Dining table with crabs: three crabs on the plate (DiningCrab_0..2), each chair has its own beer mug (DiningMug_k).
-    ///  • eat a crab — the crab flies to the mouth and disappears, a new one appears on the plate after 18 s;
+    ///  • eat a crab — the crab flies to the mouth and disappears; when the plate is empty, a whole new batch appears 5 s later;
     ///  • drink beer — the mug rises to the mouth, tilts, the beer level drops to the bottom; the mug goes back
     ///    and is filled again after 15 s (the beer is its own object «…_Beer» in the room model).
     /// Both the player (seated, E) and the bots can do this.
     /// </summary>
     public sealed class DiningTable : MonoBehaviour
     {
-        private const float CrabRespawn = 18f, BeerRefill = 15f;
+        private const float CrabRefill = 5f, BeerRefill = 15f;
 
         /// <summary>The beer inside a mug: its rest place (in the mug's space), the axis that points up and how far to lower it.</summary>
         private sealed class Beer
@@ -141,12 +141,22 @@ namespace PocketHex.Gameplay
             crab.t.gameObject.SetActive(false);
             _busy.Remove(crab.t);
             onEaten?.Invoke();
-            StartCoroutine(Respawn(crab));
+            // the plate is empty — a new batch of crabs (all of them) comes in a moment
+            if (!_refilling && _crabs.TrueForAll(c => !c.t.gameObject.activeSelf)) StartCoroutine(RefillPlate());
+        }
+
+        private bool _refilling;
+
+        private IEnumerator RefillPlate()
+        {
+            _refilling = true;
+            yield return new WaitForSeconds(CrabRefill);
+            foreach (var c in _crabs) StartCoroutine(Respawn(c));
+            _refilling = false;
         }
 
         private IEnumerator Respawn((Transform t, Vector3 pos, Quaternion rot, Vector3 scale) crab)
         {
-            yield return new WaitForSeconds(CrabRespawn);
             crab.t.SetPositionAndRotation(crab.pos, crab.rot);
             crab.t.localScale = Vector3.zero;
             crab.t.gameObject.SetActive(true);
