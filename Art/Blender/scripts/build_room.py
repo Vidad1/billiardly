@@ -499,15 +499,25 @@ def shade(cx, cy, zb, r, material, parts):
 
 
 def pool_lamp(cx, cy, zb):
-    """A classic pool lamp: a bar with three green shades on two rods up to the ceiling."""
-    zbar = zb + 0.17
-    box(cx - 0.92, cx + 0.92, cy - 0.06, cy + 0.06, zbar, zbar + 0.07, "Wood", "LampBar", POOL_LAMP_PARTS)
+    """A classic pool lamp: a round wooden bar on two rods from the ceiling; three green shades hang from it on short stems
+    (each shade's tip — a brass socket — is below the bar, nothing goes through it)."""
+    r_bar = 0.035
+    top = zb + 0.2                      # the top of a shade (r = 0.24, see shade())
+    z_bar = top + 0.1 + r_bar           # bar axis: a 10 cm stem between the shade's tip and the bar
+    rod((cx - 0.95, cy, z_bar), (cx + 0.95, cy, z_bar), r_bar, "Wood", "LampBar", 12, POOL_LAMP_PARTS)
     for sx in (-1, 1):
-        box(cx + sx * 0.92 - 0.03, cx + sx * 0.92 + 0.03, cy - 0.07, cy + 0.07, zbar - 0.01, zbar + 0.08, "Brass", "LampCap", POOL_LAMP_PARTS)
-        rod((cx + sx * 0.6, cy, zbar + 0.07), (cx + sx * 0.6, cy, TOP - 0.24), 0.01, "Metal", "LampRod", 6, POOL_LAMP_PARTS)
+        # brass end caps and the rods up to the ceiling beam
+        rod((cx + sx * 0.95, cy, z_bar), (cx + sx * 0.99, cy, z_bar), r_bar + 0.006, "Brass", "LampCap", 12, POOL_LAMP_PARTS)
+        rod((cx + sx * 0.6, cy, z_bar + r_bar - 0.005), (cx + sx * 0.6, cy, TOP - 0.24), 0.01, "Metal", "LampRod", 6, POOL_LAMP_PARTS)
+        lathe([(0.0, z_bar + r_bar - 0.01), (0.022, z_bar + r_bar - 0.01), (0.018, z_bar + r_bar + 0.02), (0.0, z_bar + r_bar + 0.02)],
+              8, cx + sx * 0.6, cy, "Brass", "LampRodClamp", POOL_LAMP_PARTS)
     for dx in (-0.62, 0.0, 0.62):
         shade(cx + dx, cy, zb, 0.24, "Shade", POOL_LAMP_PARTS)
-        rod((cx + dx, cy, zb + 0.2), (cx + dx, cy, zbar), 0.012, "Brass", "ShadeStem", 6, POOL_LAMP_PARTS)
+        # the shade's tip: a brass socket on the shade, a stem up to a collar that wraps the bar from below
+        lathe([(0.0, top - 0.005), (0.04, top - 0.005), (0.03, top + 0.035), (0.0, top + 0.035)], 10, cx + dx, cy, "Brass", "ShadeSocket",
+              POOL_LAMP_PARTS, smooth=True)
+        rod((cx + dx, cy, top + 0.03), (cx + dx, cy, z_bar - r_bar + 0.004), 0.011, "Brass", "ShadeStem", 6, POOL_LAMP_PARTS)
+        rod((cx + dx - 0.025, cy, z_bar), (cx + dx + 0.025, cy, z_bar), r_bar + 0.007, "Brass", "ShadeCollar", 12, POOL_LAMP_PARTS)
 
 
 def pendant(cx, cy, zb):
