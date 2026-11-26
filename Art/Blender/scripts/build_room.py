@@ -178,12 +178,20 @@ def wall_x(y_inner, outward, openings=()):
     while x < FX:
         xa, xb = x + 0.003, min(x + 0.18, FX) - 0.003
         tone = random.choice(["Wall", "WallB", "WallC"])
-        zs = [(FZ, TOP)]
+        # a plank that crosses an opening is cut exactly at the opening's edges (the window frame then fits the hole)
+        pieces = [(xa, xb, [(FZ, TOP)])]
         for ox0, ox1, oz0, oz1 in openings:
-            if xa > ox0 - 0.01 and xb < ox1 + 0.01:
-                zs = [(FZ, oz0), (oz1, TOP)]
-        for z0, z1 in zs:
-            box(xa, xb, y0, y1, z0, z1, tone, "Wall")
+            if xb <= ox0 or xa >= ox1:
+                continue
+            pieces = []
+            if xa < ox0:
+                pieces.append((xa, ox0, [(FZ, TOP)]))
+            pieces.append((max(xa, ox0), min(xb, ox1), [(FZ, oz0), (oz1, TOP)]))
+            if xb > ox1:
+                pieces.append((ox1, xb, [(FZ, TOP)]))
+        for pa, pb, zs in pieces:
+            for z0, z1 in zs:
+                box(pa, pb, y0, y1, z0, z1, tone, "Wall")
         x += 0.18
         k += 1
     # a backing without gaps, with cutouts for the openings
@@ -221,25 +229,33 @@ def wall_y(x_inner, outward):
 
 
 def window(x0, x1, z0, z1):
-    """A window in the back wall: frame, mullions, sill and a "view" of the sea."""
+    """A window in the back wall: a lining inside the hole, a frame and a sill on the wall face, mullions, a "view" of the sea.
+    Every board stands a few millimetres off the wall planks — no two faces share a plane (they flickered)."""
     y = -FY
-    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.07, z0 - 0.08, z0, "WallTrim", "Sill")
-    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.02, z1, z1 + 0.08, "WallTrim", "Frame")
+    lin = 0.025                    # lining boards inside the hole cover the cut ends of the planks
+    box(x0, x1, y - 0.12, y + 0.001, z0, z0 + lin, "WallTrim", "Lining")
+    box(x0, x1, y - 0.12, y + 0.001, z1 - lin, z1, "WallTrim", "Lining")
+    for sx in (x0, x1 - lin):
+        box(sx, sx + lin, y - 0.12, y + 0.001, z0 + lin, z1 - lin, "WallTrim", "Lining")
+    f0, f1 = y + 0.003, y + 0.03   # the frame lies on the wall face
+    box(x0 - 0.08, x1 + 0.08, f0, f1, z1, z1 + 0.08, "WallTrim", "Frame")
     for sx in (x0 - 0.08, x1):
-        box(sx, sx + 0.08, y - 0.02, y + 0.02, z0, z1, "WallTrim", "Frame")
+        box(sx, sx + 0.08, f0, f1, z0, z1, "WallTrim", "Frame")
+    box(x0 - 0.1, x1 + 0.1, f0, y + 0.08, z0 - 0.06, z0 + lin, "WallTrim", "Sill")
     mx = (x0 + x1) / 2
-    box(mx - 0.025, mx + 0.025, y - 0.05, y - 0.01, z0, z1, "WallTrim", "Mullion")
-    box(x0, x1, y - 0.05, y - 0.01, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, "WallTrim", "Mullion")
+    box(mx - 0.025, mx + 0.025, y - 0.05, y - 0.01, z0 + lin, z1 - lin, "WallTrim", "Mullion")
+    box(x0 + lin, x1 - lin, y - 0.05, y - 0.01, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, "WallTrim", "Mullion")
     horizon = z0 + 0.42
     box(x0, x1, y - 0.13, y - 0.12, z0, horizon, "Sea", "WindowSea")
     box(x0, x1, y - 0.13, y - 0.12, horizon, z1, "Sky", "WindowSky")
     box(x0, x1, y - 0.119, y - 0.117, horizon - 0.012, horizon, "RingWhite", "WindowFoam")
     box(x0 + (x1 - x0) * 0.55, x0 + (x1 - x0) * 0.75, y - 0.117, y - 0.115, horizon, horizon + 0.05, "Barrel", "WindowIsland")
     # a potted plant on the windowsill
-    lathe([(0.0, z0), (0.06, z0), (0.075, z0 + 0.1), (0.0, z0 + 0.1)], 8, x0 + 0.15, y + 0.035, "RingRed", "Pot")
+    zp = z0 + lin  # on the sill
+    lathe([(0.0, zp), (0.06, zp), (0.075, zp + 0.1), (0.0, zp + 0.1)], 8, x0 + 0.15, y + 0.045, "RingRed", "Pot")
     for k in range(5):
         a = k * 2 * math.pi / 5
-        rod((x0 + 0.15, y + 0.035, z0 + 0.1), (x0 + 0.15 + 0.07 * math.cos(a), y + 0.035 + 0.05 * math.sin(a), z0 + 0.24), 0.012, "Bottle", "Leaf", 4)
+        rod((x0 + 0.15, y + 0.045, zp + 0.1), (x0 + 0.15 + 0.07 * math.cos(a), y + 0.045 + 0.05 * math.sin(a), zp + 0.24), 0.012, "Bottle", "Leaf", 4)
 
 
 # ----------------------------------------------------------------------------- furniture and decor
@@ -287,6 +303,13 @@ def bottle(cx, cy, z, color, h=0.28, r=0.035):
     lathe([(0.0, z), (r, z), (r, z + h * 0.6), (r * 0.45, z + h * 0.78), (r * 0.3, z + h * 0.82), (r * 0.3, z + h), (0.0, z + h)],
           10, cx, cy, color, "Bottle", smooth=True)
     box(cx - r * 0.6, cx + r * 0.6, cy - r - 0.002, cy - r + 0.004, z + h * 0.2, z + h * 0.45, "RingWhite", "Label")
+
+
+def separate_mug(name, parts):
+    """A mug object and its beer as a second object «<name>_Beer» (the game lowers the beer while someone drinks)."""
+    beer = [o for o in parts if o.name.split(".")[0] == "Beer"]
+    SEPARATE.append((name, [o for o in parts if o not in beer]))
+    SEPARATE.append((name + "_Beer", beer))
 
 
 def mug(cx, cy, z):
@@ -381,29 +404,41 @@ def dining_set(cx, cy):
         a = k * math.pi / 2 + math.pi / 4
         n = len(PARTS)
         mug(cx + 0.42 * math.cos(a), cy + 0.42 * math.sin(a), top_z)
-        SEPARATE.append((f"DiningMug_{k}", PARTS[n:]))
+        separate_mug(f"DiningMug_{k}", PARTS[n:])
         del PARTS[n:]
         box(cx + 0.45 * math.cos(a) - 0.08, cx + 0.45 * math.cos(a) + 0.08, cy + 0.45 * math.sin(a) - 0.08, cy + 0.45 * math.sin(a) + 0.08,
             top_z, top_z + 0.004, "RingWhite", "Napkin")
 
 
+BAR_DEPTH = 0.5  # the counter is 0.5 m deep; behind it a walkway to the bottle shelves on the wall
+
+
 def bar(x_in, y0, y1):
-    """Bar counter along the right wall (x_in — the inner edge)."""
+    """Bar counter along the right wall (x_in — the inner edge, the side with the stools); behind it a passage to the wall."""
     h = 1.05
-    box(x_in, FX - 0.12, y0, y1, FZ, FZ + 0.08, "WoodDark", "BarPlinth")
+    x_back = x_in + BAR_DEPTH
+    box(x_in, x_back, y0, y1, FZ, FZ + 0.08, "WoodDark", "BarPlinth")
     y = y0
     k = 0
     while y < y1:
         box(x_in, x_in + 0.06, y + 0.004, min(y + 0.16, y1) - 0.004, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
         y += 0.16
         k += 1
-    box(x_in + 0.06, FX - 0.12, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
-    box(x_in - 0.08, FX - 0.1, y0 - 0.08, y1 + 0.08, FZ + h - 0.06, FZ + h, "Wood", "BarTop")
-    box(x_in - 0.1, x_in - 0.06, y0 - 0.08, y1 + 0.08, FZ + 0.16, FZ + 0.2, "Brass", "BarFootrail")
-    # bottles on the counter and a bottle shelf on the wall
+    box(x_in + 0.06, x_back, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
+    box(x_in - 0.08, x_back + 0.04, y0 - 0.08, y1 + 0.08, FZ + h - 0.06, FZ + h, "Wood", "BarTop")
+    # the brass foot rail on brackets fixed to the counter front (it used to hang in the air)
+    box(x_in - 0.12, x_in - 0.08, y0 - 0.04, y1 + 0.04, FZ + 0.16, FZ + 0.2, "Brass", "BarFootrail")
+    n = max(2, int((y1 - y0) / 0.9) + 1)
+    for i in range(n):
+        by = y0 + (y1 - y0) * i / (n - 1)
+        box(x_in - 0.1, x_in + 0.001, by - 0.015, by + 0.015, FZ + 0.165, FZ + 0.195, "Brass", "BarFootrailBracket")
+    # bottles on the counter — each its own object: they can be taken and drunk (they come back in the game)
     cols = ["Bottle", "Bottle2", "Bottle3"]
-    for k, yy in enumerate([y0 + 0.3, y0 + 0.55, y1 - 0.5, y1 - 0.3]):
-        bottle(x_in + 0.25, yy, FZ + h, cols[k % 3])
+    for k, yy in enumerate([y0 + 0.3, y0 + 1.5, y1 - 0.3]):
+        n0 = len(PARTS)
+        bottle(x_in + 0.3, yy, FZ + h, cols[k % 3])
+        SEPARATE.append((f"BarBottle_{k}", PARTS[n0:]))
+        del PARTS[n0:]
     for shelf_z in (FZ + 1.5, FZ + 1.95):
         box(FX - 0.32, FX - 0.08, y0 + 0.2, y1 - 0.2, shelf_z - 0.03, shelf_z, "WoodDark", "Shelf")
         yy = y0 + 0.35
@@ -416,10 +451,10 @@ def bar(x_in, y0, y1):
         sy = y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2)
         stool(x_in - 0.45, sy)
         # a beer mug on the counter in front of the stool — a separate object (people drink from it)
-        n = len(PARTS)
+        n0 = len(PARTS)
         mug(x_in + 0.06, sy, FZ + h)
-        SEPARATE.append((f"BarMug_{k}", PARTS[n:]))
-        del PARTS[n:]
+        separate_mug(f"BarMug_{k}", PARTS[n0:])
+        del PARTS[n0:]
 
 
 def wall_lamp(x, y, z, facing_y=1):
@@ -477,9 +512,11 @@ def pool_lamp(cx, cy, zb):
 
 def pendant(cx, cy, zb):
     """A pendant lamp on a cord (dining table, bar, roulette)."""
-    rod((cx, cy, zb + 0.2), (cx, cy, TOP - 0.05), 0.008, "Metal", "Cord", 5)
-    lathe([(0.0, zb + 0.24), (0.035, zb + 0.24), (0.035, zb + 0.2), (0.0, zb + 0.2)], 8, cx, cy, "Brass", "Socket")
-    shade(cx, cy, zb, 0.19, "Brass", PARTS)
+    r = 0.19
+    top = zb + 0.2 * r / 0.24 - 0.005  # the shade's top (see shade()), the socket sinks into it a little
+    rod((cx, cy, top + 0.04), (cx, cy, TOP - 0.05), 0.008, "Metal", "Cord", 5)
+    lathe([(0.0, top + 0.04), (0.035, top + 0.04), (0.04, top), (0.0, top)], 8, cx, cy, "Brass", "Socket", smooth=True)
+    shade(cx, cy, zb, r, "Brass", PARTS)
 
 
 # Where the lamps hang (Blender): the Unity lights go to the same points (RoomLights in Unity, x → −x, y → −z).
@@ -715,11 +752,18 @@ def painting(x_wall, yc, zc, w, h):
 
 
 def paddles(x, y, z):
+    """Two crossed oars on the front wall; each blade lies along its shaft."""
+    from mathutils import Matrix, Vector
     for k, a in enumerate((-0.5, 0.5)):
         dx, dz = math.sin(a), math.cos(a)
-        rod((x - dx * 0.6, y, z - dz * 0.6), (x + dx * 0.35, y, z + dz * 0.35), 0.018, "Wood", "Paddle", 6)
-        cx, cz = x - dx * 0.7, z - dz * 0.7
-        ellipsoid(cx, y, cz, 0.08 if True else 0, 0.015, 0.2, "Barrel", "Blade", 8, 4)
+        yy = y - 0.03 * k  # one oar over the other, not through it
+        rod((x - dx * 0.55, yy, z - dz * 0.55), (x + dx * 0.6, yy, z + dz * 0.6), 0.018, "Wood", "Paddle", 6)
+        rod((x + dx * 0.6, yy, z + dz * 0.6), (x + dx * 0.68, yy, z + dz * 0.68), 0.026, "WoodDark", "PaddleGrip", 6)
+        cx, cz = x - dx * 0.75, z - dz * 0.75
+        blade = ellipsoid(0.0, 0.0, 0.0, 0.085, 0.014, 0.24, "Barrel", "Blade", 10, 5)
+        rot = Matrix.Rotation(a, 3, 'Y')  # the blade's long axis (Z) turned to the shaft direction (sin a, 0, cos a)
+        for v in blade.data.vertices:
+            v.co = rot @ v.co + Vector((cx, yy, cz))
 
 
 def cue_rack(cx, y):
@@ -868,7 +912,7 @@ crate(-0.85, -4.05)
 crate(-0.85, -4.05, 0.42, 0.36, FZ + 0.5)
 
 # right side: bar and roulette
-bar(FX - 0.95, -3.6, -0.6)
+bar(FX - 1.55, -3.6, -0.6)  # counter x 4.45…4.95, a 0.7 m walkway to the shelves on the wall
 wx, wy, wz = roulette(3.9, 3.2)
 crate(5.4, 1.2)
 barrel(5.35, 2.1, 0.8, 0.28)
@@ -925,7 +969,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},
