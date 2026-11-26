@@ -871,7 +871,7 @@ namespace PocketHex.Gameplay
         private Interactable FindTarget()
         {
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
-            var hits = Physics.RaycastAll(ray, 4f, ~0, QueryTriggerInteraction.Collide);
+            var hits = Physics.RaycastAll(ray, 4f, BarBottles.InteractMask, QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (var h in hits)
             {

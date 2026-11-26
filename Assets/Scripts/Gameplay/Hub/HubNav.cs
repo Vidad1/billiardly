@@ -37,7 +37,7 @@ namespace PocketHex.Gameplay
             for (int z = 0; z < _nz; z++)
             {
                 var c = CellCenter(x, z) + Vector3.up * 0.9f;
-                int n = Physics.OverlapBoxNonAlloc(c, half, buffer, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                int n = Physics.OverlapBoxNonAlloc(c, half, buffer, Quaternion.identity, BarBottles.InteractMask, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < n; i++)
                 {
                     if (IsAgent(buffer[i])) continue;

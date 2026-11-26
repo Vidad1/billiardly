@@ -181,7 +181,9 @@ namespace PocketHex.Gameplay
             r.material.SetFloat("_Smoothness", 0.5f);
             if (prompt == null)
             {
-                Destroy(go.GetComponent<Collider>());
+                // the console body and screen: solid only for thrown bottles (they break on it), not for players or the crosshair
+                go.layer = BarBottles.BottleOnlyLayer;
+                BarBottles.SetupLayers();
                 return null;
             }
 

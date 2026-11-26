@@ -104,6 +104,19 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void Steal_CantTakeAnotherSteal()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B });
+            cards.Give(A, CardId.Steal);
+            cards.Give(B, CardId.Steal);
+            cards.StartTurn();
+            Assert.IsFalse(cards.CanPlay(A, CardId.Steal, A), "B holds only a Steal — nothing to take");
+            cards.Give(B, CardId.Fog);
+            Assert.IsTrue(cards.Play(A, CardId.Steal, A));
+            Assert.AreEqual(CardId.Fog, cards.LastStolen);
+        }
+
+        [Test]
         public void Steal_NeedsAVictim()
         {
             var cards = new MatchCards(Rules, new[] { A, B });

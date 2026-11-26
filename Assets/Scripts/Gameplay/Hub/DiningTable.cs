@@ -190,9 +190,11 @@ namespace PocketHex.Gameplay
             {
                 mug.t.position = mouth() - faceDirection.normalized * 0.05f - Vector3.up * 0.06f;
                 mug.t.rotation = Quaternion.Slerp(mug.rot, tilt, Mathf.Sin(t * Mathf.PI));
-                if (beer != null) SetLevel(beer, 1f - Mathf.SmoothStep(0f, 1f, t)); // drained while it is tilted
+                if (beer != null) SetLevel(beer, 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.75f))); // drained while it is tilted
                 yield return null;
             }
+
+            if (beer != null) SetLevel(beer, 0f); // nothing left in the mug, even on a slow frame
 
             var held = mug.t.position;
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)

@@ -24,13 +24,34 @@ namespace PocketHex.Gameplay
         public const float RespawnSeconds = 15f, ShardSeconds = 5f, ThrowSpeed = 11f, MaxThrowSpeed = 25f;
 
         /// <summary>Thrown bottles and shards live on this layer; the pool table's top (TableTopLayer) collides only with it.</summary>
-        public const int BottleLayer = 27, TableTopLayer = 28;
+        public const int BottleLayer = 27, TableTopLayer = 28, BottleOnlyLayer = 26;
 
-        /// <summary>The pool table's solid top for bottles (balls and players don't feel it): set the collision matrix once.</summary>
+        /// <summary>
+        /// Layers that only thrown bottles feel: the pool table's top (28) and solid props that are otherwise walk-through
+        /// or click-through, like the casino console (26). Balls, players and the crosshair don't see them.
+        /// </summary>
         public static void SetupLayers()
         {
-            for (int i = 0; i < 32; i++) Physics.IgnoreLayerCollision(TableTopLayer, i, i != BottleLayer);
+            for (int i = 0; i < 32; i++)
+            {
+                Physics.IgnoreLayerCollision(TableTopLayer, i, i != BottleLayer);
+                Physics.IgnoreLayerCollision(BottleOnlyLayer, i, i != BottleLayer);
+            }
         }
+
+        /// <summary>Raycasts of the room (the crosshair) skip the bottle-only layers.</summary>
+        public const int InteractMask = ~((1 << TableTopLayer) | (1 << BottleOnlyLayer) | (1 << BottleLayer));
+
+        /// <summary>The pool balls' colliders: a bottle passes them by (it must never move a ball).</summary>
+        private static void IgnoreBalls(Collider c)
+        {
+            var table = FindAnyObjectByType<PocketHex.Simulation.TablePhysics>();
+            if (table == null) return;
+            foreach (var bc in table.GetComponentsInChildren<Collider>())
+                if (bc.attachedRigidbody != null) Physics.IgnoreCollision(c, bc);
+        }
+
+        public static void IgnoreBallsFor(Collider c) => IgnoreBalls(c);
 
         private sealed class Spot
         {
@@ -292,6 +313,7 @@ namespace PocketHex.Gameplay
             col.height = b.size[axis];
             col.radius = Mathf.Min(b.size[(axis + 1) % 3], b.size[(axis + 2) % 3]) * 0.5f;
             if (ignore != null) Physics.IgnoreCollision(col, ignore);
+            IgnoreBalls(col);
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 0.4f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -304,21 +326,20 @@ namespace PocketHex.Gameplay
 
     /// <summary>
     /// A bottle in flight: breaks on the first real hit (or after 4 s anyway) into shards that vanish after 5 s.
-    /// The pool table is the exception — out of respect for the game, a bottle only bounces off it and never breaks there;
-    /// if it comes to rest on the table, it just fades away.
+    /// The pool table is the exception — out of respect for the game the bottle breaks on it without leaving any shards,
+    /// and it never touches the balls.
     /// </summary>
     public sealed class ThrownBottle : MonoBehaviour
     {
-        private float _born, _tableUntil;
-        private bool _broken, _fading;
+        private float _born;
+        private bool _broken;
 
         private void Start() => _born = Time.time;
 
         private void Update()
         {
-            if (_broken || _fading || Time.time - _born <= 4f) return;
-            if (Time.time < _tableUntil) StartCoroutine(FadeAway()); // lying on the table: no shards there
-            else Break(transform.position, Vector3.zero);
+            if (_broken || Time.time - _born <= 4f) return;
+            Break(transform.position, Vector3.zero);
         }
 
         private static bool IsTable(Collider c) =>
@@ -328,32 +349,15 @@ namespace PocketHex.Gameplay
         private void OnCollisionEnter(Collision c)
         {
             if (_broken) return;
+            var at = c.contactCount > 0 ? c.GetContact(0).point : transform.position;
             if (IsTable(c.collider))
             {
-                _tableUntil = Time.time + 0.5f;
+                Break(at, Vector3.zero, shards: false); // the glass sound, the bottle is gone — nothing left on the table
                 return;
             }
 
             if (c.relativeVelocity.magnitude < 1.2f) return;
-            Break(c.contactCount > 0 ? c.GetContact(0).point : transform.position, c.relativeVelocity);
-        }
-
-        private void OnCollisionStay(Collision c)
-        {
-            if (IsTable(c.collider)) _tableUntil = Time.time + 0.5f;
-        }
-
-        private IEnumerator FadeAway()
-        {
-            _fading = true;
-            var start = transform.localScale;
-            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
-            {
-                transform.localScale = start * (1f - t);
-                yield return null;
-            }
-
-            Destroy(gameObject);
+            Break(at, c.relativeVelocity);
         }
 
         /// <summary>
@@ -422,9 +426,16 @@ namespace PocketHex.Gameplay
 
         private static Vector2 Polar(float degrees, float r) => new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad)) * r;
 
-        private void Break(Vector3 at, Vector3 hit)
+        private void Break(Vector3 at, Vector3 hit, bool shards = true)
         {
             _broken = true;
+            if (!shards)
+            {
+                Sfx.Play(SoundId.GlassBreak, at);
+                Destroy(gameObject);
+                return;
+            }
+
             MirrorReflection.TryCrack(at); // hit the mirror — it cracks for a while
             Sfx.Play(SoundId.GlassBreak, at);
             var r = GetComponent<Renderer>();
@@ -443,6 +454,7 @@ namespace PocketHex.Gameplay
                 if (glass != null) sr.sharedMaterial = glass;
                 sr.shadowCastingMode = ShadowCastingMode.Off;
                 var box = shard.AddComponent<BoxCollider>();
+                BarBottles.IgnoreBallsFor(box);
                 box.center = mesh.bounds.center;
                 box.size = Vector3.Max(mesh.bounds.size, new Vector3(0.006f, 0.006f, 0.006f));
                 var srb = shard.AddComponent<Rigidbody>();

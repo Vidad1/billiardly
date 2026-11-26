@@ -662,11 +662,12 @@ namespace PocketHex.Core
             _order.Where(p => !p.Equals(thief) && !IsTeammate(thief, p) && _hands[p].Any(c => Stealable(thief, c)));
 
         /// <summary>
-        /// Would the card be of any use to the thief: limited cards (Safety Net ×1, Extra Time ×2…) only while the thief
+        /// Would the card be of any use to the thief (never another Steal): limited cards (Safety Net ×1, Extra Time ×2…) only while the thief
         /// is under the per-game limit, and a lasting non-stacking effect (Safety Net) not while it is already on the thief.
         /// </summary>
         public bool Stealable(PlayerId thief, CardId card)
         {
+            if (card == CardId.Steal) return false; // a Steal can't be stolen (no chains of thefts)
             if (!CanReceive(thief, card)) return false;
             var def = CardCatalog.Get(card);
             return def.Stacks || !_effects.Any(e => e.Target == thief && e.Card == card && e.Permanent);
