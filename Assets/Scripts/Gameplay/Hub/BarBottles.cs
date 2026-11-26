@@ -311,26 +311,95 @@ namespace PocketHex.Gameplay
             Break(c.contactCount > 0 ? c.GetContact(0).point : transform.position, c.relativeVelocity);
         }
 
+        /// <summary>
+        /// A flat piece of glass of a random shape — a triangle, a rhombus, a long sliver or an uneven four-sided chip —
+        /// with random proportions and size (1.5–5 cm), 3–6 mm thick. No two breaks look alike.
+        /// </summary>
+        private static Mesh ShardMesh()
+        {
+            float size = UnityEngine.Random.Range(0.015f, 0.05f);
+            Vector2[] outline;
+            switch (UnityEngine.Random.Range(0, 4))
+            {
+                case 0: // a triangle
+                    outline = new[] { Polar(90f, 1f), Polar(210f + UnityEngine.Random.Range(-25f, 25f), UnityEngine.Random.Range(0.6f, 1f)), Polar(330f + UnityEngine.Random.Range(-25f, 25f), UnityEngine.Random.Range(0.6f, 1f)) };
+                    break;
+                case 1: // a rhombus
+                    float w = UnityEngine.Random.Range(0.35f, 0.8f);
+                    outline = new[] { new Vector2(0f, 1f), new Vector2(w, 0f), new Vector2(0f, -1f), new Vector2(-w, 0f) };
+                    break;
+                case 2: // a long thin sliver
+                    float t = UnityEngine.Random.Range(0.12f, 0.25f);
+                    outline = new[] { new Vector2(0f, 1.3f), new Vector2(t, -0.6f), new Vector2(-t * 0.6f, -0.9f) };
+                    break;
+                default: // an uneven four-sided chip
+                    outline = new Vector2[4];
+                    for (int i = 0; i < 4; i++) outline[i] = Polar(45f + i * 90f + UnityEngine.Random.Range(-20f, 20f), UnityEngine.Random.Range(0.55f, 1f));
+                    break;
+            }
+
+            float half = UnityEngine.Random.Range(0.0015f, 0.003f);
+            int n = outline.Length;
+            var v = new List<Vector3>();
+            var tris = new List<int>();
+            // top and bottom faces (a fan — every outline here is convex)
+            for (int side = 0; side < 2; side++)
+            {
+                int b = v.Count;
+                foreach (var o in outline) v.Add(new Vector3(o.x * size, side == 0 ? half : -half, o.y * size));
+                for (int i = 1; i < n - 1; i++)
+                {
+                    if (side == 0) tris.AddRange(new[] { b, b + i + 1, b + i });
+                    else tris.AddRange(new[] { b, b + i, b + i + 1 });
+                }
+            }
+
+            // the edges (their own vertices so the faces stay flat-shaded)
+            for (int i = 0; i < n; i++)
+            {
+                var a0 = outline[i] * size;
+                var a1 = outline[(i + 1) % n] * size;
+                int b = v.Count;
+                v.Add(new Vector3(a0.x, half, a0.y));
+                v.Add(new Vector3(a1.x, half, a1.y));
+                v.Add(new Vector3(a1.x, -half, a1.y));
+                v.Add(new Vector3(a0.x, -half, a0.y));
+                tris.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+
+            var m = new Mesh { name = "Shard" };
+            m.SetVertices(v);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private static Vector2 Polar(float degrees, float r) => new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad)) * r;
+
         private void Break(Vector3 at, Vector3 hit)
         {
             _broken = true;
+            MirrorReflection.TryCrack(at); // hit the mirror — it cracks for a while
             Sfx.Play(SoundId.GlassBreak, at);
             var r = GetComponent<Renderer>();
             var glass = r != null ? r.sharedMaterial : null;
             var rb = GetComponent<Rigidbody>();
             var carry = rb != null ? rb.linearVelocity * 0.25f : Vector3.zero;
-            for (int i = 0; i < 10; i++)
+            int count = UnityEngine.Random.Range(8, 14);
+            for (int i = 0; i < count; i++)
             {
-                var shard = GameObject.CreatePrimitive(i % 3 == 0 ? PrimitiveType.Quad : PrimitiveType.Cube);
-                shard.name = "Shard";
+                var shard = new GameObject("Shard");
                 shard.transform.position = at + UnityEngine.Random.insideUnitSphere * 0.05f;
                 shard.transform.rotation = UnityEngine.Random.rotation;
-                shard.transform.localScale = new Vector3(UnityEngine.Random.Range(0.018f, 0.045f), UnityEngine.Random.Range(0.004f, 0.03f), UnityEngine.Random.Range(0.012f, 0.035f));
-                var sr = shard.GetComponent<Renderer>();
+                var mesh = ShardMesh();
+                shard.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var sr = shard.AddComponent<MeshRenderer>();
                 if (glass != null) sr.sharedMaterial = glass;
                 sr.shadowCastingMode = ShadowCastingMode.Off;
-                if (shard.GetComponent<MeshCollider>() is MeshCollider mc) Destroy(mc); // a quad's collider is flat — a small box instead
-                if (shard.GetComponent<BoxCollider>() == null) shard.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, 0.2f);
+                var box = shard.AddComponent<BoxCollider>();
+                box.center = mesh.bounds.center;
+                box.size = Vector3.Max(mesh.bounds.size, new Vector3(0.006f, 0.006f, 0.006f));
                 var srb = shard.AddComponent<Rigidbody>();
                 srb.mass = 0.02f;
                 srb.linearVelocity = carry + UnityEngine.Random.insideUnitSphere * 2.2f + Vector3.up * 1.2f - hit.normalized * 0.6f;
@@ -342,7 +411,7 @@ namespace PocketHex.Gameplay
         }
     }
 
-    /// <summary>A glass shard: lies for a while, then shrinks away (5 s in all).</summary>
+    /// <summary>A glass shard: lies for a while, then shrinks away (5 s in all). Its mesh is destroyed with it.</summary>
     public sealed class Shard : MonoBehaviour
     {
         private float _born;
@@ -359,6 +428,12 @@ namespace PocketHex.Gameplay
             float age = Time.time - _born, life = BarBottles.ShardSeconds;
             if (age > life - 0.5f) transform.localScale = _scale * Mathf.Clamp01((life - age) / 0.5f);
             if (age >= life) Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            var mf = GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null && mf.sharedMesh.name == "Shard") Destroy(mf.sharedMesh);
         }
     }
 }

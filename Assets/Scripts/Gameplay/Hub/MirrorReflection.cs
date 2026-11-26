@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -151,8 +152,161 @@ namespace PocketHex.Gameplay
             _mirrorCam.enabled = !PocketHex.App.GraphicsQuality.MirrorEveryOtherFrame || Time.frameCount % 2 == 0;
         }
 
+        // ------------------------------------------------------------------ a crack (a bottle hit the mirror)
+
+        /// <summary>The mirror in the room (one at a time).</summary>
+        public static MirrorReflection Active { get; private set; }
+
+        private void OnEnable() => Active = this;
+
+        public const float CrackSeconds = 10f;
+        private GameObject _crack;
+        private float _crackUntil;
+        private Material _crackMat;
+        private MaterialPropertyBlock _crackBlock;
+
+        /// <summary>A bottle broke at this point: if it is on the glass, the mirror cracks from there for 10 s (a new pattern each time).</summary>
+        public static bool TryCrack(Vector3 at)
+        {
+            var m = Active;
+            if (m == null) return false;
+            var d = at - m._center;
+            float along = Vector3.Dot(d, m._normal);
+            var flat = d - m._normal * along;
+            if (Mathf.Abs(along) > 0.12f || flat.magnitude > m._radius + 0.03f) return false;
+            m.Crack(m._center + flat);
+            return true;
+        }
+
+        private void Crack(Vector3 at)
+        {
+            if (_crack == null)
+            {
+                _crack = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                _crack.name = "MirrorCrack";
+                Destroy(_crack.GetComponent<Collider>());
+                _crack.transform.SetParent(transform, false);
+                _crack.layer = SurfaceLayer; // seen by the player, not by the mirror camera
+                _crack.transform.SetPositionAndRotation(_center + _normal * 0.002f, Quaternion.LookRotation(-_normal, _up));
+                _crack.transform.localScale = Vector3.one * (_radius * 2f);
+                _crackMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MirrorCrack" };
+                _crackMat.SetFloat("_Surface", 1f);
+                _crackMat.SetOverrideTag("RenderType", "Transparent");
+                _crackMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _crackMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                _crackMat.SetFloat("_ZWrite", 0f);
+                _crackMat.SetFloat("_Cull", 0f);
+                _crackMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _crackMat.renderQueue = (int)RenderQueue.Transparent;
+                var r = _crack.GetComponent<MeshRenderer>();
+                r.sharedMaterial = _crackMat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                _crackBlock = new MaterialPropertyBlock();
+            }
+
+            var local = _crack.transform.InverseTransformPoint(at); // −0.5…0.5 across the quad
+            var old = _crackMat.GetTexture("_BaseMap");
+            _crackMat.SetTexture("_BaseMap", CrackTexture(new Vector2(local.x + 0.5f, local.y + 0.5f)));
+            if (old != null) Destroy(old);
+            _crack.SetActive(true);
+            _crackUntil = Time.time + CrackSeconds;
+        }
+
+        private void Update()
+        {
+            if (_crack == null || !_crack.activeSelf) return;
+            float left = _crackUntil - Time.time;
+            _crackBlock.SetColor("_BaseColor", new Color(1f, 1f, 1f, Mathf.Clamp01(left / 1f))); // fades out over the last second
+            _crack.GetComponent<MeshRenderer>().SetPropertyBlock(_crackBlock);
+            if (left <= 0f) _crack.SetActive(false);
+        }
+
+        /// <summary>
+        /// A crack pattern: jagged rays from the point of impact, a few broken rings around it, a white chip in the middle;
+        /// nothing outside the round glass. Light lines on a clear background.
+        /// </summary>
+        private static Texture2D CrackTexture(Vector2 hit)
+        {
+            const int n = 256;
+            var px = new Color32[n * n];
+            void Dot(float x, float y, byte a)
+            {
+                int ix = Mathf.RoundToInt(x), iy = Mathf.RoundToInt(y);
+                for (int oy = 0; oy <= 1; oy++)
+                for (int ox = 0; ox <= 1; ox++)
+                {
+                    int X = ix + ox, Y = iy + oy;
+                    if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
+                    float dx = X - n / 2f, dy = Y - n / 2f;
+                    if (dx * dx + dy * dy > (n / 2f) * (n / 2f)) continue; // only on the glass
+                    int i = Y * n + X;
+                    if (px[i].a < a) px[i] = new Color32(235, 242, 248, a);
+                }
+            }
+
+            void Line(Vector2 a, Vector2 b, byte alpha)
+            {
+                int steps = Mathf.CeilToInt(Vector2.Distance(a, b) * 1.5f) + 1;
+                for (int i = 0; i <= steps; i++)
+                {
+                    var p = Vector2.Lerp(a, b, i / (float)steps);
+                    Dot(p.x, p.y, alpha);
+                }
+            }
+
+            var c = hit * n;
+            int rays = Random.Range(8, 14);
+            float turn = Random.Range(0f, Mathf.PI * 2f);
+            var ringPoints = new List<Vector2>[3];
+            for (int k = 0; k < 3; k++) ringPoints[k] = new List<Vector2>();
+            for (int r = 0; r < rays; r++)
+            {
+                float a = turn + r * Mathf.PI * 2f / rays + Random.Range(-0.25f, 0.25f);
+                float length = Random.Range(0.35f, 0.9f) * n;
+                var p = c;
+                for (float dist = 0f; dist < length;)
+                {
+                    float seg = Random.Range(8f, 22f);
+                    a += Random.Range(-0.35f, 0.35f);
+                    var q = p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * seg;
+                    Line(p, q, (byte)Mathf.Lerp(230, 90, dist / length));
+                    for (int k = 0; k < 3; k++)
+                        if (dist < (k + 1) * 26f && dist + seg >= (k + 1) * 26f) ringPoints[k].Add(q);
+                    if (Random.value < 0.18f) // a small branch
+                    {
+                        float b = a + Random.Range(0.5f, 1.1f) * (Random.value < 0.5f ? -1f : 1f);
+                        Line(q, q + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * Random.Range(6f, 18f), 120);
+                    }
+
+                    p = q;
+                    dist += seg;
+                }
+            }
+
+            // broken rings: join neighbouring rays at the same distance, skipping some
+            for (int k = 0; k < 3; k++)
+                for (int i = 0; i < ringPoints[k].Count; i++)
+                    if (Random.value < 0.7f) Line(ringPoints[k][i], ringPoints[k][(i + 1) % ringPoints[k].Count], (byte)(190 - k * 40));
+
+            for (int y = -4; y <= 4; y++)
+            for (int x = -4; x <= 4; x++)
+                if (x * x + y * y <= 16) Dot(c.x + x, c.y + y, 200); // the chip where it hit
+
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "MirrorCrack" };
+            tex.SetPixels32(px);
+            tex.Apply();
+            return tex;
+        }
+
         private void OnDestroy()
         {
+            if (Active == this) Active = null;
+            if (_crackMat != null)
+            {
+                var t = _crackMat.GetTexture("_BaseMap");
+                if (t != null) Destroy(t);
+                Destroy(_crackMat);
+            }
             PocketHex.App.GraphicsQuality.Changed -= OnGraphicsChanged;
             if (_rt != null) _rt.Release();
         }
