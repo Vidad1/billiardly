@@ -52,6 +52,7 @@ namespace PocketHex.Gameplay
         {
             if (Active == this) Active = null;
             CandleFlame.Highlight = 0f;
+            foreach (var b in _beams) if (b != null) Destroy(b);
         }
 
         // ------------------------------------------------------------------ what is allowed now
@@ -462,7 +463,110 @@ namespace PocketHex.Gameplay
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f);
             foreach (var (l, b) in _lamps)
                 if (l != null) l.intensity = b * (1f + 0.75f * breath * _lampGlow);
+            UpdateBeams(_lampGlow * (0.55f + 0.45f * breath));
             if (_lampGlow <= 0f) _lamps.Clear(); // back to their own brightness
+        }
+
+        // ------------------------------------------------------------------ light beams under the table lamps
+
+        private readonly List<GameObject> _beams = new List<GameObject>();
+        private Material _beamMat;
+
+        /// <summary>
+        /// Soft warm beams from each shade down to the cloth (two nested cones, fading toward the table) — they make the
+        /// lamps over the table read as "go here" from anywhere in the room. strength 0 hides them.
+        /// </summary>
+        private void UpdateBeams(float strength)
+        {
+            if (strength <= 0.001f)
+            {
+                foreach (var b in _beams) if (b != null) Destroy(b);
+                _beams.Clear();
+                return;
+            }
+
+            if (_beams.Count == 0)
+            {
+                _beamMat ??= BeamMaterial();
+                foreach (var (l, _) in _lamps)
+                {
+                    if (l == null) continue;
+                    var top = l.transform.position;
+                    float height = Mathf.Max(0.3f, top.y - 0.02f); // down to the cloth (table top ≈ 0)
+                    foreach (var (r0, r1) in new[] { (0.16f, 0.5f), (0.1f, 0.32f) })
+                    {
+                        var go = new GameObject("TutorialBeam");
+                        go.transform.position = top;
+                        go.AddComponent<MeshFilter>().sharedMesh = Cone(r0, r1, height);
+                        var mr = go.AddComponent<MeshRenderer>();
+                        mr.sharedMaterial = _beamMat;
+                        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        mr.receiveShadows = false;
+                        _beams.Add(go);
+                    }
+                }
+            }
+
+            _beamMat.SetColor("_BaseColor", new Color(1f, 0.88f, 0.62f, 0.22f * strength));
+        }
+
+        /// <summary>An open cone hanging down from the origin: radius r0 at the top, r1 at the bottom; UV v — 1 at the top, 0 at the bottom.</summary>
+        private static Mesh Cone(float r0, float r1, float height)
+        {
+            const int n = 24;
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var t = new List<int>();
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                v.Add(dir * r0);
+                v.Add(dir * r1 + Vector3.down * height);
+                uv.Add(new Vector2(i / (float)n, 1f));
+                uv.Add(new Vector2(i / (float)n, 0f));
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                int a = i * 2;
+                t.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
+            }
+
+            var m = new Mesh { name = "TutorialBeam" };
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            return m;
+        }
+
+        /// <summary>Additive, double-sided, no depth write; a texture that fades from the shade down to nothing.</summary>
+        private static Material BeamMaterial()
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "TutorialBeam" };
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 2f); // additive
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            var tex = new Texture2D(4, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "BeamFade" };
+            var px = new Color[4 * 64];
+            for (int y = 0; y < 64; y++)
+            {
+                float k = y / 63f; // 0 bottom … 1 top
+                float a = Mathf.SmoothStep(0f, 1f, k) * (1f - Mathf.SmoothStep(0.92f, 1f, k) * 0.6f);
+                for (int x = 0; x < 4; x++) px[y * 4 + x] = new Color(1f, 1f, 1f, a);
+            }
+
+            tex.SetPixels(px);
+            tex.Apply();
+            m.SetTexture("_BaseMap", tex);
+            return m;
         }
     }
 }
