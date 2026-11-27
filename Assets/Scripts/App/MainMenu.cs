@@ -61,7 +61,7 @@ namespace PocketHex.App
             _mainColumn.Column(16f, 0, TextAnchor.UpperLeft);
             UiKit.Button(_mainColumn, "MULTIPLAYER", UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SINGLEPLAYER", UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "TUTORIAL", UiKit.Green, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
+            UiKit.Button(_mainColumn, "TUTORIAL", UiKit.Lilac, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SETTINGS", UiKit.Orange, () => Show(Screen.Settings), 28f).Size(60f);
             UiKit.Button(_mainColumn, "GAME RULES", UiKit.Orange, () => Show(Screen.Rules), 28f).Size(60f);
             UiKit.Button(_mainColumn, "QUIT THE GAME", UiKit.Red, GameSession.Quit, 28f).Size(60f);

@@ -449,8 +449,8 @@ namespace PocketHex.Gameplay
 
             if (_tutorial != null)
             {
-                yield return new WaitForSeconds(1.2f); // the coach never pots: a soft tap into open space
-                shot = Tutorial.MissShot(table);
+                yield return new WaitForSeconds(1.2f); // the coach shoots at the balls, but usually a little off
+                shot = Tutorial.CoachShot(table);
             }
             else if (bot.BotLevel == BotLevel.Hard)
             {

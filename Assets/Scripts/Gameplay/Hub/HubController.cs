@@ -759,12 +759,14 @@ namespace PocketHex.Gameplay
         {
             _panel.Open();
             _fp.ControlEnabled = false;
+            LockCursor(false); // the mouse can click SAVE
         }
 
         private void CloseCustomization()
         {
             _panel.Close();
             _fp.ControlEnabled = true;
+            LockCursor(true);
         }
 
         private void Update()
@@ -790,7 +792,7 @@ namespace PocketHex.Gameplay
 
             if (_panel.IsOpen)
             {
-                if (kb != null && (Controls.Pressed(Control.Interact) || kb.escapeKey.wasPressedThisFrame)) CloseCustomization();
+                if (_panel.SaveClicked || (kb != null && (Controls.Pressed(Control.Interact) || kb.escapeKey.wasPressedThisFrame))) CloseCustomization();
                 return;
             }
 

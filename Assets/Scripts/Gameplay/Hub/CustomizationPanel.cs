@@ -88,9 +88,15 @@ namespace PocketHex.Gameplay
             ApplyPreview(ProfileStore.Current.look);
         }
 
+        /// <summary>The SAVE button was clicked this frame (the room closes the window — the look is already saved on equip).</summary>
+        public bool SaveClicked { get; private set; }
+
+        private void LateUpdate() => SaveClicked = false;
+
         public void Open()
         {
             IsOpen = true;
+            SaveClicked = false;
             _tryOn = ProfileStore.Current.look.Clone();
             _camera.enabled = true;
             ApplyPreview(_tryOn);
@@ -233,10 +239,12 @@ namespace PocketHex.Gameplay
 
             var cur = _tryOn.Item(Slots[_slot].slot);
             string action = profile.Owns(cur) ? (profile.look.Get(Slots[_slot].slot) == cur.Id ? "Equipped" : "Space — equip") : $"Space — buy for ${cur.Price}";
-            Gui.Text(new Rect(x, y + 4, w, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
-            if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, y + 32, w, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
+            float aw = w - 170f; // the action and status on the left, SAVE on the right
+            Gui.Text(new Rect(x, y + 4, aw, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
+            if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, y + 32, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
+            if (Gui.CartoonButton(new Rect(x + w - 156, y + 4, 156, 50), "Save", new Color(0.36f, 0.72f, 0.4f))) SaveClicked = true;
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
-                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — close", 14, Color.white);
+                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
         }
 
         private void OnDestroy()

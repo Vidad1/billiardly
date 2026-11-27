@@ -41,18 +41,17 @@ namespace PocketHex.Gameplay
         private float _seatAtStart, _heightAtStart, _heightHeld, _infoHeld;
         private bool _sawOverview, _potted, _debuffLesson;
         private int _scoreBefore;
-        private GameObject _arrow;
 
         public void Init(GameManager game)
         {
             _game = game;
             Active = this;
-            BuildArrow();
         }
 
         private void OnDestroy()
         {
             if (Active == this) Active = null;
+            CandleFlame.Highlight = 0f;
         }
 
         // ------------------------------------------------------------------ what is allowed now
@@ -84,30 +83,22 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>The coach's shot: a soft tap into open space — it never pots (the tutorial is about the player).</summary>
-        public static BotShot MissShot(TablePhysics table)
-        {
-            var cue = table.ToTable(table.CueBall.transform.position);
-            float r = table.Table.ballRadius;
-            float bestAngle = 0f, bestClear = float.MinValue;
-            for (int i = 0; i < 48; i++)
-            {
-                float a = i * Mathf.PI * 2f / 48f;
-                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                float clear = 10f;
-                foreach (var b in table.Balls)
-                {
-                    if (b.IsCueBall || b.Pocketed) continue;
-                    var p = table.ToTable(b.transform.position) - cue;
-                    float along = Vector2.Dot(p, dir);
-                    if (along < 0f || along > 0.7f) continue;
-                    clear = Mathf.Min(clear, Mathf.Abs(p.x * dir.y - p.y * dir.x) - 2f * r);
-                }
+        private static readonly System.Random CoachRng = new System.Random();
 
-                if (clear > bestClear) { bestClear = clear; bestAngle = a; }
+        /// <summary>
+        /// The coach's shot: a real shot at a ball (like an easy bot), but most of the time pushed a few degrees off —
+        /// it plays the game properly, it just rarely pots.
+        /// </summary>
+        public static BotShot CoachShot(TablePhysics table)
+        {
+            var shot = BotBrain.ChooseQuick(table, BotLevel.Easy, CoachRng);
+            if (CoachRng.NextDouble() < 0.8)
+            {
+                float off = (float)(2.5 + CoachRng.NextDouble() * 3.0) * (CoachRng.Next(2) == 0 ? -1f : 1f);
+                shot.Angle += off * Mathf.Deg2Rad;
             }
 
-            return new BotShot { Angle = bestAngle, Power = 0.14f };
+            return shot;
         }
 
         // ------------------------------------------------------------------ the steps
@@ -139,7 +130,7 @@ namespace PocketHex.Gameplay
             var hub = _game.Hub;
             var match = _game.Match;
             var me = _game.LocalPlayer;
-            UpdateArrow();
+            UpdateGlow();
 
             switch (_step)
             {
@@ -260,14 +251,15 @@ namespace PocketHex.Gameplay
             switch (_step)
             {
                 case Step.Welcome:
-                    return new Hint("Welcome to the club! Before your first game, let's make your character.", null, ("SPACE", "Continue"));
+                    return new Hint("Welcome to the club! This is the lobby — walk around and use anything you like.", null,
+                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Use"), ("SPACE", "Continue"));
                 case Step.GoToMirror:
-                    return new Hint("Walk up to the mirror and customize your look.", null,
+                    return new Hint("Before your first game, make your character. The glowing candle marks the mirror.", null,
                         ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Customize"));
                 case Step.Customizing:
                     return null; // the customization window has its own keys at the bottom
                 case Step.GoToTable:
-                    return new Hint("Looking sharp! Now walk to the pool table to start a game.", null, (K(Control.Interact), "Join the game"));
+                    return new Hint("Looking sharp! Now walk to the pool table under the glowing lamps to start a game.", null, (K(Control.Interact), "Join the game"));
                 case Step.Draft:
                     if (cards == null || !cards.DraftOpen) return null;
                     return new Hint("Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.", selected,
@@ -327,32 +319,38 @@ namespace PocketHex.Gameplay
             GUI.depth = -40;
             var h = hint.Value;
 
-            const int textSize = 18, noteSize = 15;
-            // as wide as it needs (one line where it fits), 520…880
-            float keysW = h.Keys.Sum(k => Mathf.Max(34f, Gui.MeasureText(k.keys, 15) + 20f) + 8f + Gui.MeasureText(k.what, 15) + 22f);
-            float width = Mathf.Clamp(Mathf.Max(Mathf.Max(Gui.MeasureText(h.Text, textSize), h.Note != null ? Gui.MeasureText(h.Note, noteSize) : 0f), keysW) + 70f, 520f, 880f);
             bool done = _step == Step.Done;
-            // at the bottom, over the controls line (hidden in the tutorial); while a card window is open the hand is down there — at the top then
-            bool top = _game.Cards != null && _game.Cards.WindowOpen;
-            // at the table the hand of cards is at the bottom right — the hint keeps to the left then
-            bool atTable = _game.Match != null && !done && !top && !(_game.Cards != null && _game.Cards.DraftOpen);
-            if (atTable) width = Mathf.Min(width, Gui.Width - 600f);
+            bool inMatch = _game.Match != null && !done;
+            bool draft = _game.Cards != null && _game.Cards.DraftOpen;
+            // a card window (and Brick Wall's pocket choice, seen from above): a slim strip in the gap between the banner and the table
+            bool strip = inMatch && !draft && _game.Cards != null && _game.Cards.WindowOpen;
+            // aiming at the table: a small panel in the bottom left corner (the hand of cards is bottom right)
+            bool corner = inMatch && !draft && !strip;
+            int textSize = strip || corner ? 16 : 18, noteSize = 15;
+            if (strip) h = new Hint(h.Text, null, h.Keys); // the card's own text is on the card — no extra line
+            float keysW = h.Keys.Sum(k => Mathf.Max(34f, Gui.MeasureText(k.keys, 15) + 20f) + 8f + Gui.MeasureText(k.what, 15) + 22f);
+            float width = Mathf.Max(Mathf.Max(Gui.MeasureText(h.Text, textSize), h.Note != null ? Gui.MeasureText(h.Note, noteSize) : 0f), keysW) + 70f;
+            // the strip is one row — the text and then its keys — so it stays thin above the table
+            bool oneRow = strip && Gui.MeasureText(h.Text, textSize) + keysW + 90f <= Gui.Width - 40f;
+            if (oneRow) width = Gui.MeasureText(h.Text, textSize) + keysW + 90f;
+            else width = strip ? Mathf.Clamp(width, 420f, 900f) : corner ? Mathf.Clamp(width, 300f, 430f) : Mathf.Clamp(width, 520f, 880f);
             var lines = Wrap(h.Text, textSize, width - 60f);
             var noteLines = h.Note != null ? Wrap(h.Note, noteSize, width - 60f) : new List<string>();
-            float textH = lines.Count * 26f, noteH = noteLines.Count * 21f + (noteLines.Count > 0 ? 4f : 0f), keysH = h.Keys.Length > 0 ? 40f : 0f;
-            float height = 16f + textH + noteH + keysH + 14f;
-            float ry = done ? (Gui.Height - height) / 2f : top ? 150f : Gui.Height - height - 10f;
-            float rx = atTable ? 16f : (Gui.Width - width) / 2f;
+            float lineH = textSize + 8f;
+            float textH = lines.Count * lineH, noteH = noteLines.Count * 21f + (noteLines.Count > 0 ? 4f : 0f), keysH = h.Keys.Length > 0 ? 38f : 0f;
+            float height = oneRow ? 46f : 12f + textH + noteH + keysH + 10f;
+            float rx = corner ? 16f : (Gui.Width - width) / 2f;
+            float ry = done ? (Gui.Height - height) / 2f : strip ? 94f : Gui.Height - height - 10f; // the strip sits under «Card time!»
             var r = new Rect(rx, ry, width, height);
             if (done) Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.45f), 0f);
             Gui.Card(r, new Color(0.13f, 0.11f, 0.16f, 0.9f), 16f, 3f);
             // a small yellow badge: it's the tutorial talking
-            Gui.Round(new Rect(r.x + 16, r.y + 16, 8, 22), new Color(1f, 0.82f, 0.3f), 4f);
-            float y = r.y + 14f;
+            Gui.Round(new Rect(r.x + 16, oneRow ? r.y + 12 : r.y + 16, 8, 22), new Color(1f, 0.82f, 0.3f), 4f);
+            float y = r.y + 10f;
             foreach (var line in lines)
             {
-                Gui.Text(new Rect(r.x + 34, y, r.width - 50, 26f), line, textSize, Color.white);
-                y += 26f;
+                Gui.Text(new Rect(r.x + 34, y, r.width - 50, lineH), line, textSize, Color.white);
+                y += lineH;
             }
 
             if (noteLines.Count > 0)
@@ -367,7 +365,12 @@ namespace PocketHex.Gameplay
 
             if (h.Keys.Length == 0) return;
             // the keys at the end: a key chip, then what it does
-            float x = r.x + 34, ky = y + 8f;
+            float x = r.x + 34, ky = y + 5f;
+            if (oneRow)
+            {
+                x = r.x + 34 + Gui.MeasureText(h.Text, textSize) + 22f; // the keys follow the text on the same row
+                ky = r.y + 9f;
+            }
             foreach (var (keys, what) in h.Keys)
             {
                 float kw = Mathf.Max(34f, Gui.MeasureText(keys, 15) + 20f);
@@ -435,63 +438,31 @@ namespace PocketHex.Gameplay
             return DebugState();
         }
 
-        // ------------------------------------------------------------------ the arrow over the next goal
+        // ------------------------------------------------------------------ a soft glow over the next goal
 
-        private void BuildArrow()
+        private float _candleGlow, _lampGlow;
+        private readonly List<(Light light, float baseIntensity)> _lamps = new List<(Light, float)>();
+
+        /// <summary>
+        /// The candle by the mirror (customization) and the lamps over the pool table (join the game) breathe softly —
+        /// a slow, warm swell, not a flicker.
+        /// </summary>
+        private void UpdateGlow()
         {
-            _arrow = new GameObject("TutorialArrow");
-            var mesh = new Mesh { name = "TutorialArrow" };
-            const int n = 8;
-            var v = new List<Vector3> { new Vector3(0f, -0.14f, 0f) }; // the tip, pointing down
-            for (int i = 0; i < n; i++)
-            {
-                float a = i * Mathf.PI * 2f / n;
-                v.Add(new Vector3(Mathf.Cos(a) * 0.09f, 0f, Mathf.Sin(a) * 0.09f));
-            }
+            bool candle = _step == Step.Welcome || _step == Step.GoToMirror;
+            bool lamps = _step == Step.GoToTable && _game.Hub != null && _game.Hub.Active;
+            _candleGlow = Mathf.MoveTowards(_candleGlow, candle ? 1f : 0f, Time.unscaledDeltaTime);
+            _lampGlow = Mathf.MoveTowards(_lampGlow, lamps ? 1f : 0f, Time.unscaledDeltaTime);
+            CandleFlame.Highlight = _candleGlow;
 
-            v.Add(Vector3.zero);
-            var t = new List<int>();
-            for (int i = 0; i < n; i++)
-            {
-                int a = 1 + i, b = 1 + (i + 1) % n;
-                t.AddRange(new[] { 0, a, b, n + 1, b, a });
-            }
-
-            mesh.SetVertices(v);
-            mesh.SetTriangles(t, 0);
-            mesh.RecalculateNormals();
-            _arrow.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = _arrow.AddComponent<MeshRenderer>();
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            m.SetColor("_BaseColor", new Color(1f, 0.8f, 0.2f));
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // a stick above the cone
-            var stick = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(stick.GetComponent<Collider>());
-            stick.transform.SetParent(_arrow.transform, false);
-            stick.transform.localPosition = new Vector3(0f, 0.09f, 0f);
-            stick.transform.localScale = new Vector3(0.07f, 0.09f, 0.07f);
-            stick.GetComponent<Renderer>().sharedMaterial = m;
-            stick.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        private void UpdateArrow()
-        {
-            if (_arrow == null) return;
-            Vector3? target = _step switch
-            {
-                Step.Welcome or Step.GoToMirror => HubLayout.Mirror + HubLayout.MirrorFacing * 0.2f + Vector3.up * 0.62f,
-                Step.GoToTable => _game.Hub != null && _game.Hub.Active ? new Vector3(0f, 0.85f, 0f) : (Vector3?)null,
-                _ => null,
-            };
-            // it hides when you are close to the goal (otherwise it fills the screen)
-            var cam = Camera.main;
-            if (target.HasValue && cam != null && (cam.transform.position - target.Value).sqrMagnitude < 2.4f * 2.4f) target = null;
-            _arrow.SetActive(target.HasValue);
-            if (!target.HasValue) return;
-            _arrow.transform.position = target.Value + Vector3.up * (Mathf.Sin(Time.time * 3f) * 0.05f);
-            _arrow.transform.rotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            if (_lampGlow > 0f && _lamps.Count == 0)
+                foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (l.name == "PoolLampSpot") _lamps.Add((l, l.intensity));
+            if (_lamps.Count == 0) return;
+            float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f);
+            foreach (var (l, b) in _lamps)
+                if (l != null) l.intensity = b * (1f + 0.75f * breath * _lampGlow);
+            if (_lampGlow <= 0f) _lamps.Clear(); // back to their own brightness
         }
     }
 }

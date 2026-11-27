@@ -24,6 +24,7 @@ namespace PocketHex.UI
         public static readonly Color Red = new Color(0.85f, 0.35f, 0.3f);
         public static readonly Color Grey = new Color(0.52f, 0.5f, 0.56f);
         public static readonly Color Gold = new Color(1f, 0.85f, 0.35f);
+        public static readonly Color Lilac = new Color(0.66f, 0.52f, 0.86f);
 
         private static Sprite _round;
 
