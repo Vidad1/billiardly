@@ -9,7 +9,7 @@ namespace PocketHex.App
 {
     /// <summary>
     /// Main menu (uGUI) over the room: on the left the big BILLIARDLY title and the buttons
-    /// MULTIPLAYER, SINGLEPLAYER, SETTINGS, GAME RULES, QUIT THE GAME; on the right the player's character sits on the pool table.
+    /// MULTIPLAYER, SINGLEPLAYER, TUTORIAL, SETTINGS, GAME RULES, QUIT THE GAME; on the right the player's character sits on the pool table.
     ///  • Singleplayer — the player and 1–3 bots, bot level;
     ///  • Multiplayer — nickname, «Host game» (a room with a code) or join by code (up to 4 people, no bots);
     ///  • Settings and Game rules — separate windows.
@@ -57,10 +57,11 @@ namespace PocketHex.App
             title.characterSpacing = 4f;
             UiKit.Shadow(title, new Vector2(1.2f, -1.2f));
 
-            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 380));
+            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 456));
             _mainColumn.Column(16f, 0, TextAnchor.UpperLeft);
             UiKit.Button(_mainColumn, "MULTIPLAYER", UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SINGLEPLAYER", UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
+            UiKit.Button(_mainColumn, "TUTORIAL", UiKit.Green, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SETTINGS", UiKit.Orange, () => Show(Screen.Settings), 28f).Size(60f);
             UiKit.Button(_mainColumn, "GAME RULES", UiKit.Orange, () => Show(Screen.Rules), 28f).Size(60f);
             UiKit.Button(_mainColumn, "QUIT THE GAME", UiKit.Red, GameSession.Quit, 28f).Size(60f);

@@ -490,6 +490,9 @@ namespace PocketHex.Core
         // draft variety: per-player weight multipliers of recently offered cards (1 — normal)
         private readonly Dictionary<(PlayerId, CardId), float> _variety = new Dictionary<(PlayerId, CardId), float>();
 
+        /// <summary>The tutorial: hand-picked offers for a player (null from it — a normal random offer).</summary>
+        public Func<PlayerId, List<CardId>> ScriptedOffer { get; set; }
+
         /// <summary>The players' scores (set by the game): used to help whoever is far behind.</summary>
         public Func<PlayerId, int> ScoreOf { get; set; }
 
@@ -512,7 +515,7 @@ namespace PocketHex.Core
         private List<CardId> NewOffer(PlayerId player, Random rng)
         {
             float trailing = CatchUpScale(player);
-            var offer = CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
+            var offer = ScriptedOffer?.Invoke(player) ?? CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
                 c => VarietyScale(player, c) * (c == CardId.DoublePoints ? trailing : 1f));
             var v = CardDraft.Variety;
             // older penalties recover, the cards just offered get a fresh penalty

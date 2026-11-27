@@ -258,13 +258,14 @@ namespace PocketHex.Gameplay
             if (GameManager.Paused) return; // the "leave the match?" window — time is stopped, input doesn't work
             // no speed-up online: the host computes the balls, everyone must have the same time
             Time.timeScale = kb != null && Controls.Held(Control.SpeedUp) && _table.ShotInProgress && !_game.Online ? 4f : 1f;
-            if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null) _camera3D.ToggleOverview();
+            var tutorial = Tutorial.Active; // the tutorial unlocks the controls one at a time
+            if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null && (tutorial == null || tutorial.AllowView)) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
             bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // the walk keys are choosing a card now
-            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall); // camera arrows: higher / lower
-            if (human && !cardsBusy) HandleSeatSliding(kb);
+            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall && (tutorial == null || tutorial.AllowHeight)); // camera arrows
+            if (human && !cardsBusy && (tutorial == null || tutorial.AllowWalk)) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
             if (Watching && !cardsBusy) SlideView(kb);
             UpdateSeatCamera(instant: false);
@@ -304,7 +305,7 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (human && !AimLocked && !info) HandleCharge(kb, mouse);
+            if (human && !AimLocked && !info && (tutorial == null || tutorial.AllowShot)) HandleCharge(kb, mouse);
             else if (AimLocked) _waitRelease = mouse != null && mouse.leftButton.isPressed;
             UpdateVisuals(cuePos);
         }

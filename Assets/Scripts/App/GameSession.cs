@@ -52,10 +52,26 @@ namespace PocketHex.App
         /// <summary>Player nickname (from the profile).</summary>
         public static string PlayerName => PlayerProfile.CleanName(ProfileStore.Current.nickname);
 
+        /// <summary>The tutorial: a guided singleplayer game against a friendly coach bot (see Gameplay.Tutorial).</summary>
+        public bool Tutorial { get; private set; }
+
+        public const string CoachName = "Coach";
+
+        public void StartTutorial()
+        {
+            Online = false;
+            Tutorial = true;
+            Roster = new PlayerRoster(2);
+            Roster.Add(PlayerName);
+            Roster.Add(CoachName, isBot: true).BotLevel = BotLevel.Easy;
+            SceneManager.LoadScene(SceneNames.Game);
+        }
+
         /// <summary>Singleplayer: the player and 1–3 bots.</summary>
         public void StartSingleMatch(int bots, int maxPlayers, BotLevel botLevel = BotLevel.Medium)
         {
             Online = false;
+            Tutorial = false;
             Roster = new PlayerRoster(maxPlayers);
             Roster.Add(PlayerName);
             for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Bot {i + 1}", isBot: true).BotLevel = botLevel;
@@ -92,6 +108,7 @@ namespace PocketHex.App
         {
             var me = NetSession.Instance.Me;
             Online = true;
+            Tutorial = false;
             Roster = new PlayerRoster(PlayerRoster.AbsoluteMaxPlayers);
             Roster.AddAt(new PlayerId(me.slot), me.name);
             SceneManager.LoadScene(SceneNames.Game);
@@ -103,7 +120,11 @@ namespace PocketHex.App
             if (SceneManager.GetActiveScene().name != SceneNames.MainMenu) GoToMenu();
         }
 
-        public static void GoToMenu() => SceneManager.LoadScene(SceneNames.MainMenu);
+        public static void GoToMenu()
+        {
+            if (Instance != null) Instance.Tutorial = false;
+            SceneManager.LoadScene(SceneNames.MainMenu);
+        }
 
         public static void Quit()
         {

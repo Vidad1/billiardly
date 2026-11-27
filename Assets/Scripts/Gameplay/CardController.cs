@@ -254,7 +254,7 @@ namespace PocketHex.Gameplay
             _selOwner = null;
             foreach (var p in Players)
             {
-                if (!_cards.HasPlayable(p.Id, shooter.Id)) _done.Add(p.Id);
+                if (!_cards.HasPlayable(p.Id, shooter.Id) || (p.IsBot && Tutorial.Active != null)) _done.Add(p.Id); // the coach plays no cards
                 else if (p.IsBot) StartCoroutine(BotWindow(p, Random.Range(0.8f, Mathf.Min(3f, seconds * 0.6f))));
             }
 
@@ -269,7 +269,7 @@ namespace PocketHex.Gameplay
 
                 // all humans have played or are done — bots decide at once, the game doesn't wait for the timer
                 if (Humans.Any() && Humans.All(h => _done.Contains(h.Id))) _hurryBots = true;
-                if (!_hold) _windowLeft = Mathf.Max(0f, _windowLeft - Time.deltaTime);
+                if (!_hold && Tutorial.Active == null) _windowLeft = Mathf.Max(0f, _windowLeft - Time.deltaTime); // no timer in the tutorial
                 yield return null;
             }
 
@@ -411,6 +411,25 @@ namespace PocketHex.Gameplay
         /// <summary>The player is choosing a pocket for the wall (Esc doesn't open "leave the match" then).</summary>
         public bool PickingPocket => _choosingPocket;
 
+        /// <summary>The card under the local selection: in the draft offer or in the hand during the card window (null — none).</summary>
+        public CardId? SelectedCard
+        {
+            get
+            {
+                if (_cards == null) return null;
+                if (_drafting != null)
+                {
+                    var offer = _cards.Offer(_drafting.Id);
+                    return _sel >= 0 && _sel < offer.Count ? offer[_sel] : (CardId?)null;
+                }
+
+                var focus = WindowFocus();
+                if (focus == null) return null;
+                var hand = _cards.Hand(focus.Id);
+                return _sel >= 0 && _sel < hand.Count && PlayableIndices(focus).Contains(_sel) ? hand[_sel] : (CardId?)null;
+            }
+        }
+
         /// <summary>
         /// Tab is held (Control.CardsInfo): on the right — a window with the cards active on you, on the left — the opponents' windows;
         /// the cursor appears, hovering an icon opens the full card. While the window is open the aim doesn't turn.
@@ -421,6 +440,7 @@ namespace PocketHex.Gameplay
         {
             if (_cards == null) return;
             InfoOpen = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
+                       && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo)
                        && !ChatBox.Captures && !SettingsPanel.IsOpen && Controls.Held(Control.CardsInfo);
             if (!InfoOpen) _hoverOwner = null; // closed — the next Tab opens with no card unfolded
             UpdateGrey();
@@ -720,9 +740,14 @@ namespace PocketHex.Gameplay
                     bool buff = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
                     float c = 40f * z;
                     var circle = new Rect(x, y - c - 12 * z, c, c);
-                    Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
-                    Gui.Round(circle, new Color(1f, 0.85f, 0.3f), c / 2);
-                    Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
+                    if (Tutorial.Active != null) circle.width = -10f; // no clock in the tutorial — the title moves left
+                    else
+                    {
+                        Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
+                        Gui.Round(circle, new Color(1f, 0.85f, 0.3f), c / 2);
+                    }
+
+                    Gui.OutlinedLabel(circle, Tutorial.Active != null ? "" : Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
                     string title = _choosingPocket ? "Pick a pocket" : buff ? "Choose a buff" : "Choose a debuff";
                     Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - c - 10, c), title, Mathf.RoundToInt(22 * z),
                         buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);

@@ -106,6 +106,16 @@ namespace PocketHex.Gameplay
         /// <summary>The aiming phase now (you can shoot).</summary>
         public bool AimingNow => _phase == Phase.Aiming;
 
+        /// <summary>The room (null — no hub in this scene).</summary>
+        public HubController Hub => _hub;
+
+        /// <summary>The shot input (the player's spot around the table).</summary>
+        public ShotInput Input => _input;
+
+        public TableCamera TableCam => tableCamera;
+
+        private Tutorial _tutorial;
+
         /// <summary>Online game client: the host runs the match, this is its copy.</summary>
         public bool Replica => _net != null && !_net.IsHost;
 
@@ -156,6 +166,13 @@ namespace PocketHex.Gameplay
                 _net.Init(this, NetSession.Instance);
             }
 
+            // the tutorial: a guided game (it must exist before the room is built — the room asks it what's unlocked)
+            if (GameSession.Instance != null && GameSession.Instance.Tutorial && !Online)
+            {
+                _tutorial = gameObject.AddComponent<Tutorial>();
+                _tutorial.Init(this);
+            }
+
             if (characterPrefab != null)
             {
                 // the room first: walk around, customize, play roulette; the match starts after Ready at the table
@@ -181,7 +198,11 @@ namespace PocketHex.Gameplay
 
             // the turn order is random, decided once (online the seed is shared — everyone gets the same order);
             // team mode — the teams alternate
-            _match = new MatchState(_roster, _rules, order: TurnOrder.Make(_roster, _seed));
+            // the tutorial: the player goes first
+            var order = _tutorial != null
+                ? Enumerable.Range(0, _roster.Count).OrderBy(i => _roster.Players[i].IsBot ? 1 : 0).ToList()
+                : TurnOrder.Make(_roster, _seed);
+            _match = new MatchState(_roster, _rules, order: order);
             if (Online && !Replica)
                 NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, 0)), 1, _match.Current.Id.Value);
             _fx = gameObject.AddComponent<PocketFx>();
@@ -190,6 +211,7 @@ namespace PocketHex.Gameplay
             _cards.Init(this, _rules, _rng, _fx, _seed);
             if (_roster.TeamMode) _cards.Cards.TeamOf = id => _roster.Find(id)?.Team ?? -1; // allies: buffs yes, debuffs no
             _cards.Cards.ScoreOf = id => _roster.Find(id)?.Score ?? 0; // far behind the leader — Double Points comes up more often
+            if (_tutorial != null) _cards.Cards.ScriptedOffer = _tutorial.ScriptedOffer; // one buff and one debuff per pick
             DressCues();
             gameObject.AddComponent<AutoPilot>().Init(this);
             if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
@@ -343,11 +365,12 @@ namespace PocketHex.Gameplay
             effects.PowerScale = _mods.PowerScale;
             effects.PocketPull = _mods.MagnetPockets ? _mods.MagnetPull : 0f; // strength comes from the card balance
             effects.WallMask = _mods.WallMask;
-            effects.PocketScale = _mods.PocketScale;
+            float pockets = _mods.PocketScale * (_tutorial != null ? Tutorial.PocketScale : 1f); // the tutorial: easier pockets
+            effects.PocketScale = pockets;
             table.Effects = effects;
             _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
             _input.SetCardEffects(_mods.Trajectory, _mods.InvertAim, _mods.AllowedSide);
-            _fx.SetPocketScale(_mods.PocketScale); // before the walls: a wall is as wide as the (widened) mouth
+            _fx.SetPocketScale(pockets); // before the walls: a wall is as wide as the (widened) mouth
             _fx.SetWalls(_mods.WallMask);
             _fx.SetMagnet(_mods.MagnetPockets);
             // fog and the Bad Angle walls: on the shooter's screen; online the others watch the table as usual
@@ -424,7 +447,12 @@ namespace PocketHex.Gameplay
                 yield return new WaitForSeconds(0.5f);
             }
 
-            if (bot.BotLevel == BotLevel.Hard)
+            if (_tutorial != null)
+            {
+                yield return new WaitForSeconds(1.2f); // the coach never pots: a soft tap into open space
+                shot = Tutorial.MissShot(table);
+            }
+            else if (bot.BotLevel == BotLevel.Hard)
             {
                 _simulator ??= ShotSimulator.CreateFor(table);
                 float budget = Mathf.Max(1.5f, _turnTimeLeft - 6f); // time to walk around the table and shoot
@@ -543,6 +571,7 @@ namespace PocketHex.Gameplay
 
             // online the pause is only on our screen — match time keeps running
             if (_phase != Phase.Aiming || (Paused && !Online)) return;
+            if (_tutorial != null) return; // no time limit in the tutorial
             float before = _turnTimeLeft;
             _turnTimeLeft -= Time.unscaledDeltaTime;
             // the last 5 seconds of your shot — ticking
@@ -755,7 +784,7 @@ namespace PocketHex.Gameplay
         private void GiveReward()
         {
             var local = LocalPlayer;
-            if (local == null || !_match.Winners.Contains(local)) return;
+            if (local == null || !_match.Winners.Contains(local) || _tutorial != null) return; // no money from the tutorial
             // the reward depends on the hardest bot on the other side: easy $100, medium $300, hard $1000 (online — the base reward)
             var bots = _roster.Players.Where(p => p.IsBot && (local.Team < 0 || p.Team != local.Team)).Select(p => p.BotLevel).ToList();
             int reward = EconomyRules.WinRewardAgainst(bots.Count > 0 ? bots.Max() : (BotLevel?)null);
@@ -794,7 +823,7 @@ namespace PocketHex.Gameplay
                 : myTurn
                     ? $"{walk} — walk around  •  Mouse — aim  •  LMB — shoot  •  {Controls.Name(Control.CancelShot)} — cancel  •  {view}" + SpeedUpHint
                     : $"{walk} — walk around the table  •  {view}" + SpeedUpHint;
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white);
+            if (_tutorial == null) Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white); // the tutorial shows its own keys
 
             DrawRound();
             if (_phase == Phase.Over) DrawResults();
@@ -917,7 +946,7 @@ namespace PocketHex.Gameplay
             var circle = new Rect(r.xMax - 54, r.y + 4, 46, h - 8);
             Gui.Round(circle, Gui.Ink, (h - 8) / 2f);
             Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
-            string circleText = _phase switch
+            string circleText = _tutorial != null && (_phase == Phase.Aiming || _phase == Phase.CardWindow) ? "" : _phase switch // no clock in the tutorial
             {
                 Phase.Aiming => Mathf.CeilToInt(t).ToString(),
                 Phase.CardWindow when _cards.WindowOpen => Mathf.CeilToInt(_cards.WindowLeft).ToString(),
@@ -929,7 +958,7 @@ namespace PocketHex.Gameplay
             if (_phase == Phase.CardWindow && _cards.WindowOpen)
                 Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), "Card time!", 17, new Color(1f, 0.88f, 0.4f));
 
-            if (_phase == Phase.Aiming)
+            if (_phase == Phase.Aiming && _tutorial == null)
             {
                 float k = Mathf.Clamp01(t / _turnTimeTotal);
                 var track = new Rect(r.x + 16, r.yMax + 8, w - 32, 10);

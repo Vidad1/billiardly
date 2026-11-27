@@ -141,7 +141,7 @@ namespace PocketHex.Gameplay
             // grid for the bots: the room with furniture and the table rails (bots walk around barrels, chairs, the counter…)
             HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
             LockCursor(true);
-            Toast("Walk up to the pool table and look at it to join the game", Color.white, 4f);
+            if (Tutorial.Active == null) Toast("Walk up to the pool table and look at it to join the game", Color.white, 4f);
 
             if (Online)
             {
@@ -367,7 +367,7 @@ namespace PocketHex.Gameplay
 
             _tableJoin = Interactable.Create("JoinTable", new Vector3(0f, -0.2f, 0f), new Vector3(hx * 2f + 0.3f, 0.9f, hz * 2f + 0.3f), "Join the game", OnReady);
             _tableJoin.MaxDistance = 1.8f;
-            _tableJoin.Enabled = () => !_ready;
+            _tableJoin.Enabled = () => !_ready && (Tutorial.Active == null || Tutorial.Active.TableUnlocked); // the tutorial: make the character first
             _tableHalf = new Vector2(hx, hz);
             _spawned.Add(_tableJoin.gameObject);
 
@@ -483,7 +483,7 @@ namespace PocketHex.Gameplay
 
         private void OnReady()
         {
-            if (_ready) return;
+            if (_ready || (Tutorial.Active != null && !Tutorial.Active.TableUnlocked)) return; // the tutorial: the character first
             int team = -1;
             if (TeamModeOn)
             {
@@ -752,6 +752,9 @@ namespace PocketHex.Gameplay
             _busyEating = false;
         }
 
+        /// <summary>The customization window at the mirror is open.</summary>
+        public bool CustomizationOpen => _panel != null && _panel.IsOpen;
+
         private void OpenCustomization()
         {
             _panel.Open();
@@ -861,7 +864,7 @@ namespace PocketHex.Gameplay
         /// <summary>«Join the game» — only when the player stands next to the pool table (closer than a meter to the rails).</summary>
         private Interactable NearTable()
         {
-            if (_ready || _tableJoin == null) return null;
+            if (_ready || _tableJoin == null || !_tableJoin.IsEnabled) return null;
             var p = _fp.transform.position;
             float dx = Mathf.Max(0f, Mathf.Abs(p.x) - _tableHalf.x), dz = Mathf.Max(0f, Mathf.Abs(p.z) - _tableHalf.y);
             return dx * dx + dz * dz < 1f ? _tableJoin : null;
@@ -974,7 +977,7 @@ namespace PocketHex.Gameplay
             string bottle = _bottles != null && _bottles.Holding
                 ? (_bottles.HoldingFull ? "LMB — drink the bottle  •  " : $"{Controls.Name(Control.ThrowBottle)} — throw it  •  ")
                 : null;
-            Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), bottle != null
+            if (Tutorial.Active == null) Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), bottle != null
                 ? bottle + (_mySeat >= 0 ? $"{Controls.Name(Control.StandUp)} — stand up" : $"{Controls.Name(Control.Interact)} — sit down")
                 : _mySeat >= 0
                 ? $"{Controls.Name(Control.Interact)} — eat / drink  •  {Controls.Name(Control.StandUp)} — stand up"
