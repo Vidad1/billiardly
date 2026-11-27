@@ -40,6 +40,7 @@ namespace PocketHex.Gameplay
         // what the steps watch
         private float _seatAtStart, _heightAtStart, _heightHeld, _infoHeld;
         private bool _sawOverview, _potted, _debuffLesson;
+        private int _pottedRound;
         private int _scoreBefore;
 
         public void Init(GameManager game)
@@ -153,7 +154,11 @@ namespace PocketHex.Gameplay
             var cards = _game.Cards;
             bool myTurn = match.Current == me;
             bool myWindowStep = cards.WindowOpen && cards.ChoosingCard;
-            if (_game.Table.ShotInProgress == false && me.Score > _scoreBefore && _scoreBefore >= 0) _potted = true;
+            if (_game.Table.ShotInProgress == false && me.Score > _scoreBefore && _scoreBefore >= 0 && !_potted)
+            {
+                _potted = true;
+                _pottedRound = match.RoundNumber;
+            }
 
             switch (_step)
             {
@@ -198,7 +203,8 @@ namespace PocketHex.Gameplay
             }
 
             // done: a ball potted and the debuff lesson seen — when the turn comes back to the player (the coach's shot is over)
-            if (_potted && _debuffLesson && myTurn && _game.AimingNow && _step >= Step.Rolling) Go(Step.Done);
+            // …and one more full round after the round of the first pot (the player's turn and Coach's), so it's a real game
+            if (_potted && _debuffLesson && myTurn && _game.AimingNow && match.RoundNumber >= _pottedRound + 2 && _step >= Step.Rolling) Go(Step.Done);
         }
 
         private void LateUpdate()
@@ -293,7 +299,9 @@ namespace PocketHex.Gameplay
                 case Step.FreePlay:
                     if (_game.Match == null || _game.Match.Current != _game.LocalPlayer || !_game.AimingNow) return null;
                     return _potted
-                        ? new Hint("Nice shot! While you keep potting, you keep shooting.", null)
+                        ? (_game.Match.RoundNumber == _pottedRound
+                            ? new Hint("Nice shot! While you keep potting, you keep shooting.", null)
+                            : new Hint("One more round — play it out to finish the tutorial.", null, ("HOLD LMB", "Power")))
                         : new Hint("Pot a ball to finish the tutorial. The pockets are a little wider here.", null, ("HOLD LMB", "Power"));
                 case Step.Done:
                     return new Hint("Tutorial complete! You know the basics — now go and win some matches.", null, ("SPACE", "Main menu"));
@@ -340,8 +348,8 @@ namespace PocketHex.Gameplay
             float lineH = textSize + 8f;
             float textH = lines.Count * lineH, noteH = noteLines.Count * 21f + (noteLines.Count > 0 ? 4f : 0f), keysH = h.Keys.Length > 0 ? 38f : 0f;
             float height = oneRow ? 46f : 12f + textH + noteH + keysH + 10f;
-            float rx = corner ? 16f : (Gui.Width - width) / 2f;
-            float ry = done ? (Gui.Height - height) / 2f : strip ? 94f : Gui.Height - height - 10f; // the strip sits under «Card time!»
+            float rx = corner ? 28f : (Gui.Width - width) / 2f; // a little air from the screen edges
+            float ry = done ? (Gui.Height - height) / 2f : strip ? 94f : Gui.Height - height - 24f; // the strip sits under «Card time!»
             var r = new Rect(rx, ry, width, height);
             if (done) Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.45f), 0f);
             Gui.Card(r, new Color(0.13f, 0.11f, 0.16f, 0.9f), 16f, 3f);
@@ -462,8 +470,8 @@ namespace PocketHex.Gameplay
             if (_lamps.Count == 0) return;
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f);
             foreach (var (l, b) in _lamps)
-                if (l != null) l.intensity = b * (1f + 0.75f * breath * _lampGlow);
-            UpdateBeams(_lampGlow * (0.55f + 0.45f * breath));
+                if (l != null) l.intensity = b * (1f + 0.45f * (0.25f + 0.75f * breath) * _lampGlow); // never quite off: a weak glow at the low point
+            UpdateBeams(_lampGlow * (0.25f + 0.75f * breath));
             if (_lampGlow <= 0f) _lamps.Clear(); // back to their own brightness
         }
 
@@ -493,7 +501,7 @@ namespace PocketHex.Gameplay
                     if (l == null) continue;
                     var top = l.transform.position;
                     float height = Mathf.Max(0.3f, top.y - 0.02f); // down to the cloth (table top ≈ 0)
-                    foreach (var (r0, r1) in new[] { (0.16f, 0.5f), (0.1f, 0.32f) })
+                    foreach (var (r0, r1) in new[] { (0.15f, 0.45f) }) // one beam per lamp
                     {
                         var go = new GameObject("TutorialBeam");
                         go.transform.position = top;
@@ -507,7 +515,7 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            _beamMat.SetColor("_BaseColor", new Color(1f, 0.88f, 0.62f, 0.22f * strength));
+            _beamMat.SetColor("_BaseColor", new Color(1f, 0.88f, 0.62f, 0.14f * strength));
         }
 
         /// <summary>An open cone hanging down from the origin: radius r0 at the top, r1 at the bottom; UV v — 1 at the top, 0 at the bottom.</summary>

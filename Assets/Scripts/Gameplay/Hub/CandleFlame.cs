@@ -91,16 +91,17 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             float t = Time.time + _seed;
-            float glow = Highlight * (0.5f + 0.5f * Mathf.Sin(Time.time * 2.2f)); // a slow breath, not a flicker
+            // a slow breath, not a flicker: from a weak glow (25 %) up to the peak and back
+            float glow = Highlight * (0.25f + 0.75f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2.2f)));
             float flicker = Mathf.PerlinNoise(t * 7f, 0.3f);           // 0..1
             float sway = (Mathf.PerlinNoise(t * 2.3f, 5.1f) - 0.5f) * 14f; // degrees
-            float stretch = (0.85f + 0.3f * flicker) * (1f + 0.4f * glow);
+            float stretch = (0.85f + 0.3f * flicker) * (1f + 0.24f * glow);
             _outer.localScale = new Vector3(0.016f, 0.042f * stretch, 0.016f);
             _outer.localRotation = Quaternion.Euler(sway, 0f, sway * 0.6f);
             _inner.localScale = new Vector3(0.008f, 0.022f * stretch, 0.008f);
             _inner.localRotation = _outer.localRotation;
-            _light.intensity = (0.38f + 0.25f * flicker) * (1f + 1.5f * glow); // peak ×2.5 (×5 was too bright)
-            _light.range = 1.4f * (1f + 0.6f * glow);
+            _light.intensity = (0.38f + 0.25f * flicker) * (1f + 0.9f * glow); // peak ×1.9 (40 % below the last ×2.5)
+            _light.range = 1.4f * (1f + 0.36f * glow);
         }
     }
 }

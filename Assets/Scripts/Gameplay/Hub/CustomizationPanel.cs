@@ -239,10 +239,12 @@ namespace PocketHex.Gameplay
 
             var cur = _tryOn.Item(Slots[_slot].slot);
             string action = profile.Owns(cur) ? (profile.look.Get(Slots[_slot].slot) == cur.Id ? "Equipped" : "Space — equip") : $"Space — buy for ${cur.Price}";
-            float aw = w - 170f; // the action and status on the left, SAVE on the right
-            Gui.Text(new Rect(x, y + 4, aw, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
-            if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, y + 32, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
-            if (Gui.CartoonButton(new Rect(x + w - 156, y + 4, 156, 50), "Save", new Color(0.36f, 0.72f, 0.4f))) SaveClicked = true;
+            float aw = w - 160f; // the action and status on the left, SAVE on the right
+            // SAVE: 10 % smaller (140 × 45), centred in the free band between the list and the keys line at the bottom
+            float bandTop = y, bandBottom = panel.yMax - 40f, by = (bandTop + bandBottom) / 2f - 22.5f;
+            Gui.Text(new Rect(x, by + 8, aw, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
+            if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, by + 36, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
+            if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), "Save", new Color(0.36f, 0.72f, 0.4f))) SaveClicked = true;
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
                 $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
         }
