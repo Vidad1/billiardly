@@ -1,4 +1,4 @@
-# --- Unity: генерируемые папки ---
+# --- Unity: generated folders ---
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -10,7 +10,7 @@
 /[Rr]ecordings/
 /ProfilerCaptures/
 
-# Не храним Asset Store Tools и временные файлы Unity
+# No Asset Store Tools or Unity temporary files
 /[Aa]ssets/AssetStoreTools*
 /[Aa]ssets/Plugins/Editor/JetBrains*
 *.pidb.meta
@@ -42,22 +42,25 @@ mono_crash.*
 *.opendb
 *.VC.db
 
-# --- Сборки ---
+# --- Builds ---
 *.apk
 *.aab
 *.unitypackage
 *.app
 
-# --- Офлайн-проверки (dotnet) ---
+# --- Offline compile checks (dotnet) ---
 /Tools/**/bin/
 /Tools/**/obj/
 
-# --- Blender: автосохранения ---
+# --- Blender autosaves ---
 *.blend1
 *.blend2
 
 # --- macOS ---
 .DS_Store
 
-# промежуточная нарезка звуков (Tools/audio-tool.py) — пересобирается из Art/Audio/raw
+# intermediate sound slices (Tools/audio-tool.py) — rebuilt from Art/Audio/raw
 /Art/Audio/work/
+
+# --- Local previews ---
+/Docs/Previews/

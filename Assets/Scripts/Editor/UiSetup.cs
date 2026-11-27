@@ -27,7 +27,9 @@ namespace PocketHex.EditorTools
             var pkg = Directory.GetDirectories("Library/PackageCache", "com.unity.ugui@*").FirstOrDefault();
             if (pkg == null) return "no uGUI package";
             string path = Path.Combine(pkg, "Package Resources", "TMP Essential Resources.unitypackage");
+#pragma warning disable CS0618 // the newer AssetPackage API needs a package object; this one-time setup keeps the simple call
             AssetDatabase.ImportPackage(path, false);
+#pragma warning restore CS0618
             return "TextMeshPro resources import started";
         }
 

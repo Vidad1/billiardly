@@ -43,7 +43,7 @@ namespace PocketHex.Gameplay
 
             // hide everyone else in the room (bots, other players) for the shot
             var hidden = new List<GameObject>();
-            foreach (var a in Object.FindObjectsByType<CharacterAvatar>(FindObjectsSortMode.None))
+            foreach (var a in Object.FindObjectsByType<CharacterAvatar>())
                 if (a.gameObject.activeSelf) { a.gameObject.SetActive(false); hidden.Add(a.gameObject); }
 
             float floor = HubLayout.FloorY;

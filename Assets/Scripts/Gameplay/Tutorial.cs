@@ -67,23 +67,39 @@ namespace PocketHex.Gameplay
         public bool AllowCardsInfo => _step >= Step.CardsInfo;
         public bool AllowShot => _step >= Step.Shoot && _step != Step.Done; // the end screen: no more shots
 
-        /// <summary>The cards the player is offered in the draft: one buff and one debuff each time, so both kinds get tried.</summary>
+        // The tutorial's card pools: cards that are easy to understand and useful against a coach with no clock.
+        // Left out: the timer cards (Extra Time, Hurry Up — there is no turn timer here), Steal and Skip Turn (they'd cut the lesson short).
+        private static readonly CardId[] TutorialBuffs =
+            { CardId.Trajectory, CardId.LongSight, CardId.SafetyNet, CardId.DoublePoints, CardId.BigPockets, CardId.MagnetPockets, CardId.BallInHand };
+
+        private static readonly CardId[] TutorialDebuffs =
+            { CardId.WeakArm, CardId.BrickWall, CardId.BlindAim, CardId.ShakyHands, CardId.Fog, CardId.TinyPockets, CardId.MouseInverse };
+
+        private readonly System.Random _offerRng = new System.Random();
+
+        /// <summary>
+        /// The cards the player is offered in the draft: always one buff and one debuff, picked at random from the tutorial pools
+        /// (not already in the hand, not just offered), so both kinds get tried and every draft looks different.
+        /// </summary>
         public List<CardId> ScriptedOffer(PlayerId player)
         {
             if (_game.LocalPlayer == null || player != _game.LocalPlayer.Id) return null;
             var hand = _game.Cards.Cards.Hand(player);
-            bool hasDebuff = hand.Any(c => CardCatalog.Get(c).Kind == CardKind.Debuff);
-            bool hasBuff = hand.Any(c => CardCatalog.Get(c).Kind == CardKind.Buff);
-            switch (hand.Count)
+            CardId Pick(CardId[] pool)
             {
-                case 0: return new List<CardId> { CardId.Trajectory, CardId.WeakArm };
-                case 1: return new List<CardId> { CardId.LongSight, CardId.BrickWall };
-                default:
-                    if (!hasDebuff) return new List<CardId> { CardId.WeakArm, CardId.BrickWall };       // the debuff lesson needs one
-                    if (!hasBuff) return new List<CardId> { CardId.Trajectory, CardId.LongSight };       // (no clocks here: Extra Time is useless)
-                    return new List<CardId> { CardId.SafetyNet, CardId.Fog };
+                var fresh = pool.Where(c => !hand.Contains(c) && !_lastOffer.Contains(c)).ToList();
+                if (fresh.Count == 0) fresh = pool.Where(c => !hand.Contains(c)).ToList();
+                if (fresh.Count == 0) fresh = pool.ToList();
+                return fresh[_offerRng.Next(fresh.Count)];
             }
+
+            var offer = new List<CardId> { Pick(TutorialBuffs), Pick(TutorialDebuffs) };
+            if (_offerRng.Next(2) == 1) offer.Reverse(); // the buff isn't always on the left
+            _lastOffer = offer;
+            return offer;
         }
+
+        private List<CardId> _lastOffer = new List<CardId>();
 
         private static readonly System.Random CoachRng = new System.Random();
 
@@ -465,7 +481,7 @@ namespace PocketHex.Gameplay
             CandleFlame.Highlight = _candleGlow;
 
             if (_lampGlow > 0f && _lamps.Count == 0)
-                foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                foreach (var l in Object.FindObjectsByType<Light>())
                     if (l.name == "PoolLampSpot") _lamps.Add((l, l.intensity));
             if (_lamps.Count == 0) return;
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f);
