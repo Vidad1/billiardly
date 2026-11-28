@@ -105,7 +105,8 @@ namespace PocketHex.App
                 ("FOULS",
                     $"If the cue ball drops into a pocket, it is a foul: you lose {r.FoulPenalty} point (your score never goes below 0), " +
                     "balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes. " +
-                    "With Safety Net there is no penalty and the balls count; if nothing was potted, the turn still passes."),
+                    "With Safety Net there is no penalty and the balls count (the cue ball itself scores nothing): if the cue ball touched " +
+                    "a colored ball first, you shoot again; if it went straight into a pocket without touching any ball, the turn passes."),
                 ("WINNING",
                     $"The winner (in team mode — both players of the winning team) earns money: ${EconomyRules.WinRewardAgainst(BotLevel.Easy)} against an easy bot, " +
                     $"${EconomyRules.WinRewardAgainst(BotLevel.Medium)} against a medium one, ${EconomyRules.WinRewardAgainst(BotLevel.Hard)} against a hard one, ${PlayerProfile.WinReward} online. " +

@@ -43,7 +43,8 @@ namespace PocketHex.Core
             {
                 case FoulKind.CueBallPocketed when Shielded:
                     if (PointsGained > 0) return $"+{PointsGained} {PointsWord(PointsGained)}! Safety Net saved the cue ball";
-                    return MatchOver ? "Cue ball pocketed — Safety Net!" : "Cue ball pocketed — Safety Net: no penalty, next player";
+                    if (MatchOver) return "Cue ball pocketed — Safety Net!";
+                    return ExtraTurn ? "Cue ball pocketed — Safety Net: no penalty, shoot again" : "Cue ball pocketed — Safety Net: no penalty, next player";
                 case FoulKind.CueBallPocketed:
                     return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
                 case FoulKind.TimeOut: return "Time's up — next player";
@@ -75,8 +76,10 @@ namespace PocketHex.Core
     public static class MatchRules
     {
         /// <param name="mods">Card effects for this turn (double points, foul protection).</param>
+        /// <param name="touchedBall">The cue ball hit an object ball (matters only for Safety Net).</param>
         public static TurnResult EvaluateShot(GameRules rules, PlayerId player,
-            IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft, ShotModifiers mods = null)
+            IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft, ShotModifiers mods = null,
+            bool touchedBall = false)
         {
             mods ??= ShotModifiers.None;
             var result = new TurnResult
@@ -89,14 +92,15 @@ namespace PocketHex.Core
 
             if (cueBallPocketed && mods.FoulShield)
             {
-                // Safety Net: the cue ball in a pocket costs no point and potted balls count; with nothing potted the turn
-                // passes (it's still a miss — only the penalty is saved), with a ball potted the shooter goes on
+                // Safety Net: the cue ball in a pocket costs no point and potted balls count. If the cue ball touched an
+                // object ball (or a ball was potted) the shooter goes on; straight into a pocket without touching any ball
+                // the turn passes (only the penalty is saved). The cue ball itself never scores.
                 result.Foul = FoulKind.CueBallPocketed;
                 result.Shielded = true;
                 result.RespotCueBall = true;
                 result.PointsMultiplier = Math.Max(1, mods.PointsMultiplier);
                 result.PointsGained = result.Pocketed.Length * rules.PointsPerBall * result.PointsMultiplier;
-                result.ExtraTurn = result.Pocketed.Length > 0 && !result.MatchOver;
+                result.ExtraTurn = (touchedBall || result.Pocketed.Length > 0) && !result.MatchOver;
             }
             else if (cueBallPocketed)
             {

@@ -374,6 +374,18 @@ namespace PocketHex.Tests
             var r2 = MatchRules.EvaluateShot(Rules, A, new[] { 7 }, true, 14, mods);
             Assert.IsTrue(r2.ExtraTurn);
             Assert.AreEqual(1, r2.PointsGained);
+
+            // touched a ball, nothing potted, the cue ball dropped — no penalty, no point, the shooter goes on
+            var r3 = MatchRules.EvaluateShot(Rules, A, new int[0], true, 15, mods, touchedBall: true);
+            Assert.IsTrue(r3.ExtraTurn);
+            Assert.AreEqual(0, r3.PointsGained);
+            Assert.AreEqual(0, r3.Penalty);
+            Assert.AreEqual("Cue ball pocketed — Safety Net: no penalty, shoot again", r3.Describe());
+
+            // without Safety Net touching a ball changes nothing — still a foul
+            var r4 = MatchRules.EvaluateShot(Rules, A, new int[0], true, 15, null, touchedBall: true);
+            Assert.IsFalse(r4.ExtraTurn);
+            Assert.AreEqual(Rules.FoulPenalty, r4.Penalty);
         }
 
         [Test]

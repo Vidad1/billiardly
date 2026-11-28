@@ -570,7 +570,7 @@ namespace PocketHex.Gameplay
             _phase = Phase.Resolving;
             int left = table.Balls.Count(b => !b.IsCueBall && !b.Pocketed);
             var result = MatchRules.EvaluateShot(_rules, _match.Current.Id,
-                outcome.PocketedBalls, outcome.CueBallPocketed, left, _mods);
+                outcome.PocketedBalls, outcome.CueBallPocketed, left, _mods, touchedBall: outcome.FirstContactBall > 0);
             ApplyResult(result);
         }
 
