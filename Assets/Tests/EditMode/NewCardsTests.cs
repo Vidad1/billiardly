@@ -44,6 +44,23 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void SteadyHands_AlsoRemovesMouseInverseAndShakyHands()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B, C });
+            cards.Give(B, CardId.MouseInverse);
+            cards.Give(C, CardId.ShakyHands);
+            cards.Give(A, CardId.SteadyHands);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(B, CardId.MouseInverse, A));
+            Assert.IsTrue(cards.Play(C, CardId.ShakyHands, A));
+            Assert.IsTrue(cards.ModifiersFor(A).InvertAim);
+            Assert.IsTrue(cards.Play(A, CardId.SteadyHands, A));
+            var m = cards.ModifiersFor(A);
+            Assert.IsFalse(m.InvertAim, "Mouse Inverse is removed");
+            Assert.AreEqual(0f, m.AimWobbleDegrees, 1e-4f, "Shaky Hands is removed");
+        }
+
+        [Test]
         public void Steal_TakesACard_SameOnEveryCopy()
         {
             CardId Run()

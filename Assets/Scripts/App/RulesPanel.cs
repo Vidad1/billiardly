@@ -134,7 +134,7 @@ namespace PocketHex.App
                 ("STACKING",
                     "The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. " +
                     "Cards with a limit stop appearing once they were dealt that many times in a match. " +
-                    "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim and Shaky Hands and blocks them for the turn; " +
+                    "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; " +
                     "Big and Tiny Pockets cancel each other out a little."),
                 ("SPECIAL CARDS",
                     "BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. " +

@@ -152,7 +152,7 @@ namespace PocketHex.Core
             T(CardId.BrickWall, 3, turns: 1),
             T(CardId.Trajectory, 7, turns: 1, oneShot: true),
             T(CardId.BigPockets, 5, turns: 1, oneShot: true, value: 0.3f),
-            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim and Shaky Hands for the turn
+            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse for the turn
             T(CardId.BallInHand, 7, turns: 1, oneShot: true),
             T(CardId.Steal, 6, turns: 0),
             T(CardId.Fog, 7, turns: 1, oneShot: true),
@@ -224,7 +224,7 @@ namespace PocketHex.Core
                 CardId.BrickWall => ("Brick Wall", CardKind.Debuff, "Block one pocket with a wall."),
                 CardId.Trajectory => ("Trajectory", CardKind.Buff, "Your aim line also shows where the object ball goes."),
                 CardId.BigPockets => ("Big Pockets", CardKind.Buff, $"All pockets grow {Math.Round(v * 100f):0}% wider."),
-                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim and Shaky Hands this turn."),
+                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn."),
                 CardId.BallInHand => ("Ball in Hand", CardKind.Buff, "Place the cue ball anywhere on the table."),
                 CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent. You may still play a card."),
                 CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
@@ -312,7 +312,7 @@ namespace PocketHex.Core
             bool blind = false, longSight = false;
             if (effects == null) return m;
             var list = effects as ICollection<CardEffect> ?? effects.ToList();
-            bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these three
+            bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these four
             foreach (var e in list)
             {
                 if (steady && Steadied(e.Card)) continue;
@@ -347,7 +347,8 @@ namespace PocketHex.Core
         }
 
         /// <summary>Debuffs that Steady Hands removes and blocks.</summary>
-        public static bool Steadied(CardId card) => card == CardId.WeakArm || card == CardId.BlindAim || card == CardId.ShakyHands;
+        public static bool Steadied(CardId card) =>
+            card == CardId.WeakArm || card == CardId.BlindAim || card == CardId.ShakyHands || card == CardId.MouseInverse;
     }
 
     /// <summary>

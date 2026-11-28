@@ -441,7 +441,7 @@ namespace PocketHex.Simulation
             {
                 if (b.Pocketed) continue;
                 var p = ToTable(b.transform.position);
-                if (Mathf.Abs(p.x) <= table.HalfLength + depth && Mathf.Abs(p.y) <= table.HalfWidth + depth) continue;
+                if (Mathf.Abs(p.x) <= table.HalfLength + depth && Mathf.Abs(p.y) <= table.HalfWidth + depth && !InCornerHole(p)) continue;
 
                 int nearest = 0;
                 for (int i = 1; i < pockets.Length; i++)
@@ -450,6 +450,21 @@ namespace PocketHex.Simulation
                 b.SendToPocket(nearest, ToWorld(pockets[nearest], -table.ballRadius * 3f));
                 _stepEvents.Add(new ShotEvent(ShotEventType.Pocketed, _time, b.Number, pocket: nearest));
             }
+        }
+
+        /// <summary>
+        /// A corner pocket's hole starts on the diagonal line across its mouth (just behind the jaws' noses, where the cushions
+        /// stand on the cloth), not on the cushion lines: a ball whose center is past that line is over the hole and drops,
+        /// even before it crosses either cushion line (it used to sit there, over the hole, and not fall).
+        /// </summary>
+        private bool InCornerHole(Vector2 p)
+        {
+            float hx = table.HalfLength, hz = table.HalfWidth, cut = table.cornerPocketCut * PocketScale;
+            float behindNoses = table.ballRadius * 0.9f; // the hole's edge behind the noses' line, along the pocket's axis
+            float sx = Mathf.Sign(p.x), sz = Mathf.Sign(p.y);
+            var kk = new Vector2(sx, sz) * 0.70710678f;
+            var jaw = new Vector2(sx * (hx - cut), sz * hz);
+            return Vector2.Dot(p - jaw, kk) > behindNoses;
         }
 
         // ------------------------------------------------------------------ rack
