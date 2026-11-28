@@ -237,30 +237,50 @@ namespace PocketHex.Gameplay
             // e1: on the long rail (corner) / on the left (side)
             if (side ? e1.Back.x > e2.Back.x : e1.Back.y < e2.Back.y) (e1, e2) = (e2, e1);
 
-            // The pocket is as wide as its mouth all the way back: straight parallel walls through the feet of the two jaws
-            // (where the cushions stand on the cloth), then a half-round. Where a cushion's end slants away from the wall
-            // (the corner pockets' jaws open up toward the rail), a green wedge fills the gap, so the facing runs on as one
-            // straight line into the pocket.
+            // The pocket runs straight back from its jaws, as wide as its narrowest point: parallel walls, then a half-round.
+            // Where the jaws close in toward the back (the side pockets) the cushions' ends are the funnel and the walls start
+            // at their back corners; where they open up (the corners) the walls start at the noses and a green wedge fills the
+            // gap behind, so the cushion's edge runs on as one straight line into the pocket.
             var backDir = side ? Vector2.up : new Vector2(1f, 1f).normalized;
-            var kk = new Vector2(-(e2.Foot - e1.Foot).y, (e2.Foot - e1.Foot).x).normalized;
-            if (Vector2.Dot(kk, backDir) < 0f) kk = -kk;
-            var u = (e1.Foot - e2.Foot).normalized; // across the pocket, toward e1
-            float radius = (e1.Foot - e2.Foot).magnitude / 2f;
+            var kk = backDir;
+            var pc = Canon(center);
+            var u = new Vector2(-kk.y, kk.x); // across the pocket, toward e1
+            if (Vector2.Dot(u, e1.Back - pc) < 0f) u = -u;
+            float Dist(Vector2 q, float sgn) => Vector2.Dot(q - pc, u) * sgn;
+            float radius = Mathf.Min(Mathf.Min(Dist(e1.Nose, 1f), Dist(e1.Back, 1f)), Mathf.Min(Dist(e2.Nose, -1f), Dist(e2.Back, -1f)));
             if (radius <= 0.005f)
             {
                 _state += $"; pocket {index}: no mouth ({radius:0.####})";
                 return;
             }
 
-            // where each wall meets the line of its cushion's back (the rail's inner edge)
-            Vector2 WallAtBack(Vector2 foot, End e, bool alongY)
+            Vector2 OnWall(float sgn, Vector2 q)
             {
-                float s0 = alongY ? (e.Back.y - foot.y) / Mathf.Max(1e-4f, kk.y) : (e.Back.x - foot.x) / Mathf.Max(1e-4f, kk.x);
-                return foot + kk * Mathf.Max(0f, s0);
+                var w0 = pc + u * (sgn * radius);
+                return w0 + kk * Vector2.Dot(q - w0, kk);
             }
 
-            var t1 = WallAtBack(e1.Foot, e1, true);
-            var t2 = WallAtBack(e2.Foot, e2, side);
+            Vector2 WallAtBack(float sgn, End e, bool alongY)
+            {
+                var w0 = pc + u * (sgn * radius);
+                float s0 = alongY ? (e.Back.y - w0.y) / Mathf.Max(1e-4f, kk.y) : (e.Back.x - w0.x) / Mathf.Max(1e-4f, kk.x);
+                return w0 + kk * s0;
+            }
+
+            var t1 = WallAtBack(1f, e1, true);
+            var t2 = WallAtBack(-1f, e2, side);
+            bool open1 = Dist(e1.Back, 1f) > radius + 0.001f, open2 = Dist(e2.Back, -1f) > radius + 0.001f;
+            // each side of the hole on the cloth: from the mouth to the wall at the rail's inner edge
+            List<Vector2> SidePath(bool open, End e, Vector2 t, float sgn)
+            {
+                var list = new List<Vector2> { open ? OnWall(sgn, e.Nose) : e.Foot };
+                if (!open && (e.Back - t).sqrMagnitude > 1e-6f) list.Add(e.Back);
+                list.Add(t);
+                return list;
+            }
+
+            var path1 = SidePath(open1, e1, t1, 1f);
+            var path2 = SidePath(open2, e2, t2, -1f);
             float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
             const int straight = 8, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
@@ -330,16 +350,18 @@ namespace PocketHex.Gameplay
             var mb = new MeshBuild();
             BuildWood(mb, side, e1, e2, arc, u);
             BuildIron(mb, arc, normals, width, -kk, u);
-            Wedge(mb, e1, t1, u);
-            Wedge(mb, e2, t2, -u);
-            var mouth = Mouth(e1, e2, backDir);
-            BuildPit(mb, mouth, e1, e2, arc, t1, t2);
+            if (open1) Wedge(mb, path1[0], e1.Back, t1, u);
+            if (open2) Wedge(mb, path2[0], e2.Back, t2, -u);
+            var mouth = Mouth(path1[0], path2[0], backDir);
+            BuildPit(mb, mouth, path1, path2, arc);
             Apply(index, mb);
 
-            // the cloth's cut: from the cloth's edge along the first facing line to its jaw, across the mouth, out along the other
-            var cut = new List<Vector2> { Along(e1.Foot, kk, false) };
+            // the cloth's cut: from the cloth's edge along the first side of the hole to the mouth, across, out along the other
+            var d1 = open1 ? kk : (e1.Back - e1.Foot).normalized;
+            var d2 = open2 ? kk : (e2.Back - e2.Foot).normalized;
+            var cut = new List<Vector2> { Along(path1[0], d1, false) };
             cut.AddRange(mouth);
-            cut.Add(Along(e2.Foot, kk, !side));
+            cut.Add(Along(path2[0], d2, !side));
             for (int i = 0; i < cut.Count; i++) cut[i] = Canon(cut[i]); // the mirror is its own inverse
             if (_su * _sv > 0f) cut.Reverse(); // keep the cloth outline counter-clockwise
             _cuts[index] = cut;
@@ -394,18 +416,14 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>A rounded brass band: (offset across, height) from the pocket edge outward — a half-round on the rail.</summary>
-        private List<Vector2> IronProfile(float from, float to, bool band)
+        private List<Vector2> IronProfile(float from, float to, float drop)
         {
             var prof = new List<Vector2>();
             float mid = (from + to) / 2f, half = (to - from) / 2f, h = IronHeight; // the ears as thick as the band
-            float a0 = Mathf.PI;
-            if (band)
-            {
-                // the inside face goes straight down into the pocket, then turns into the round top
-                prof.Add(new Vector2(from, _top - IronDrop));
-                prof.Add(new Vector2(from, _top + h * 0.5f));
-                a0 = Mathf.PI * 0.82f;
-            }
+            // the inside face goes straight down (into the pocket on the band, not at all on the ears), then turns into the round top
+            prof.Add(new Vector2(from, _top - drop));
+            prof.Add(new Vector2(from, _top + h * 0.5f));
+            float a0 = Mathf.PI * 0.82f;
 
             const int n = 8;
             for (int i = 0; i <= n; i++)
@@ -419,35 +437,31 @@ namespace PocketHex.Gameplay
 
         private void BuildIron(MeshBuild mb, Vector2[] arc, Vector2[] normals, float width, Vector2 toTable, Vector2 u)
         {
-            var profiles = new List<Vector2>[arc.Length];
-            for (int i = 0; i < arc.Length; i++) profiles[i] = IronProfile(0f, width, true);
-            Loft(mb, 1, arc, normals, profiles, width / 2f);
-
-            // the ears: the iron's arms go on along the rail a little, beside the cut, getting narrower to a round end
-            Ear(mb, arc[0], toTable, u, width);
-            Ear(mb, arc[arc.Length - 1], toTable, -u, width);
-        }
-
-        private void Ear(MeshBuild mb, Vector2 start, Vector2 along, Vector2 outward, float width)
-        {
+            // one piece: an ear, the band round the pocket, the other ear — no seams where they meet.
+            // The ears go on along the rail toward the table beside the cut, as wide and thick as the band, with a rounded tip.
             const int n = 8;
-            var path = new Vector2[n + 1];
-            var nrm = new Vector2[n + 1];
-            var profiles = new List<Vector2>[n + 1];
-            const float inner = 0f; // the ears are as wide as the band, only the very end is rounded
-            for (int j = 0; j <= n; j++)
+            var path = new List<Vector2>();
+            var nrm = new List<Vector2>();
+            var profiles = new List<List<Vector2>>();
+            void EarPoint(Vector2 start, Vector2 outward, float t)
             {
-                float t = j / (float)n;
-                path[j] = start + along * (EarLength * t);
-                nrm[j] = outward;
-                // full width and height at the iron, then a rounded tip
+                path.Add(start + toTable * (EarLength * t));
+                nrm.Add(outward);
                 float tip = t < 0.7f ? 1f : Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((t - 0.7f) / 0.3f, 2f)));
-                float half = (width - inner) / 2f * Mathf.Max(0.08f, tip);
-                float mid = (inner + width) / 2f;
-                profiles[j] = IronProfile(mid - half, mid + half, false);
+                float half = width / 2f * Mathf.Max(0.08f, tip);
+                profiles.Add(IronProfile(width / 2f - half, width / 2f + half, 0f));
             }
 
-            Loft(mb, 1, path, nrm, profiles, (inner + width) / 2f, capStart: false);
+            for (int j = n; j >= 1; j--) EarPoint(arc[0], u, j / (float)n);
+            for (int i = 0; i < arc.Length; i++)
+            {
+                path.Add(arc[i]);
+                nrm.Add(normals[i]);
+                profiles.Add(IronProfile(0f, width, IronDrop));
+            }
+
+            for (int j = 1; j <= n; j++) EarPoint(arc[arc.Length - 1], -u, j / (float)n);
+            Loft(mb, 1, path.ToArray(), nrm.ToArray(), profiles.ToArray(), width / 2f);
         }
 
         /// <summary>Where a facing line meets the cloth's edge: the long edge (z = cloth half-size), or the short one (x).</summary>
@@ -458,30 +472,24 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// The green wedge between a cushion's end and the pocket's wall, where the end slants away from the wall: a prism on
-        /// the triangle foot – back corner – wall point, as high as the cushion, its inner face continuing the wall.
+        /// The green wedge behind a jaw that opens up toward the rail: a prism on the triangle nose (on the wall) – the
+        /// cushion's back corner – the wall at the rail's edge, as high as the cushion; its inner face continues the wall.
         /// </summary>
-        private void Wedge(MeshBuild mb, End e, Vector2 wallAtBack, Vector2 outward)
+        private void Wedge(MeshBuild mb, Vector2 nose, Vector2 back, Vector2 wallAtBack, Vector2 outward)
         {
-            if (Vector2.Dot(e.Back - wallAtBack, outward) < 0.002f) return; // the cushion's end is in line with the wall or inside
             float h = _cushionTop;
-            var a = e.Foot;
-            var b = e.Back;
-            var w = wallAtBack;
-            mb.Tri(4, World(a, h), World(b, h), World(w, h), Vector3.up);
+            mb.Tri(4, World(nose, h), World(back, h), World(wallAtBack, h), Vector3.up);
             var inward = World(-outward, 0f) - World(Vector2.zero, 0f);
-            mb.Quad(4, World(a, _bottom), World(w, _bottom), World(w, h), World(a, h), inward);
+            mb.Quad(4, World(nose, _bottom), World(wallAtBack, _bottom), World(wallAtBack, h), World(nose, h), inward);
         }
 
         /// <summary>
         /// The edge of the hole across the mouth: straight from the base of one cushion to the other's (under the overhanging
         /// noses), bowed a hair toward the pocket.
         /// </summary>
-        private static List<Vector2> Mouth(End e1, End e2, Vector2 backDir)
+        private static List<Vector2> Mouth(Vector2 a, Vector2 b, Vector2 backDir)
         {
             var pts = new List<Vector2>();
-            var a = e1.Foot;
-            var b = e2.Foot;
             var ctrl = (a + b) / 2f + backDir * ((b - a).magnitude * 0.04f);
             const int n = 10;
             for (int i = 0; i <= n; i++)
@@ -497,14 +505,14 @@ namespace PocketHex.Gameplay
         /// The pocket's pit: walls round the whole hole (the mouth, both facings and, under the iron, the curve), going down and
         /// in like a bag, all black — a real hole you look into, as big as the pocket is now.
         /// </summary>
-        private void BuildPit(MeshBuild mb, List<Vector2> mouth, End e1, End e2, Vector2[] arc, Vector2 t1, Vector2 t2)
+        private void BuildPit(MeshBuild mb, List<Vector2> mouth, List<Vector2> path1, List<Vector2> path2, Vector2[] arc)
         {
             float cloth = _bottom, under = _top - IronDrop + 0.002f;
             var loop = new List<(Vector2 p, float y)>();
             foreach (var p in mouth) loop.Add((p, cloth));
-            loop.Add((t2, cloth));
+            for (int i = 1; i < path2.Count; i++) loop.Add((path2[i], cloth));
             for (int i = arc.Length - 1; i >= 0; i--) loop.Add((arc[i], under));
-            loop.Add((t1, cloth));
+            for (int i = path1.Count - 1; i >= 1; i--) loop.Add((path1[i], cloth));
 
             var mid = Vector2.zero;
             foreach (var (p, _) in loop) mid += p;
