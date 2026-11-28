@@ -281,12 +281,19 @@ namespace PocketHex.Gameplay
 
             var path1 = SidePath(open1, e1, t1, 1f);
             var path2 = SidePath(open2, e2, t2, -1f);
+            var nose1 = path1[0];
+            var nose2 = path2[0];
+            // the hole's edge across the mouth: set back from the cushions' base by 5 % of the mouth and rounded into the sides
+            float mouthW = (path1[0] - path2[0]).magnitude;
+            var mouth = Mouth(path1, path2, mouthW * 0.05f, mouthW * 0.15f);
+            path1[0] = mouth[0];
+            path2[0] = mouth[mouth.Count - 1];
             float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
             const int straight = 8, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
             var c = Vector2.zero;
             // the corridor is as long as the rail allows (up to 2.2 half-widths): shortened step by step until the curve fits
-            for (float corridor = radius * 2.2f; ; corridor *= 0.85f)
+            for (float corridor = radius * (side ? 2.2f : 1.1f); ; corridor *= 0.85f) // the corners shorter
             {
                 c = (t1 + t2) / 2f + kk * corridor; // the half-round's center
                 var q1 = c + u * radius;
@@ -350,18 +357,17 @@ namespace PocketHex.Gameplay
             var mb = new MeshBuild();
             BuildWood(mb, side, e1, e2, arc, u);
             BuildIron(mb, arc, normals, width, -kk, u);
-            if (open1) Wedge(mb, path1[0], e1.Back, t1, u);
-            if (open2) Wedge(mb, path2[0], e2.Back, t2, -u);
-            var mouth = Mouth(path1[0], path2[0], backDir);
+            if (open1) Wedge(mb, nose1, e1.Back, t1, u);
+            if (open2) Wedge(mb, nose2, e2.Back, t2, -u);
             BuildPit(mb, mouth, path1, path2, arc);
             Apply(index, mb);
 
             // the cloth's cut: from the cloth's edge along the first side of the hole to the mouth, across, out along the other
             var d1 = open1 ? kk : (e1.Back - e1.Foot).normalized;
             var d2 = open2 ? kk : (e2.Back - e2.Foot).normalized;
-            var cut = new List<Vector2> { Along(path1[0], d1, false) };
+            var cut = new List<Vector2> { Along(nose1, d1, false) };
             cut.AddRange(mouth);
-            cut.Add(Along(path2[0], d2, !side));
+            cut.Add(Along(nose2, d2, !side));
             for (int i = 0; i < cut.Count; i++) cut[i] = Canon(cut[i]); // the mirror is its own inverse
             if (_su * _sv > 0f) cut.Reverse(); // keep the cloth outline counter-clockwise
             _cuts[index] = cut;
@@ -477,25 +483,35 @@ namespace PocketHex.Gameplay
         /// </summary>
         private void Wedge(MeshBuild mb, Vector2 nose, Vector2 back, Vector2 wallAtBack, Vector2 outward)
         {
-            float h = _cushionTop;
+            float h = _cushionTop - 0.0008f; // a hair under the cushion's top: two surfaces at one height flicker
             mb.Tri(4, World(nose, h), World(back, h), World(wallAtBack, h), Vector3.up);
             var inward = World(-outward, 0f) - World(Vector2.zero, 0f);
             mb.Quad(4, World(nose, _bottom), World(wallAtBack, _bottom), World(wallAtBack, h), World(nose, h), inward);
         }
 
         /// <summary>
-        /// The edge of the hole across the mouth: straight from the base of one cushion to the other's (under the overhanging
-        /// noses), bowed a hair toward the pocket.
+        /// The edge of the hole across the mouth: from each side, set back by <paramref name="setBack"/> from where the
+        /// cushion's base meets it, a curve that leaves the side walls round (over <paramref name="round"/>) and crosses
+        /// the mouth with a slight bow — a cubic from one side to the other with its handles at the set-back corners.
         /// </summary>
-        private static List<Vector2> Mouth(Vector2 a, Vector2 b, Vector2 backDir)
+        private static List<Vector2> Mouth(List<Vector2> path1, List<Vector2> path2, float setBack, float round)
         {
+            Vector2 OnSide(List<Vector2> path, float dist)
+            {
+                var seg = path[1] - path[0];
+                return path[0] + seg.normalized * Mathf.Min(dist, seg.magnitude * 0.8f);
+            }
+
+            var p0 = OnSide(path1, setBack + round);
+            var p1 = OnSide(path1, setBack);
+            var p2 = OnSide(path2, setBack);
+            var p3 = OnSide(path2, setBack + round);
             var pts = new List<Vector2>();
-            var ctrl = (a + b) / 2f + backDir * ((b - a).magnitude * 0.04f);
-            const int n = 10;
+            const int n = 14;
             for (int i = 0; i <= n; i++)
             {
-                float t = i / (float)n;
-                pts.Add((1 - t) * (1 - t) * a + 2 * (1 - t) * t * ctrl + t * t * b);
+                float t = i / (float)n, m = 1f - t;
+                pts.Add(m * m * m * p0 + 3f * m * m * t * p1 + 3f * m * t * t * p2 + t * t * t * p3);
             }
 
             return pts;
