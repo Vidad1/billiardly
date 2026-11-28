@@ -92,7 +92,7 @@ namespace PocketHex.App
                     "each end is a team, 2 players each; the team is named after whoever joined it first (e.g. \"Bob's team\"). " +
                     "With fewer than 4 players, or not 2 against 2, team mode doesn't start. " +
                     "Team points are the sum of both players' points; the first team to reach the target wins together. " +
-                    "The top left shows only the team names and scores; hold Tab to see how many points each player brought."),
+                    "The top left shows only the team names and scores; press Tab to see how many points each player brought."),
                 ("THE TABLE",
                     "15 colored balls are racked in a triangle, the white cue ball is the one you hit. " +
                     "There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids."),

@@ -14,7 +14,7 @@ namespace PocketHex.Gameplay
     ///  • A/D — slide freely around the table (Shift — slowly), the camera follows (arrows choose cards);
     ///  • mouse — shot direction from the cue ball;
     ///  • hold LMB — charge, release — shoot; E — cancel the charged shot;
-    ///  • Ctrl — overview of the whole table; Shift while the balls roll — speed up ×4; hold Tab — active cards.
+    ///  • Ctrl — overview of the whole table; Shift while the balls roll — speed up ×4; Tab — active cards (open / close).
     /// The bot's turn is run by PlayBotShot: the cue turns smoothly and charges in full view of everyone.
     /// </summary>
     public sealed class ShotInput : MonoBehaviour

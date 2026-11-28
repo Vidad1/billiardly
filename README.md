@@ -57,7 +57,7 @@ Tests: *Window → General → Test Runner → EditMode → Run All* (142 tests:
 | E | use (table, mirror, roulette, chair, bottle) | hold LMB | charge, release to shoot | Enter | done for this turn |
 | Space | stand up | ↑ / ↓ | camera height | Backspace | back (Brick Wall pocket) |
 | Q | throw an empty bottle | Ctrl | top view | | |
-| T / C | chat / copy the room code (online) | Tab (hold) | cards in play on everyone | | |
+| T / C | chat / copy the room code (online) | Tab | cards in play on everyone (open / close) | | |
 | Esc | pause | Shift (hold) | precise aim · speed up rolling balls | | |
 
 ## Project structure
@@ -72,7 +72,7 @@ Assets/
     Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, pockets, shot events),
                        ShotSimulator (a sandbox copy of the table for the hard bot)
     Gameplay/          GameManager (the match), ShotInput (aiming), CardController, BotBrain, PocketFx (card effects),
-                       PocketTrim (the wood, brass irons and leather around the pockets, rebuilt for every pocket size),
+                       PocketTrim (the wood, brass irons, leather and the open holes of the pockets, rebuilt for every pocket size),
                        TableCamera, NetMatch (online match sync), Tutorial
       Hub/             the room: first-person controller, characters, customization, mirror, roulette, dining table,
                        bar bottles, lighting, bots walking around

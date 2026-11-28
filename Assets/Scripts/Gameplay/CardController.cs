@@ -431,24 +431,23 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Tab is held (Control.CardsInfo): on the right — a window with the cards active on you, on the left — the opponents' windows;
+        /// Tab (Control.CardsInfo) is pressed once to open, once more to close: on the right — a window with the cards active on you, on the left — the opponents' windows;
         /// the cursor appears, hovering an icon opens the full card. While the window is open the aim doesn't turn.
         /// </summary>
         public static bool InfoOpen { get; private set; }
 
-        private float _infoReleasedAt = 0f;
-        private const float InfoReleaseGrace = 0.2f;
+        private bool _infoToggled;
 
         private void Update()
         {
             if (_cards == null) return;
             bool canInfo = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
                            && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo) && !ChatBox.Captures && !SettingsPanel.IsOpen;
-            // the key must be up for a moment before the panels close: a one-frame drop (key repeat, a focus hiccup) would
-            // re-lock the cursor, throw it to the middle of the screen and fold the card the player is looking at
-            if (Controls.Held(Control.CardsInfo)) _infoReleasedAt = -1f;
-            else if (_infoReleasedAt < 0f) _infoReleasedAt = Time.unscaledTime;
-            InfoOpen = canInfo && (_infoReleasedAt < 0f || Time.unscaledTime - _infoReleasedAt < InfoReleaseGrace);
+            // a toggle, not a hold: holding Tab while moving the mouse was tiring, and a dropped key closed the card under the cursor;
+            // it closes by itself when it can't be shown (pause, the draft, the end of the match)
+            if (!canInfo) _infoToggled = false;
+            else if (Controls.Pressed(Control.CardsInfo)) _infoToggled = !_infoToggled;
+            InfoOpen = canInfo && _infoToggled;
             if (!InfoOpen) _hoverOwner = null; // closed — the next Tab opens with no card unfolded
             UpdateGrey();
             if (GameManager.Paused || ChatBox.Captures) return;

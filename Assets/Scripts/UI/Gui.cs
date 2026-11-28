@@ -118,6 +118,27 @@ namespace PocketHex.UI
             GUI.Label(r, text, _outlined);
         }
 
+        /// <summary>
+        /// A big title with a solid even outline: the text stamped round a circle of 16 directions in an opaque colour
+        /// (the 4-direction OutlinedLabel shows gaps at the diagonals and goes grey on a light panel at big sizes).
+        /// </summary>
+        public static void OutlinedTitle(Rect r, string text, int fontSize, Color color, Color outline, float width = 0f, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            if (_outlined == null) _outlined = PlainLabel();
+            _outlined.fontSize = fontSize;
+            _outlined.alignment = anchor;
+            float o = width > 0f ? width : Mathf.Max(1.5f, fontSize / 14f);
+            SetColor(_outlined, ToUi(outline));
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * Mathf.PI / 8f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * o, r.y + Mathf.Sin(a) * o, r.width, r.height), text, _outlined);
+            }
+
+            SetColor(_outlined, ToUi(color));
+            GUI.Label(r, text, _outlined);
+        }
+
         private static GUIStyle _plain;
         private static GUIStyle _measure;
 
@@ -182,9 +203,9 @@ namespace PocketHex.UI
         {
             if (!enabled)
             {
-                // inactive: a dim grey button that doesn't react
-                Card(r, new Color(0.55f, 0.54f, 0.57f), 12f);
-                OutlinedLabel(r, text, 22, new Color(0.85f, 0.85f, 0.87f));
+                // inactive: a darker shade of the same button that doesn't react
+                Card(r, Color.Lerp(fill, new Color(0.12f, 0.12f, 0.14f), 0.45f), 12f);
+                OutlinedLabel(r, text, 22, new Color(0.82f, 0.82f, 0.84f));
                 return false;
             }
 

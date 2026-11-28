@@ -57,7 +57,7 @@ namespace PocketHex.App
             D(Control.CameraUp, "AT THE TABLE", "camera higher", Key.UpArrow),
             D(Control.CameraDown, "AT THE TABLE", "camera lower", Key.DownArrow),
             D(Control.CameraView, "AT THE TABLE", "top view / player view", Key.LeftCtrl),
-            D(Control.CardsInfo, "AT THE TABLE", "hold: active cards on every player", Key.Tab),
+            D(Control.CardsInfo, "AT THE TABLE", "active cards on every player (press to open / close)", Key.Tab),
 
             D(Control.CardLeft, "CARDS", "previous card or pocket", Key.LeftArrow),
             D(Control.CardRight, "CARDS", "next card or pocket", Key.RightArrow),

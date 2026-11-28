@@ -362,6 +362,8 @@ namespace PocketHex.Core
         [UnityEngine.Range(0f, 1f)] public float repeatPenalty = 0.35f;
         [UnityEngine.Tooltip("How fast a penalized card recovers: its multiplier is multiplied by this on every new offer, up to 1.")]
         [UnityEngine.Min(1f)] public float recovery = 1.6f;
+        [UnityEngine.Tooltip("Weight multiplier for a card the player already holds (0.2 — five times rarer to get a second copy; 1 — no effect).")]
+        [UnityEngine.Range(0f, 1f)] public float inHandPenalty = 0.2f;
 
         public DraftVariety Clone() => (DraftVariety)MemberwiseClone();
     }
@@ -512,15 +514,19 @@ namespace PocketHex.Core
         /// <summary>The player's current draft weight multiplier for a card (below 1 — it was offered recently).</summary>
         public float VarietyScale(PlayerId player, CardId card) => _variety.TryGetValue((player, card), out var v) ? v : 1f;
 
-        private List<CardId> NewOffer(PlayerId player, Random rng)
+        /// <param name="newDeal">The first offer of a draft: older penalties recover only here, so within one deal a card
+        /// already offered stays rare (a repeat in the next pick of the same deal was common when it recovered every offer).</param>
+        private List<CardId> NewOffer(PlayerId player, Random rng, bool newDeal)
         {
-            float trailing = CatchUpScale(player);
-            var offer = ScriptedOffer?.Invoke(player) ?? CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
-                c => VarietyScale(player, c) * (c == CardId.DoublePoints ? trailing : 1f));
             var v = CardDraft.Variety;
-            // older penalties recover, the cards just offered get a fresh penalty
-            foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())
-                _variety[key] = Math.Min(1f, _variety[key] * v.recovery);
+            if (newDeal)
+                foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())
+                    _variety[key] = Math.Min(1f, _variety[key] * v.recovery);
+            float trailing = CatchUpScale(player);
+            var hand = _hands[player];
+            var offer = ScriptedOffer?.Invoke(player) ?? CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
+                c => VarietyScale(player, c) * (c == CardId.DoublePoints ? trailing : 1f) * (hand.Contains(c) ? v.inHandPenalty : 1f));
+            // the cards just offered get a fresh penalty
             foreach (var c in offer) _variety[(player, c)] = VarietyScale(player, c) * v.repeatPenalty;
             return offer;
         }
@@ -539,7 +545,7 @@ namespace PocketHex.Core
                 int empty = _rules.HandSize - _hands[p].Count;
                 if (empty <= 0) continue;
                 _picksLeft[p] = _picksTotal[p] = empty;
-                _offers[p] = NewOffer(p, rng);
+                _offers[p] = NewOffer(p, rng, true);
             }
         }
 
@@ -551,7 +557,7 @@ namespace PocketHex.Core
             _hands[player].Add(card);
             _received[(player, card)] = TimesReceived(player, card) + 1;
             int left = --_picksLeft[player];
-            if (left > 0 && !HandFull(player)) _offers[player] = NewOffer(player, _rng ?? new Random());
+            if (left > 0 && !HandFull(player)) _offers[player] = NewOffer(player, _rng ?? new Random(), false);
             else
             {
                 _offers.Remove(player);

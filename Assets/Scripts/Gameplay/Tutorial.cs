@@ -41,6 +41,9 @@ namespace PocketHex.Gameplay
         private float _seatAtStart, _heightAtStart, _heightHeld, _infoHeld;
         private bool _sawOverview, _sawWindow, _potted, _debuffLesson;
         private int _pottedRound;
+        // the last shot: once the lessons are done the player takes one more shot and sees how it ends, then the end screen
+        private bool _finalShot, _finalFired;
+        private float _finalStoppedAt = -1f;
         private int _scoreBefore;
 
         public void Init(GameManager game)
@@ -81,7 +84,8 @@ namespace PocketHex.Gameplay
         private readonly System.Random _offerRng = new System.Random();
 
         /// <summary>
-        /// The cards the player is offered in the draft: always one buff and one debuff, picked at random from the tutorial pools
+        /// The cards the player is offered in the draft: one buff and one debuff (two of the missing kind when the hand holds two
+        /// of the same kind), picked at random from the tutorial pools
         /// (not already in the hand, not just offered), so both kinds get tried and every draft looks different.
         /// </summary>
         public List<CardId> ScriptedOffer(PlayerId player)
@@ -96,7 +100,12 @@ namespace PocketHex.Gameplay
                 return fresh[_offerRng.Next(fresh.Count)];
             }
 
-            var offer = new List<CardId> { Pick(TutorialBuffs), Pick(TutorialDebuffs) };
+            // the hand gets both kinds: two buffs already — the last pick is two debuffs, and the other way round
+            int buffs = hand.Count(c => CardCatalog.Get(c).Kind == CardKind.Buff), debuffs = hand.Count - buffs;
+            List<CardId> offer;
+            if (buffs >= 2 && debuffs == 0) { var a = Pick(TutorialDebuffs); _lastOffer = new List<CardId> { a }; offer = new List<CardId> { a, Pick(TutorialDebuffs) }; }
+            else if (debuffs >= 2 && buffs == 0) { var a = Pick(TutorialBuffs); _lastOffer = new List<CardId> { a }; offer = new List<CardId> { a, Pick(TutorialBuffs) }; }
+            else offer = new List<CardId> { Pick(TutorialBuffs), Pick(TutorialDebuffs) };
             if (_offerRng.Next(2) == 1) offer.Reverse(); // the buff isn't always on the left
             _lastOffer = offer;
             return offer;
@@ -232,7 +241,18 @@ namespace PocketHex.Gameplay
 
             // done: a ball potted and the debuff lesson seen — when the turn comes back to the player (the coach's shot is over)
             // …and one more full round after the round of the first pot (the player's turn and Coach's), so it's a real game
-            if (_potted && _debuffLesson && myTurn && _game.AimingNow && match.RoundNumber >= _pottedRound + 2 && _step >= Step.Rolling) Go(Step.Done);
+            // …then one last shot of the player's own (after the cards of that turn), and the end screen once the balls stop
+            if (!_finalShot && _potted && _debuffLesson && myTurn && _game.AimingNow && match.RoundNumber >= _pottedRound + 2 && _step >= Step.Rolling)
+                _finalShot = true;
+            if (_finalShot && _step != Step.Done)
+            {
+                if (_game.Table.ShotInProgress) { _finalFired = true; _finalStoppedAt = -1f; }
+                else if (_finalFired)
+                {
+                    if (_finalStoppedAt < 0f) _finalStoppedAt = Time.unscaledTime;
+                    else if (Time.unscaledTime - _finalStoppedAt > 1.2f) Go(Step.Done); // a moment to see the result
+                }
+            }
         }
 
         private void LateUpdate()
@@ -323,7 +343,7 @@ namespace PocketHex.Gameplay
                             : "Look at the whole table from above. Some cards, like Bad Angle, lock this view.", null,
                         (K(Control.CameraView), "Top view"));
                 case Step.CardsInfo:
-                    return new Hint("Hold to see the cards in play on every player.", null, (K(Control.CardsInfo), "Hold — cards in play"));
+                    return new Hint("Press to see the cards in play on every player, press again to close.", null, (K(Control.CardsInfo), "Cards in play"));
                 case Step.Shoot:
                     return new Hint("Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!", null,
                         ("MOUSE", "Aim"), ("HOLD LMB", "Power"));
@@ -337,6 +357,7 @@ namespace PocketHex.Gameplay
                     return _game.Match != null && _game.Match.Current != _game.LocalPlayer ? new Hint("Watch Coach take a shot.", null) : (Hint?)null;
                 case Step.FreePlay:
                     if (_game.Match == null || _game.Match.Current != _game.LocalPlayer || !_game.AimingNow) return null;
+                    if (_finalShot && !_finalFired) return new Hint("Last shot of the tutorial — let's see if you pot it!", null, ("HOLD LMB", "Power"));
                     return _potted
                         ? (_game.Match.RoundNumber == _pottedRound
                             ? new Hint("Nice shot! While you keep potting, you keep shooting.", null)
@@ -439,7 +460,8 @@ namespace PocketHex.Gameplay
 
         // Confetti with depth: every piece has a distance — near ones are bigger, fall faster and fly in front of the window,
         // far ones are small and slow and pass behind it. Each one tumbles (spins in the plane and flips over, darker on the back).
-        // A burst from the bottom corners, then a rain from the top that thins out over a few seconds.
+        // It all falls from the top, gently: a first handful already spread above the screen at different heights,
+        // then a rain over the whole width that thins out over several seconds (no burst, no hard last line).
         private struct Confetto
         {
             public Vector2 Pos, Vel;
@@ -450,7 +472,7 @@ namespace PocketHex.Gameplay
         private readonly List<Confetto> _confetti = new List<Confetto>();
         private float _confettiStart, _rainCarry;
         private readonly System.Random _confettiRng = new System.Random();
-        private const float RainSeconds = 5f, RainRate = 30f; // pieces per second at the start of the rain
+        private const float RainSeconds = 7f, RainRate = 22f; // pieces per second at the start of the rain
 
         private static readonly Color[] ConfettiColors =
         {
@@ -465,13 +487,8 @@ namespace PocketHex.Gameplay
             _confetti.Clear();
             _confettiStart = Time.unscaledTime;
             _rainCarry = 0f;
-            for (int side = 0; side < 2; side++)
-                for (int i = 0; i < 45; i++)
-                {
-                    float dir = side == 0 ? 1f : -1f;
-                    AddConfetto(new Vector2(side == 0 ? -10f : Gui.Width + 10f, Gui.Height * Rand(0.7f, 0.95f)),
-                        new Vector2(dir * Rand(250f, 800f), -Rand(650f, 1300f)));
-                }
+            for (int i = 0; i < 50; i++) // the first ones are spread up to most of a screen above the top edge
+                AddConfetto(new Vector2(Rand(0f, Gui.Width), -Rand(10f, Gui.Height * 0.7f)), Vector2.zero);
         }
 
         private void AddConfetto(Vector2 pos, Vector2 vel)
@@ -481,7 +498,7 @@ namespace PocketHex.Gameplay
             {
                 Pos = pos, Vel = vel * Mathf.Sqrt(depth), Depth = depth, Size = Rand(8f, 13f) * depth,
                 Angle = Rand(0f, 360f), Spin = Rand(-260f, 260f), Flip = Rand(0f, 6.3f), FlipSpeed = Rand(3f, 9f),
-                Phase = Rand(0f, 6.3f), Sway = Rand(15f, 55f) * depth, Fall = Rand(110f, 190f) * depth,
+                Phase = Rand(0f, 6.3f), Sway = Rand(15f, 45f) * depth, Fall = Rand(55f, 95f) * Mathf.Sqrt(depth) * Gui.Height / 1080f,
                 Color = ConfettiColors[_confettiRng.Next(ConfettiColors.Length)],
             });
         }
@@ -490,21 +507,22 @@ namespace PocketHex.Gameplay
         {
             float age = Time.unscaledTime - _confettiStart;
             // the rain thins out smoothly, and pieces start at random heights above the screen — no hard last line
-            float rate = RainRate * Mathf.Clamp01(1f - age / RainSeconds) * Mathf.Clamp01(age / 0.6f);
+            float left = Mathf.Clamp01(1f - age / RainSeconds);
+            float rate = RainRate * left * left; // eases out: dense at first, a few stragglers at the end
             _rainCarry += rate * dt;
             while (_rainCarry >= 1f)
             {
                 _rainCarry -= 1f;
-                AddConfetto(new Vector2(Rand(0f, Gui.Width), -Rand(20f, 160f)), new Vector2(Rand(-40f, 40f), Rand(40f, 120f)));
+                AddConfetto(new Vector2(Rand(0f, Gui.Width), -Rand(15f, 120f)), new Vector2(Rand(-20f, 20f), 0f));
             }
 
             float now = Time.unscaledTime;
             for (int i = _confetti.Count - 1; i >= 0; i--)
             {
                 var c = _confetti[i];
-                c.Vel.y += 900f * c.Depth * dt;                 // gravity (near pieces look faster)…
-                c.Vel *= Mathf.Pow(0.3f, dt);                   // …air slows the burst down…
-                c.Vel.y = Mathf.Min(c.Vel.y, c.Fall);           // …until each piece flutters down at its own speed
+                c.Vel.y += 160f * c.Depth * dt;                 // a soft start…
+                c.Vel.x *= Mathf.Pow(0.5f, dt);
+                c.Vel.y = Mathf.Min(c.Vel.y, c.Fall);           // …then each piece flutters down at its own, slow speed
                 c.Pos += c.Vel * dt + Vector2.right * Mathf.Sin(now * 2.2f + c.Phase) * c.Sway * dt;
                 c.Angle += c.Spin * dt;
                 c.Flip += c.FlipSpeed * dt;
@@ -543,7 +561,7 @@ namespace PocketHex.Gameplay
             DrawConfetti(behind: true);
             var r = Gui.Centered(660, 290);
             Gui.Card(r, Gui.Panel, 20f, 4f); // light, like the other windows
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.8f, 0.25f));
+            Gui.OutlinedTitle(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.8f, 0.25f), Color.black, 2.5f);
             var ink = Gui.Ink;
             Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), "You've finished the tutorial.", 20, ink, TextAnchor.MiddleCenter);
             Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), "Now you're ready to take on stronger opponents!", 20, ink, TextAnchor.MiddleCenter);

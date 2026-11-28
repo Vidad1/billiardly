@@ -11,7 +11,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Customization window at the mirror (temporary IMGUI). Left — the character (a separate camera renders it into a texture),
-    /// right — the categories. ↑ / ↓ (or the move keys W / S) — category, ← / → (A / D) — item (tried on at once), Space — buy / equip,
+    /// right — the categories. ↑ / ↓ (or the move keys W / S) — category, ← / → (A / D) — item (tried on at once), Space — buy,
     /// E or Esc — close (unbought items come off). The cue is shown next to the character.
     /// </summary>
     public sealed class CustomizationPanel : MonoBehaviour
@@ -138,7 +138,7 @@ namespace PocketHex.Gameplay
                 Step(dir);
                 Sfx.Play(SoundId.UiTick);
             }
-            if (kb.spaceKey.wasPressedThisFrame) BuyOrEquip();
+            if (kb.spaceKey.wasPressedThisFrame) Buy();
         }
 
         private void Step(int dir)
@@ -151,39 +151,30 @@ namespace PocketHex.Gameplay
             ApplyPreview(_tryOn);
         }
 
-        private void BuyOrEquip()
+        /// <summary>Space: buy the selected item (it stays in the try-on; SAVE puts it on).</summary>
+        private void Buy()
         {
             var profile = ProfileStore.Current;
             var item = _tryOn.Item(Slots[_slot].slot);
-            if (!profile.Owns(item))
+            if (profile.Owns(item)) return;
+            if (!profile.TryBuy(item))
             {
-                if (!profile.TryBuy(item))
-                {
-                    Status($"Not enough money for {item.Name}");
-                    Sfx.Play(SoundId.Denied);
-                    return;
-                }
-
-                Status($"Bought {item.Name}!");
-                Sfx.Play(SoundId.Coins);
+                Status($"Not enough money for {item.Name}");
+                Sfx.Play(SoundId.Denied);
+                return;
             }
-            else Status($"{item.Name} equipped");
 
-            profile.Equip(item);
+            Status($"Bought {item.Name}!");
+            Sfx.Play(SoundId.Coins);
             ProfileStore.Save();
-            Changed?.Invoke();
         }
 
-        /// <summary>Owned items in the try-on that differ from what's equipped (items not bought yet can't be saved).</summary>
+        /// <summary>The try-on differs from what's worn (any item was changed).</summary>
         private bool Unsaved()
         {
             var profile = ProfileStore.Current;
             foreach (var (slot, _) in Slots)
-            {
-                var item = _tryOn.Item(slot);
-                if (profile.Owns(item) && profile.look.Get(slot) != item.Id) return true;
-            }
-
+                if (profile.look.Get(slot) != _tryOn.Get(slot)) return true;
             return false;
         }
 
@@ -193,19 +184,22 @@ namespace PocketHex.Gameplay
             if (Unsaved()) SaveTryOn();
         }
 
-        /// <summary>SAVE: equip every owned item of the try-on.</summary>
+        /// <summary>SAVE: put on every owned item of the try-on; items not bought yet go back to what's worn.</summary>
         private void SaveTryOn()
         {
             var profile = ProfileStore.Current;
+            bool skipped = false;
             foreach (var (slot, _) in Slots)
             {
                 var item = _tryOn.Item(slot);
                 if (profile.Owns(item)) profile.Equip(item);
+                else { _tryOn.Set(slot, profile.look.Get(slot)); skipped = true; }
             }
 
             ProfileStore.Save();
+            ApplyPreview(_tryOn);
             Changed?.Invoke();
-            Status("Saved");
+            Status(skipped ? "Saved (items not bought were left out)" : "Saved");
         }
 
         private void Status(string text)
@@ -264,21 +258,20 @@ namespace PocketHex.Gameplay
 
                 string tag;
                 Color tagColor;
-                if (profile.look.Get(Slots[s].slot) == item.Id) { tag = "EQUIPPED"; tagColor = new Color(0.25f, 0.55f, 0.3f); }
-                else if (profile.Owns(item)) { tag = item.Free ? "FREE" : "OWNED"; tagColor = new Color(0.3f, 0.45f, 0.7f); }
+                if (profile.Owns(item)) { tag = item.Free ? "FREE" : "OWNED"; tagColor = new Color(0.3f, 0.45f, 0.7f); }
                 else { tag = $"${item.Price}"; tagColor = profile.money >= item.Price ? new Color(0.75f, 0.45f, 0.1f) : new Color(0.8f, 0.25f, 0.2f); }
                 Gui.Text(new Rect(row.x, row.y, w - 14, row.height), tag, 16, tagColor, TextAnchor.MiddleRight);
                 y += 53;
             }
 
             var cur = _tryOn.Item(Slots[_slot].slot);
-            string action = profile.Owns(cur) ? (profile.look.Get(Slots[_slot].slot) == cur.Id ? "Equipped" : "Space — equip") : $"Space — buy for ${cur.Price}";
+            string action = profile.Owns(cur) ? "Owned" : $"Space — buy for ${cur.Price}";
             float aw = w - 160f; // the action and status on the left, SAVE on the right
             // SAVE: 10 % smaller (140 × 45), centred in the free band between the list and the keys line at the bottom
             float bandTop = y, bandBottom = panel.yMax - 40f, by = (bandTop + bandBottom) / 2f - 22.5f;
             Gui.Text(new Rect(x, by + 8, aw, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
             if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, by + 36, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
-            // SAVE: green while the try-on has owned items that aren't equipped yet, grey (and inactive) when there's nothing to save
+            // SAVE: bright green once any item was changed, a darker green (inactive) while nothing changed
             bool unsaved = Unsaved();
             if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), "Save", new Color(0.36f, 0.72f, 0.4f), unsaved))
             {
@@ -286,7 +279,7 @@ namespace PocketHex.Gameplay
                 SaveClicked = true;
             }
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
-                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
+                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
         }
 
         private void OnDestroy()
@@ -325,7 +318,7 @@ namespace PocketHex.Gameplay
                 case "down": p._slot = (p._slot + 1) % Slots.Length; break;
                 case "left": p.Step(-1); break;
                 case "right": p.Step(1); break;
-                case "space": p.BuyOrEquip(); break;
+                case "space": p.Buy(); break;
             }
 
             return DebugState();

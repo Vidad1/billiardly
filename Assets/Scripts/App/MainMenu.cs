@@ -38,6 +38,9 @@ namespace PocketHex.App
             PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Menu;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            // the menu's table: the wood, irons, leather and holes of the pockets are built in code (the model has the rail cut out there)
+            var table = FindAnyObjectByType<PocketHex.Simulation.TablePhysics>();
+            if (table != null) PocketHex.Gameplay.PocketTrim.For(table);
             Build();
             // back in the menu because the connection dropped — show the reason on the multiplayer screen
             if (NetSession.Instance != null && !string.IsNullOrEmpty(NetSession.Instance.LastError)) Show(Screen.Multi);

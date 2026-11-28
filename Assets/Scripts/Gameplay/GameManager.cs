@@ -311,6 +311,8 @@ namespace PocketHex.Gameplay
         /// <summary>Draft (in the right round) → card window → aiming. For another shot in the same turn — straight to aiming.</summary>
         private IEnumerator TurnRoutine(bool newTurn)
         {
+            // the tutorial's end screen is up: nothing more happens behind it (no draft, no Coach's shot)
+            if (_tutorial != null && _tutorial.Finished) { _input.AimLocked = true; yield break; }
             if (newTurn && _cards.Cards.IsDraftRound(_match.RoundNumber) && _match.RoundNumber != _draftedRound)
             {
                 _draftedRound = _match.RoundNumber;
@@ -839,7 +841,7 @@ namespace PocketHex.Gameplay
             bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
             // keys come from the control settings (they can be rebound)
             string walk = $"{Controls.Name(Control.WalkLeft)}/{Controls.Name(Control.WalkRight)}";
-            string view = $"{Controls.Name(Control.CameraView)} — view  •  hold {Controls.Name(Control.CardsInfo)} — cards";
+            string view = $"{Controls.Name(Control.CameraView)} — view  •  {Controls.Name(Control.CardsInfo)} — cards";
             string controls = _input.PlacingCueBall
                 ? $"Mouse or {walk} / arrows — move the cue ball  •  LMB or {Controls.Name(Control.CardPlay)} — put it down"
                 : Cards != null && Cards.ChoosingCard
