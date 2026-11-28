@@ -9,9 +9,10 @@ namespace PocketHex.Tests
         [Test]
         public void HarderModes_NarrowerPockets()
         {
-            Assert.AreEqual(1f, GameModes.PocketScale(GameMode.Easy), 1e-4f, "Easy is the table as modelled");
-            Assert.Less(GameModes.PocketScale(GameMode.Normal), GameModes.PocketScale(GameMode.Easy));
-            Assert.Less(GameModes.PocketScale(GameMode.Hard), GameModes.PocketScale(GameMode.Normal));
+            Assert.AreEqual(GameMode.Normal, GameModes.Default);
+            Assert.AreEqual(1f, GameModes.PocketScale(GameMode.Normal), 1e-4f, "Normal is the table as modelled");
+            Assert.AreEqual(1.2f, GameModes.PocketScale(GameMode.Easy), 1e-4f);
+            Assert.AreEqual(0.8f, GameModes.PocketScale(GameMode.Hard), 1e-4f);
         }
 
         [Test]

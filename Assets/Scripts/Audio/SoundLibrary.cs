@@ -42,6 +42,8 @@ namespace PocketHex.Audio
         Coins,         // roulette win, purchase
         Lose,          // roulette loss
         GlassBreak,    // a thrown bottle breaks
+
+        TutorialComplete, // the tutorial's end screen: a short fanfare (with confetti)
     }
 
     /// <summary>

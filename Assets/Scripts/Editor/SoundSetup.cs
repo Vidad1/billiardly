@@ -39,6 +39,7 @@ namespace PocketHex.EditorTools
             SoundId.Score => (0.85f, 0.02f, false, 0.1f, 2, "potted — a point"),
             SoundId.Foul => (0.75f, 0f, false, 0.3f, 1, "cue ball in a pocket (foul)"),
             SoundId.Win => (0.9f, 0f, false, 1f, 1, "match won"),
+            SoundId.TutorialComplete => (0.9f, 0f, false, 1f, 1, "the tutorial's end screen"),
             SoundId.MatchOver => (0.85f, 0f, false, 1f, 1, "match over — not a win"),
             SoundId.Footstep => (0.45f, 0.08f, true, 0.12f, 4, "footsteps in the room (yours and others')"),
             SoundId.Chair => (0.7f, 0.05f, true, 0.2f, 2, "sat down or stood up"),

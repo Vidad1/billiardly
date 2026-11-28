@@ -311,3 +311,13 @@ MonoBehaviour:
     spatial: 1
     minInterval: 0.05
     maxVoices: 3
+  - name: TutorialComplete
+    id: 28
+    note: the tutorial's end screen
+    clips:
+    - {fileID: 8300000, guid: fd66b7be0a5764781b99c805b46df17e, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+    spatial: 0
+    minInterval: 1
+    maxVoices: 1

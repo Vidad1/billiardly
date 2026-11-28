@@ -113,12 +113,13 @@ namespace PocketHex.App
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
-            // the game mode: a "< value >" row like in GRAPHICS (the arrows or Left / Right)
+            // the game mode: a "< value >" row like in GRAPHICS (the arrows or Left / Right) — changed only from the main menu,
+            // never in the middle of a singleplayer game or an online room
+            bool modeLocked = FindAnyObjectByType<MainMenu>() == null;
             ArrowRowUi(col, "GAME MODE (POCKET SIZE)", () => PocketHex.Core.GameModes.Label(_mode),
-                d => _mode = (PocketHex.Core.GameMode)Wrap((int)_mode + d, 3),
-                "SINGLEPLAYER AND THE ROOMS YOU HOST  •  EASY — WIDE POCKETS  •  NORMAL — A BIT NARROWER  •  HARD — JUST WIDER THAN A BALL");
-            _hint = UiKit.Text(col, "", 14, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left);
-            _hint.Size(36f);
+                d => _mode = (PocketHex.Core.GameMode)Wrap((int)_mode + d, 3), null, modeLocked);
+            if (modeLocked)
+                UiKit.Text(col, "LEAVE THE CURRENT LOBBY TO CHANGE IT", 14, new Color(0.55f, 0.52f, 0.56f), TextAlignmentOptions.Left).Size(20f);
             _selected = 0;
             // check boxes: one neat column of equal rows (they don't stretch to fill the window); Developer mode is the last one
             var toggles = UiKit.Rect(col, "Toggles");
@@ -299,6 +300,7 @@ namespace PocketHex.App
             public string Hint;
             public Image Back;
             public TextMeshProUGUI ValueText;
+            public bool Locked; // shown greyed out, can't be changed here
         }
 
         private readonly List<ArrowRow> _rows = new List<ArrowRow>();
@@ -347,9 +349,9 @@ namespace PocketHex.App
             RefreshRows();
         }
 
-        private void ArrowRowUi(RectTransform parent, string label, Func<string> value, Action<int> step, string hint)
+        private void ArrowRowUi(RectTransform parent, string label, Func<string> value, Action<int> step, string hint, bool locked = false)
         {
-            var row = new ArrowRow { Value = value, Step = step, Hint = hint };
+            var row = new ArrowRow { Value = value, Step = step, Hint = hint, Locked = locked };
             int index = _rows.Count;
             _rows.Add(row);
             var rt = UiKit.Rect(parent, "Row " + label);
@@ -360,20 +362,21 @@ namespace PocketHex.App
                 _selected = index;
                 RefreshRows();
             };
-            var name = UiKit.Text(rt, label, 19, UiKit.Ink, TextAlignmentOptions.Left);
+            var name = UiKit.Text(rt, label, 19, locked ? new Color(0.55f, 0.52f, 0.56f) : UiKit.Ink, TextAlignmentOptions.Left);
             name.rectTransform.Fill(12, 0, 300, 0);
             var area = UiKit.Rect(rt, "Choice").At(new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(290, 28), new Vector2(1f, 0.5f));
             var left = UiKit.Button(area, "<", UiKit.Grey, () => StepRow(index, -1), 18f);
             ((RectTransform)left.transform).At(new Vector2(0f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(0f, 0.5f));
             var right = UiKit.Button(area, ">", UiKit.Grey, () => StepRow(index, 1), 18f);
             ((RectTransform)right.transform).At(new Vector2(1f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(1f, 0.5f));
-            row.ValueText = UiKit.Text(area, "", 19, UiKit.Orange, TextAlignmentOptions.Center);
+            row.ValueText = UiKit.Text(area, "", 19, locked ? new Color(0.6f, 0.57f, 0.6f) : UiKit.Orange, TextAlignmentOptions.Center);
             row.ValueText.rectTransform.Fill(44, 0, 44, 0);
+            if (locked) left.interactable = right.interactable = false;
         }
 
         private void StepRow(int index, int dir)
         {
-            if (index < 0 || index >= _rows.Count) return;
+            if (index < 0 || index >= _rows.Count || _rows[index].Locked) return;
             _selected = index;
             _rows[index].Step(dir);
             RefreshRows();
@@ -384,10 +387,10 @@ namespace PocketHex.App
             for (int i = 0; i < _rows.Count; i++)
             {
                 _rows[i].ValueText.text = _rows[i].Value();
-                _rows[i].Back.color = i == _selected ? new Color(0.92f, 0.58f, 0.24f, 0.2f) : Color.clear;
+                _rows[i].Back.color = i == _selected && !_rows[i].Locked ? new Color(0.92f, 0.58f, 0.24f, 0.2f) : Color.clear;
             }
 
-            if (_hint != null && _selected < _rows.Count) _hint.text = _rows[_selected].Hint;
+            if (_hint != null && _selected < _rows.Count) _hint.text = _rows[_selected].Hint ?? "";
             RefreshApply();
         }
 

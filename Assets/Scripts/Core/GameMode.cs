@@ -15,14 +15,14 @@ namespace PocketHex.Core
         public const GameMode Default = GameMode.Normal;
 
         /// <summary>
-        /// Pocket mouth width × the table's own size. Easy is the table as modelled (a corner mouth ≈ 1.7 balls wide),
-        /// Normal a bit narrower, Hard just wider than a ball (a corner mouth ≈ 1.3 balls).
+        /// Pocket mouth width × the table's own size: Normal is the table as modelled (a corner mouth ≈ 1.7 balls wide),
+        /// Easy 20 % wider, Hard 20 % narrower (a corner mouth ≈ 1.35 balls).
         /// </summary>
         public static float PocketScale(GameMode mode) => mode switch
         {
-            GameMode.Easy => 1f,
-            GameMode.Hard => 0.76f,
-            _ => 0.88f,
+            GameMode.Easy => 1.2f,
+            GameMode.Hard => 0.8f,
+            _ => 1f,
         };
 
         /// <summary>A value from the network or the saved settings: anything unknown becomes the default.</summary>

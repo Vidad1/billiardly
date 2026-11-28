@@ -24,7 +24,7 @@ namespace PocketHex.Gameplay
         public static Tutorial Active { get; private set; }
 
         /// <summary>The pockets are this much wider in the tutorial (an easier first pot).</summary>
-        public const float PocketScale = 1.12f; // Easy is 1, Normal 0.88: a little easier than any game mode
+        public const float PocketScale = 1.12f; // Normal is 1, Easy 1.2: a little easier than Normal, whatever the mode
 
         private enum Step
         {
@@ -61,9 +61,9 @@ namespace PocketHex.Gameplay
         /// <summary>The pool table can be joined only after the character is made.</summary>
         public bool TableUnlocked => _step >= Step.GoToTable;
 
-        public bool AllowWalk => _step >= Step.Walk;
-        public bool AllowHeight => _step >= Step.Height;
-        public bool AllowView => _step >= Step.View;
+        public bool AllowWalk => _step >= Step.Walk && _step != Step.Done; // the end screen: the view stays put
+        public bool AllowHeight => _step >= Step.Height && _step != Step.Done;
+        public bool AllowView => _step >= Step.View && _step != Step.Done;
         public bool AllowCardsInfo => _step >= Step.CardsInfo;
         public bool AllowShot => _step >= Step.Shoot && _step != Step.Done; // the end screen: no more shots
 
@@ -139,9 +139,13 @@ namespace PocketHex.Gameplay
                 case Step.View: _sawOverview = false; break;
                 case Step.BuffWindow: _sawWindow = false; break;
                 case Step.CardsInfo: _infoHeld = 0f; break;
+                case Step.Done:
+                    StartConfetti();
+                    PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.TutorialComplete);
+                    break;
             }
 
-            if (next != Step.Rolling && next != Step.OpponentShot) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick);
+            if (next != Step.Rolling && next != Step.OpponentShot && next != Step.Done) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick);
         }
 
         private void Update()
@@ -338,7 +342,7 @@ namespace PocketHex.Gameplay
                             : new Hint("One more round — play it out to finish the tutorial.", null, ("HOLD LMB", "Power")))
                         : new Hint("Pot a ball to finish the tutorial. The pockets are a little wider here.", null, ("HOLD LMB", "Power"));
                 case Step.Done:
-                    return new Hint("Tutorial complete! You know the basics — now go and win some matches.", null);
+                    return null; // the end screen is drawn by DrawFinale
             }
 
             return null;
@@ -356,14 +360,19 @@ namespace PocketHex.Gameplay
         private void OnGUI()
         {
             if (GameManager.Paused || SettingsPanel.IsOpen) return;
+            if (_step == Step.Done)
+            {
+                DrawFinale();
+                return;
+            }
+
             var hint = Current();
             if (hint == null) return;
             Gui.Begin();
             GUI.depth = -40;
             var h = hint.Value;
 
-            bool done = _step == Step.Done;
-            bool inMatch = _game.Match != null && !done;
+            bool inMatch = _game.Match != null;
             bool draft = _game.Cards != null && _game.Cards.DraftOpen;
             // a card window (and Brick Wall's pocket choice, seen from above): a slim strip in the gap between the banner and the table
             bool strip = inMatch && !draft && _game.Cards != null && _game.Cards.WindowOpen;
@@ -382,11 +391,9 @@ namespace PocketHex.Gameplay
             float lineH = textSize + 8f;
             float textH = lines.Count * lineH, noteH = noteLines.Count * 21f + (noteLines.Count > 0 ? 4f : 0f), keysH = h.Keys.Length > 0 ? 38f : 0f;
             float height = oneRow ? 46f : 12f + textH + noteH + keysH + 10f;
-            if (done) height += 66f; // the «Back to main menu» button
             float rx = corner ? 28f : (Gui.Width - width) / 2f; // a little air from the screen edges
-            float ry = done ? (Gui.Height - height) / 2f : strip ? 94f : Gui.Height - height - 24f; // the strip sits under «Card time!»
+            float ry = strip ? 94f : Gui.Height - height - 24f; // the strip sits under «Card time!»
             var r = new Rect(rx, ry, width, height);
-            if (done) Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.45f), 0f);
             Gui.Card(r, new Color(0.13f, 0.11f, 0.16f, 0.9f), 16f, 3f);
             // a small yellow badge: it's the tutorial talking
             Gui.Round(new Rect(r.x + 16, oneRow ? r.y + 12 : r.y + 16, 8, 22), new Color(1f, 0.82f, 0.3f), 4f);
@@ -407,13 +414,6 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (done)
-            {
-                // a real button (the cursor is shown on this screen); Space does the same
-                if (Gui.CartoonButton(new Rect(r.center.x - 120, r.yMax - 64, 240, 46), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Finish();
-                return;
-            }
-
             if (h.Keys.Length == 0) return;
             // the keys at the end: a key chip, then what it does
             float x = r.x + 34, ky = y + 5f;
@@ -432,6 +432,97 @@ namespace PocketHex.Gameplay
                 Gui.Text(new Rect(x, ky, ww, 28), what, 15, new Color(0.85f, 0.85f, 0.9f), TextAnchor.MiddleLeft);
                 x += ww;
             }
+        }
+
+        // ------------------------------------------------------------------ the end screen: congratulations and confetti
+
+        private struct Confetto
+        {
+            public Vector2 Pos, Vel;
+            public float Size, Spin, Phase, Sway;
+            public Color Color;
+        }
+
+        private readonly List<Confetto> _confetti = new List<Confetto>();
+        private float _confettiUntil, _lastConfettiTime;
+        private readonly System.Random _confettiRng = new System.Random();
+
+        private static readonly Color[] ConfettiColors =
+        {
+            new Color(1f, 0.82f, 0.3f), new Color(0.95f, 0.42f, 0.38f), new Color(0.45f, 0.78f, 0.45f),
+            new Color(0.4f, 0.62f, 0.95f), new Color(0.72f, 0.55f, 0.9f), new Color(1f, 0.6f, 0.8f),
+        };
+
+        private float Rand(float a, float b) => a + (float)_confettiRng.NextDouble() * (b - a);
+
+        /// <summary>Two bursts from the bottom corners, then a gentle rain from the top for a few seconds.</summary>
+        private void StartConfetti()
+        {
+            _confetti.Clear();
+            for (int side = 0; side < 2; side++)
+                for (int i = 0; i < 90; i++)
+                {
+                    float dir = side == 0 ? 1f : -1f;
+                    AddConfetto(new Vector2(side == 0 ? -10f : Gui.Width + 10f, Gui.Height * Rand(0.75f, 0.95f)),
+                        new Vector2(dir * Rand(250f, 750f), -Rand(700f, 1250f)));
+                }
+
+            _confettiUntil = Time.unscaledTime + 4f;
+            _lastConfettiTime = Time.unscaledTime;
+        }
+
+        private void AddConfetto(Vector2 pos, Vector2 vel) => _confetti.Add(new Confetto
+        {
+            Pos = pos, Vel = vel, Size = Rand(9f, 16f), Spin = Rand(4f, 11f), Phase = Rand(0f, 6.3f), Sway = Rand(20f, 60f),
+            Color = ConfettiColors[_confettiRng.Next(ConfettiColors.Length)],
+        });
+
+        private void DrawConfetti()
+        {
+            // OnGUI runs several times a frame (Layout, Repaint…): the confetti move once, on Repaint
+            bool repaint = Event.current.type == EventType.Repaint;
+            float now = Time.unscaledTime, dt = repaint ? Mathf.Min(0.05f, now - _lastConfettiTime) : 0f;
+            if (repaint) _lastConfettiTime = now;
+            if (now < _confettiUntil && repaint)
+                for (int i = 0; i < 2; i++) AddConfetto(new Vector2(Rand(0f, Gui.Width), -20f), new Vector2(Rand(-40f, 40f), Rand(60f, 160f)));
+
+            for (int i = _confetti.Count - 1; i >= 0; i--)
+            {
+                var c = _confetti[i];
+                if (repaint)
+                {
+                    c.Vel.y += 900f * dt;                                  // gravity…
+                    c.Vel *= Mathf.Pow(0.35f, dt);                          // …and air: the bursts slow down and drift
+                    c.Vel.y = Mathf.Min(c.Vel.y, 220f);
+                    c.Pos += c.Vel * dt + Vector2.right * Mathf.Sin(now * 2.5f + c.Phase) * c.Sway * dt;
+                    _confetti[i] = c;
+                }
+
+                if (c.Pos.y > Gui.Height + 30f)
+                {
+                    _confetti.RemoveAt(i);
+                    continue;
+                }
+
+                float flip = Mathf.Abs(Mathf.Cos(now * c.Spin + c.Phase)); // a paper square turning over
+                float w = c.Size * Mathf.Max(0.15f, flip), h = c.Size * 0.6f;
+                Gui.Round(new Rect(c.Pos.x - w / 2f, c.Pos.y - h / 2f, w, h), Color.Lerp(c.Color * 0.7f, c.Color, flip), 2f);
+            }
+        }
+
+        /// <summary>The end screen: a congratulation, the «Back to main menu» button (Space too) and confetti on top.</summary>
+        private void DrawFinale()
+        {
+            Gui.Begin();
+            GUI.depth = -40;
+            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.5f), 0f);
+            var r = Gui.Centered(660, 290);
+            Gui.Card(r, new Color(0.13f, 0.11f, 0.16f, 0.94f), 20f, 3f);
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.82f, 0.3f));
+            Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), "You've finished the tutorial.", 20, Color.white, TextAnchor.MiddleCenter);
+            Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), "Now you're ready to take on stronger opponents!", 20, Color.white, TextAnchor.MiddleCenter);
+            if (Gui.CartoonButton(new Rect(r.center.x - 130, r.yMax - 84, 260, 52), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Finish();
+            DrawConfetti();
         }
 
         /// <summary>Split a text into lines no wider than width.</summary>

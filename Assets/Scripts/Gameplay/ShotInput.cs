@@ -293,7 +293,8 @@ namespace PocketHex.Gameplay
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            bool info = CardController.InfoOpen; // the cards info key is held: the cursor is for hovering cards, the cue stays still
+            // the cards info key is held (the cursor is for hovering cards) or the tutorial's end screen is up: the cue stays still
+            bool info = CardController.InfoOpen || (tutorial != null && tutorial.Finished);
             if (human && !info && !(_game.Cards != null && _game.Cards.KeyboardBusy)) KeyboardAim(cuePos); // arrows choose cards while picking
             if (human && mouse != null && !info)
             {
