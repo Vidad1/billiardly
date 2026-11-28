@@ -465,6 +465,9 @@ namespace PocketHex.Gameplay
 
         public DiningTable Dining => _dining;
 
+        /// <summary>Where the human player stands (bots walk around them), or null.</summary>
+        public Vector3? PlayerPosition => _fp != null ? _fp.transform.position : (Vector3?)null;
+
         public bool TryTakeSeat(BotWalker who, System.Random rng, out int seat)
         {
             var free = Enumerable.Range(0, _seatTaken.Length).Where(i => !_seatTaken[i]).ToList();

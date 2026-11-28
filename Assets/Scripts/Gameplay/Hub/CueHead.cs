@@ -6,7 +6,8 @@ namespace PocketHex.Gameplay
     /// The player's head floating above the back end of the cue: follows the cue point, sways slightly
     /// and looks the same way the cue points (along the shot).
     /// Bad Angle: while the card holds a player, their head stays at the spot where they stand — inside the rope barriers —
-    /// even when the cue turns out past the ropes; when the card ends it glides back onto the cue's end.
+    /// even when the cue turns out past the ropes, and faces the table instead of turning with the cue;
+    /// when the card ends it glides back onto the cue's end.
     /// </summary>
     public sealed class CueHead : MonoBehaviour
     {
@@ -20,8 +21,11 @@ namespace PocketHex.Gameplay
         private bool _shown = true;
         private float _pin; // 0 — on the cue's end, 1 — at the pinned spot (smoothly between)
 
-        /// <summary>Where this cue's head must stay (world point), or null — it follows the cue. Set by the game (Bad Angle).</summary>
-        public static System.Func<PlayerCue, Vector3?> PinTo;
+        /// <summary>
+        /// Where this cue's head must stay (world point) and which way it faces, or null — it follows the cue.
+        /// Set by the game (Bad Angle).
+        /// </summary>
+        public static System.Func<PlayerCue, (Vector3 spot, Vector3 facing)?> PinTo;
 
         public static CueHead Create(CharacterAvatar prefab, PlayerCue cue, PocketHex.Core.Appearance look)
         {
@@ -40,6 +44,7 @@ namespace PocketHex.Gameplay
         }
 
         private Vector3 _pinSpot;
+        private Vector3 _pinFacing = Vector3.forward;
 
         private void LateUpdate()
         {
@@ -48,7 +53,11 @@ namespace PocketHex.Gameplay
             var center = _anchor.position + Vector3.up * (0.12f + bob);
             var pinned = PinTo?.Invoke(_cue);
             _pin = Mathf.MoveTowards(_pin, pinned.HasValue ? 1f : 0f, Time.deltaTime * 3f);
-            if (pinned.HasValue) _pinSpot = pinned.Value;
+            if (pinned.HasValue)
+            {
+                _pinSpot = pinned.Value.spot;
+                if (pinned.Value.facing.sqrMagnitude > 1e-6f) _pinFacing = pinned.Value.facing;
+            }
             if (_pin > 0f)
             {
                 var spot = new Vector3(_pinSpot.x, center.y, _pinSpot.z);
@@ -69,6 +78,9 @@ namespace PocketHex.Gameplay
             var along = _anchor.parent != null ? _anchor.parent.forward : _cue != null ? _cue.transform.forward : Vector3.forward;
             var look = new Vector3(along.x, 0f, along.z);
             var rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : transform.rotation;
+            var face = new Vector3(_pinFacing.x, 0f, _pinFacing.z);
+            if (_pin > 0f && face.sqrMagnitude > 1e-6f) // Bad Angle: faces the table, the cue turns on its own
+                rot = Quaternion.Slerp(rot, Quaternion.LookRotation(face.normalized), Mathf.SmoothStep(0f, 1f, _pin));
             transform.rotation = rot;
             transform.position = center - rot * _headOffset;
         }

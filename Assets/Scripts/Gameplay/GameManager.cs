@@ -256,7 +256,7 @@ namespace PocketHex.Gameplay
                 if (characterPrefab != null && p != LocalPlayer) CueHead.Create(characterPrefab, cue, look);
             }
 
-            // Bad Angle: the shooter's head stays at their spot behind the ropes (the cue still turns freely)
+            // Bad Angle: the shooter's head stays at their spot behind the ropes facing the table (the cue still turns freely)
             CueHead.PinTo = cue => BadAngleSpot(cue);
         }
 
@@ -798,13 +798,18 @@ namespace PocketHex.Gameplay
             if (Cursor.lockState != mode) Cursor.lockState = mode;
         }
 
-        /// <summary>Where the shooter's head must stay while Bad Angle holds them (their spot on the side), or null.</summary>
-        private Vector3? BadAngleSpot(PlayerCue cue)
+        /// <summary>
+        /// Where the shooter's head must stay while Bad Angle holds them (their spot on the side) and which way it faces
+        /// (straight across the table from that side — it doesn't turn with the cue), or null.
+        /// </summary>
+        private (Vector3 spot, Vector3 facing)? BadAngleSpot(PlayerCue cue)
         {
             if (_match == null || _phase == Phase.Over || _mods.AllowedSide < 0) return null;
             if (!_cues.TryGetValue(_match.Current.Id, out var shooterCue) || shooterCue != cue) return null;
             var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _input.SeatPosition);
-            return table.ToWorld(seat.Position, 0f);
+            var inward = _mods.AllowedSide switch { 0 => Vector2.right, 1 => Vector2.up, 2 => Vector2.left, _ => Vector2.down };
+            var spot = table.ToWorld(seat.Position, 0f);
+            return (spot, table.ToWorld(seat.Position + inward, 0f) - spot);
         }
 
         /// <summary>Bad Angle: which table side the shooter is on now (0..3) — the side they'll be kept to.</summary>

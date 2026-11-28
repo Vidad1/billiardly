@@ -93,7 +93,34 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Path from from to to around obstacles (points on the floor). The last point is the goal itself.</summary>
-        public static List<Vector3> FindPath(Vector3 from, Vector3 to)
+        public static List<Vector3> FindPath(Vector3 from, Vector3 to) => FindPath(from, to, null, 0f);
+
+        /// <summary>
+        /// The same, also walking around a circle (a person standing there — e.g. the human player in a bot's way):
+        /// its cells count as taken just for this search.
+        /// </summary>
+        public static List<Vector3> FindPath(Vector3 from, Vector3 to, Vector3? avoid, float avoidRadius)
+        {
+            if (_blocked == null || !avoid.HasValue) return Search(from, to);
+            var marked = new List<Vector2Int>();
+            var a = avoid.Value;
+            int r = Mathf.CeilToInt(avoidRadius / Cell) + 1;
+            var c0 = ToCell(a);
+            for (int x = c0.x - r; x <= c0.x + r; x++)
+            for (int z = c0.y - r; z <= c0.y + r; z++)
+            {
+                if (x < 0 || z < 0 || x >= _nx || z >= _nz || _blocked[x, z]) continue;
+                var cc = CellCenter(x, z);
+                if (new Vector2(cc.x - a.x, cc.z - a.z).sqrMagnitude > avoidRadius * avoidRadius) continue;
+                _blocked[x, z] = true;
+                marked.Add(new Vector2Int(x, z));
+            }
+
+            try { return Search(from, to); }
+            finally { foreach (var m in marked) _blocked[m.x, m.y] = false; }
+        }
+
+        private static List<Vector3> Search(Vector3 from, Vector3 to)
         {
             var result = new List<Vector3>();
             if (_blocked == null)
