@@ -223,6 +223,8 @@ namespace PocketHex.Gameplay
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
             _shooter = shooter;
+            _shotWindows = 0;
+            _shotWindow = false;
             // New turn: everyone may play one card again. Reset BEFORE checking "is there anything to play" —
             // otherwise last turn's mark kept the window from opening, and a card could be played only once per game.
             _cards.StartTurn();
@@ -238,6 +240,26 @@ namespace PocketHex.Gameplay
             if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
 
+        /// <summary>
+        /// After a pot, before the next shot of the same turn: a short window for the shooter's side to play one more buff
+        /// (no debuffs). Doesn't open at all when nobody has a buff to play.
+        /// </summary>
+        public IEnumerator RunShotWindow(PlayerInfo shooter, float seconds)
+        {
+            _shooter = shooter;
+            _cards.StartShot(shooter.Id);
+            _cards.BreakShot = false;
+            _shotWindows = Mathf.Min(_shotWindows + 1, 60);
+            _shotWindow = true;
+            yield return RunStep(shooter, seconds, CardKind.Buff, 1 + _shotWindows);
+            _shotWindow = false;
+            _cards.WindowKind = null;
+            _fx.Preview(-1);
+        }
+
+        private int _shotWindows;  // windows opened after pots this turn (each gets its own number online)
+        private bool _shotWindow;  // the open window is one of those (its title says so)
+
         /// <summary>The kind of cards the window takes now (null — the window is closed).</summary>
         public CardKind? WindowStep => _windowOpen ? _cards.WindowKind : null;
 
@@ -248,7 +270,7 @@ namespace PocketHex.Gameplay
             if (_cards.SkipPending(shooter.Id) && kind == CardKind.Buff) yield break; // the turn is skipped anyway
             if (!Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
-            _windowTurn = _game.Match.TurnNumber * 2 + step; // online: the host closes each step by this number
+            _windowTurn = _game.Match.TurnNumber * 64 + step; // online: the host closes each window by this number (it only grows)
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -774,7 +796,7 @@ namespace PocketHex.Gameplay
                     }
 
                     Gui.OutlinedLabel(circle, Tutorial.Active != null ? "" : Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
-                    string title = _choosingPocket ? "Pick a pocket" : buff ? "Choose a buff" : "Choose a debuff";
+                    string title = _choosingPocket ? "Pick a pocket" : _shotWindow ? "Pot! Another buff?" : buff ? "Choose a buff" : "Choose a debuff";
                     Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - c - 10, c), title, Mathf.RoundToInt(22 * z),
                         buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);
                 }

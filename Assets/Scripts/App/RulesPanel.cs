@@ -123,7 +123,8 @@ namespace PocketHex.App
                 ("CARD TIME",
                     $"At the start of every turn cards are played in two steps, {r.CardWindowSeconds:0} seconds each. First the other players may play a DEBUFF " +
                     "on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. " +
-                    "Every player can play only one card per turn (Steal doesn't count), and a card is used up when played — " +
+                    "Every player can play only one card per turn (Steal doesn't count) — except buffs: after every pot the shooter " +
+                    "(and the teammate) may play one more buff before the next shot. A card is used up when played — " +
                     "one card works on one player only."),
                 ("CARDS IN TEAMS",
                     "Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — " +

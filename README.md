@@ -29,7 +29,7 @@ Everything the game needs is in the repository (models, textures, sounds, music,
 from `Packages/manifest.json`. Online play uses Unity Gaming Services (Authentication, Relay, Multiplayer Services);
 the project is linked to a Unity Cloud project, so the builds work for everyone without any setup.
 
-Tests: *Window → General → Test Runner → EditMode → Run All* (143 tests: rules, cards, physics, economy, network guards).
+Tests: *Window → General → Test Runner → EditMode → Run All* (144 tests: rules, cards, physics, economy, network guards).
 
 ## Rules in short
 
@@ -38,7 +38,9 @@ Tests: *Window → General → Test Runner → EditMode → Run All* (143 tests:
   a *round* is one turn of every player.
 - **Cards:** three slots in your hand. Before the first round and then every **2 rounds** you pick 1 of 2 cards per empty slot.
   At the start of each turn there is a card window — first the opponents play **debuffs** on the shooter,
-  then the shooter (and the teammate in team mode) answers with a **buff**. One card per player per turn.
+  then the shooter (and the teammate in team mode) answers with a **buff**. One card per player per turn —
+  except buffs: after every pot the shooter (and the teammate) may play one more buff before the next shot.
+  One-shot buffs end with their shot, so they never stack.
 - 20 cards: Long Sight, Extra Time, Magnet Pockets, Safety Net, Double Points, Trajectory, Big Pockets, Steady Hands,
   Ball in Hand, Steal (buffs); Blind Aim, Weak Arm, Shaky Hands, Hurry Up, Skip Turn, Brick Wall, Fog, Mouse Inverse,
   Tiny Pockets, Bad Angle (debuffs). The full list with durations is in the game: *Game Rules* in the menu or the pause.

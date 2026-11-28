@@ -610,6 +610,18 @@ namespace PocketHex.Core
 
         private readonly HashSet<PlayerId> _stoleThisTurn = new HashSet<PlayerId>();
 
+        /// <summary>
+        /// Another shot in the same turn (the shooter potted a ball): the shooter's side may play one more buff before it.
+        /// Debuffs stay once per turn (the window that opens after a pot takes buffs only). One-shot buffs are gone after
+        /// the shot they were played for, so they never stack this way; a per-turn effect can't be played twice anyway.
+        /// </summary>
+        public void StartShot(PlayerId shooter)
+        {
+            _playedThisTurn.Remove(shooter);
+            foreach (var p in _order)
+                if (IsTeammate(p, shooter)) _playedThisTurn.Remove(p);
+        }
+
         /// <summary>The player already played a card this turn (more than one per turn isn't allowed).</summary>
         public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
 

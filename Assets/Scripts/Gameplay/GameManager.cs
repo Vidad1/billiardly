@@ -370,6 +370,12 @@ namespace PocketHex.Gameplay
                     yield break;
                 }
             }
+            else if (_tutorial == null)
+            {
+                // a pot: the shooter's side may play one more buff before this shot (debuffs stay once per turn)
+                _phase = Phase.CardWindow;
+                yield return _cards.RunShotWindow(player, ShotWindowSeconds);
+            }
 
             RefreshEffects(player);
             _input.AimLocked = false;
@@ -377,6 +383,9 @@ namespace PocketHex.Gameplay
             _phase = Phase.Aiming;
             if (player.IsBot) _botRoutine = StartCoroutine(BotTurn(player));
         }
+
+        /// <summary>How long the buff window after a pot stays open.</summary>
+        private const float ShotWindowSeconds = 6f;
 
         // the game mode (pocket size): offline — the player's setting, online — the host's (SetOnlineRoster)
         private GameMode _mode = GameModes.Default;

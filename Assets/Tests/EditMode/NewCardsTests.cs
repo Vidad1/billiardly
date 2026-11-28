@@ -61,6 +61,26 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void AfterAPot_TheShooterMayPlayAnotherBuff_DebuffsStayOncePerTurn()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B, C });
+            cards.Give(A, CardId.BigPockets);
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(B, CardId.WeakArm);
+            cards.Give(B, CardId.Fog);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(B, CardId.WeakArm, A), "the turn's debuff");
+            Assert.IsTrue(cards.Play(A, CardId.BigPockets, A), "the turn's buff");
+            Assert.IsFalse(cards.CanPlay(A, CardId.DoublePoints, A), "one card per window");
+            cards.EndShot(A); // the shot potted a ball: one-shot Big Pockets is gone
+            cards.StartShot(A);
+            cards.WindowKind = CardKind.Buff;
+            Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A), "another buff before the next shot");
+            Assert.AreEqual(1f, cards.ModifiersFor(A).PocketScale, 1e-4f, "the first shot's Big Pockets doesn't carry over");
+            Assert.IsFalse(cards.CanPlay(B, CardId.Fog, A), "no second debuff in the turn");
+        }
+
+        [Test]
         public void Steal_TakesACard_SameOnEveryCopy()
         {
             CardId Run()
