@@ -105,6 +105,7 @@ namespace PocketHex.Gameplay
 
         /// <summary>The aiming phase now (you can shoot).</summary>
         public bool AimingNow => _phase == Phase.Aiming;
+        public bool CardWindowNow => _phase == Phase.CardWindow;
 
         /// <summary>The room (null — no hub in this scene).</summary>
         public HubController Hub => _hub;
@@ -221,8 +222,9 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Network: the host started the match — the full roster (slots = PlayerId) and the shared draft seed.</summary>
-        public void SetOnlineRoster(PlayerRoster roster, int seed)
+        public void SetOnlineRoster(PlayerRoster roster, int seed, GameMode mode)
         {
+            _mode = mode; // the host's pocket size, the same on every copy
             foreach (var cue in _cues.Values)
                 if (cue != null) Destroy(cue.gameObject);
             _cues.Clear();
@@ -334,6 +336,16 @@ namespace PocketHex.Gameplay
                 bool mine = Online ? player == LocalPlayer : !player.IsBot;
                 ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", Color.white);
                 if (mine) Sfx.Play(SoundId.YourTurn);
+                if (_tutorial != null && mine && !_tutorial.ReadyForCards)
+                {
+                    // the tutorial's first turn: the controls lessons come first (walk, height, top view) — the card window waits for them,
+                    // so a card (Ball in Hand, say) is played only when the player can already move the view
+                    _input.AimLocked = false;
+                    _phase = Phase.Aiming;
+                    while (!_tutorial.ReadyForCards) yield return null;
+                    _input.AimLocked = true;
+                }
+
                 _phase = Phase.CardWindow;
                 yield return _cards.RunWindow(player, (float)_rules.CardWindowSeconds);
 
@@ -354,6 +366,22 @@ namespace PocketHex.Gameplay
             if (player.IsBot) _botRoutine = StartCoroutine(BotTurn(player));
         }
 
+        // the game mode (pocket size): offline — the player's setting, online — the host's (SetOnlineRoster)
+        private GameMode _mode = GameModes.Default;
+
+        /// <summary>The narrowest pocket any mix of mode and cards can make: a corner mouth still 1.1 balls wide.</summary>
+        private float MinPocketScale => 1.1f * 2f * table.Table.ballRadius / (table.Table.cornerPocketCut * Mathf.Sqrt(2f));
+
+        /// <summary>
+        /// The pocket width for a shot: the game mode × the cards (Big / Tiny Pockets), never narrower than a ball can pass.
+        /// The tutorial has its own fixed size (a little wider than Normal) whatever the mode.
+        /// </summary>
+        private float PocketScale(float cards)
+        {
+            float mode = _tutorial != null ? Tutorial.PocketScale : GameModes.PocketScale(Online ? _mode : GameSettings.Mode);
+            return Mathf.Max(MinPocketScale, mode * cards);
+        }
+
         /// <summary>
         /// Apply the card effects active on the player's turn: table physics (power, magnet, walls),
         /// aim (line length, wobble) and the picture at the pockets. Also called right after a card is played.
@@ -365,7 +393,7 @@ namespace PocketHex.Gameplay
             effects.PowerScale = _mods.PowerScale;
             effects.PocketPull = _mods.MagnetPockets ? _mods.MagnetPull : 0f; // strength comes from the card balance
             effects.WallMask = _mods.WallMask;
-            float pockets = _mods.PocketScale * (_tutorial != null ? Tutorial.PocketScale : 1f); // the tutorial: easier pockets
+            float pockets = PocketScale(_mods.PocketScale);
             effects.PocketScale = pockets;
             table.Effects = effects;
             _input.SetModifiers(_mods.AimLineScale, _mods.AimWobbleDegrees);
@@ -738,7 +766,8 @@ namespace PocketHex.Gameplay
         {
             if (_match == null) return;
             bool show = Paused || SettingsPanel.IsOpen || _phase == Phase.Over || ChatBox.Captures || CardController.InfoOpen // Tab — the cursor for hovering the cards
-                        || (_input.PlacingCueBall); // Ball in Hand — the cursor moves the cue ball
+                        || (_input.PlacingCueBall) // Ball in Hand — the cursor moves the cue ball
+                        || (_tutorial != null && _tutorial.Finished); // the tutorial's end screen: its «Back to main menu» button
             if (Cursor.visible != show) Cursor.visible = show;
             // the cursor is locked: the mouse turns the cue around the cue ball (ShotInput.TurnAim) and doesn't hit the screen edges
             var mode = show ? CursorLockMode.None : CursorLockMode.Locked;
@@ -846,7 +875,8 @@ namespace PocketHex.Gameplay
                 var c = Gui.Centered(440, 200);
                 Gui.Card(c, Gui.Panel, 20f, 4f);
                 Gui.OutlinedLabel(new Rect(c.x, c.y + 20, c.width, 44), "Leave this match?", 30, Color.white);
-                string note = !Online ? "The game will end and you'll go back to the room."
+                string note = _tutorial != null ? "The tutorial will end and you'll go back to the menu."
+                    : !Online ? "The game will end and you'll go back to the room."
                     : Replica ? "You'll leave the room and go back to the menu." : "The room will close for everyone.";
                 Gui.Text(new Rect(c.x, c.y + 64, c.width, 30), note, 16, Gui.Ink, TextAnchor.MiddleCenter);
                 if (Gui.CartoonButton(new Rect(c.x + 40, c.yMax - 70, 160, 46), "Yes", new Color(0.85f, 0.35f, 0.3f)))
@@ -854,6 +884,7 @@ namespace PocketHex.Gameplay
                     _confirmLeave = false;
                     SetPaused(false);
                     if (Online) GameSession.Instance.LeaveOnline();
+                    else if (_tutorial != null) GameSession.GoToMenu();
                     else RestartMatch();
                 }
 
@@ -941,19 +972,22 @@ namespace PocketHex.Gameplay
             int size = who.Length <= 12 ? 20 : 16; // a long nickname — smaller, so it fits before the timer
             Gui.OutlinedLabel(new Rect(r.x + 14, r.y, w - 76, h), who, size, Color.white, TextAnchor.MiddleLeft);
 
-            // timer: a round plate with the seconds and a bar under the banner
+            // timer: a round plate with the seconds and a bar under the banner (the tutorial has no clock — no plate either)
             float t = Mathf.Max(0f, _turnTimeLeft);
-            var circle = new Rect(r.xMax - 54, r.y + 4, 46, h - 8);
-            Gui.Round(circle, Gui.Ink, (h - 8) / 2f);
-            Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
-            string circleText = _tutorial != null && (_phase == Phase.Aiming || _phase == Phase.CardWindow) ? "" : _phase switch // no clock in the tutorial
+            if (_tutorial == null)
             {
-                Phase.Aiming => Mathf.CeilToInt(t).ToString(),
-                Phase.CardWindow when _cards.WindowOpen => Mathf.CeilToInt(_cards.WindowLeft).ToString(),
-                _ => "…",
-            };
-            if (_phase == Phase.CardWindow) tc = new Color(1f, 0.85f, 0.3f);
-            Gui.OutlinedLabel(circle, circleText, 21, tc);
+                var circle = new Rect(r.xMax - 54, r.y + 4, 46, h - 8);
+                Gui.Round(circle, Gui.Ink, (h - 8) / 2f);
+                Color tc = _phase == Phase.Aiming && t < 5f ? new Color(1f, 0.4f, 0.35f) : Color.white;
+                string circleText = _phase switch
+                {
+                    Phase.Aiming => Mathf.CeilToInt(t).ToString(),
+                    Phase.CardWindow when _cards.WindowOpen => Mathf.CeilToInt(_cards.WindowLeft).ToString(),
+                    _ => "…",
+                };
+                if (_phase == Phase.CardWindow) tc = new Color(1f, 0.85f, 0.3f);
+                Gui.OutlinedLabel(circle, circleText, 21, tc);
+            }
 
             if (_phase == Phase.CardWindow && _cards.WindowOpen)
                 Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), "Card time!", 17, new Color(1f, 0.88f, 0.4f));
@@ -1030,6 +1064,13 @@ namespace PocketHex.Gameplay
             float by = r.yMax - 66;
             // the reward — centered, exactly halfway between the last player and the top of the buttons
             if (_reward != null) Gui.OutlinedLabel(new Rect(r.x, (rowsBottom + by) / 2f - 15f, r.width, 30), _reward, 22, new Color(0.5f, 1f, 0.5f), TextAnchor.MiddleCenter);
+
+            if (_tutorial != null)
+            {
+                // the tutorial is over — no reason to go round again: straight back to the main menu
+                if (Gui.CartoonButton(new Rect(r.center.x - 110, by, 220, 46), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Tutorial.Finish();
+                return;
+            }
 
             if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Back to room", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
             if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();

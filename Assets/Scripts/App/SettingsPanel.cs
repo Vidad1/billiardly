@@ -10,7 +10,7 @@ namespace PocketHex.App
 {
     /// <summary>
     /// Settings window (uGUI) with tabs:
-    ///  • GAME — mouse, view, screen;
+    ///  • GAME — mouse, view, game mode (pocket size), screen;
     ///  • GRAPHICS — "&lt; value &gt;" rows (arrows with the mouse or the arrow keys): preset, render, MSAA, shadows, post-processing, bloom, SMAA, VSync, FPS;
     ///  • SOUND — game volume (one slider; individual sounds — in Unity, Resources/SoundLibrary);
     ///  • CONTROLS — all control keys; keys can be rebound (Controls).
@@ -113,6 +113,13 @@ namespace PocketHex.App
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
+            // the game mode: a "< value >" row like in GRAPHICS (the arrows or Left / Right)
+            ArrowRowUi(col, "GAME MODE (POCKET SIZE)", () => PocketHex.Core.GameModes.Label(_mode),
+                d => _mode = (PocketHex.Core.GameMode)Wrap((int)_mode + d, 3),
+                "SINGLEPLAYER AND THE ROOMS YOU HOST  •  EASY — WIDE POCKETS  •  NORMAL — A BIT NARROWER  •  HARD — JUST WIDER THAN A BALL");
+            _hint = UiKit.Text(col, "", 14, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left);
+            _hint.Size(36f);
+            _selected = 0;
             // check boxes: one neat column of equal rows (they don't stretch to fill the window); Developer mode is the last one
             var toggles = UiKit.Rect(col, "Toggles");
             var list = toggles.Column(ToggleGap, 0, TextAnchor.UpperLeft);
@@ -121,6 +128,7 @@ namespace PocketHex.App
             UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
             UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
             DeveloperRow(toggles);
+            RefreshRows();
         }
 
         private const float ToggleRow = 34f, ToggleGap = 10f;
@@ -394,6 +402,7 @@ namespace PocketHex.App
 
         private float _sens, _fov;
         private bool _invertY, _fullscreen, _vsync;
+        private PocketHex.Core.GameMode _mode;
         private GraphicsQuality.Options _gfx;
         private float _volume, _menuMusic, _roomMusic;           // sound — what was saved (the sliders change it live, to hear it)
         private Dictionary<Control, UnityEngine.InputSystem.Key> _keys; // controls — what was saved
@@ -405,6 +414,7 @@ namespace PocketHex.App
             _invertY = GameSettings.InvertY;
             _fullscreen = GameSettings.Fullscreen;
             _vsync = GameSettings.VSync;
+            _mode = GameSettings.Mode;
             _gfx = GraphicsQuality.Current;
             _volume = GameSettings.MasterVolume;
             _menuMusic = PocketHex.Audio.Music.MenuVolume;
@@ -416,7 +426,7 @@ namespace PocketHex.App
         private bool Dirty()
         {
             if (!Mathf.Approximately(_sens, GameSettings.MouseSensitivity) || !Mathf.Approximately(_fov, GameSettings.FieldOfView)
-                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync
+                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync || _mode != GameSettings.Mode
                 || !_gfx.Equals(GraphicsQuality.Current)) return true;
             if (!Mathf.Approximately(_volume, GameSettings.MasterVolume) || !Mathf.Approximately(_menuMusic, PocketHex.Audio.Music.MenuVolume)
                 || !Mathf.Approximately(_roomMusic, PocketHex.Audio.Music.RoomVolume)) return true;
@@ -440,6 +450,7 @@ namespace PocketHex.App
             GameSettings.MouseSensitivity = _sens;
             GameSettings.FieldOfView = _fov;
             GameSettings.InvertY = _invertY;
+            GameSettings.Mode = _mode;
             if (_fullscreen != GameSettings.Fullscreen) GameSettings.Fullscreen = _fullscreen;
             if (_vsync != GameSettings.VSync) GameSettings.VSync = _vsync;
             if (!_gfx.Equals(GraphicsQuality.Current)) GraphicsQuality.Set(_gfx);

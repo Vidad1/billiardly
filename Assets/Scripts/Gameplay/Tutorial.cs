@@ -24,12 +24,12 @@ namespace PocketHex.Gameplay
         public static Tutorial Active { get; private set; }
 
         /// <summary>The pockets are this much wider in the tutorial (an easier first pot).</summary>
-        public const float PocketScale = 1.3f;
+        public const float PocketScale = 1.12f; // Easy is 1, Normal 0.88: a little easier than any game mode
 
         private enum Step
         {
             Welcome, GoToMirror, Customizing, GoToTable,
-            Draft, BuffWindow, Walk, Height, View, CardsInfo, Shoot, Rolling,
+            Draft, Walk, Height, View, BuffWindow, CardsInfo, Shoot, Rolling,
             OpponentDebuff, OpponentShot, FreePlay, Done,
         }
 
@@ -39,7 +39,7 @@ namespace PocketHex.Gameplay
 
         // what the steps watch
         private float _seatAtStart, _heightAtStart, _heightHeld, _infoHeld;
-        private bool _sawOverview, _potted, _debuffLesson;
+        private bool _sawOverview, _sawWindow, _potted, _debuffLesson;
         private int _pottedRound;
         private int _scoreBefore;
 
@@ -66,6 +66,9 @@ namespace PocketHex.Gameplay
         public bool AllowView => _step >= Step.View;
         public bool AllowCardsInfo => _step >= Step.CardsInfo;
         public bool AllowShot => _step >= Step.Shoot && _step != Step.Done; // the end screen: no more shots
+
+        /// <summary>The first card window waits until the controls lessons (walk, height, top view) are done.</summary>
+        public bool ReadyForCards => _step >= Step.BuffWindow;
 
         // The tutorial's card pools: cards that are easy to understand and useful against a coach with no clock.
         // Left out: the timer cards (Extra Time, Hurry Up — there is no turn timer here), Steal and Skip Turn (they'd cut the lesson short).
@@ -134,6 +137,7 @@ namespace PocketHex.Gameplay
                     break;
                 case Step.Height: _heightAtStart = TableCamera.HeightOffset; _heightHeld = 0f; break;
                 case Step.View: _sawOverview = false; break;
+                case Step.BuffWindow: _sawWindow = false; break;
                 case Step.CardsInfo: _infoHeld = 0f; break;
             }
 
@@ -179,9 +183,12 @@ namespace PocketHex.Gameplay
             switch (_step)
             {
                 case Step.Draft:
+                    if (myTurn && _game.AimingNow) Go(Step.Walk); // the draft is over, the turn is ours: the controls first
+                    break;
                 case Step.BuffWindow:
-                    if (myTurn && myWindowStep && cards.WindowStep == CardKind.Buff) Go(Step.BuffWindow);
-                    else if (myTurn && _game.AimingNow) Go(Step.Walk);
+                    // the card window opens now (GameManager waited for this step); it may also be empty — no buff in the hand
+                    if (_game.CardWindowNow) _sawWindow = true;
+                    else if (_sawWindow && myTurn && _game.AimingNow) Go(Step.CardsInfo);
                     break;
                 case Step.Walk:
                     float walked = Mathf.Abs(Mathf.DeltaAngle(_seatAtStart / Mathf.Max(1, _game.Seats.Count) * 360f,
@@ -196,7 +203,7 @@ namespace PocketHex.Gameplay
                 case Step.View:
                     bool over = _game.TableCam != null && _game.TableCam.IsOverview;
                     if (over) _sawOverview = true;
-                    else if (_sawOverview) Go(Step.CardsInfo);
+                    else if (_sawOverview) Go(Step.BuffWindow);
                     break;
                 case Step.CardsInfo:
                     _infoHeld = CardController.InfoOpen ? _infoHeld + Time.unscaledDeltaTime : _infoHeld;
@@ -230,9 +237,19 @@ namespace PocketHex.Gameplay
             if ((kb != null && kb.spaceKey.wasPressedThisFrame || _debugSpace) && Time.unscaledTime - _stepStarted > 0.5f)
             {
                 _debugSpace = false;
-                PlayerPrefs.SetInt("BL_TutorialDone", 1);
-                GameSession.GoToMenu();
+                Finish();
             }
+        }
+
+        /// <summary>The end screen is up (the tutorial is complete).</summary>
+        public bool Finished => _step == Step.Done;
+
+        /// <summary>The tutorial is over: remember it and go back to the main menu (there's no reason to play it again from the room).</summary>
+        public static void Finish()
+        {
+            PlayerPrefs.SetInt("BL_TutorialDone", 1);
+            PlayerPrefs.Save();
+            GameSession.GoToMenu();
         }
 
         // ------------------------------------------------------------------ the hint panel
@@ -288,7 +305,8 @@ namespace PocketHex.Gameplay
                     return new Hint("Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.", selected,
                         ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Take"));
                 case Step.BuffWindow:
-                    return new Hint("Your turn starts with a card window. Play a buff on yourself — or skip it.", selected,
+                    if (cards == null || !cards.WindowOpen || !cards.ChoosingCard) return null;
+                    return new Hint("Each turn starts with a card window. Play a buff on yourself — or skip it.", selected,
                         ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Play"), (K(Control.CardsDone), "Skip"));
                 case Step.Walk:
                     return new Hint("Walk around the table to find a good angle on the balls.", null, ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Walk"));
@@ -300,7 +318,7 @@ namespace PocketHex.Gameplay
                             : "Look at the whole table from above. Some cards, like Bad Angle, lock this view.", null,
                         (K(Control.CameraView), "Top view"));
                 case Step.CardsInfo:
-                    return new Hint("Hold to see the cards active on every player.", null, (K(Control.CardsInfo), "Hold — cards in play"));
+                    return new Hint("Hold to see the cards in play on every player.", null, (K(Control.CardsInfo), "Hold — cards in play"));
                 case Step.Shoot:
                     return new Hint("Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!", null,
                         ("MOUSE", "Aim"), ("HOLD LMB", "Power"));
@@ -320,7 +338,7 @@ namespace PocketHex.Gameplay
                             : new Hint("One more round — play it out to finish the tutorial.", null, ("HOLD LMB", "Power")))
                         : new Hint("Pot a ball to finish the tutorial. The pockets are a little wider here.", null, ("HOLD LMB", "Power"));
                 case Step.Done:
-                    return new Hint("Tutorial complete! You know the basics — now go and win some matches.", null, ("SPACE", "Main menu"));
+                    return new Hint("Tutorial complete! You know the basics — now go and win some matches.", null);
             }
 
             return null;
@@ -364,6 +382,7 @@ namespace PocketHex.Gameplay
             float lineH = textSize + 8f;
             float textH = lines.Count * lineH, noteH = noteLines.Count * 21f + (noteLines.Count > 0 ? 4f : 0f), keysH = h.Keys.Length > 0 ? 38f : 0f;
             float height = oneRow ? 46f : 12f + textH + noteH + keysH + 10f;
+            if (done) height += 66f; // the «Back to main menu» button
             float rx = corner ? 28f : (Gui.Width - width) / 2f; // a little air from the screen edges
             float ry = done ? (Gui.Height - height) / 2f : strip ? 94f : Gui.Height - height - 24f; // the strip sits under «Card time!»
             var r = new Rect(rx, ry, width, height);
@@ -386,6 +405,13 @@ namespace PocketHex.Gameplay
                     Gui.Text(new Rect(r.x + 34, y, r.width - 50, 21f), line, noteSize, new Color(1f, 0.85f, 0.45f));
                     y += 21f;
                 }
+            }
+
+            if (done)
+            {
+                // a real button (the cursor is shown on this screen); Space does the same
+                if (Gui.CartoonButton(new Rect(r.center.x - 120, r.yMax - 64, 240, 46), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Finish();
+                return;
             }
 
             if (h.Keys.Length == 0) return;

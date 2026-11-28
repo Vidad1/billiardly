@@ -36,6 +36,7 @@ namespace PocketHex.Core
         public List<LobbyMember> players = new List<LobbyMember>();
         public bool teamMode;
         public string[] teamNames = { "Team 1", "Team 2" };
+        public int gameMode = (int)GameMode.Normal; // the host's pocket size (GameMode); read through GameModes.FromInt
 
         /// <summary>Match roster: slots = PlayerId, nicknames from the room.</summary>
         public PlayerRoster BuildRoster()
@@ -52,11 +53,12 @@ namespace PocketHex.Core
             return roster;
         }
 
-        public static OnlineMatchStart From(OnlineLobby lobby, int seed) =>
+        public static OnlineMatchStart From(OnlineLobby lobby, int seed, GameMode mode = GameModes.Default) =>
             new OnlineMatchStart
             {
                 seed = seed, players = lobby.Players.Select(m => m.Clone()).ToList(),
                 teamMode = lobby.TeamsReady, teamNames = new[] { lobby.TeamName(0), lobby.TeamName(1) },
+                gameMode = (int)mode,
             };
     }
 

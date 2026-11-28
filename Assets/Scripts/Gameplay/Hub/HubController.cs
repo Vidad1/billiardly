@@ -162,7 +162,7 @@ namespace PocketHex.Gameplay
         {
             if (_starting || !Active) return;
             var roster = start.BuildRoster();
-            _game.SetOnlineRoster(roster, start.seed);
+            _game.SetOnlineRoster(roster, start.seed, GameModes.FromInt(start.gameMode));
             foreach (var m in start.players)
             {
                 var id = new PlayerId(m.slot);
