@@ -381,8 +381,11 @@ namespace PocketHex.Gameplay
         // the game mode (pocket size): offline — the player's setting, online — the host's (SetOnlineRoster)
         private GameMode _mode = GameModes.Default;
 
-        /// <summary>The narrowest pocket any mix of mode and cards can make: a corner mouth still 1.1 balls wide.</summary>
-        private float MinPocketScale => 1.1f * 2f * table.Table.ballRadius / (table.Table.cornerPocketCut * Mathf.Sqrt(2f));
+        /// <summary>
+        /// The narrowest pocket any mix of mode and cards can make (Hard + Tiny Pockets): a mouth still 1.15 balls wide,
+        /// so a ball always fits through (corner and side mouths are the same width).
+        /// </summary>
+        private float MinPocketScale => 1.15f * 2f * table.Table.ballRadius / (table.Table.cornerPocketCut * Mathf.Sqrt(2f));
 
         /// <summary>
         /// The pocket width for a shot: the game mode × the cards (Big / Tiny Pockets), never narrower than a ball can pass.

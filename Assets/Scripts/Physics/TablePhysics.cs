@@ -291,6 +291,23 @@ namespace PocketHex.Simulation
             return (mid - outward * (WallThickness / 2f), along, Vector2.Distance(mouth.JawA, mouth.JawB));
         }
 
+        /// <summary>A ball stands where a Brick Wall would go in front of this pocket (at the current pocket size) — it can't be built there.</summary>
+        public bool WallBlocked(int pocket)
+        {
+            if (pocket < 0 || pocket > 5) return true;
+            var (center, along, width) = WallGeometry(table, pocket, PocketScale);
+            var across = new Vector2(-along.y, along.x);
+            float r = table.ballRadius + 0.002f;
+            foreach (var b in _balls)
+            {
+                if (b.Pocketed || !b.gameObject.activeInHierarchy) continue;
+                var d = ToTable(b.transform.position) - center;
+                if (Mathf.Abs(Vector2.Dot(d, along)) <= width / 2f + r && Mathf.Abs(Vector2.Dot(d, across)) <= WallThickness / 2f + r) return true;
+            }
+
+            return false;
+        }
+
         private void ApplyWalls(int mask)
         {
             for (int i = 0; i < 6; i++)

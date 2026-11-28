@@ -560,10 +560,49 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Trajectory: find the first ball the cue ball would hit along the aim line; the main line stops at the contact
-        /// (a ring shows the cue ball there), a second line shows where the object ball rolls (along the line of centers).
+        /// Trajectory: shows where the object ball really goes. The ideal "line of centers" is off by several degrees on cut
+        /// shots (the balls' friction and the physics engine's contact handling throw the object ball), so the shot is played
+        /// out in an invisible copy of the table (the same physics, the same layout and card effects) up to the first contact:
+        /// the main line stops where the cue ball meets the ball (a ring shows it there), a second line shows the direction
+        /// the object ball actually leaves in. While the aim moves faster than the copy can follow, the ideal line is shown.
         /// </summary>
         private void DrawTrajectory(Vector2 cuePos, Vector2 dir, ref Vector2 end)
+        {
+            float r = _table.Table.ballRadius;
+            float angle = Mathf.Atan2(dir.y, dir.x);
+            UpdateProbe(angle);
+            Vector2 contact, ballPos, push;
+            bool fresh = _probeDone && !_probeRunning && Mathf.Abs(_probePower - _probeTargetPower) < 1e-3f
+                         && Mathf.Abs(Mathf.DeltaAngle(_probeAngle * Mathf.Rad2Deg, angle * Mathf.Rad2Deg)) < 0.05f;
+            if (fresh && _probeHit != null)
+            {
+                contact = _probeContact;
+                ballPos = _table.ToTable(_probeHit.transform.position);
+                push = _probeDir;
+            }
+            else if (fresh)
+            {
+                end = cuePos + dir * DistanceToRail(cuePos, dir); // the cue ball meets no ball before the cushion
+                return;
+            }
+            else if (!IdealContact(cuePos, dir, out contact, out ballPos, out push, ref end)) return;
+
+            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
+            var toBall = ballPos - cuePos;
+            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
+            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
+            float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
+            var to = ballPos + push * len;
+            _pathLine.enabled = _pathEdge.enabled = true;
+            _pathLine.SetPosition(0, _table.ToWorld(ballPos, r));
+            _pathLine.SetPosition(1, _table.ToWorld(to, r));
+            _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
+            _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
+            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
+        }
+
+        /// <summary>The ideal geometry: the first ball on the aim line and the line of centers at contact.</summary>
+        private bool IdealContact(Vector2 cuePos, Vector2 dir, out Vector2 contact, out Vector2 ballPos, out Vector2 push, ref Vector2 end)
         {
             float r = _table.Table.ballRadius;
             float best = DistanceToRail(cuePos, dir);
@@ -581,28 +620,139 @@ namespace PocketHex.Gameplay
                 if (t < best) { best = t; hit = b; }
             }
 
+            contact = cuePos + dir * best;
+            ballPos = push = Vector2.zero;
             if (hit == null)
             {
-                end = cuePos + dir * best; // nothing in the way: the line goes all the way to the cushion
+                end = contact; // nothing in the way: the line goes all the way to the cushion
+                return false;
+            }
+
+            ballPos = _table.ToTable(hit.transform.position);
+            push = (ballPos - contact).normalized;
+            return true;
+        }
+
+        // ------------------------------------------------------------------ Trajectory: the test shot in a copy of the table
+
+        private ShotSimulator _probe;
+        private float _probeAngle = float.NaN, _probePower = -1f, _probeTarget = float.NaN, _probeTargetPower;
+        private int _probeLayout;
+        private bool _probeDone, _probeRunning, _probeHitFound;
+        private int _probeSteps, _probeAfter;
+        private Ball _probeHit;
+        private Vector2 _probeContact, _probeDir;
+        private const float ProbeBudgetMs = 4f;   // physics time per frame for the test shot
+        private const int ProbeMaxSteps = 1200;   // 5 s of play at most before the first contact
+        private const int ProbeStepsAfter = 10;   // the object ball's direction is read this many steps after the contact
+
+        /// <summary>A rough fingerprint of where the balls are: the test shot is redone when it changes.</summary>
+        private int LayoutHash()
+        {
+            unchecked
+            {
+                int h = 17;
+                foreach (var b in _table.Balls)
+                {
+                    if (b.Pocketed) { h = h * 31 + 7; continue; }
+                    var p = _table.ToTable(b.transform.position);
+                    h = h * 31 + Mathf.RoundToInt(p.x * 2000f);
+                    h = h * 31 + Mathf.RoundToInt(p.y * 2000f);
+                }
+
+                return h;
+            }
+        }
+
+        /// <summary>
+        /// Keep the test shot up to date: (re)start it when the aim, the power (in 5 % steps; a middle power while not charging)
+        /// or the layout changes, and step it within a small time budget per frame.
+        /// </summary>
+        private void UpdateProbe(float angle)
+        {
+            float power = _charging ? Mathf.Round(Mathf.Max(0.05f, _power) * 20f) / 20f : 0.5f;
+            int layout = LayoutHash();
+            bool changed = float.IsNaN(_probeTarget) || Mathf.Abs(Mathf.DeltaAngle(_probeTarget * Mathf.Rad2Deg, angle * Mathf.Rad2Deg)) > 0.01f
+                           || Mathf.Abs(power - _probeTargetPower) > 1e-3f || layout != _probeLayout;
+            if (changed)
+            {
+                _probeTarget = angle;
+                _probeTargetPower = power;
+                _probeLayout = layout;
+                _probeRunning = false;
+            }
+
+            if (!_probeRunning && changed)
+            {
+                if (_probe == null)
+                {
+                    try { _probe = ShotSimulator.CreateFor(_table); }
+                    catch (System.Exception e) { Debug.LogWarning("Trajectory: no test table: " + e.Message); return; }
+                }
+
+                var sb = _probe.Sandbox;
+                sb.CopyStateFrom(_table);
+                _probeRunning = sb.Strike(angle, power);
+                _probeHitFound = false;
+                _probeSteps = _probeAfter = 0;
+                if (!_probeRunning) return;
+            }
+
+            if (!_probeRunning) return;
+            var box = _probe.Sandbox;
+            float dt = box.Settings.FixedStep;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.Elapsed.TotalMilliseconds < ProbeBudgetMs)
+            {
+                if (!box.ShotInProgress || _probeSteps >= ProbeMaxSteps) { Finish(null, Vector2.zero, Vector2.zero); return; }
+                var cueBefore = box.ToTable(box.CueBall.transform.position);
+                box.Step(dt);
+                _probeSteps++;
+                if (!_probeHitFound)
+                {
+                    foreach (var e in box.ShotEvents)
+                    {
+                        if (e.Type == ShotEventType.Cushion && e.BallA == 0) { Finish(null, Vector2.zero, Vector2.zero); return; } // a cushion first
+                        if (e.Type != ShotEventType.BallBall || (e.BallA != 0 && e.BallB != 0)) continue;
+                        _probeHitFound = true;
+                        _probeHitNumber = e.BallA == 0 ? e.BallB : e.BallA;
+                        _probeContactPos = cueBefore; // the cue ball just before the touch
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (++_probeAfter < ProbeStepsAfter) continue;
+                Ball sandHit = null, realHit = null;
+                foreach (var b in box.Balls) if (b.Number == _probeHitNumber) sandHit = b;
+                foreach (var b in _table.Balls) if (b.Number == _probeHitNumber) realHit = b;
+                var v = sandHit != null ? sandHit.PlanarVelocity : Vector2.zero;
+                if (realHit == null || v.sqrMagnitude < 1e-8f) { Finish(null, Vector2.zero, Vector2.zero); return; }
+                // the contact point: where the cue ball center was when it touched (one ball diameter from the object ball's spot)
+                var ballPos = _table.ToTable(realHit.transform.position);
+                var toBall = ballPos - _probeContactPos;
+                var contact = ballPos - toBall.normalized * (2f * _table.Table.ballRadius);
+                Finish(realHit, contact, v.normalized);
                 return;
             }
 
-            var contact = cuePos + dir * best;
-            var ballPos = _table.ToTable(hit.transform.position);
-            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
-            var toBall = ballPos - cuePos;
-            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
-            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
-            var push = (ballPos - contact).normalized;
-            float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
-            var to = ballPos + push * len;
-            _pathLine.enabled = _pathEdge.enabled = true;
-            _pathLine.SetPosition(0, _table.ToWorld(ballPos, r));
-            _pathLine.SetPosition(1, _table.ToWorld(to, r));
-            _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
-            _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
-            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
+            void Finish(Ball hit, Vector2 contact, Vector2 direction)
+            {
+                _probeRunning = false;
+                _probeDone = true;
+                _probeAngle = _probeTarget;
+                _probePower = _probeTargetPower;
+                _probeHit = hit;
+                _probeContact = contact;
+                _probeDir = direction;
+            }
         }
+
+        private int _probeHitNumber;
+        private Vector2 _probeContactPos;
+
+        private void OnDestroy() => _probe?.Dispose();
 
         /// <summary>How far a ball center can roll from point in direction dir before the cushion (accounting for the ball radius).</summary>
         private float DistanceToRail(Vector2 point, Vector2 dir)

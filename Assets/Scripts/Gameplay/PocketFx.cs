@@ -23,6 +23,7 @@ namespace PocketHex.Gameplay
         private readonly GameObject[] _walls = new GameObject[6];
         private GameObject _preview;
         private int _previewPocket = -1;
+        private bool _previewBlocked;
         private Material _brickMat, _previewMat, _beamMat;
 
         private Light[] _lights;
@@ -66,8 +67,9 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Show a semi-transparent wall at the pocket (−1 — hide): while the player chooses a pocket.</summary>
-        public void Preview(int pocket)
+        public void Preview(int pocket, bool blocked = false)
         {
+            _previewBlocked = blocked;
             if (pocket == _previewPocket) return;
             _previewPocket = pocket;
             if (_preview != null) Destroy(_preview);
@@ -86,8 +88,13 @@ namespace PocketHex.Gameplay
         {
             if (_preview == null) return;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
-            _previewMat.SetColor("_BaseColor", new Color(1f, 0.72f, 0.45f, Mathf.Lerp(0.6f, 0.95f, pulse)));
-            _previewGlowMat.SetColor("_BaseColor", new Color(1f, 0.55f, 0.15f, Mathf.Lerp(0.18f, 0.5f, pulse)));
+            // a ball is in the way: red — the wall can't go here
+            var body = _previewBlocked ? new Color(1f, 0.25f, 0.2f) : new Color(1f, 0.72f, 0.45f);
+            var glow = _previewBlocked ? new Color(1f, 0.1f, 0.08f) : new Color(1f, 0.55f, 0.15f);
+            body.a = Mathf.Lerp(0.6f, 0.95f, pulse);
+            glow.a = Mathf.Lerp(0.18f, 0.5f, pulse);
+            _previewMat.SetColor("_BaseColor", body);
+            _previewGlowMat.SetColor("_BaseColor", glow);
         }
 
         private GameObject CreateWall(int pocket, Material material, string name)

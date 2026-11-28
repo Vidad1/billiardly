@@ -24,7 +24,7 @@ namespace PocketHex.Gameplay
         public static Tutorial Active { get; private set; }
 
         /// <summary>The pockets are this much wider in the tutorial (an easier first pot).</summary>
-        public const float PocketScale = 1.12f; // Normal is 1, Easy 1.2: a little easier than Normal, whatever the mode
+        public const float PocketScale = 1.23f; // Normal is 1.1, Easy 1.32: a little easier than Normal, whatever the mode
 
         private enum Step
         {

@@ -45,7 +45,9 @@ namespace PocketHex.Gameplay
         /// <summary>The pool balls' colliders: a bottle passes them by (it must never move a ball).</summary>
         private static void IgnoreBalls(Collider c)
         {
-            var table = FindAnyObjectByType<PocketHex.Simulation.TablePhysics>();
+            PocketHex.Simulation.TablePhysics table = null; // the real table, not a sandbox copy (the bot's, the Trajectory card's)
+            foreach (var t in FindObjectsByType<PocketHex.Simulation.TablePhysics>())
+                if (t.AutoStep) table = t;
             if (table == null) return;
             foreach (var bc in table.GetComponentsInChildren<Collider>())
                 if (bc.attachedRigidbody != null) Physics.IgnoreCollision(c, bc);

@@ -132,6 +132,7 @@ namespace PocketHex.Gameplay
         {
             if (!_windowOpen || _shooter == null) return false;
             var kind = _cards.WindowKind;
+            if (cmd.Card == CardId.BrickWall && !_game.Replica && _game.Table.WallBlocked(cmd.Pocket)) return false; // a ball is in the way
             if (_game.Replica) _cards.WindowKind = null; // the host already checked it (its window may be a step ahead)
             bool played = _cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket);
             _cards.WindowKind = kind;
@@ -303,6 +304,7 @@ namespace PocketHex.Gameplay
                 {
                     if (!_windowOpen) break;
                     int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
+                    if (card == CardId.BrickWall && pocket < 0) continue; // a ball in every mouth
                     if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) { played = card; break; } // at most one card per turn
                 }
 
@@ -353,11 +355,18 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>The pocket the shooter will most likely aim at (for the wall).</summary>
+        /// <summary>The pocket the shooter most likely goes for, among those a wall can be built at (−1 — none: balls in every mouth).</summary>
         private int BestPocketForShooter()
         {
-            var candidates = BotBrain.Candidates(_game.Table);
-            return candidates.Count > 0 ? candidates[0].Pocket : _rng.Next(6);
+            var table = _game.Table;
+            foreach (var c in BotBrain.Candidates(table))
+                if (!table.WallBlocked(c.Pocket)) return c.Pocket;
+            var free = Enumerable.Range(0, 6).Where(p => !table.WallBlocked(p)).ToList();
+            return free.Count > 0 ? free[_rng.Next(free.Count)] : -1;
         }
+
+        /// <summary>Show the wall projection at the selected pocket: red when a ball is in the way.</summary>
+        private void PreviewSelected() => _fx.Preview(PocketOrder[_pocketSel], _game.Table.WallBlocked(PocketOrder[_pocketSel]));
 
         // ------------------------------------------------------------------ keyboard
 
@@ -489,8 +498,12 @@ namespace PocketHex.Gameplay
             {
                 if (dir != 0) Sfx.Play(SoundId.UiTick);
                 _pocketSel = ((_pocketSel + dir) % PocketOrder.Length + PocketOrder.Length) % PocketOrder.Length;
-                _fx.Preview(PocketOrder[_pocketSel]);
-                if (space) ConfirmPocket();
+                PreviewSelected();
+                if (space)
+                {
+                    if (_game.Table.WallBlocked(PocketOrder[_pocketSel])) Sfx.Play(SoundId.Denied); // a ball is in the way
+                    else ConfirmPocket();
+                }
                 else if (Controls.Pressed(Control.PocketBack)) { _choosingPocket = false; _fx.Preview(-1); _game.SetOverview(false); }
                 return;
             }
@@ -523,7 +536,7 @@ namespace PocketHex.Gameplay
                 int best = BestPocketForShooter();
                 _pocketSel = System.Array.IndexOf(PocketOrder, best);
                 if (_pocketSel < 0) _pocketSel = 0;
-                _fx.Preview(PocketOrder[_pocketSel]);
+                PreviewSelected();
                 return;
             }
 
@@ -533,6 +546,14 @@ namespace PocketHex.Gameplay
         private void ConfirmPocket()
         {
             var focus = _selOwner;
+            // time ran out on a blocked pocket: the shooter's likeliest free one instead (none free — the card isn't played)
+            if (_game.Table.WallBlocked(PocketOrder[_pocketSel]))
+            {
+                int free = BestPocketForShooter();
+                if (free < 0) focus = null;
+                else _pocketSel = System.Array.IndexOf(PocketOrder, free);
+            }
+
             _choosingPocket = false;
             _fx.Preview(-1);
             _game.SetOverview(false);
@@ -915,7 +936,7 @@ namespace PocketHex.Gameplay
             var c = FindAnyObjectByType<CardController>();
             if (c == null) return "no cards";
             if (c._drafting != null) c._sel = (c._sel + 1) % Mathf.Max(1, c._cards.Offer(c._drafting.Id).Count);
-            else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c._fx.Preview(PocketOrder[c._pocketSel]); }
+            else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c.PreviewSelected(); }
             else
             {
                 var focus = c.WindowFocus();
