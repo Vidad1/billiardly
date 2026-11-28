@@ -71,7 +71,7 @@ Assets/
     Core/              plain C# game logic, no Unity dependencies where possible: rules, match state, cards,
                        commands, roster, economy, roulette, cosmetics catalog
     Table/             table geometry: TableSettings, seat layout around the table, cushion and pocket shapes
-    Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, pockets, shot events),
+    Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, exact ball-to-ball collisions, pockets, shot events),
                        ShotSimulator (a sandbox copy of the table for the hard bot)
     Gameplay/          GameManager (the match), ShotInput (aiming), CardController, BotBrain, PocketFx (card effects),
                        PocketTrim (the wood, brass irons, leather and the open holes of the pockets, rebuilt for every pocket size),

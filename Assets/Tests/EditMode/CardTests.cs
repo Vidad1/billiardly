@@ -364,17 +364,16 @@ namespace PocketHex.Tests
             Assert.AreEqual(FoulKind.CueBallPocketed, r.Foul);
             Assert.AreEqual(0, r.Penalty);
             Assert.IsTrue(r.RespotCueBall);
-            Assert.IsTrue(r.ExtraTurn);
+            Assert.IsFalse(r.ExtraTurn, "nothing potted: no penalty, but the turn passes");
             state.Apply(r);
             Assert.AreEqual(3, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current, "with Safety Net the turn doesn't pass");
-            Assert.AreEqual("Cue ball pocketed — Safety Net! Shoot again", r.Describe());
+            Assert.AreNotEqual(roster.Players[0], state.Current, "the turn passed");
+            Assert.AreEqual("Cue ball pocketed — Safety Net: no penalty, next player", r.Describe());
 
-            // potted a ball and the cue ball together — the ball counts
+            // potted a ball and the cue ball together — the ball counts and the shooter goes on
             var r2 = MatchRules.EvaluateShot(Rules, A, new[] { 7 }, true, 14, mods);
-            state.Apply(r2);
-            Assert.AreEqual(4, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current);
+            Assert.IsTrue(r2.ExtraTurn);
+            Assert.AreEqual(1, r2.PointsGained);
         }
 
         [Test]
