@@ -137,6 +137,7 @@ namespace PocketHex.Gameplay
 
         private void Start()
         {
+            PocketTrim.For(table); // the wood, irons and leather around the pockets (also in the room, before any match)
             _roster = GameSession.Instance != null && GameSession.Instance.Roster.Count > 0
                 ? GameSession.Instance.Roster
                 : DefaultRoster();

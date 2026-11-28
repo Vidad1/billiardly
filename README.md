@@ -72,6 +72,7 @@ Assets/
     Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, pockets, shot events),
                        ShotSimulator (a sandbox copy of the table for the hard bot)
     Gameplay/          GameManager (the match), ShotInput (aiming), CardController, BotBrain, PocketFx (card effects),
+                       PocketTrim (the wood, brass irons and leather around the pockets, rebuilt for every pocket size),
                        TableCamera, NetMatch (online match sync), Tutorial
       Hub/             the room: first-person controller, characters, customization, mirror, roulette, dining table,
                        bar bottles, lighting, bots walking around

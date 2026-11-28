@@ -34,9 +34,12 @@ namespace PocketHex.Gameplay
         private float _magnetTime;
         private float _magnetFade; // 0..1 overall brightness
 
+        private PocketTrim _trim;
+
         public void Init(TablePhysics table)
         {
             _table = table;
+            _trim = PocketTrim.For(table);
             _brickMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Brick" };
             _brickMat.SetTexture("_BaseMap", BrickTexture());
             _brickMat.SetFloat("_Smoothness", 0.1f);
@@ -219,7 +222,7 @@ namespace PocketHex.Gameplay
 
         private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = 1f;
 
-        // the table model's own parts: cushions (stretched along their length), pocket cups and caps (scaled)
+        // the table model's own parts: cushions (stretched along their length) and pocket cups (scaled)
         private struct ModelPart
         {
             public Transform T;
@@ -237,13 +240,17 @@ namespace PocketHex.Gameplay
 
         /// <summary>
         /// Big / Tiny Pockets on the table model itself: the cushion ends smoothly grow into the mouths or pull back
-        /// (exactly like the cushion colliders, TableColliders.Cushions); with Big Pockets the cups and caps grow too.
+        /// (exactly like the cushion colliders, TableColliders.Cushions); with Big Pockets the cups grow too.
+        /// The wood, irons and leather around the pockets are rebuilt to match (PocketTrim).
         /// </summary>
         private void UpdatePocketSize()
         {
             float k = 1.4f * Time.deltaTime; // ~0.35 s for a whole card
             _pocketShown = Mathf.MoveTowards(_pocketShown, _pocketTarget, k * Mathf.Max(0.15f, Mathf.Abs(_pocketTarget - 1f)));
-            if (Mathf.Abs(_pocketShown - _pocketApplied) < 1e-4f) return;
+            if (Mathf.Abs(_pocketShown - _pocketApplied) < 1e-4f)
+            {
+                return;
+            }
             _pocketApplied = _pocketShown;
             if (_parts == null) FindModelParts();
             if (_parts.Length == 0) return;
@@ -276,6 +283,8 @@ namespace PocketHex.Gameplay
                 sc[part.LocalAxis] *= stretch;
                 part.T.localScale = sc;
             }
+
+            if (_trim != null) _trim.Rebuild(); // the wood cut and the irons follow the cushion ends
         }
 
         /// <summary>A collider cushion's ends along a world direction.</summary>
@@ -308,7 +317,7 @@ namespace PocketHex.Gameplay
                 string n = r.name;
                 var t = r.transform;
                 var b = r.bounds;
-                if (n.StartsWith("PocketCup") || n.StartsWith("PocketCap"))
+                if (n.StartsWith("PocketCup"))
                 {
                     list.Add(new ModelPart { T = t, Pos = t.position, Scale = t.localScale, Center = b.center, Axis = Vector3.zero });
                     continue;

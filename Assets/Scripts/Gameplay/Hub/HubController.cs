@@ -792,6 +792,7 @@ namespace PocketHex.Gameplay
 
             if (_panel.IsOpen)
             {
+                if (kb != null && Controls.Pressed(Control.Interact)) _panel.SaveIfUnsaved(); // E — save (and close)
                 if (_panel.SaveClicked || (kb != null && (Controls.Pressed(Control.Interact) || kb.escapeKey.wasPressedThisFrame))) CloseCustomization();
                 return;
             }

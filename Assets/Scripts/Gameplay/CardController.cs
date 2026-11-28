@@ -436,12 +436,19 @@ namespace PocketHex.Gameplay
         /// </summary>
         public static bool InfoOpen { get; private set; }
 
+        private float _infoReleasedAt = 0f;
+        private const float InfoReleaseGrace = 0.2f;
+
         private void Update()
         {
             if (_cards == null) return;
-            InfoOpen = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
-                       && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo)
-                       && !ChatBox.Captures && !SettingsPanel.IsOpen && Controls.Held(Control.CardsInfo);
+            bool canInfo = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
+                           && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo) && !ChatBox.Captures && !SettingsPanel.IsOpen;
+            // the key must be up for a moment before the panels close: a one-frame drop (key repeat, a focus hiccup) would
+            // re-lock the cursor, throw it to the middle of the screen and fold the card the player is looking at
+            if (Controls.Held(Control.CardsInfo)) _infoReleasedAt = -1f;
+            else if (_infoReleasedAt < 0f) _infoReleasedAt = Time.unscaledTime;
+            InfoOpen = canInfo && (_infoReleasedAt < 0f || Time.unscaledTime - _infoReleasedAt < InfoReleaseGrace);
             if (!InfoOpen) _hoverOwner = null; // closed — the next Tab opens with no card unfolded
             UpdateGrey();
             if (GameManager.Paused || ChatBox.Captures) return;
@@ -559,11 +566,11 @@ namespace PocketHex.Gameplay
         private float _handsTop = float.MaxValue; // top of the hand at the bottom right (the right window doesn't go over it)
         private const float InfoWidth = 280f, InfoIcon = 34f, InfoGap = 10f, InfoPad = 12f, InfoTitle = 26f, InfoDrop = 40f;
 
-        // sticky hover: which window/card is open; it closes only after the cursor has been away for HoverGrace seconds
+        // sticky hover: which window/card is open; it closes only after the cursor has been out of that window for HoverGrace seconds
         private PlayerId? _hoverOwner;
         private CardId _hoverCard;
         private float _hoverLostAt = -1f;
-        private const float HoverGrace = 0.15f;
+        private const float HoverGrace = 0.3f;
 
         private void DrawCardsInfo()
         {
@@ -611,7 +618,6 @@ namespace PocketHex.Gameplay
             float room = maxBottom - (iconsTop + iconsH + 4f) - 30f - InfoPad;
             float cardScale = Mathf.Clamp(room / CardH, 0.7f, 1f);
             float cw = CardW * cardScale, ch = CardH * cardScale;
-            var cardArea = new Rect(r.x, iconsTop + iconsH, r.width, ch + 40f);
 
             // which icon is under the cursor — decided only on Repaint and with a margin, so tiny cursor moves don't flicker the card
             if (Event.current.type == EventType.Repaint)
@@ -630,7 +636,7 @@ namespace PocketHex.Gameplay
                     _hoverCard = groups[under].effect.Card;
                     _hoverLostAt = -1f;
                 }
-                else if (mine && !cardArea.Contains(mouse))
+                else if (mine && !new Rect(r.x, r.y, r.width, InfoPad + InfoTitle + iconsH + InfoPad + ch + 40f).Contains(mouse))
                 {
                     if (_hoverLostAt < 0f) _hoverLostAt = Time.unscaledTime;
                     else if (Time.unscaledTime - _hoverLostAt > HoverGrace) _hoverOwner = null;

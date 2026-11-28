@@ -153,6 +153,7 @@ namespace PocketHex.Gameplay
             var kb = Keyboard.current;
             bool space = (kb != null && kb.spaceKey.wasPressedThisFrame || _debugSpace) && !GameManager.Paused && !SettingsPanel.IsOpen;
             if (_step != Step.Done) _debugSpace = false; // the end screen reads it in LateUpdate
+            else UpdateConfetti(Mathf.Min(0.05f, Time.unscaledDeltaTime));
             var hub = _game.Hub;
             var match = _game.Match;
             var me = _game.LocalPlayer;
@@ -436,16 +437,20 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ the end screen: congratulations and confetti
 
+        // Confetti with depth: every piece has a distance — near ones are bigger, fall faster and fly in front of the window,
+        // far ones are small and slow and pass behind it. Each one tumbles (spins in the plane and flips over, darker on the back).
+        // A burst from the bottom corners, then a rain from the top that thins out over a few seconds.
         private struct Confetto
         {
             public Vector2 Pos, Vel;
-            public float Size, Spin, Phase, Sway;
+            public float Depth, Size, Angle, Spin, Flip, FlipSpeed, Phase, Sway, Fall;
             public Color Color;
         }
 
         private readonly List<Confetto> _confetti = new List<Confetto>();
-        private float _confettiUntil, _lastConfettiTime;
+        private float _confettiStart, _rainCarry;
         private readonly System.Random _confettiRng = new System.Random();
+        private const float RainSeconds = 5f, RainRate = 30f; // pieces per second at the start of the rain
 
         private static readonly Color[] ConfettiColors =
         {
@@ -455,74 +460,95 @@ namespace PocketHex.Gameplay
 
         private float Rand(float a, float b) => a + (float)_confettiRng.NextDouble() * (b - a);
 
-        /// <summary>Two bursts from the bottom corners, then a gentle rain from the top for a few seconds.</summary>
         private void StartConfetti()
         {
             _confetti.Clear();
+            _confettiStart = Time.unscaledTime;
+            _rainCarry = 0f;
             for (int side = 0; side < 2; side++)
-                for (int i = 0; i < 90; i++)
+                for (int i = 0; i < 45; i++)
                 {
                     float dir = side == 0 ? 1f : -1f;
-                    AddConfetto(new Vector2(side == 0 ? -10f : Gui.Width + 10f, Gui.Height * Rand(0.75f, 0.95f)),
-                        new Vector2(dir * Rand(250f, 750f), -Rand(700f, 1250f)));
+                    AddConfetto(new Vector2(side == 0 ? -10f : Gui.Width + 10f, Gui.Height * Rand(0.7f, 0.95f)),
+                        new Vector2(dir * Rand(250f, 800f), -Rand(650f, 1300f)));
                 }
-
-            _confettiUntil = Time.unscaledTime + 4f;
-            _lastConfettiTime = Time.unscaledTime;
         }
 
-        private void AddConfetto(Vector2 pos, Vector2 vel) => _confetti.Add(new Confetto
+        private void AddConfetto(Vector2 pos, Vector2 vel)
         {
-            Pos = pos, Vel = vel, Size = Rand(9f, 16f), Spin = Rand(4f, 11f), Phase = Rand(0f, 6.3f), Sway = Rand(20f, 60f),
-            Color = ConfettiColors[_confettiRng.Next(ConfettiColors.Length)],
-        });
+            float depth = Rand(0.45f, 1.6f); // < 1 — far (behind the window), > 1 — near
+            _confetti.Add(new Confetto
+            {
+                Pos = pos, Vel = vel * Mathf.Sqrt(depth), Depth = depth, Size = Rand(8f, 13f) * depth,
+                Angle = Rand(0f, 360f), Spin = Rand(-260f, 260f), Flip = Rand(0f, 6.3f), FlipSpeed = Rand(3f, 9f),
+                Phase = Rand(0f, 6.3f), Sway = Rand(15f, 55f) * depth, Fall = Rand(110f, 190f) * depth,
+                Color = ConfettiColors[_confettiRng.Next(ConfettiColors.Length)],
+            });
+        }
 
-        private void DrawConfetti()
+        private void UpdateConfetti(float dt)
         {
-            // OnGUI runs several times a frame (Layout, Repaint…): the confetti move once, on Repaint
-            bool repaint = Event.current.type == EventType.Repaint;
-            float now = Time.unscaledTime, dt = repaint ? Mathf.Min(0.05f, now - _lastConfettiTime) : 0f;
-            if (repaint) _lastConfettiTime = now;
-            if (now < _confettiUntil && repaint)
-                for (int i = 0; i < 2; i++) AddConfetto(new Vector2(Rand(0f, Gui.Width), -20f), new Vector2(Rand(-40f, 40f), Rand(60f, 160f)));
+            float age = Time.unscaledTime - _confettiStart;
+            // the rain thins out smoothly, and pieces start at random heights above the screen — no hard last line
+            float rate = RainRate * Mathf.Clamp01(1f - age / RainSeconds) * Mathf.Clamp01(age / 0.6f);
+            _rainCarry += rate * dt;
+            while (_rainCarry >= 1f)
+            {
+                _rainCarry -= 1f;
+                AddConfetto(new Vector2(Rand(0f, Gui.Width), -Rand(20f, 160f)), new Vector2(Rand(-40f, 40f), Rand(40f, 120f)));
+            }
 
+            float now = Time.unscaledTime;
             for (int i = _confetti.Count - 1; i >= 0; i--)
             {
                 var c = _confetti[i];
-                if (repaint)
-                {
-                    c.Vel.y += 900f * dt;                                  // gravity…
-                    c.Vel *= Mathf.Pow(0.35f, dt);                          // …and air: the bursts slow down and drift
-                    c.Vel.y = Mathf.Min(c.Vel.y, 220f);
-                    c.Pos += c.Vel * dt + Vector2.right * Mathf.Sin(now * 2.5f + c.Phase) * c.Sway * dt;
-                    _confetti[i] = c;
-                }
-
-                if (c.Pos.y > Gui.Height + 30f)
-                {
-                    _confetti.RemoveAt(i);
-                    continue;
-                }
-
-                float flip = Mathf.Abs(Mathf.Cos(now * c.Spin + c.Phase)); // a paper square turning over
-                float w = c.Size * Mathf.Max(0.15f, flip), h = c.Size * 0.6f;
-                Gui.Round(new Rect(c.Pos.x - w / 2f, c.Pos.y - h / 2f, w, h), Color.Lerp(c.Color * 0.7f, c.Color, flip), 2f);
+                c.Vel.y += 900f * c.Depth * dt;                 // gravity (near pieces look faster)…
+                c.Vel *= Mathf.Pow(0.3f, dt);                   // …air slows the burst down…
+                c.Vel.y = Mathf.Min(c.Vel.y, c.Fall);           // …until each piece flutters down at its own speed
+                c.Pos += c.Vel * dt + Vector2.right * Mathf.Sin(now * 2.2f + c.Phase) * c.Sway * dt;
+                c.Angle += c.Spin * dt;
+                c.Flip += c.FlipSpeed * dt;
+                if (c.Pos.y > Gui.Height + 40f) _confetti.RemoveAt(i);
+                else _confetti[i] = c;
             }
         }
 
-        /// <summary>The end screen: a congratulation, the «Back to main menu» button (Space too) and confetti on top.</summary>
+        /// <summary>Draw the far (behind = true) or the near pieces.</summary>
+        private void DrawConfetti(bool behind)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var matrix = GUI.matrix;
+            foreach (var c in _confetti)
+            {
+                if (behind != c.Depth < 1f) continue;
+                float flip = Mathf.Cos(c.Flip);                       // the paper turning over: thin when edge-on
+                float w = c.Size * Mathf.Max(0.12f, Mathf.Abs(flip)), h = c.Size * 0.62f;
+                var col = flip >= 0f ? c.Color : c.Color * 0.62f;      // the back side is in shadow
+                col = Color.Lerp(col, new Color(0.5f, 0.5f, 0.55f), Mathf.Clamp01((1f - c.Depth) * 0.6f)); // far ones are a bit hazy
+                col.a = 1f;
+                GUI.matrix = matrix;
+                GUIUtility.RotateAroundPivot(c.Angle, c.Pos);
+                Gui.Round(new Rect(c.Pos.x - w / 2f, c.Pos.y - h / 2f, w, h), col, Mathf.Min(2f, h / 3f));
+            }
+
+            GUI.matrix = matrix;
+        }
+
+        /// <summary>The end screen: a congratulation, the «Back to main menu» button (Space too) and confetti around it.</summary>
         private void DrawFinale()
         {
             Gui.Begin();
             GUI.depth = -40;
-            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.5f), 0f);
+            Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.35f), 0f);
+            DrawConfetti(behind: true);
             var r = Gui.Centered(660, 290);
-            Gui.Card(r, new Color(0.13f, 0.11f, 0.16f, 0.94f), 20f, 3f);
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.82f, 0.3f));
-            Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), "You've finished the tutorial.", 20, Color.white, TextAnchor.MiddleCenter);
-            Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), "Now you're ready to take on stronger opponents!", 20, Color.white, TextAnchor.MiddleCenter);
+            Gui.Card(r, Gui.Panel, 20f, 4f); // light, like the other windows
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.8f, 0.25f));
+            var ink = Gui.Ink;
+            Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), "You've finished the tutorial.", 20, ink, TextAnchor.MiddleCenter);
+            Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), "Now you're ready to take on stronger opponents!", 20, ink, TextAnchor.MiddleCenter);
             if (Gui.CartoonButton(new Rect(r.center.x - 130, r.yMax - 84, 260, 52), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Finish();
-            DrawConfetti();
+            DrawConfetti(behind: false);
         }
 
         /// <summary>Split a text into lines no wider than width.</summary>

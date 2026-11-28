@@ -178,8 +178,16 @@ namespace PocketHex.UI
         }
 
         /// <summary>A cartoon button. Returns true when pressed.</summary>
-        public static bool CartoonButton(Rect r, string text, Color fill)
+        public static bool CartoonButton(Rect r, string text, Color fill, bool enabled = true)
         {
+            if (!enabled)
+            {
+                // inactive: a dim grey button that doesn't react
+                Card(r, new Color(0.55f, 0.54f, 0.57f), 12f);
+                OutlinedLabel(r, text, 22, new Color(0.85f, 0.85f, 0.87f));
+                return false;
+            }
+
             bool hover = r.Contains(Event.current.mousePosition);
             Card(r, hover ? Color.Lerp(fill, Color.white, 0.15f) : fill, 12f);
             OutlinedLabel(r, text, 22, Color.white);

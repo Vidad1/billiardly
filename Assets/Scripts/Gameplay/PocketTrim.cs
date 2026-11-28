@@ -1,0 +1,593 @@
+using System.Collections.Generic;
+using PocketHex.Simulation;
+using PocketHex.Table;
+using UnityEngine;
+
+namespace PocketHex.Gameplay
+{
+    /// <summary>
+    /// The wood, the brass iron and the leather around each pocket, built from the cushions as they are now — so they follow
+    /// the game mode and Big / Tiny Pockets (PocketFx moves the cushion ends, then calls <see cref="Rebuild"/>).
+    ///
+    /// Like on a real table the wood is cut on the line of the cushion's facing, so the green facing and the wood are one
+    /// straight edge; the cut then turns round the back of the pocket on a circle tangent to both facing lines. A brass
+    /// horseshoe iron sits on that curve, its arms ending in small ears lying on the rail; a leather pocket hangs below.
+    /// When the pocket is big the curve is flattened and the iron gets narrower, so nothing hangs over the rail's edge.
+    ///
+    /// The table model has blocks of the rail cut out around the pockets (Art/Blender/PocketHex.blend, the same sizes as
+    /// <see cref="CornerArm"/> and <see cref="SideHalf"/>); this class fills them.
+    /// </summary>
+    public sealed class PocketTrim : MonoBehaviour
+    {
+        // the rail blocks cut out of the model (table coordinates, metres)
+        private const float CornerArm = 0.19f, SideHalf = 0.15f;
+        private const float Tangent = 0.019f;           // where the facing line meets the curve, from the cushion's back corner
+        private const float IronMax = 0.02f, IronMin = 0.009f, IronHeight = 0.011f, IronDrop = 0.03f;
+        private const float EarLength = 0.028f;
+        private const float LeatherDepth = 0.14f;
+
+        private TablePhysics _table;
+        private Transform _root;
+        private Renderer[] _cushions;
+        private float _top, _bottom;            // the rail's top and bottom (world y)
+        private float _ox, _oz, _ix, _iz;       // the rail's outer and inner (cushion back) half-sizes
+        private Material _wood, _brass, _leather;
+        private readonly MeshFilter[] _filters = new MeshFilter[6];
+
+        /// <summary>The table's trim (made and built the first time it's asked for — the room shows the table before any match).</summary>
+        public static PocketTrim For(TablePhysics table)
+        {
+            var trim = table.GetComponent<PocketTrim>();
+            if (trim != null) return trim;
+            trim = table.gameObject.AddComponent<PocketTrim>();
+            trim._table = table;
+            trim._root = table.transform.root;
+            return trim;
+        }
+
+        private void Start() => Rebuild(); // the first frame: everything in the scene is set up by then
+
+        private bool Setup()
+        {
+            if (_cushions != null) return _cushions.Length > 0;
+            var list = new List<Renderer>();
+            Renderer rails = null;
+            foreach (var r in _root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name.StartsWith("Cushion_")) list.Add(r);
+                else if (r.name == "Rails") rails = r;
+            }
+
+            _cushions = list.ToArray();
+            if (rails == null || _cushions.Length == 0) return false;
+
+            var b = rails.bounds;
+            _top = b.max.y;
+            _bottom = b.min.y;
+            var lo = _table.ToTable(b.min);
+            var hi = _table.ToTable(b.max);
+            _ox = Mathf.Max(Mathf.Abs(lo.x), Mathf.Abs(hi.x));
+            _oz = Mathf.Max(Mathf.Abs(lo.y), Mathf.Abs(hi.y));
+            foreach (var c in _cushions)
+            {
+                var cb = c.bounds;
+                var a = _table.ToTable(cb.min);
+                var z = _table.ToTable(cb.max);
+                if (cb.size.x > cb.size.z) _iz = Mathf.Max(_iz, Mathf.Max(Mathf.Abs(a.y), Mathf.Abs(z.y)));
+                else _ix = Mathf.Max(_ix, Mathf.Max(Mathf.Abs(a.x), Mathf.Abs(z.x)));
+            }
+
+            _wood = rails.sharedMaterial;
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            _brass = new Material(lit) { name = "PocketIron" };
+            _brass.SetColor("_BaseColor", new Color(0.83f, 0.66f, 0.3f));
+            _brass.SetFloat("_Metallic", 0.6f);
+            _brass.SetFloat("_Smoothness", 0.55f);
+            _leather = new Material(lit) { name = "PocketLeather" };
+            _leather.SetColor("_BaseColor", new Color(0.33f, 0.2f, 0.12f));
+            _leather.SetFloat("_Smoothness", 0.3f);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ the cushion ends
+
+        private struct End
+        {
+            public Vector2 Back, Dir; // the cushion's top back corner and the facing direction (from the nose outward)
+        }
+
+        /// <summary>Both ends of every cushion as it is now (PocketFx may have stretched it).</summary>
+        private List<End> CushionEnds()
+        {
+            var ends = new List<End>();
+            foreach (var c in _cushions)
+            {
+                var mf = c.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                var m = c.transform.localToWorldMatrix;
+                var verts = mf.sharedMesh.vertices;
+                var pts = new Vector3[verts.Length];
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var w = m.MultiplyPoint3x4(verts[i]);
+                    var t = _table.ToTable(w);
+                    pts[i] = new Vector3(t.x, w.y, t.y);
+                }
+
+                bool alongX = c.bounds.size.x > c.bounds.size.z;
+                float Along(Vector3 p) => alongX ? p.x : p.z;
+                float Across(Vector3 p) => Mathf.Abs(alongX ? p.z : p.x);
+                float back = float.MinValue, nose = float.MaxValue, top = float.MinValue;
+                foreach (var p in pts)
+                {
+                    back = Mathf.Max(back, Across(p));
+                    nose = Mathf.Min(nose, Across(p));
+                    top = Mathf.Max(top, p.y);
+                }
+
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Vector3? b = null, n = null;
+                    foreach (var p in pts)
+                    {
+                        if (Mathf.Abs(Across(p) - back) < 1e-3f && Mathf.Abs(p.y - top) < 2e-3f && (b == null || s * Along(p) > s * Along(b.Value))) b = p;
+                        if (Mathf.Abs(Across(p) - nose) < 1e-3f && (n == null || s * Along(p) > s * Along(n.Value))) n = p;
+                    }
+
+                    if (b == null || n == null) continue;
+                    var bb = new Vector2(b.Value.x, b.Value.z);
+                    var nn = new Vector2(n.Value.x, n.Value.z);
+                    ends.Add(new End { Back = bb, Dir = (bb - nn).normalized });
+                }
+            }
+
+            return ends;
+        }
+
+        // ------------------------------------------------------------------ building
+
+        /// <summary>Rebuild all six pockets from the cushions as they are now.</summary>
+        public void Rebuild()
+        {
+            if (_table == null || !Setup())
+            {
+                _state = "no rails or cushions";
+                return;
+            }
+
+            var ends = CushionEnds();
+            _state = $"ends {ends.Count}, rail top {_top:0.###} bottom {_bottom:0.###}, outer {_ox:0.###}/{_oz:0.###}, inner {_ix:0.###}/{_iz:0.###}";
+            var centers = TableColliders.PocketCenters(_table.Table);
+            for (int p = 0; p < 6; p++)
+            {
+                var c = centers[p];
+                ends.Sort((a, b) => (a.Back - c).sqrMagnitude.CompareTo((b.Back - c).sqrMagnitude));
+                if (ends.Count < 2) return;
+                BuildPocket(p, c, ends[0], ends[1]);
+            }
+        }
+
+        private string _state = "not built";
+
+        /// <summary>Debug: what the last rebuild found.</summary>
+        public static string DebugState()
+        {
+            var t = FindAnyObjectByType<PocketTrim>();
+            return t == null ? "no trim" : t._state;
+        }
+
+        private float _su, _sv; // the mirror from this pocket to the canonical one (corner at +,+; side at 0,+)
+
+        private Vector2 Canon(Vector2 p) => new Vector2(p.x * _su, p.y * _sv);
+        private Vector3 World(Vector2 canon, float y) => _table.ToWorld(new Vector2(canon.x * _su, canon.y * _sv), 0f) + Vector3.up * (y - _table.transform.position.y);
+
+        private void BuildPocket(int index, Vector2 center, End a, End b)
+        {
+            bool side = Mathf.Abs(center.x) < 0.01f;
+            _su = side || center.x > 0f ? 1f : -1f;
+            _sv = center.y > 0f ? 1f : -1f;
+            var e1 = new End { Back = Canon(a.Back), Dir = Canon(a.Dir) };
+            var e2 = new End { Back = Canon(b.Back), Dir = Canon(b.Dir) };
+            // e1: on the long rail (corner) / on the left (side)
+            if (side ? e1.Back.x > e2.Back.x : e1.Back.y < e2.Back.y) (e1, e2) = (e2, e1);
+
+            // the circle tangent to both facing lines, a little past the cushions' back corners
+            var t1 = e1.Back + e1.Dir * Tangent;
+            var t2 = e2.Back + e2.Dir * Tangent;
+            var n1 = new Vector2(-e1.Dir.y, e1.Dir.x);
+            if (Vector2.Dot(n1, t2 - t1) < 0f) n1 = -n1;
+            var n2 = new Vector2(-e2.Dir.y, e2.Dir.x);
+            if (Vector2.Dot(n2, t1 - t2) < 0f) n2 = -n2;
+            var dn = n1 - n2;
+            float r = Vector2.Dot(t2 - t1, dn) / Mathf.Max(1e-6f, dn.sqrMagnitude);
+            if (r <= 0.005f)
+            {
+                _state += $"; pocket {index}: no curve (r {r:0.####})";
+                return;
+            }
+            var c = t1 + n1 * r;
+
+            // the arc round the back of the pocket
+            var backDir = side ? Vector2.up : new Vector2(1f, 1f).normalized;
+            float a1 = Mathf.Atan2(t1.y - c.y, t1.x - c.x), a2 = Mathf.Atan2(t2.y - c.y, t2.x - c.x);
+            float sweep = Mathf.DeltaAngle(a1 * Mathf.Rad2Deg, a2 * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            var mid = c + new Vector2(Mathf.Cos(a1 + sweep / 2f), Mathf.Sin(a1 + sweep / 2f)) * r;
+            float alt = sweep - Mathf.Sign(sweep) * 2f * Mathf.PI;
+            var midAlt = c + new Vector2(Mathf.Cos(a1 + alt / 2f), Mathf.Sin(a1 + alt / 2f)) * r;
+            if (Vector2.Dot(midAlt - c, backDir) > Vector2.Dot(mid - c, backDir)) sweep = alt;
+            const int steps = 28;
+            var arc = new Vector2[steps + 1];
+            for (int i = 0; i <= steps; i++)
+            {
+                float ang = a1 + sweep * i / steps;
+                arc[i] = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+            }
+
+            arc[0] = t1;
+            arc[steps] = t2;
+
+            // a big pocket: flatten the back of the curve so the iron still fits on the rail
+            float margin = IronMin + 0.004f, limU = _ox - margin, limV = _oz - margin;
+            var chordMid = (t1 + t2) / 2f;
+            var k = new Vector2(-(t2 - t1).y, (t2 - t1).x).normalized;
+            if (Vector2.Dot(k, backDir) < 0f) k = -k;
+            float squash = 1f;
+            foreach (var p in arc)
+            {
+                float h = Vector2.Dot(p - chordMid, k);
+                if (h <= 0f) continue;
+                if (!side && p.x > limU && k.x > 1e-4f) squash = Mathf.Min(squash, 1f - (p.x - limU) / (k.x * h));
+                if (p.y > limV && k.y > 1e-4f) squash = Mathf.Min(squash, 1f - (p.y - limV) / (k.y * h));
+            }
+
+            squash = Mathf.Clamp(squash, 0.35f, 1f);
+            if (squash < 1f)
+                for (int i = 1; i < steps; i++)
+                {
+                    float h = Vector2.Dot(arc[i] - chordMid, k);
+                    if (h > 0f) arc[i] -= k * h * (1f - squash);
+                }
+
+            // outward normals along the curve (away from the pocket)
+            var normals = new Vector2[arc.Length];
+            for (int i = 0; i < arc.Length; i++)
+            {
+                var tan = arc[Mathf.Min(i + 1, steps)] - arc[Mathf.Max(i - 1, 0)];
+                var nrm = new Vector2(tan.y, -tan.x).normalized;
+                if (Vector2.Dot(nrm, arc[i] - c) < 0f) nrm = -nrm;
+                normals[i] = nrm;
+            }
+
+            // the iron is as wide as the rail allows
+            float room = float.MaxValue;
+            foreach (var p in arc)
+            {
+                room = Mathf.Min(room, _oz - p.y);
+                if (!side) room = Mathf.Min(room, _ox - p.x);
+            }
+
+            float width = Mathf.Clamp(room - 0.004f, IronMin, IronMax);
+
+            var mb = new MeshBuild();
+            BuildWood(mb, side, e1, e2, arc);
+            BuildIron(mb, arc, normals, width, e1, e2, n1, n2);
+            BuildLeather(mb, arc, c);
+            Apply(index, mb);
+        }
+
+        // ------------------------------------------------------------------ the parts
+
+        private void BuildWood(MeshBuild mb, bool side, End e1, End e2, Vector2[] arc)
+        {
+            // the block outline, counter-clockwise; the pocket cut runs from one cushion's back corner to the other's
+            var poly = new List<Vector2>();
+            var seam = new List<bool>(); // no wall on the edge from this point: it joins the rest of the rail, or the iron covers it
+            void Add(Vector2 p, bool joinsRail) { poly.Add(p); seam.Add(joinsRail); }
+            if (side)
+            {
+                Add(new Vector2(-SideHalf, _iz), false);
+                Add(e1.Back, false);
+                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the leather are the wall
+                Add(e2.Back, false);
+                Add(new Vector2(SideHalf, _iz), true);
+                Add(new Vector2(SideHalf, _oz), false);
+                Add(new Vector2(-SideHalf, _oz), true);
+            }
+            else
+            {
+                Add(new Vector2(_ix - CornerArm, _iz), false);
+                Add(e1.Back, false);
+                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the leather are the wall
+                Add(e2.Back, false);
+                Add(new Vector2(_ix, _iz - CornerArm), true);
+                Add(new Vector2(_ox, _iz - CornerArm), false);
+                Add(new Vector2(_ox, _oz), false);
+                Add(new Vector2(_ix - CornerArm, _oz), true);
+            }
+
+            foreach (var (i0, i1, i2) in Triangulator.Triangulate(poly))
+                mb.Tri(0, World(poly[i0], _top), World(poly[i1], _top), World(poly[i2], _top), Vector3.up);
+            for (int i = 0; i < poly.Count; i++)
+            {
+                if (seam[i]) continue;
+                var p0 = poly[i];
+                var p1 = poly[(i + 1) % poly.Count];
+                var e = p1 - p0;
+                if (e.sqrMagnitude < 1e-10f) continue;
+                var outward = new Vector2(e.y, -e.x); // counter-clockwise polygon: outside is on the right
+                var wn = World(p0 + outward, 0f) - World(p0, 0f);
+                mb.Quad(0, World(p0, _top), World(p1, _top), World(p1, _bottom), World(p0, _bottom), wn);
+            }
+        }
+
+        /// <summary>A rounded brass band: (offset across, height) from the pocket edge outward — a half-round on the rail.</summary>
+        private List<Vector2> IronProfile(float from, float to, bool band)
+        {
+            var prof = new List<Vector2>();
+            float mid = (from + to) / 2f, half = (to - from) / 2f, h = band ? IronHeight : IronHeight * 0.75f;
+            float a0 = Mathf.PI;
+            if (band)
+            {
+                // the inside face goes straight down into the pocket, then turns into the round top
+                prof.Add(new Vector2(from, _top - IronDrop));
+                prof.Add(new Vector2(from, _top + h * 0.5f));
+                a0 = Mathf.PI * 0.82f;
+            }
+
+            const int n = 8;
+            for (int i = 0; i <= n; i++)
+            {
+                float a = Mathf.Lerp(a0, 0f, i / (float)n);
+                prof.Add(new Vector2(mid + Mathf.Cos(a) * half, _top + 0.0004f + Mathf.Sin(a) * h));
+            }
+
+            return prof;
+        }
+
+        private void BuildIron(MeshBuild mb, Vector2[] arc, Vector2[] normals, float width, End e1, End e2, Vector2 n1, Vector2 n2)
+        {
+            var profiles = new List<Vector2>[arc.Length];
+            for (int i = 0; i < arc.Length; i++) profiles[i] = IronProfile(0f, width, true);
+            Loft(mb, 1, arc, normals, profiles, width / 2f);
+
+            // the ears: the iron's arms go on along the rail a little, beside the cut, getting narrower to a round end
+            Ear(mb, arc[0], -e1.Dir, -n1, width);
+            Ear(mb, arc[arc.Length - 1], -e2.Dir, -n2, width);
+        }
+
+        private void Ear(MeshBuild mb, Vector2 start, Vector2 along, Vector2 outward, float width)
+        {
+            const int n = 8;
+            var path = new Vector2[n + 1];
+            var nrm = new Vector2[n + 1];
+            var profiles = new List<Vector2>[n + 1];
+            float inner = width * 0.35f;
+            for (int j = 0; j <= n; j++)
+            {
+                float t = j / (float)n;
+                path[j] = start + along * (EarLength * t);
+                nrm[j] = outward;
+                // full width at the iron, then a rounded tip
+                float tip = t < 0.6f ? 1f : Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((t - 0.6f) / 0.4f, 2f)));
+                float half = (width - inner) / 2f * Mathf.Max(0.08f, tip);
+                float mid = (inner + width) / 2f;
+                profiles[j] = IronProfile(mid - half, mid + half, false);
+            }
+
+            Loft(mb, 1, path, nrm, profiles, (inner + width) / 2f, capStart: false);
+        }
+
+        private void BuildLeather(MeshBuild mb, Vector2[] arc, Vector2 c)
+        {
+            var normals = new Vector2[arc.Length];
+            var profiles = new List<Vector2>[arc.Length];
+            for (int i = 0; i < arc.Length; i++)
+            {
+                normals[i] = (arc[i] - c).normalized;
+                float r = (arc[i] - c).magnitude;
+                // a bag: straight under the iron, narrowing toward the bottom
+                profiles[i] = new List<Vector2>
+                {
+                    new Vector2(0f, _top - IronDrop + 0.002f),
+                    new Vector2(-r * 0.04f, _top - LeatherDepth * 0.5f),
+                    new Vector2(-r * 0.16f, _top - LeatherDepth),
+                };
+            }
+
+            for (int i = 0; i < arc.Length - 1; i++)
+                for (int j = 0; j < 2; j++)
+                {
+                    var q0 = World(arc[i] + normals[i] * profiles[i][j].x, profiles[i][j].y);
+                    var q1 = World(arc[i + 1] + normals[i + 1] * profiles[i + 1][j].x, profiles[i + 1][j].y);
+                    var q2 = World(arc[i + 1] + normals[i + 1] * profiles[i + 1][j + 1].x, profiles[i + 1][j + 1].y);
+                    var q3 = World(arc[i] + normals[i] * profiles[i][j + 1].x, profiles[i][j + 1].y);
+                    var inward = World(c, _top) - World(arc[i], _top);
+                    mb.Quad(2, q0, q1, q2, q3, inward);
+                }
+        }
+
+        /// <summary>
+        /// A profile swept along a path (smooth shading); each face looks away from the profile's middle (the body of the part).
+        /// capEnds closes the open ends with the profile's shape.
+        /// </summary>
+        private void Loft(MeshBuild mb, int sub, Vector2[] path, Vector2[] normals, List<Vector2>[] profiles, float bodyOffset, bool capStart = true, bool capEnd = true)
+        {
+            int count = profiles[0].Count;
+            var rings = new Vector3[path.Length][];
+            var bodies = new Vector3[path.Length];
+            for (int i = 0; i < path.Length; i++)
+            {
+                rings[i] = new Vector3[count];
+                for (int j = 0; j < count; j++) rings[i][j] = World(path[i] + normals[i] * profiles[i][j].x, profiles[i][j].y);
+                bodies[i] = World(path[i] + normals[i] * bodyOffset, _top + IronHeight * 0.3f);
+            }
+
+            mb.Grid(sub, rings, bodies);
+            if (capStart) mb.Cap(sub, rings[0], World(path[0], _top) - World(path[1], _top));
+            if (capEnd) mb.Cap(sub, rings[path.Length - 1], World(path[path.Length - 1], _top) - World(path[path.Length - 2], _top));
+        }
+
+        private void Apply(int index, MeshBuild mb)
+        {
+            if (_filters[index] == null)
+            {
+                var go = new GameObject("PocketTrim_" + index);
+                go.transform.SetParent(_table.transform, false);
+                _filters[index] = go.AddComponent<MeshFilter>();
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = new[] { _wood, _brass, _leather };
+                go.layer = _table.gameObject.layer;
+                _filters[index].sharedMesh = new Mesh { name = "PocketTrim_" + index };
+            }
+
+            mb.ToMesh(_filters[index].sharedMesh, _table.transform);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var f in _filters)
+                if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
+            if (_brass != null) Destroy(_brass);
+            if (_leather != null) Destroy(_leather);
+        }
+
+        // ------------------------------------------------------------------ mesh helpers
+
+        /// <summary>Triangles in world space, three submeshes (wood, brass, leather); flat faces get their own vertices.</summary>
+        private sealed class MeshBuild
+        {
+            private readonly List<Vector3> _verts = new List<Vector3>();
+            private readonly List<Vector3> _norms = new List<Vector3>();
+            private readonly List<int>[] _tris = { new List<int>(), new List<int>(), new List<int>() };
+
+            public void Tri(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 facing)
+            {
+                var n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(n, facing) < 0f) (b, c) = (c, b);
+                n = Vector3.Cross(b - a, c - a).normalized;
+                int i = _verts.Count;
+                _verts.Add(a); _verts.Add(b); _verts.Add(c);
+                _norms.Add(n); _norms.Add(n); _norms.Add(n);
+                _tris[sub].Add(i); _tris[sub].Add(i + 1); _tris[sub].Add(i + 2);
+            }
+
+            public void Quad(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
+            {
+                Tri(sub, a, b, c, facing);
+                Tri(sub, a, c, d, facing);
+            }
+
+            /// <summary>A smooth surface through rings of points (shared vertices, averaged normals); each quad faces away from its ring's body point.</summary>
+            public void Grid(int sub, Vector3[][] rings, Vector3[] bodies)
+            {
+                int start = _verts.Count, cols = rings[0].Length;
+                var acc = new Vector3[rings.Length * cols];
+                foreach (var ring in rings)
+                    foreach (var p in ring) { _verts.Add(p); _norms.Add(Vector3.zero); }
+
+                void T(int a, int b, int c, Vector3 facing)
+                {
+                    var n = Vector3.Cross(_verts[b] - _verts[a], _verts[c] - _verts[a]);
+                    if (n.sqrMagnitude < 1e-16f) return;
+                    if (Vector3.Dot(n, facing) < 0f) { (b, c) = (c, b); n = -n; }
+                    _tris[sub].Add(a); _tris[sub].Add(b); _tris[sub].Add(c);
+                    acc[a - start] += n; acc[b - start] += n; acc[c - start] += n;
+                }
+
+                for (int i = 0; i < rings.Length - 1; i++)
+                    for (int j = 0; j < cols - 1; j++)
+                    {
+                        int a = start + i * cols + j, b = start + (i + 1) * cols + j, c = b + 1, d = a + 1;
+                        var facing = (_verts[a] + _verts[b] + _verts[c] + _verts[d]) / 4f - bodies[i];
+                        T(a, b, c, facing);
+                        T(a, c, d, facing);
+                    }
+
+                for (int k = 0; k < acc.Length; k++) _norms[start + k] = acc[k].sqrMagnitude > 0f ? acc[k].normalized : Vector3.up;
+            }
+
+            /// <summary>Close an open end of a swept part with its profile (a fan from the middle).</summary>
+            public void Cap(int sub, Vector3[] ring, Vector3 facing)
+            {
+                var mid = Vector3.zero;
+                foreach (var p in ring) mid += p;
+                mid /= ring.Length;
+                for (int j = 0; j < ring.Length; j++) Tri(sub, mid, ring[j], ring[(j + 1) % ring.Length], facing);
+            }
+
+            public void ToMesh(Mesh mesh, Transform space)
+            {
+                mesh.Clear();
+                var local = new Vector3[_verts.Count];
+                var normals = new Vector3[_norms.Count];
+                for (int i = 0; i < local.Length; i++)
+                {
+                    local[i] = space.InverseTransformPoint(_verts[i]);
+                    normals[i] = space.InverseTransformDirection(_norms[i]);
+                }
+
+                mesh.indexFormat = local.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+                mesh.vertices = local;
+                mesh.normals = normals;
+                mesh.subMeshCount = 3;
+                for (int s = 0; s < 3; s++) mesh.SetTriangles(_tris[s], s);
+                mesh.RecalculateBounds();
+            }
+        }
+    }
+
+    /// <summary>Ear clipping for a simple polygon (counter-clockwise or not).</summary>
+    public static class Triangulator
+    {
+        public static List<(int, int, int)> Triangulate(IList<Vector2> poly)
+        {
+            var result = new List<(int, int, int)>();
+            int n = poly.Count;
+            if (n < 3) return result;
+            float area = 0f;
+            for (int i = 0; i < n; i++) area += poly[i].x * poly[(i + 1) % n].y - poly[(i + 1) % n].x * poly[i].y;
+            var idx = new List<int>();
+            for (int i = 0; i < n; i++) idx.Add(area > 0f ? i : n - 1 - i);
+
+            int guard = 0;
+            while (idx.Count > 3 && guard++ < 5000)
+            {
+                bool clipped = false;
+                for (int i = 0; i < idx.Count; i++)
+                {
+                    int ia = idx[(i + idx.Count - 1) % idx.Count], ib = idx[i], ic = idx[(i + 1) % idx.Count];
+                    Vector2 a = poly[ia], b = poly[ib], c = poly[ic];
+                    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    if (cross <= 1e-12f) continue; // a reflex corner
+                    bool inside = false;
+                    foreach (int j in idx)
+                    {
+                        if (j == ia || j == ib || j == ic) continue;
+                        if (InTriangle(poly[j], a, b, c)) { inside = true; break; }
+                    }
+
+                    if (inside) continue;
+                    result.Add((ia, ib, ic));
+                    idx.RemoveAt(i);
+                    clipped = true;
+                    break;
+                }
+
+                if (!clipped) break; // degenerate — stop rather than loop
+            }
+
+            if (idx.Count == 3) result.Add((idx[0], idx[1], idx[2]));
+            return result;
+        }
+
+        private static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+            float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+            float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+            return !(neg && pos);
+        }
+    }
+}

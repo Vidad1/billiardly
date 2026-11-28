@@ -88,7 +88,7 @@ namespace PocketHex.Gameplay
             ApplyPreview(ProfileStore.Current.look);
         }
 
-        /// <summary>The SAVE button was clicked this frame (the room closes the window — the look is already saved on equip).</summary>
+        /// <summary>The SAVE button was clicked this frame (the try-on is saved; the room closes the window).</summary>
         public bool SaveClicked { get; private set; }
 
         private void LateUpdate() => SaveClicked = false;
@@ -174,6 +174,40 @@ namespace PocketHex.Gameplay
             Changed?.Invoke();
         }
 
+        /// <summary>Owned items in the try-on that differ from what's equipped (items not bought yet can't be saved).</summary>
+        private bool Unsaved()
+        {
+            var profile = ProfileStore.Current;
+            foreach (var (slot, _) in Slots)
+            {
+                var item = _tryOn.Item(slot);
+                if (profile.Owns(item) && profile.look.Get(slot) != item.Id) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>E («save»): the same as the SAVE button, when there is something to save.</summary>
+        public void SaveIfUnsaved()
+        {
+            if (Unsaved()) SaveTryOn();
+        }
+
+        /// <summary>SAVE: equip every owned item of the try-on.</summary>
+        private void SaveTryOn()
+        {
+            var profile = ProfileStore.Current;
+            foreach (var (slot, _) in Slots)
+            {
+                var item = _tryOn.Item(slot);
+                if (profile.Owns(item)) profile.Equip(item);
+            }
+
+            ProfileStore.Save();
+            Changed?.Invoke();
+            Status("Saved");
+        }
+
         private void Status(string text)
         {
             _status = text;
@@ -244,7 +278,13 @@ namespace PocketHex.Gameplay
             float bandTop = y, bandBottom = panel.yMax - 40f, by = (bandTop + bandBottom) / 2f - 22.5f;
             Gui.Text(new Rect(x, by + 8, aw, 28), action, 18, Gui.Ink, TextAnchor.MiddleCenter);
             if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, by + 36, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
-            if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), "Save", new Color(0.36f, 0.72f, 0.4f))) SaveClicked = true;
+            // SAVE: green while the try-on has owned items that aren't equipped yet, grey (and inactive) when there's nothing to save
+            bool unsaved = Unsaved();
+            if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), "Save", new Color(0.36f, 0.72f, 0.4f), unsaved))
+            {
+                SaveTryOn();
+                SaveClicked = true;
+            }
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
                 $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy / equip  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
         }
