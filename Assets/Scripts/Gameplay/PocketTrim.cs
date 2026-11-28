@@ -241,8 +241,8 @@ namespace PocketHex.Gameplay
             if (Vector2.Dot(n1, t2 - t1) < 0f) n1 = -n1;
             var n2 = new Vector2(-e2.Dir.y, e2.Dir.x);
             if (Vector2.Dot(n2, t1 - t2) < 0f) n2 = -n2;
-            // the back of the pocket: like on a real table the facing lines of the jaws run on straight through the wood
-            // (one straight edge from the cushion's nose to the back), then a half-round closes the pocket
+            // the back of the pocket: the jaws funnel the ball into the throat, then a narrow, long corridor (straight sides,
+            // a hair wider at the back) runs on into the rail and a half-round closes it — like a real pocket from above
             var backDir = side ? Vector2.up : new Vector2(1f, 1f).normalized;
             float halfW = (t2 - t1).magnitude / 2f;
             if (halfW <= 0.005f)
@@ -251,24 +251,33 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            float corridor = halfW * 0.5f;
-            var q1 = t1 + e1.Dir * corridor;
-            var q2 = t2 + e2.Dir * corridor;
-            var kk = new Vector2(-(q2 - q1).y, (q2 - q1).x).normalized;
+            var kk = new Vector2(-(t2 - t1).y, (t2 - t1).x).normalized;
             if (Vector2.Dot(kk, backDir) < 0f) kk = -kk;
-            float radius = (q2 - q1).magnitude / 2f;
-            var c = (q1 + q2) / 2f; // the half-round's center
-            const int straight = 4, round = 20, steps = straight * 2 + round;
+            var u = (t1 - t2).normalized; // across the throat, toward t1
+            float radius = halfW * 1.06f;
+            float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
+            const int straight = 8, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
-            var u = (q1 - c).normalized;
-            for (int i = 0; i <= straight; i++) arc[i] = Vector2.Lerp(t1, q1, i / (float)straight);
-            for (int i = 1; i < round; i++)
+            var c = Vector2.zero;
+            // the corridor is as long as the rail allows (up to 2.2 half-widths): shortened step by step until the curve fits
+            for (float corridor = halfW * 2.2f; ; corridor *= 0.85f)
             {
-                float ang = Mathf.PI * i / round; // from the q1 side over the back to the q2 side
-                arc[straight + i] = c + (u * Mathf.Cos(ang) + kk * Mathf.Sin(ang)) * radius;
-            }
+                c = (t1 + t2) / 2f + kk * corridor; // the half-round's center
+                var q1 = c + u * radius;
+                var q2 = c - u * radius;
+                for (int i = 0; i <= straight; i++) arc[i] = Vector2.Lerp(t1, q1, i / (float)straight);
+                for (int i = 1; i < round; i++)
+                {
+                    float ang = Mathf.PI * i / round; // from the q1 side over the back to the q2 side
+                    arc[straight + i] = c + (u * Mathf.Cos(ang) + kk * Mathf.Sin(ang)) * radius;
+                }
 
-            for (int i = 0; i <= straight; i++) arc[steps - i] = Vector2.Lerp(t2, q2, i / (float)straight);
+                for (int i = 0; i <= straight; i++) arc[steps - i] = Vector2.Lerp(t2, q2, i / (float)straight);
+                bool fits = true;
+                foreach (var p in arc)
+                    if ((!side && p.x > limX) || p.y > limY) { fits = false; break; }
+                if (fits || corridor < halfW * 0.05f) break;
+            }
 
             // a big pocket: flatten the back of the curve so the iron still fits on the rail
             float margin = IronMin + 0.004f, limU = _ox - margin, limV = _oz - margin;
@@ -284,7 +293,7 @@ namespace PocketHex.Gameplay
                 if (p.y > limV && k.y > 1e-4f) squash = Mathf.Min(squash, 1f - (p.y - limV) / (k.y * h));
             }
 
-            squash = Mathf.Clamp(squash, 0.35f, 1f);
+            squash = Mathf.Clamp(squash, 0.35f, 1f); // no corridor left and still too deep: flatten the half-round
             if (squash < 1f)
                 for (int i = 1; i < steps; i++)
                 {
