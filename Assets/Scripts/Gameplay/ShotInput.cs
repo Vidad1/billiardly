@@ -656,28 +656,18 @@ namespace PocketHex.Gameplay
 
         private const float KeyboardAimRadiansPerSecond = 0.9f;
 
-        /// <summary>Which way the angle must change so the line end moves to the right on screen (+1 or −1).</summary>
+        /// <summary>Which way the angle must change for «turn right» (+1 or −1): clockwise on screen.</summary>
         private float AimSide(Vector2 cuePos)
         {
-            var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
-            var tangent = new Vector2(-dir.y, dir.x);
-            float side;
-            if (_camera3D != null && _camera3D.IsOverview)
-            {
-                // Top view: mouse right always turns the cue clockwise on screen. The "where the line end moves" sign
-                // doesn't work here: when the line points sideways on screen it flips and the cue gets stuck at a "border".
-                var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
-                var a = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + dir * 0.1f, 0f)) - c;
-                var b = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + (dir + tangent * 0.05f).normalized * 0.1f, 0f)) - c;
-                float ccw = a.x * b.y - a.y * b.x; // > 0 — a growing angle turns the line counter-clockwise (screen Y is up)
-                side = ccw > 0f ? -1f : 1f;
-            }
-            else
-            {
-                // Player view: the camera is behind the cue ball, the line end moves the same way as the mouse
-                var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
-                side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
-            }
+            // Mouse right (or →) always turns the cue clockwise as seen on screen. The table is always seen from above, so this
+            // sense never flips and the cue can be turned round and round in one direction. (The old rule — "the line end moves
+            // the way the mouse moves" — flipped when the line pointed back at the camera, so the cue stopped at a half turn.)
+            // a growing angle turns every direction the same way on screen, so the table's two axes tell which way that is
+            var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
+            var ta = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + new Vector2(1f, 0f) * 0.1f, 0f)) - c;
+            var tb = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + new Vector2(0f, 1f) * 0.1f, 0f)) - c;
+            float ccw = ta.x * tb.y - ta.y * tb.x; // > 0 — a growing angle turns counter-clockwise on screen (screen Y is up)
+            float side = ccw > 0f ? -1f : 1f;
             return side;
         }
 

@@ -578,6 +578,7 @@ namespace PocketHex.App
                 var k = UiKit.Text(row, keys, 17, UiKit.Ink, TextAlignmentOptions.Center);
                 k.Size(30f, 160f);
                 k.textWrappingMode = TextWrappingModes.NoWrap;
+                UiKit.FitWidth(k);
                 var a = UiKit.Text(row, action.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
                 a.Size(30f).flexibleWidth = 1f;
             }

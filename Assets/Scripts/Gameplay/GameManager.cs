@@ -875,7 +875,7 @@ namespace PocketHex.Gameplay
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.5f), 0f);
             if (_confirmLeave)
             {
-                var c = Gui.Centered(440, 200);
+                var c = Gui.Centered(540, 200);
                 Gui.Card(c, Gui.Panel, 20f, 4f);
                 Gui.OutlinedLabel(new Rect(c.x, c.y + 20, c.width, 44), "Leave this match?", 30, Color.white);
                 string note = _tutorial != null ? "The tutorial will end and you'll go back to the menu."

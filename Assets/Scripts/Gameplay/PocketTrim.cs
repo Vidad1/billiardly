@@ -6,12 +6,12 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// The wood, the brass iron and the leather around each pocket, built from the cushions as they are now — so they follow
+    /// The wood, the brass iron and the hole of each pocket, built from the cushions as they are now — so they follow
     /// the game mode and Big / Tiny Pockets (PocketFx moves the cushion ends, then calls <see cref="Rebuild"/>).
     ///
     /// Like on a real table the wood is cut on the line of the cushion's facing, so the green facing and the wood are one
-    /// straight edge; the cut then turns round the back of the pocket on a circle tangent to both facing lines. A brass
-    /// horseshoe iron sits on that curve, its arms ending in small ears lying on the rail; a leather pocket hangs below.
+    /// straight edge; behind the throat the cut is a short corridor as wide as the throat, closed by a half-round. A brass
+    /// horseshoe iron sits on that curve, its arms ending in small ears lying on the rail; below it the hole is black.
     /// When the pocket is big the curve is flattened and the iron gets narrower, so nothing hangs over the rail's edge.
     /// The cloth top is built here too, with each hole cut to the pocket's current mouth, and every hole is an open pit
     /// (the model's flat black cups are hidden and its solid apron is made a hollow frame so the pits can go deep).
@@ -26,16 +26,15 @@ namespace PocketHex.Gameplay
         private const float Tangent = 0.019f;           // where the facing line meets the curve, from the cushion's back corner
         private const float IronMax = 0.02f, IronMin = 0.009f, IronHeight = 0.011f, IronDrop = 0.03f;
         private const float EarLength = 0.028f;
-        private const float LeatherDepth = 0.14f;
 
         private TablePhysics _table;
         private Transform _root;
         private Renderer[] _cushions;
         private float _top, _bottom;            // the rail's top and bottom (world y)
         private float _ox, _oz, _ix, _iz;       // the rail's outer and inner (cushion back) half-sizes
-        private Material _wood, _brass, _leather, _pit, _cloth;
+        private Material _wood, _brass, _pit, _cloth;
         private float _cx, _cz;                 // the cloth's half-sizes (it runs a little under the cushions)
-        private float _ax, _az;                 // the apron's inner half-sizes (the pockets' pits stay inside them)
+        private float _ax, _az, _apronTop;      // the apron's inner half-sizes and top (the pockets' pits stay inside it)
         private readonly MeshFilter[] _filters = new MeshFilter[6];
         private readonly List<Vector2>[] _cuts = new List<Vector2>[6]; // each pocket's cut out of the cloth (table coordinates)
         private MeshFilter _clothTop;
@@ -83,6 +82,7 @@ namespace PocketHex.Gameplay
             foreach (var c in cups) c.enabled = false;
             _ax = _cx;
             _az = _cz;
+            _apronTop = _bottom - 0.03f;
             if (apron != null) HollowApron(apron);
 
             var b = rails.bounds;
@@ -107,11 +107,8 @@ namespace PocketHex.Gameplay
             _brass.SetColor("_BaseColor", new Color(0.83f, 0.66f, 0.3f));
             _brass.SetFloat("_Metallic", 0.6f);
             _brass.SetFloat("_Smoothness", 0.55f);
-            _leather = new Material(lit) { name = "PocketLeather" };
-            _leather.SetColor("_BaseColor", new Color(0.33f, 0.2f, 0.12f));
-            _leather.SetFloat("_Smoothness", 0.3f);
             _pit = new Material(lit) { name = "PocketPit" };
-            _pit.SetColor("_BaseColor", new Color(0.035f, 0.025f, 0.02f));
+            _pit.SetColor("_BaseColor", new Color(0.012f, 0.012f, 0.012f));
             _pit.SetFloat("_Smoothness", 0.1f);
 
             var go = new GameObject("ClothTop");
@@ -129,6 +126,7 @@ namespace PocketHex.Gameplay
         {
             public Vector2 Back, Dir; // the cushion's top back corner and the facing direction (from the nose outward)
             public Vector2 Nose;      // the facing's front end (the jaw of the pocket)
+            public Vector2 Foot;      // the front end of the cushion's base on the cloth (behind the nose, which overhangs)
         }
 
         /// <summary>Both ends of every cushion as it is now (PocketFx may have stretched it).</summary>
@@ -152,19 +150,25 @@ namespace PocketHex.Gameplay
                 bool alongX = c.bounds.size.x > c.bounds.size.z;
                 float Along(Vector3 p) => alongX ? p.x : p.z;
                 float Across(Vector3 p) => Mathf.Abs(alongX ? p.z : p.x);
-                float back = float.MinValue, nose = float.MaxValue, top = float.MinValue;
+                float back = float.MinValue, nose = float.MaxValue, top = float.MinValue, bottom = float.MaxValue;
                 foreach (var p in pts)
                 {
                     back = Mathf.Max(back, Across(p));
                     nose = Mathf.Min(nose, Across(p));
                     top = Mathf.Max(top, p.y);
+                    bottom = Mathf.Min(bottom, p.y);
                 }
+
+                float foot = float.MaxValue;
+                foreach (var p in pts)
+                    if (p.y < bottom + 2e-3f) foot = Mathf.Min(foot, Across(p));
 
                 foreach (int s in new[] { -1, 1 })
                 {
-                    Vector3? b = null, n = null;
+                    Vector3? b = null, n = null, f = null;
                     foreach (var p in pts)
                     {
+                        if (p.y < bottom + 2e-3f && Mathf.Abs(Across(p) - foot) < 1e-3f && (f == null || s * Along(p) > s * Along(f.Value))) f = p;
                         if (Mathf.Abs(Across(p) - back) < 1e-3f && Mathf.Abs(p.y - top) < 2e-3f && (b == null || s * Along(p) > s * Along(b.Value))) b = p;
                         if (Mathf.Abs(Across(p) - nose) < 1e-3f && (n == null || s * Along(p) > s * Along(n.Value))) n = p;
                     }
@@ -172,7 +176,8 @@ namespace PocketHex.Gameplay
                     if (b == null || n == null) continue;
                     var bb = new Vector2(b.Value.x, b.Value.z);
                     var nn = new Vector2(n.Value.x, n.Value.z);
-                    ends.Add(new End { Back = bb, Dir = (bb - nn).normalized, Nose = nn });
+                    var ff = f != null ? new Vector2(f.Value.x, f.Value.z) : nn;
+                    ends.Add(new End { Back = bb, Dir = (bb - nn).normalized, Nose = nn, Foot = ff });
                 }
             }
 
@@ -224,8 +229,8 @@ namespace PocketHex.Gameplay
             bool side = Mathf.Abs(center.x) < 0.01f;
             _su = side || center.x > 0f ? 1f : -1f;
             _sv = center.y > 0f ? 1f : -1f;
-            var e1 = new End { Back = Canon(a.Back), Dir = Canon(a.Dir), Nose = Canon(a.Nose) };
-            var e2 = new End { Back = Canon(b.Back), Dir = Canon(b.Dir), Nose = Canon(b.Nose) };
+            var e1 = new End { Back = Canon(a.Back), Dir = Canon(a.Dir), Nose = Canon(a.Nose), Foot = Canon(a.Foot) };
+            var e2 = new End { Back = Canon(b.Back), Dir = Canon(b.Dir), Nose = Canon(b.Nose), Foot = Canon(b.Foot) };
             // e1: on the long rail (corner) / on the left (side)
             if (side ? e1.Back.x > e2.Back.x : e1.Back.y < e2.Back.y) (e1, e2) = (e2, e1);
 
@@ -236,33 +241,31 @@ namespace PocketHex.Gameplay
             if (Vector2.Dot(n1, t2 - t1) < 0f) n1 = -n1;
             var n2 = new Vector2(-e2.Dir.y, e2.Dir.x);
             if (Vector2.Dot(n2, t1 - t2) < 0f) n2 = -n2;
-            var dn = n1 - n2;
-            float r = Vector2.Dot(t2 - t1, dn) / Mathf.Max(1e-6f, dn.sqrMagnitude);
-            if (r <= 0.005f)
+            // the back of the pocket: like on a real table it's a short corridor as wide as the throat, closed by a half-round —
+            // not a big circle swelling out past the jaws
+            var backDir = side ? Vector2.up : new Vector2(1f, 1f).normalized;
+            var kk = new Vector2(-(t2 - t1).y, (t2 - t1).x).normalized;
+            if (Vector2.Dot(kk, backDir) < 0f) kk = -kk;
+            float halfW = (t2 - t1).magnitude / 2f;
+            if (halfW <= 0.005f)
             {
-                _state += $"; pocket {index}: no curve (r {r:0.####})";
+                _state += $"; pocket {index}: no throat ({halfW:0.####})";
                 return;
             }
-            var c = t1 + n1 * r;
 
-            // the arc round the back of the pocket
-            var backDir = side ? Vector2.up : new Vector2(1f, 1f).normalized;
-            float a1 = Mathf.Atan2(t1.y - c.y, t1.x - c.x), a2 = Mathf.Atan2(t2.y - c.y, t2.x - c.x);
-            float sweep = Mathf.DeltaAngle(a1 * Mathf.Rad2Deg, a2 * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-            var mid = c + new Vector2(Mathf.Cos(a1 + sweep / 2f), Mathf.Sin(a1 + sweep / 2f)) * r;
-            float alt = sweep - Mathf.Sign(sweep) * 2f * Mathf.PI;
-            var midAlt = c + new Vector2(Mathf.Cos(a1 + alt / 2f), Mathf.Sin(a1 + alt / 2f)) * r;
-            if (Vector2.Dot(midAlt - c, backDir) > Vector2.Dot(mid - c, backDir)) sweep = alt;
-            const int steps = 28;
+            float corridor = halfW * 0.45f;
+            var c = (t1 + t2) / 2f + kk * corridor; // the half-round's center
+            const int straight = 4, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
-            for (int i = 0; i <= steps; i++)
+            var u = (t1 - (t1 + t2) / 2f).normalized; // from the middle toward t1
+            for (int i = 0; i <= straight; i++) arc[i] = t1 + kk * (corridor * i / straight);
+            for (int i = 1; i < round; i++)
             {
-                float ang = a1 + sweep * i / steps;
-                arc[i] = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                float ang = Mathf.PI * i / round; // from the t1 side over the back to the t2 side
+                arc[straight + i] = c + (u * Mathf.Cos(ang) + kk * Mathf.Sin(ang)) * halfW;
             }
 
-            arc[0] = t1;
-            arc[steps] = t2;
+            for (int i = 0; i <= straight; i++) arc[steps - i] = t2 + kk * (corridor * i / straight);
 
             // a big pocket: flatten the back of the curve so the iron still fits on the rail
             float margin = IronMin + 0.004f, limU = _ox - margin, limV = _oz - margin;
@@ -334,7 +337,7 @@ namespace PocketHex.Gameplay
             {
                 Add(new Vector2(-SideHalf, _iz), false);
                 Add(e1.Back, false);
-                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the leather are the wall
+                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the pit are the wall
                 Add(e2.Back, false);
                 Add(new Vector2(SideHalf, _iz), true);
                 Add(new Vector2(SideHalf, _oz), false);
@@ -344,7 +347,7 @@ namespace PocketHex.Gameplay
             {
                 Add(new Vector2(_ix - CornerArm, _iz), false);
                 Add(e1.Back, false);
-                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the leather are the wall
+                for (int i = 0; i < arc.Length; i++) Add(arc[i], i < arc.Length - 1); // under the curve the iron and the pit are the wall
                 Add(e2.Back, false);
                 Add(new Vector2(_ix, _iz - CornerArm), true);
                 Add(new Vector2(_ox, _iz - CornerArm), false);
@@ -363,7 +366,9 @@ namespace PocketHex.Gameplay
                 if (e.sqrMagnitude < 1e-10f) continue;
                 var outward = new Vector2(e.y, -e.x); // counter-clockwise polygon: outside is on the right
                 var wn = World(p0 + outward, 0f) - World(p0, 0f);
-                mb.Quad(0, World(p0, _top), World(p1, _top), World(p1, _bottom), World(p0, _bottom), wn);
+                // the short faces from the cushions' backs to the iron are inside the hole: black like the rest of it
+                bool inHole = (p0 == e1.Back && p1 == arc[0]) || (p0 == arc[arc.Length - 1] && p1 == e2.Back);
+                mb.Quad(inHole ? 2 : 0, World(p0, _top), World(p1, _top), World(p1, _bottom), World(p0, _bottom), wn);
             }
         }
 
@@ -427,17 +432,21 @@ namespace PocketHex.Gameplay
         /// <summary>Where a facing line meets the cloth's edge: the long edge (z = cloth half-size), or the short one (x).</summary>
         private Vector2 Along(End e, bool shortEdge)
         {
-            if (shortEdge) return e.Nose + e.Dir * ((_cx - e.Nose.x) / Mathf.Max(1e-4f, e.Dir.x));
-            return e.Nose + e.Dir * ((_cz - e.Nose.y) / Mathf.Max(1e-4f, e.Dir.y));
+            var d = (e.Back - e.Foot).normalized; // the end of the cushion's base on the cloth
+            if (shortEdge) return e.Foot + d * ((_cx - e.Foot.x) / Mathf.Max(1e-4f, d.x));
+            return e.Foot + d * ((_cz - e.Foot.y) / Mathf.Max(1e-4f, d.y));
         }
 
-        /// <summary>The edge of the hole across the mouth: from one jaw to the other, curving a little toward the table.</summary>
+        /// <summary>
+        /// The edge of the hole across the mouth: straight from the base of one cushion to the other's (under the overhanging
+        /// noses), bowed a hair toward the pocket.
+        /// </summary>
         private static List<Vector2> Mouth(End e1, End e2, Vector2 backDir)
         {
             var pts = new List<Vector2>();
-            var a = e1.Nose;
-            var b = e2.Nose;
-            var ctrl = (a + b) / 2f - backDir * ((b - a).magnitude * 0.2f);
+            var a = e1.Foot;
+            var b = e2.Foot;
+            var ctrl = (a + b) / 2f + backDir * ((b - a).magnitude * 0.04f);
             const int n = 10;
             for (int i = 0; i <= n; i++)
             {
@@ -450,7 +459,7 @@ namespace PocketHex.Gameplay
 
         /// <summary>
         /// The pocket's pit: walls round the whole hole (the mouth, both facings and, under the iron, the curve), going down and
-        /// in like a leather bag, with a dark bottom — a real hole you look into, as big as the pocket is now.
+        /// in like a bag, all black — a real hole you look into, as big as the pocket is now.
         /// </summary>
         private void BuildPit(MeshBuild mb, List<Vector2> mouth, End e1, End e2, Vector2[] arc, Vector2 t1, Vector2 t2)
         {
@@ -464,10 +473,12 @@ namespace PocketHex.Gameplay
             var mid = Vector2.zero;
             foreach (var (p, _) in loop) mid += p;
             mid /= loop.Count;
-            float[] ys = { 0f, cloth - 0.045f, cloth - 0.11f };
-            float[] shrink = { 0f, 0.1f, 0.3f };
-            var rings = new Vector3[3][];
-            for (int k = 0; k < 3; k++)
+            // the second ring is just above the apron's rim and already inside it, so no wall cuts through the rim
+            float[] ys = { 0f, Mathf.Min(cloth - 0.004f, _apronTop + 0.003f), cloth - 0.06f, cloth - 0.11f };
+            float[] shrink = { 0f, 0.02f, 0.12f, 0.3f };
+            int nr = ys.Length;
+            var rings = new Vector3[nr][];
+            for (int k = 0; k < nr; k++)
             {
                 rings[k] = new Vector3[loop.Count];
                 for (int i = 0; i < loop.Count; i++)
@@ -485,16 +496,16 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            for (int k = 0; k < 2; k++)
+            for (int k = 0; k < nr - 1; k++)
                 for (int i = 0; i < loop.Count; i++)
                 {
                     int j = (i + 1) % loop.Count;
                     var inward = World(mid, ys[k + 1]) - (rings[k][i] + rings[k][j]) / 2f;
                     inward.y = 0f;
-                    mb.Quad(2 + k, rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i], inward);
+                    mb.Quad(k == 0 ? 2 : 3, rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i], inward);
                 }
 
-            mb.Cap(3, rings[2], Vector3.up);
+            mb.Cap(3, rings[nr - 1], Vector3.up);
         }
 
         /// <summary>The cloth top with every pocket's hole cut out (the outline goes round the table counter-clockwise).</summary>
@@ -531,6 +542,7 @@ namespace PocketHex.Gameplay
             _ax = ox - wall;
             _az = oz - wall;
             float top = b.max.y, bot = b.min.y;
+            _apronTop = top;
             Vector3 P(float x, float z, float y) => _table.ToWorld(new Vector2(x, z), 0f) + Vector3.up * (y - _table.transform.position.y);
             var mb = new MeshBuild(1);
             void Ring(float hx, float hz, float y0, float y1, bool outward)
@@ -595,7 +607,7 @@ namespace PocketHex.Gameplay
                 go.transform.SetParent(_table.transform, false);
                 _filters[index] = go.AddComponent<MeshFilter>();
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterials = new[] { _wood, _brass, _leather, _pit };
+                mr.sharedMaterials = new[] { _wood, _brass, _pit, _pit }; // the inside of the hole is black
                 go.layer = _table.gameObject.layer;
                 _filters[index].sharedMesh = new Mesh { name = "PocketTrim_" + index };
             }
@@ -608,7 +620,6 @@ namespace PocketHex.Gameplay
             foreach (var f in _filters)
                 if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
             if (_brass != null) Destroy(_brass);
-            if (_leather != null) Destroy(_leather);
             if (_pit != null) Destroy(_pit);
             if (_clothTop != null && _clothTop.sharedMesh != null) Destroy(_clothTop.sharedMesh);
             if (_apronMesh != null) Destroy(_apronMesh);
@@ -616,7 +627,7 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ mesh helpers
 
-        /// <summary>Triangles in world space, in submeshes (the trim: wood, brass, leather, the pit's dark bottom); flat faces get their own vertices.</summary>
+        /// <summary>Triangles in world space, in submeshes (the trim: wood, brass, the pit's walls and bottom); flat faces get their own vertices.</summary>
         private sealed class MeshBuild
         {
             private readonly List<Vector3> _verts = new List<Vector3>();

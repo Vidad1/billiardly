@@ -180,11 +180,20 @@ namespace PocketHex.UI
             t.raycastTarget = false;
             if (outline > 0f)
             {
-                // the outline is softer and thinner than before: it doesn't "stick out" over the text
-                t.outlineWidth = outline * 0.7f;
-                t.outlineColor = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
+                // a solid, nearly black outline (a see-through one looked grey and uneven on big text)
+                t.outlineWidth = outline * 0.8f;
+                t.outlineColor = new Color32(8, 6, 10, 255);
             }
 
+            return t;
+        }
+
+        /// <summary>A one-line text shrinks (down to 55 %) rather than run out of its box.</summary>
+        public static TextMeshProUGUI FitWidth(TextMeshProUGUI t)
+        {
+            t.enableAutoSizing = true;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Max(8f, t.fontSize * 0.55f);
             return t;
         }
 
@@ -218,6 +227,7 @@ namespace PocketHex.UI
             var t = Text(body, label, fontSize, Color.white, TextAlignmentOptions.Center, 0.22f);
             t.rectTransform.Fill(6, 0, 6, 2);
             t.textWrappingMode = TextWrappingModes.NoWrap;
+            FitWidth(t);
 
             var button = root.gameObject.AddComponent<Button>();
             button.targetGraphic = fill;
@@ -302,6 +312,7 @@ namespace PocketHex.UI
             var ph = Text(area, placeholder, fontSize, new Color(0.55f, 0.52f, 0.56f), TextAlignmentOptions.Left);
             ph.rectTransform.Fill();
             ph.textWrappingMode = TextWrappingModes.NoWrap;
+            FitWidth(ph);
             var txt = Text(area, "", fontSize, Ink, TextAlignmentOptions.Left);
             txt.rectTransform.Fill();
             txt.textWrappingMode = TextWrappingModes.NoWrap;
