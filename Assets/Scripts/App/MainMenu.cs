@@ -32,6 +32,16 @@ namespace PocketHex.App
         private TMP_InputField _nameInput, _codeInput;
         private Button _hostButton, _joinButton, _backButton;
 
+        private PocketHex.Gameplay.PocketFx _tableFx;
+        private GameMode _tableMode;
+
+        private void LateUpdate()
+        {
+            if (_tableFx == null || GameSettings.Mode == _tableMode) return;
+            _tableMode = GameSettings.Mode;
+            _tableFx.SetPocketScale(GameModes.PocketScale(_tableMode)); // a short growing animation, like the cards
+        }
+
         private void Start()
         {
             _name = GameSession.PlayerName;
@@ -40,7 +50,15 @@ namespace PocketHex.App
             Cursor.visible = true;
             // the menu's table: the wood, irons, leather and holes of the pockets are built in code (the model has the rail cut out there)
             var table = FindAnyObjectByType<PocketHex.Simulation.TablePhysics>();
-            if (table != null) PocketHex.Gameplay.PocketTrim.For(table);
+            if (table != null)
+            {
+                PocketHex.Gameplay.PocketTrim.For(table);
+                // the pockets show the chosen game mode (and follow it when it's changed in the settings)
+                _tableFx = gameObject.AddComponent<PocketHex.Gameplay.PocketFx>();
+                _tableFx.Init(table);
+                _tableMode = GameSettings.Mode;
+                _tableFx.SetPocketScaleNow(GameModes.PocketScale(_tableMode));
+            }
             Build();
             // back in the menu because the connection dropped — show the reason on the multiplayer screen
             if (NetSession.Instance != null && !string.IsNullOrEmpty(NetSession.Instance.LastError)) Show(Screen.Multi);

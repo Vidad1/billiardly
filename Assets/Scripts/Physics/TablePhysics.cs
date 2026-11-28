@@ -113,6 +113,9 @@ namespace PocketHex.Simulation
                 foreach (var c in cushions.GetComponentsInChildren<Collider>(true))
                     c.sharedMaterial = _cushionMaterial;
 
+            // the cushion colliders baked in the prefab may be from older settings (the side mouth was wider): fit them now
+            _jawScale = -1f;
+            ApplyJaws(PocketScale);
             _initialized = true;
         }
 
@@ -262,6 +265,7 @@ namespace PocketHex.Simulation
         private void ApplyJaws(float scale)
         {
             if (Mathf.Abs(scale - 1f) < 1e-3f) scale = 1f;
+            if (transform.Find(TableColliders.RootName) == null) return;
             if (Mathf.Abs(scale - _jawScale) < 1e-4f) return;
             _jawScale = scale;
             TableColliders.Resize(transform.Find(TableColliders.RootName), table, scale);

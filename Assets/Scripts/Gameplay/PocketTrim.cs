@@ -357,9 +357,9 @@ namespace PocketHex.Gameplay
             var path2 = SidePath(open2, e2, t2, -1f);
             var nose1 = path1[0];
             var nose2 = path2[0];
-            // the hole's edge across the mouth: set back from the cushions' base by 5 % of the mouth and rounded into the sides
+            // the hole's edge across the mouth: right at the cushions' base (where the ball is taken in), rounded into the sides
             float mouthW = (path1[0] - path2[0]).magnitude;
-            var mouth = Mouth(path1, path2, mouthW * 0.05f, mouthW * 0.15f);
+            var mouth = Mouth(path1, path2, mouthW * 0.02f, mouthW * 0.08f);
             path1[0] = mouth[0];
             path2[0] = mouth[mouth.Count - 1];
             float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
@@ -367,7 +367,7 @@ namespace PocketHex.Gameplay
             var arc = new Vector2[steps + 1];
             var c = Vector2.zero;
             // the corridor is as long as the rail allows (up to 2.2 half-widths): shortened step by step until the curve fits
-            for (float corridor = radius * (side ? 2.2f : 1.1f); ; corridor *= 0.85f) // the corners shorter
+            for (float corridor = radius * (side ? 2.2f : 0.6f); ; corridor *= 0.85f) // the corners shorter
             {
                 c = (t1 + t2) / 2f + kk * corridor; // the half-round's center
                 var q1 = c + u * radius;
@@ -386,6 +386,15 @@ namespace PocketHex.Gameplay
                 if (fits || corridor < radius * 0.05f) break;
             }
 
+            // a short corridor squeezes its points together: drop the ones on top of each other (they made broken faces)
+            var kept = new List<Vector2> { arc[0] };
+            for (int i = 1; i < arc.Length - 1; i++)
+                if ((arc[i] - kept[kept.Count - 1]).sqrMagnitude > 0.0008f * 0.0008f && (arc[i] - arc[arc.Length - 1]).sqrMagnitude > 0.0008f * 0.0008f)
+                    kept.Add(arc[i]);
+            kept.Add(arc[arc.Length - 1]);
+            arc = kept.ToArray();
+            int last = arc.Length - 1;
+
             // a big pocket: flatten the back of the curve so the iron still fits on the rail
             float margin = IronMin + 0.004f, limU = _ox - margin, limV = _oz - margin;
             var chordMid = (t1 + t2) / 2f;
@@ -402,7 +411,7 @@ namespace PocketHex.Gameplay
 
             squash = Mathf.Clamp(squash, 0.35f, 1f); // no corridor left and still too deep: flatten the half-round
             if (squash < 1f)
-                for (int i = 1; i < steps; i++)
+                for (int i = 1; i < last; i++)
                 {
                     float h = Vector2.Dot(arc[i] - chordMid, k);
                     if (h > 0f) arc[i] -= k * h * (1f - squash);
@@ -412,7 +421,7 @@ namespace PocketHex.Gameplay
             var normals = new Vector2[arc.Length];
             for (int i = 0; i < arc.Length; i++)
             {
-                var tan = arc[Mathf.Min(i + 1, steps)] - arc[Mathf.Max(i - 1, 0)];
+                var tan = arc[Mathf.Min(i + 1, last)] - arc[Mathf.Max(i - 1, 0)];
                 var nrm = new Vector2(tan.y, -tan.x).normalized;
                 if (Vector2.Dot(nrm, arc[i] - c) < 0f) nrm = -nrm;
                 normals[i] = nrm;
@@ -455,7 +464,7 @@ namespace PocketHex.Gameplay
             void Add(Vector2 p, bool joinsRail) { poly.Add(p); seam.Add(joinsRail); }
             // a cushion's back corner is a point of the outline only when it lies outside the pocket's wall
             // (inside it, the outline would double back on itself)
-            bool out1 = Vector2.Dot(e1.Back - arc[0], u) > 1e-4f, out2 = Vector2.Dot(e2.Back - arc[arc.Length - 1], -u) > 1e-4f;
+            bool out1 = Vector2.Dot(e1.Back - arc[0], u) > 0.0015f, out2 = Vector2.Dot(e2.Back - arc[arc.Length - 1], -u) > 0.0015f; // a sliver thinner than that only breaks the triangulation
             if (side)
             {
                 Add(new Vector2(-SideHalf, _iz), false);
@@ -478,7 +487,9 @@ namespace PocketHex.Gameplay
                 Add(new Vector2(_ix - CornerArm, _oz), true);
             }
 
-            foreach (var (i0, i1, i2) in Triangulator.Triangulate(poly))
+            var woodTris = Triangulator.Triangulate(poly);
+            if (woodTris.Count < poly.Count - 2) _state += $"; wood {poly.Count} pts → {woodTris.Count} tris";
+            foreach (var (i0, i1, i2) in woodTris)
                 mb.Tri(0, World(poly[i0], _top), World(poly[i1], _top), World(poly[i2], _top), Vector3.up);
             for (int i = 0; i < poly.Count; i++)
             {
@@ -524,16 +535,33 @@ namespace PocketHex.Gameplay
             var path = new List<Vector2>();
             var nrm = new List<Vector2>();
             var profiles = new List<List<Vector2>>();
-            void EarPoint(Vector2 start, Vector2 outward, float t)
+            // each ear goes on the way the band ends (its last real direction) with the band's own sideways normal,
+            // so the two always meet in one smooth piece, also when a big pocket squeezes the straight part of the band
+            Vector2 EndDir(int from, int step)
             {
-                path.Add(start + toTable * (EarLength * t));
+                for (int i = from + step; i >= 0 && i < arc.Length; i += step)
+                {
+                    var d = arc[from] - arc[i];
+                    if (d.sqrMagnitude > 1e-8f) return d.normalized;
+                }
+
+                return toTable;
+            }
+
+            var dir1 = EndDir(0, 1);
+            var dir2 = EndDir(arc.Length - 1, -1);
+            void EarPoint(Vector2 start, Vector2 along, Vector2 outward, float t)
+            {
+                path.Add(start + along * (EarLength * t));
                 nrm.Add(outward);
                 float tip = t < 0.7f ? 1f : Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((t - 0.7f) / 0.3f, 2f)));
                 float half = width / 2f * Mathf.Max(0.08f, tip);
-                profiles.Add(IronProfile(width / 2f - half, width / 2f + half, 0f));
+                // the inner face goes down into the hole on the band and fades out along the ear (no step where they meet)
+                float drop = IronDrop * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.6f)));
+                profiles.Add(IronProfile(width / 2f - half, width / 2f + half, drop));
             }
 
-            for (int j = n; j >= 1; j--) EarPoint(arc[0], u, j / (float)n);
+            for (int j = n; j >= 1; j--) EarPoint(arc[0], dir1, normals[0], j / (float)n);
             for (int i = 0; i < arc.Length; i++)
             {
                 path.Add(arc[i]);
@@ -541,7 +569,7 @@ namespace PocketHex.Gameplay
                 profiles.Add(IronProfile(0f, width, IronDrop));
             }
 
-            for (int j = 1; j <= n; j++) EarPoint(arc[arc.Length - 1], -u, j / (float)n);
+            for (int j = 1; j <= n; j++) EarPoint(arc[arc.Length - 1], dir2, normals[arc.Length - 1], j / (float)n);
             Loft(mb, 1, path.ToArray(), nrm.ToArray(), profiles.ToArray(), width / 2f);
         }
 
@@ -765,12 +793,22 @@ namespace PocketHex.Gameplay
                 for (int i = 0; i < submeshes; i++) _tris[i] = new List<int>();
             }
 
+            /// <summary>
+            /// A unit vector — Vector3.normalized returns zero for vectors shorter than 1e-5, and the cross products of the
+            /// iron's millimetre faces are that short: those vertices got a zero normal and rendered black.
+            /// </summary>
+            private static Vector3 Unit(Vector3 v)
+            {
+                double x = v.x, y = v.y, z = v.z, len = System.Math.Sqrt(x * x + y * y + z * z);
+                return len > 1e-20 ? new Vector3((float)(x / len), (float)(y / len), (float)(z / len)) : Vector3.up;
+            }
+
             public void Tri(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 facing)
             {
                 var n = Vector3.Cross(b - a, c - a);
                 if (n.sqrMagnitude < 1e-14f) return;
                 if (Vector3.Dot(n, facing) < 0f) (b, c) = (c, b);
-                n = Vector3.Cross(b - a, c - a).normalized;
+                n = Unit(Vector3.Cross(b - a, c - a));
                 int i = _verts.Count;
                 _verts.Add(a); _verts.Add(b); _verts.Add(c);
                 _norms.Add(n); _norms.Add(n); _norms.Add(n);
@@ -809,7 +847,7 @@ namespace PocketHex.Gameplay
                         T(a, c, d, facing);
                     }
 
-                for (int k = 0; k < acc.Length; k++) _norms[start + k] = acc[k].sqrMagnitude > 0f ? acc[k].normalized : Vector3.up;
+                for (int k = 0; k < acc.Length; k++) _norms[start + k] = acc[k].sqrMagnitude > 0f ? Unit(acc[k]) : Vector3.up;
             }
 
             /// <summary>Close an open end of a swept part with its profile (a fan from the middle).</summary>
@@ -879,7 +917,23 @@ namespace PocketHex.Gameplay
                     break;
                 }
 
-                if (!clipped) break; // degenerate — stop rather than loop
+                if (clipped) continue;
+                // no clean ear (points in a line, or a sliver): drop a point lying on the line of its neighbours, else clip the
+                // most convex corner anyway — a missing triangle shows as a hole in the wood
+                int drop = -1, best = -1;
+                float bestCross = float.MinValue;
+                for (int i = 0; i < idx.Count; i++)
+                {
+                    Vector2 a = poly[idx[(i + idx.Count - 1) % idx.Count]], b = poly[idx[i]], c = poly[idx[(i + 1) % idx.Count]];
+                    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    if (Mathf.Abs(cross) < 1e-9f) { drop = i; break; }
+                    if (cross > bestCross) { bestCross = cross; best = i; }
+                }
+
+                if (drop >= 0) { idx.RemoveAt(drop); continue; }
+                if (best < 0) break;
+                result.Add((idx[(best + idx.Count - 1) % idx.Count], idx[best], idx[(best + 1) % idx.Count]));
+                idx.RemoveAt(best);
             }
 
             if (idx.Count == 3) result.Add((idx[0], idx[1], idx[2]));

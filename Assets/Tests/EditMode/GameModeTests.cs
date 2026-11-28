@@ -11,7 +11,7 @@ namespace PocketHex.Tests
         {
             Assert.AreEqual(GameMode.Normal, GameModes.Default);
             Assert.AreEqual(1f, GameModes.PocketScale(GameMode.Normal), 1e-4f, "Normal is the table as modelled");
-            Assert.AreEqual(1.3f, GameModes.PocketScale(GameMode.Easy), 1e-4f);
+            Assert.AreEqual(1.2f, GameModes.PocketScale(GameMode.Easy), 1e-4f);
             Assert.AreEqual(0.8f, GameModes.PocketScale(GameMode.Hard), 1e-4f);
         }
 

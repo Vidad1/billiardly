@@ -220,7 +220,14 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ pocket size (Big / Tiny Pockets)
 
-        private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = 1f;
+        private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = -1f; // −1: the first frame always fits the model
+
+        /// <summary>The side pocket mouth the table model was built with (Art/Blender/PocketHex.blend): the model's
+        /// cushions are moved from there to wherever the settings and the cards put the jaws (the settings' side mouth is
+        /// now as narrow as a corner's).</summary>
+        public const float ModelSideMouth = 0.125f;
+
+        private TableSettings _modelSpec;
 
         // the table model's own parts: cushions (stretched along their length) and pocket cups (scaled)
         private struct ModelPart
@@ -237,6 +244,13 @@ namespace PocketHex.Gameplay
         private ModelPart[] _parts;
 
         public void SetPocketScale(float scale) => _pocketTarget = scale > 0f ? scale : 1f;
+
+        /// <summary>The pocket size at once, without the card's growing animation (the room and the menu show the game mode).</summary>
+        public void SetPocketScaleNow(float scale)
+        {
+            _pocketTarget = _pocketShown = scale > 0f ? scale : 1f;
+            _pocketApplied = -1f;
+        }
 
         /// <summary>
         /// Big / Tiny Pockets on the table model itself: the cushion ends smoothly grow into the mouths or pull back
@@ -256,7 +270,13 @@ namespace PocketHex.Gameplay
             if (_parts.Length == 0) return;
 
             var spec = _table.Table;
-            var normal = TableColliders.Cushions(spec, 1f);
+            if (_modelSpec == null)
+            {
+                _modelSpec = Instantiate(spec);
+                _modelSpec.sidePocketMouth = ModelSideMouth;
+            }
+
+            var normal = TableColliders.Cushions(_modelSpec, 1f);
             var now = TableColliders.Cushions(spec, _pocketShown);
             float grow = Mathf.Max(1f, _pocketShown);
             foreach (var part in _parts)
@@ -398,6 +418,7 @@ namespace PocketHex.Gameplay
 
         private void OnDestroy()
         {
+            if (_modelSpec != null) Destroy(_modelSpec);
             if (!_fogSaved) return;
             RenderSettings.fog = _roomFog;
             RenderSettings.fogMode = _roomFogMode;

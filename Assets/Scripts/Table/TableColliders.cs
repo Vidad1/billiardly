@@ -63,14 +63,65 @@ namespace PocketHex.Table
         public static void Resize(Transform root, TableSettings s, float scale)
         {
             if (root == null) return;
+            BoxCollider sample = null;
             foreach (var (name, center, size) in Cushions(s, scale))
             {
                 var t = root.Find(name);
                 if (t == null) continue;
                 t.localPosition = center;
                 var box = t.GetComponent<BoxCollider>();
-                if (box != null) box.size = size;
+                if (box != null) { box.size = size; sample = box; }
             }
+
+            // the corner jaws: angled like the cushions' ends on the table (made here if the prefab has none yet)
+            foreach (var (name, center, size, yaw) in Jaws(s, scale))
+            {
+                var t = root.Find(name);
+                if (t == null)
+                {
+                    if (sample == null) continue;
+                    var go = new GameObject(name);
+                    go.layer = sample.gameObject.layer;
+                    t = go.transform;
+                    t.SetParent(root, false);
+                    var nb = go.AddComponent<BoxCollider>();
+                    nb.sharedMaterial = sample.sharedMaterial;
+                }
+
+                t.localPosition = center;
+                t.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                t.GetComponent<BoxCollider>().size = size;
+            }
+        }
+
+        /// <summary>
+        /// The corner pockets' jaws (name, center, size, yaw in degrees, in the table's space): a thin box behind each
+        /// corner jaw whose face runs from the jaw straight into the pocket at 45° — the cushion boxes alone end square,
+        /// so a ball rolling into a corner went through the angled end drawn on the table.
+        /// </summary>
+        public static (string name, Vector3 center, Vector3 size, float yaw)[] Jaws(TableSettings s, float scale)
+        {
+            float hx = s.HalfLength, hz = s.HalfWidth, cut = s.cornerPocketCut * scale, y = s.ballRadius;
+            const float length = 0.08f, thick = 0.03f, h = 0.1f;
+            var list = new System.Collections.Generic.List<(string, Vector3, Vector3, float)>();
+            int i = 0;
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
+            {
+                var kk = new Vector2(sx, sz).normalized; // into the pocket
+                float yaw = -Mathf.Atan2(kk.y, kk.x) * Mathf.Rad2Deg; // the box's local X along kk
+                // the long cushion's jaw (its box is on the long side of the line) and the short cushion's
+                foreach (var (jaw, side) in new[]
+                         {
+                             (new Vector2(sx * (hx - cut), sz * hz), new Vector2(-sx, sz).normalized),
+                             (new Vector2(sx * hx, sz * (hz - cut)), new Vector2(sx, -sz).normalized),
+                         })
+                {
+                    var c = jaw + kk * (length / 2f) + side * (thick / 2f);
+                    list.Add(($"Jaw_{i++}", new Vector3(c.x, y, c.y), new Vector3(length, h, thick), yaw));
+                }
+            }
+
+            return list.ToArray();
         }
 
         private static void Box(Transform parent, string name, Vector3 center, Vector3 size)

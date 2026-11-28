@@ -138,6 +138,9 @@ namespace PocketHex.Gameplay
         private void Start()
         {
             PocketTrim.For(table); // the wood, irons and leather around the pockets (also in the room, before any match)
+            // the pockets are the game mode's size already in the room, not only once the match starts
+            _fx = gameObject.AddComponent<PocketFx>();
+            _fx.Init(table);
             _roster = GameSession.Instance != null && GameSession.Instance.Roster.Count > 0
                 ? GameSession.Instance.Roster
                 : DefaultRoster();
@@ -175,6 +178,8 @@ namespace PocketHex.Gameplay
                 _tutorial.Init(this);
             }
 
+            _fx.SetPocketScaleNow(PocketScale(1f)); // the game mode (the tutorial: its own size) — before anyone walks to the table
+
             if (characterPrefab != null)
             {
                 // the room first: walk around, customize, play roulette; the match starts after Ready at the table
@@ -207,8 +212,12 @@ namespace PocketHex.Gameplay
             _match = new MatchState(_roster, _rules, order: order);
             if (Online && !Replica)
                 NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, 0)), 1, _match.Current.Id.Value);
-            _fx = gameObject.AddComponent<PocketFx>();
-            _fx.Init(table);
+            if (_fx == null)
+            {
+                _fx = gameObject.AddComponent<PocketFx>();
+                _fx.Init(table);
+            }
+
             _cards = gameObject.AddComponent<CardController>();
             _cards.Init(this, _rules, _rng, _fx, _seed);
             if (_roster.TeamMode) _cards.Cards.TeamOf = id => _roster.Find(id)?.Team ?? -1; // allies: buffs yes, debuffs no
