@@ -32,8 +32,7 @@ namespace PocketHex.Gameplay
         private float _top, _bottom;            // the rail's top and bottom (world y)
         private float _ox, _oz, _ix, _iz;       // the rail's outer and inner (cushion back) half-sizes
         private Material _wood, _brass, _pit, _cloth;
-        private Material _cushionCloth;
-        private float _cushionTop;
+        private readonly List<Mesh> _recut = new List<Mesh>();
         private float _cx, _cz;                 // the cloth's half-sizes (it runs a little under the cushions)
         private float _ax, _az, _apronTop;      // the apron's inner half-sizes and top (the pockets' pits stay inside it)
         private readonly MeshFilter[] _filters = new MeshFilter[6];
@@ -70,8 +69,7 @@ namespace PocketHex.Gameplay
 
             _cushions = list.ToArray();
             if (rails == null || _cushions.Length == 0 || cloth == null) return false;
-            _cushionCloth = _cushions[0].sharedMaterial;
-            _cushionTop = _cushions[0].bounds.max.y;
+            RecutCornerJaws();
 
             // the model's cloth has round holes of one size with a flat black cup under each («black paint»): both are replaced —
             // the cloth top is built here with the holes cut for the pockets as they are now, and every hole is a real pit
@@ -121,6 +119,82 @@ namespace PocketHex.Gameplay
             go.AddComponent<MeshRenderer>().sharedMaterial = _cloth;
             _clothTop.sharedMesh = new Mesh { name = "ClothTop" };
             return true;
+        }
+
+        /// <summary>
+        /// The corner pockets' jaws in the model open up toward the rail (the cushion's end slants away from the pocket),
+        /// so the pocket's straight wall and the cushion's end didn't make one line. Each such end is re-cut on a copy of
+        /// the cushion's mesh: every vertex of the end slides along the cushion onto the line through the nose that runs
+        /// straight into the pocket — the end becomes one flat face in line with the pocket's wall (the nose's profile stays).
+        /// Visual only: the ball still bounces off the colliders as before.
+        /// </summary>
+        private void RecutCornerJaws()
+        {
+            var centers = TableColliders.PocketCenters(_table.Table);
+            foreach (var c in _cushions)
+            {
+                var mf = c.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                var tr = c.transform;
+                var verts = mf.sharedMesh.vertices;
+                var pts = new Vector2[verts.Length];
+                var ys = new float[verts.Length];
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var w = tr.TransformPoint(verts[i]);
+                    pts[i] = _table.ToTable(w);
+                    ys[i] = w.y;
+                }
+
+                bool alongX = c.bounds.size.x > c.bounds.size.z;
+                float Along(Vector2 q) => alongX ? q.x : q.y;
+                float Across(Vector2 q) => Mathf.Abs(alongX ? q.y : q.x);
+                float lo = float.MaxValue, hi = float.MinValue;
+                foreach (var q in pts) { lo = Mathf.Min(lo, Along(q)); hi = Mathf.Max(hi, Along(q)); }
+                bool changed = false;
+                foreach (int sgn in new[] { -1, 1 })
+                {
+                    float end = sgn > 0 ? hi : lo;
+                    var ids = new List<int>();
+                    for (int i = 0; i < pts.Length; i++)
+                        if (Mathf.Abs(Along(pts[i]) - end) < 0.05f) ids.Add(i);
+                    if (ids.Count == 0) continue;
+                    var at = pts[ids[0]];
+                    var center = centers[0];
+                    foreach (var pc in centers)
+                        if ((pc - at).sqrMagnitude < (center - at).sqrMagnitude) center = pc;
+                    if (Mathf.Abs(center.x) < 0.01f) continue; // a side pocket: its jaws close in already
+                    var kk = new Vector2(Mathf.Sign(center.x), Mathf.Sign(center.y)).normalized; // into the pocket
+                    int nose = ids[0], back = ids[0];
+                    foreach (int i in ids)
+                    {
+                        if (Across(pts[i]) < Across(pts[nose]) - 1e-5f) nose = i;
+                        if (Across(pts[i]) > Across(pts[back]) + 1e-5f) back = i;
+                    }
+
+                    float AxisDist(Vector2 q) => Mathf.Abs((q - center).x * kk.y - (q - center).y * kk.x);
+                    if (AxisDist(pts[back]) <= AxisDist(pts[nose]) + 0.001f) continue; // already closing in
+                    var n = pts[nose];
+                    foreach (int i in ids)
+                    {
+                        if (alongX) pts[i].x = n.x + kk.x * ((pts[i].y - n.y) / kk.y);
+                        else pts[i].y = n.y + kk.y * ((pts[i].x - n.x) / kk.x);
+                    }
+
+                    changed = true;
+                }
+
+                if (!changed) continue;
+                var mesh = Instantiate(mf.sharedMesh);
+                mesh.name = mf.sharedMesh.name + " (recut)";
+                for (int i = 0; i < verts.Length; i++)
+                    verts[i] = tr.InverseTransformPoint(_table.ToWorld(pts[i], 0f) + Vector3.up * (ys[i] - _table.transform.position.y));
+                mesh.vertices = verts;
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                mf.sharedMesh = mesh;
+                _recut.Add(mesh);
+            }
         }
 
         // ------------------------------------------------------------------ the cushion ends
@@ -357,8 +431,6 @@ namespace PocketHex.Gameplay
             var mb = new MeshBuild();
             BuildWood(mb, side, e1, e2, arc, u);
             BuildIron(mb, arc, normals, width, -kk, u);
-            if (open1) Wedge(mb, nose1, e1.Back, t1, u);
-            if (open2) Wedge(mb, nose2, e2.Back, t2, -u);
             BuildPit(mb, mouth, path1, path2, arc);
             Apply(index, mb);
 
@@ -417,7 +489,10 @@ namespace PocketHex.Gameplay
                 if (e.sqrMagnitude < 1e-10f) continue;
                 var outward = new Vector2(e.y, -e.x); // counter-clockwise polygon: outside is on the right
                 var wn = World(p0 + outward, 0f) - World(p0, 0f);
-                mb.Quad(0, World(p0, _top), World(p1, _top), World(p1, _bottom), World(p0, _bottom), wn);
+                // the short face from a cushion's back corner to the iron (when Big Pockets stretches a cushion its end
+                // leaves the wall a little) is inside the hole: black like the rest of it
+                bool inHole = (p0 == e1.Back && p1 == arc[0]) || (p0 == arc[arc.Length - 1] && p1 == e2.Back);
+                mb.Quad(inHole ? 2 : 0, World(p0, _top), World(p1, _top), World(p1, _bottom), World(p0, _bottom), wn);
             }
         }
 
@@ -477,17 +552,6 @@ namespace PocketHex.Gameplay
             return foot + d * ((_cz - foot.y) / Mathf.Max(1e-4f, d.y));
         }
 
-        /// <summary>
-        /// The green wedge behind a jaw that opens up toward the rail: a prism on the triangle nose (on the wall) – the
-        /// cushion's back corner – the wall at the rail's edge, as high as the cushion; its inner face continues the wall.
-        /// </summary>
-        private void Wedge(MeshBuild mb, Vector2 nose, Vector2 back, Vector2 wallAtBack, Vector2 outward)
-        {
-            float h = _cushionTop - 0.0008f; // a hair under the cushion's top: two surfaces at one height flicker
-            mb.Tri(4, World(nose, h), World(back, h), World(wallAtBack, h), Vector3.up);
-            var inward = World(-outward, 0f) - World(Vector2.zero, 0f);
-            mb.Quad(4, World(nose, _bottom), World(wallAtBack, _bottom), World(wallAtBack, h), World(nose, h), inward);
-        }
 
         /// <summary>
         /// The edge of the hole across the mouth: from each side, set back by <paramref name="setBack"/> from where the
@@ -667,7 +731,7 @@ namespace PocketHex.Gameplay
                 go.transform.SetParent(_table.transform, false);
                 _filters[index] = go.AddComponent<MeshFilter>();
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterials = new[] { _wood, _brass, _pit, _pit, _cushionCloth }; // the inside of the hole is black
+                mr.sharedMaterials = new[] { _wood, _brass, _pit, _pit }; // the inside of the hole is black
                 go.layer = _table.gameObject.layer;
                 _filters[index].sharedMesh = new Mesh { name = "PocketTrim_" + index };
             }
@@ -683,6 +747,7 @@ namespace PocketHex.Gameplay
             if (_pit != null) Destroy(_pit);
             if (_clothTop != null && _clothTop.sharedMesh != null) Destroy(_clothTop.sharedMesh);
             if (_apronMesh != null) Destroy(_apronMesh);
+            foreach (var m in _recut) if (m != null) Destroy(m);
         }
 
         // ------------------------------------------------------------------ mesh helpers
@@ -694,7 +759,7 @@ namespace PocketHex.Gameplay
             private readonly List<Vector3> _norms = new List<Vector3>();
             private readonly List<int>[] _tris;
 
-            public MeshBuild(int submeshes = 5)
+            public MeshBuild(int submeshes = 4)
             {
                 _tris = new List<int>[submeshes];
                 for (int i = 0; i < submeshes; i++) _tris[i] = new List<int>();
