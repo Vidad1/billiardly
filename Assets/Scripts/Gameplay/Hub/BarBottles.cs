@@ -18,6 +18,8 @@ namespace PocketHex.Gameplay
     ///    (walls, furniture, other players); the shards disappear after 5 s.
     /// With a bottle in the hand the player can't use anything else — only sit down (HubController filters the targets).
     /// Online the others see the bottle in that player's hand, the drinking and the same throw.
+    /// PhysX is stepped by the pool table (manual simulation); on a client the host moves the balls and the table doesn't
+    /// step, so while bottles or shards fly this class steps PhysX itself, with the balls held still.
     /// </summary>
     public sealed class BarBottles : MonoBehaviour
     {
@@ -61,6 +63,39 @@ namespace PocketHex.Gameplay
             public Vector3 Pos, Scale, WorldScale;
             public float Height;
             public Quaternion Rot;
+        }
+
+        /// <summary>Thrown bottles and shards alive now (they need PhysX to move).</summary>
+        internal static int LiveGlass;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => LiveGlass = 0; // the editor keeps statics between Play runs
+
+        private readonly List<Rigidbody> _frozen = new List<Rigidbody>();
+
+        /// <summary>
+        /// On a client nothing steps PhysX (the table is moved by the host's positions), so a thrown bottle would hang
+        /// in the air: step it here while glass flies, the balls made kinematic for the step so they don't move.
+        /// </summary>
+        private void FixedUpdate()
+        {
+            if (LiveGlass <= 0 || Physics.simulationMode != SimulationMode.Script) return;
+            var tables = FindObjectsByType<PocketHex.Simulation.TablePhysics>();
+            foreach (var t in tables)
+                if (t.AutoStep) return; // the table steps PhysX itself (offline, the host)
+
+            _frozen.Clear();
+            foreach (var t in tables)
+                foreach (var rb in t.GetComponentsInChildren<Rigidbody>())
+                    if (!rb.isKinematic)
+                    {
+                        rb.isKinematic = true;
+                        _frozen.Add(rb);
+                    }
+
+            Physics.Simulate(Time.fixedDeltaTime);
+            foreach (var rb in _frozen)
+                if (rb != null) rb.isKinematic = false;
         }
 
         private readonly List<Spot> _spots = new List<Spot>();
@@ -336,6 +371,8 @@ namespace PocketHex.Gameplay
         private float _born;
         private bool _broken;
 
+        private void OnEnable() => BarBottles.LiveGlass++;
+        private void OnDisable() => BarBottles.LiveGlass--;
         private void Start() => _born = Time.time;
 
         private void Update()
@@ -480,6 +517,9 @@ namespace PocketHex.Gameplay
     {
         private float _born;
         private Vector3 _scale;
+
+        private void OnEnable() => BarBottles.LiveGlass++;
+        private void OnDisable() => BarBottles.LiveGlass--;
 
         private void Start()
         {
