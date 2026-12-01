@@ -71,6 +71,41 @@ namespace PocketHex.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => LiveGlass = 0; // the editor keeps statics between Play runs
 
+        // ------------------------------------------------------------------ testing without a screen
+        // -bl-trace: log every bottle's flight (launch, where it is 0.5 s later, where and how it broke).
+        // -bl-bottles: a copy of the game takes a bottle, drinks it and throws it, again and again (a guest for network tests).
+
+        public static bool TraceOn = Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-trace") >= 0;
+        private static readonly bool AutoThrow = Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-bottles") >= 0;
+        private float _nextAuto = 8f;
+
+        internal static void Trace(string text)
+        {
+            if (TraceOn) Debug.Log("[Bottle-trace] " + text);
+        }
+
+        private void Update()
+        {
+            if (!AutoThrow || _drinking || Time.timeSinceLevelLoad < _nextAuto) return;
+            if (!Holding)
+            {
+                for (int k = 0; k < _spots.Count; k++)
+                    if (Available(k)) { Take(k); break; }
+            }
+            else if (_full) StartCoroutine(DrinkRoutine());
+            else
+            {
+                Throw();
+                _nextAuto = Time.timeSinceLevelLoad + 8f;
+            }
+        }
+
+        private static IEnumerator TraceFlight(Transform t, Vector3 from)
+        {
+            yield return new WaitForSeconds(0.5f);
+            if (t != null) Trace($"0.5 s later at {t.position:F2} (moved {(t.position - from).magnitude:F2} m)");
+        }
+
         private readonly List<Rigidbody> _frozen = new List<Rigidbody>();
 
         /// <summary>
@@ -358,6 +393,8 @@ namespace PocketHex.Gameplay
             rb.linearVelocity = Vector3.ClampMagnitude(vel, MaxThrowSpeed);
             rb.angularVelocity = spin;
             go.AddComponent<ThrownBottle>();
+            Trace($"launch bottle {k} at {pos:F2}, speed {vel.magnitude:F1}");
+            if (TraceOn) StartCoroutine(TraceFlight(go.transform, pos));
         }
     }
 
@@ -378,6 +415,7 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             if (_broken || Time.time - _born <= 4f) return;
+            BarBottles.Trace("no hit in 4 s — broken by the timer");
             Break(transform.position, Vector3.zero);
         }
 
@@ -468,6 +506,7 @@ namespace PocketHex.Gameplay
         private void Break(Vector3 at, Vector3 hit, bool shards = true)
         {
             _broken = true;
+            BarBottles.Trace($"broke at {at:F2} after {Time.time - _born:F2} s{(shards ? "" : " (on the pool table)")}");
             if (!shards)
             {
                 Sfx.Play(SoundId.GlassBreak, at);

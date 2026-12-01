@@ -295,9 +295,9 @@ namespace PocketHex.Gameplay
             _remotes.TryGetValue(slot, out var who);
             switch (kind)
             {
-                case 1: _bottles.RemoteTake(slot, bottle, who != null ? who.transform : null); break;
+                case 1: BarBottles.Trace($"slot {slot} took bottle {bottle}"); _bottles.RemoteTake(slot, bottle, who != null ? who.transform : null); break;
                 case 2: if (who != null) { who.Avatar.HandToMouth(1.8f); _bottles.RemoteDrink(slot, who.Avatar.MouthPosition); } break;
-                default: _bottles.RemoteThrow(slot, bottle, pos, vel, spin, who != null ? who.GetComponent<Collider>() : null); break;
+                default: BarBottles.Trace($"slot {slot} threw bottle {bottle}"); _bottles.RemoteThrow(slot, bottle, pos, vel, spin, who != null ? who.GetComponent<Collider>() : null); break;
             }
         }
 
