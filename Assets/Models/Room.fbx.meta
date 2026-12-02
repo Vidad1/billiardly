@@ -132,6 +132,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: DiceBody
+    second: {fileID: 2100000, guid: 2d195c51e5c2d4954a05da76b7b9aecd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DicePip
+    second: {fileID: 2100000, guid: 7a6c07e2c79584e0ea36c7a8b0b973c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Eye
     second: {fileID: 2100000, guid: 5c5c57b1500be4b69a1c412b42d6d4c3, type: 2}
   - first:

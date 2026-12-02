@@ -50,8 +50,11 @@ namespace PocketHex.Gameplay
         private int _roundNumber;
         private readonly List<RoundBet> _roundBets = new List<RoundBet>();
 
-        /// <summary>A message for the player (the spin result).</summary>
+        /// <summary>A message for the player (not enough money, a friend's bet).</summary>
         public event Action<string, Color> Announce;
+
+        /// <summary>The spin's results, one line per player (ours first): won — green, lost — red.</summary>
+        public event Action<(string text, Color color)[]> AnnounceLines;
 
         /// <summary>
         /// The player at this computer bet: color, bet, number drawn, joins (true — into a round already open, the number is
@@ -110,14 +113,14 @@ namespace PocketHex.Gameplay
             if (_spinning || _wheel == null)
             {
                 int win = RouletteRules.Payout(color, amount, number);
-                Announce?.Invoke(ResultText(who, color, amount, win), Color.white);
+                AnnounceLines?.Invoke(new[] { (ResultText(who, color, amount, win), ResultColor(win)) });
                 return;
             }
 
             if (!_roundOpen) OpenRound(number);
             else if (!joins) _roundNumber = Combine(_roundNumber, number);
             _roundBets.Add(new RoundBet { Who = who, Color = color, Amount = amount });
-            Announce?.Invoke($"{who} bets ${amount:N0} on {color.ToString().ToUpperInvariant()} — spin in {Mathf.CeilToInt(SecondsLeft)}…", new Color(1f, 0.85f, 0.35f));
+            Announce?.Invoke($"{who} bets ${amount:N0} on {color.ToString().ToUpperInvariant()}", new Color(1f, 0.85f, 0.35f));
         }
 
         private float SecondsLeft => Mathf.Max(0f, _roundStart - Time.time);
@@ -129,6 +132,8 @@ namespace PocketHex.Gameplay
             _roundNumber = number;
             _roundBets.Clear();
         }
+
+        private static Color ResultColor(int win) => win > 0 ? PocketHex.UI.Gui.GoodText : PocketHex.UI.Gui.BadText;
 
         private static string ResultText(string who, RouletteColor color, int amount, int win)
         {
@@ -347,8 +352,8 @@ namespace PocketHex.Gameplay
             if (_screen == null) return;
             if (_roundOpen)
             {
-                // the round is open: the countdown, everyone can still bet
-                SetScreen($"SPIN IN {Mathf.CeilToInt(SecondsLeft)}");
+                // the round is open: the countdown (just the seconds), everyone can still bet
+                SetScreen(Mathf.CeilToInt(SecondsLeft).ToString());
                 _screen.color = new Color(1f, 0.85f, 0.35f);
                 return;
             }
@@ -403,7 +408,6 @@ namespace PocketHex.Gameplay
                 // a round is open (a friend's bet or our own): this bet joins the same spin
                 _roundBets.Add(mine);
                 Spun?.Invoke(bet, amount, _roundNumber, true);
-                Announce?.Invoke($"Bet ${_bet:N0} on {bet.ToString().ToUpperInvariant()} — spin in {Mathf.CeilToInt(SecondsLeft)}…", new Color(1f, 0.85f, 0.35f));
                 return;
             }
 
@@ -414,7 +418,6 @@ namespace PocketHex.Gameplay
             {
                 OpenRound(number);
                 _roundBets.Add(mine);
-                Announce?.Invoke($"Bets are open — spin in {Mathf.CeilToInt(BetWindowSeconds)} s", new Color(1f, 0.85f, 0.35f));
                 UpdateScreen();
                 return;
             }
@@ -499,16 +502,15 @@ namespace PocketHex.Gameplay
             // no pocket number: only how much was won or lost; our own bets first (the screen shows our total)
             int myWin = 0, myBet = 0, myCount = 0;
             bool mine = false;
-            var texts = new List<string>();
+            var lines = new List<(string, Color)>();
             foreach (var b in bets)
             {
                 int win = RouletteRules.Payout(b.Color, b.Amount, number);
                 if (b.Who == null) { mine = true; myWin += win; myBet += b.Amount; myCount++; }
-                else texts.Add(ResultText(b.Who, b.Color, b.Amount, win));
+                else lines.Add((ResultText(b.Who, b.Color, b.Amount, win), ResultColor(win)));
             }
 
             string screen;
-            Color color = Color.white;
             if (mine)
             {
                 if (myWin > 0)
@@ -518,8 +520,7 @@ namespace PocketHex.Gameplay
                 }
                 int net = myWin - myBet; // several bets on one spin: the net result
                 bool up = myWin > 0;
-                texts.Insert(0, up ? $"You won ${myWin:N0}!" : $"You lost ${myBet:N0}");
-                color = up ? PocketHex.UI.Gui.GoodText : PocketHex.UI.Gui.BadText;
+                lines.Insert(0, (up ? $"You won ${myWin:N0}!" : $"You lost ${myBet:N0}", ResultColor(myWin)));
                 Sfx.Play(up ? SoundId.Coins : SoundId.Lose);
                 screen = up ? $"+${myWin:N0}" : $"-${myBet:N0}";
                 if (myCount > 1) screen = net >= 0 ? $"+${net:N0}" : $"-${-net:N0}";
@@ -532,7 +533,7 @@ namespace PocketHex.Gameplay
                 screen = win > 0 ? $"+${win:N0}" : $"-${b.Amount:N0}";
             }
 
-            if (texts.Count > 0) Announce?.Invoke(string.Join("  •  ", texts), color);
+            if (lines.Count > 0) AnnounceLines?.Invoke(lines.ToArray());
             _message = screen;
             _messageUntil = Time.time + 2f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));

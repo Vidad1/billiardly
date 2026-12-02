@@ -95,7 +95,7 @@ namespace PocketHex.Gameplay
             else if (_full) StartCoroutine(DrinkRoutine());
             else
             {
-                StartCoroutine(ThrowRoutine());
+                Throw();
                 _nextAuto = Time.timeSinceLevelLoad + 8f;
             }
         }
@@ -145,6 +145,7 @@ namespace PocketHex.Gameplay
 
         /// <summary>The local player took bottle k / drank it / threw it (position, velocity, spin) — to send online.</summary>
         public event Action<int> Taken;
+        /// <summary>The player here starts drinking the bottle in the hand (sent at the start, so the others see it in time).</summary>
         public event Action Drunk;
         public event Action<int, Vector3, Vector3, Vector3> Thrown;
 
@@ -203,13 +204,14 @@ namespace PocketHex.Gameplay
             if (!Holding || _drinking) return;
             var mouse = Mouse.current;
             if (_full && mouse != null && mouse.leftButton.wasPressedThisFrame) StartCoroutine(DrinkRoutine());
-            else if (!_full && Controls.Pressed(Control.ThrowBottle)) StartCoroutine(ThrowRoutine()); // only an empty bottle can be thrown
+            else if (!_full && Controls.Pressed(Control.ThrowBottle)) Throw(); // only an empty bottle can be thrown
         }
 
         private IEnumerator DrinkRoutine()
         {
             _drinking = true;
             var t = _held;
+            Drunk?.Invoke(); // online the others start the same drinking now, not after it (they used to see it ~2 s late)
             yield return Move(t, HandPose, HandTilt, MouthPose, MouthTilt, 0.35f);
             if (t == null) yield break;
             Sfx.Play(SoundId.Drink, _cam.transform.position);
@@ -222,7 +224,6 @@ namespace PocketHex.Gameplay
             yield return Move(t, MouthPose, MouthTilt, HandPose, HandTilt, 0.35f);
             _full = false;
             _drinking = false;
-            Drunk?.Invoke();
         }
 
         private static IEnumerator Move(Transform t, Vector3 p0, Quaternion r0, Vector3 p1, Quaternion r1, float seconds)
@@ -238,23 +239,6 @@ namespace PocketHex.Gameplay
             if (t == null) yield break;
             t.localPosition = p1;
             t.localRotation = r1;
-        }
-
-        // the wind-up before a throw: the bottle goes back over the shoulder, neck forward — like the pause before drinking
-        private static readonly Vector3 WindUpPose = new Vector3(0.3f, -0.08f, 0.12f);
-        private static readonly Quaternion WindUpTilt = Quaternion.Euler(40f, 0f, -20f);
-        public const float WindUpSeconds = 0.35f;
-
-        /// <summary>Q: a short wind-up (the bottle drawn back), then the throw. Nothing else can be done meanwhile.</summary>
-        private IEnumerator ThrowRoutine()
-        {
-            _drinking = true;
-            var t = _held;
-            yield return Move(t, HandPose, HandTilt, WindUpPose, WindUpTilt, WindUpSeconds);
-            yield return new WaitForSeconds(0.08f);
-            _drinking = false;
-            if (t == null || _held != t) yield break;
-            Throw();
         }
 
         private void Throw()
@@ -286,8 +270,8 @@ namespace PocketHex.Gameplay
             var b = FindAnyObjectByType<BarBottles>();
             if (b == null || !b.Holding || b._drinking) return "no bottle in the hand";
             if (b._full) return "drink it first";
-            b.StartCoroutine(b.ThrowRoutine());
-            return "throwing";
+            b.Throw();
+            return "thrown";
         }
 
         /// <summary>Drop the bottle quietly (the match starts, the room closes).</summary>
