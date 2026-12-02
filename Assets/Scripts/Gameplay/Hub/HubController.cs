@@ -318,7 +318,7 @@ namespace PocketHex.Gameplay
                 // "seat" here is the packed spin (color, number, bet)
                 var (color, number, amount) = RouletteMachine.UnpackSpin(seat);
                 string who = _remotes.TryGetValue(slot, out var spinner) && !string.IsNullOrEmpty(spinner.Name) ? spinner.Name : "Someone";
-                _roulette?.PlayRemote(who, color, amount, number);
+                _roulette?.PlayRemote(who, color, amount, number, RouletteMachine.Joins(seat));
                 return;
             }
             if (!_remotes.TryGetValue(slot, out var r) || !r.HasPose || _dining == null) return;
@@ -440,9 +440,15 @@ namespace PocketHex.Gameplay
                 _roulette.Build(wheel, ball);
                 _roulette.Announce += (text, color) => Toast(text, color, 3f);
                 // network: everyone in the room sees our spin
-                _roulette.Spun += (color, amount, number) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount));
+                _roulette.IsOnline = () => Online; // online the first bet opens a short window for the others to join the spin
+                _roulette.Spun += (color, amount, number, joins) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount, joins));
                 _roulette.BetChanged += amount => { if (Online) _net.SendAct(HubAct.Bet, amount); }; // the others see our bet on their screen
             }
+
+            // a pair of big dice on a nail, on the front wall to the right of the roulette (Art/Blender/scripts/build_dice.py,
+            // in room coordinates — stands at the origin like the room model); decoration only, no collider
+            var dice = Resources.Load<GameObject>("Models/WallDice");
+            if (dice != null) _spawned.Add(Instantiate(dice, Vector3.zero, Quaternion.identity));
         }
 
         private static Transform FindByName(string n)

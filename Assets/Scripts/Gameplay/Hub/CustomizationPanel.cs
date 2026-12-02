@@ -11,7 +11,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// Customization window at the mirror (temporary IMGUI). Left — the character (a separate camera renders it into a texture),
-    /// right — the categories. ↑ / ↓ (or the move keys W / S) — category, ← / → (A / D) — item (tried on at once), Space — buy,
+    /// right — the categories. ↑ / ↓ (or the move keys W / S) — category, ← / → (A / D) — item (tried on at once), Space (rebindable) — buy,
     /// E or Esc — close (unbought items come off). The cue is shown next to the character.
     /// </summary>
     public sealed class CustomizationPanel : MonoBehaviour
@@ -138,7 +138,7 @@ namespace PocketHex.Gameplay
                 Step(dir);
                 Sfx.Play(SoundId.UiTick);
             }
-            if (kb.spaceKey.wasPressedThisFrame) Buy();
+            if (Controls.Pressed(Control.BuyItem)) Buy();
         }
 
         private void Step(int dir)
@@ -151,7 +151,7 @@ namespace PocketHex.Gameplay
             ApplyPreview(_tryOn);
         }
 
-        /// <summary>Space: buy the selected item (it stays in the try-on; SAVE puts it on).</summary>
+        /// <summary>The buy key (Space by default): buy the selected item (it stays in the try-on; SAVE puts it on).</summary>
         private void Buy()
         {
             var profile = ProfileStore.Current;
@@ -265,7 +265,7 @@ namespace PocketHex.Gameplay
             }
 
             var cur = _tryOn.Item(Slots[_slot].slot);
-            string action = profile.Owns(cur) ? "Owned" : $"Space — buy for ${cur.Price}";
+            string action = profile.Owns(cur) ? "Owned" : $"{Controls.Name(Control.BuyItem)} — buy for ${cur.Price}";
             float aw = w - 160f; // the action and status on the left, SAVE on the right
             // SAVE: 10 % smaller (140 × 45), centred in the free band between the list and the keys line at the bottom
             float bandTop = y, bandBottom = panel.yMax - 40f, by = (bandTop + bandBottom) / 2f - 22.5f;
@@ -279,7 +279,7 @@ namespace PocketHex.Gameplay
                 SaveClicked = true;
             }
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
-                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  Space — buy  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
+                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  {Controls.Name(Control.BuyItem)} — buy  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
         }
 
         private void OnDestroy()

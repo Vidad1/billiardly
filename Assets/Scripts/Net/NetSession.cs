@@ -26,7 +26,7 @@ namespace PocketHex.Net
     {
         Drink = 1,
         Eat = 2,
-        /// <summary>Spun the roulette: the number is RouletteMachine.PackSpin (color, number, bet).</summary>
+        /// <summary>Bet on the roulette: the number is RouletteMachine.PackSpin (color, number, bet, joins an open round).</summary>
         Roulette = 3,
         /// <summary>Changed the roulette bet: the number is the amount (the others see it on the console screen).</summary>
         Bet = 4,

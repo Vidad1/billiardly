@@ -159,8 +159,7 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
-            var kb = Keyboard.current;
-            bool space = (kb != null && kb.spaceKey.wasPressedThisFrame || _debugSpace) && !GameManager.Paused && !SettingsPanel.IsOpen;
+            bool space = (Controls.Pressed(Control.Continue) || _debugSpace) && !GameManager.Paused && !SettingsPanel.IsOpen;
             if (_step != Step.Done) _debugSpace = false; // the end screen reads it in LateUpdate
             else UpdateConfetti(Mathf.Min(0.05f, Time.unscaledDeltaTime));
             var hub = _game.Hub;
@@ -258,8 +257,7 @@ namespace PocketHex.Gameplay
         private void LateUpdate()
         {
             if (_step != Step.Done) return;
-            var kb = Keyboard.current;
-            if ((kb != null && kb.spaceKey.wasPressedThisFrame || _debugSpace) && Time.unscaledTime - _stepStarted > 0.5f)
+            if ((Controls.Pressed(Control.Continue) || _debugSpace) && Time.unscaledTime - _stepStarted > 0.5f)
             {
                 _debugSpace = false;
                 Finish();
@@ -317,7 +315,7 @@ namespace PocketHex.Gameplay
             {
                 case Step.Welcome:
                     return new Hint("Welcome to the club! This is the lobby — walk around and use anything you like.", null,
-                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Use"), ("SPACE", "Continue"));
+                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Use"), (K(Control.Continue), "Continue"));
                 case Step.GoToMirror:
                     return new Hint("Before your first game, make your character. The glowing candle marks the mirror.", null,
                         ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Customize"));
