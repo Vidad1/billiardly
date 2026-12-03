@@ -15,7 +15,7 @@ namespace PocketHex.Gameplay
 
         // build_room.py: DINING, ROULETTE, BAR_Y — the layout's anchors (Blender x, y)
         public const float DiningX = -3.55f, DiningY = 1.94f;
-        public const float RouletteX = 2.8f, RouletteY = 2.74f;
+        public const float RouletteX = 2.8f, RouletteY = 3.35f;
         public const float BarY0 = -3.14f, BarY1 = -0.14f;
 
         /// <summary>A Blender point (x, y) on the floor → Unity.</summary>

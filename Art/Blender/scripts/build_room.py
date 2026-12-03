@@ -636,7 +636,7 @@ def pendant(cx, cy, zb):
 POOL_LAMP_Z = 1.15                     # bottom of the shades above the cloth (cloth ≈ z 0)
 # the room's layout (Blender x, y) — also in Unity (HubLayout, RoomLighting): change both together
 DINING = (-3.55, 1.94)
-ROULETTE = (2.8, 2.74)
+ROULETTE = (2.8, 3.35)  # the back edge 0.29 m off the front wall
 BAR_Y = (-3.14, -0.14)
 PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, -1.64, 1.35), (ROULETTE[0], ROULETTE[1], 1.35)]
 
@@ -1086,7 +1086,7 @@ paddles_x(FX - 0.05, 1.65, FZ + 1.7)
 
 # front wall: shelves with balls; the dice right behind the roulette
 ball_shelves(-3.45, -1.25, FY)
-wall_dice(ROULETTE[0], FY, FZ + 1.86)
+wall_dice(ROULETTE[0], FY, FZ + 2.1)
 
 # corners and the ceiling with lamps
 corner_posts()
