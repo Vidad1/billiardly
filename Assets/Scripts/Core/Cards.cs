@@ -146,7 +146,7 @@ namespace PocketHex.Core
             T(CardId.DoublePoints, 6, turns: 1, oneShot: true, value: 2f),
             T(CardId.BlindAim, 5, turns: 1),
             T(CardId.WeakArm, 6, turns: 1, value: 0.5f),
-            T(CardId.ShakyHands, 6, turns: 1, oneShot: true, value: 2.5f),
+            T(CardId.ShakyHands, 6, turns: 1, value: 2.5f),
             T(CardId.HurryUp, 4, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 3f),
             T(CardId.SkipTurn, 8, turns: 0),
             T(CardId.BrickWall, 3, turns: 1),
@@ -155,10 +155,10 @@ namespace PocketHex.Core
             T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse for the turn
             T(CardId.BallInHand, 7, turns: 1, oneShot: true),
             T(CardId.Steal, 6, turns: 0),
-            T(CardId.Fog, 7, turns: 1, oneShot: true),
-            T(CardId.MouseInverse, 5, turns: 1, oneShot: true),
-            T(CardId.TinyPockets, 5, turns: 1, oneShot: true, value: 0.2f),
-            T(CardId.BadAngle, 6, turns: 1),
+            T(CardId.Fog, 7, turns: 1),
+            T(CardId.MouseInverse, 5, turns: 1),
+            T(CardId.TinyPockets, 5, turns: 1, value: 0.2f),
+            T(CardId.BadAngle, 6, turns: 1),                    // every debuff lasts the whole turn (none is one shot)
         };
 
         /// <summary>Draft weight from a 1–10 rating: the stronger the card, the rarer it is (3 → 1.125, 5 → 0.875, 8 → 0.5).</summary>
@@ -313,6 +313,7 @@ namespace PocketHex.Core
             if (effects == null) return m;
             var list = effects as ICollection<CardEffect> ?? effects.ToList();
             bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these four
+            bool big = false, tiny = false;
             foreach (var e in list)
             {
                 if (steady && Steadied(e.Card)) continue;
@@ -332,8 +333,8 @@ namespace PocketHex.Core
                     case CardId.HurryUp: m.TimeBonusSeconds -= HurryUpSeconds; break;
                     case CardId.BrickWall when e.Pocket >= 0: m.WallMask |= 1 << e.Pocket; break;
                     case CardId.Trajectory: m.Trajectory = true; break;
-                    case CardId.BigPockets: m.PocketScale *= 1f + CardCatalog.Get(CardId.BigPockets).Value; break;
-                    case CardId.TinyPockets: m.PocketScale *= Math.Max(0.5f, 1f - CardCatalog.Get(CardId.TinyPockets).Value); break;
+                    case CardId.BigPockets: big = true; break;
+                    case CardId.TinyPockets: tiny = true; break;
                     case CardId.BallInHand: m.BallInHand = true; break;
                     case CardId.Fog: m.Fog = true; break;
                     case CardId.MouseInverse: m.InvertAim = true; break;
@@ -342,6 +343,9 @@ namespace PocketHex.Core
             }
 
             if (blind && !longSight) m.AimLineScale = 0f; // Long Sight cancels Blind Aim
+            // Big and Tiny Pockets together cancel out: the pockets stay their normal size
+            if (big && !tiny) m.PocketScale *= 1f + CardCatalog.Get(CardId.BigPockets).Value;
+            if (tiny && !big) m.PocketScale *= Math.Max(0.5f, 1f - CardCatalog.Get(CardId.TinyPockets).Value);
             m.PowerScale = Math.Max(MinPowerScale, m.PowerScale);
             return m;
         }

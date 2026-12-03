@@ -41,7 +41,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.WeakArm).Turns);
-            Assert.IsTrue(CardCatalog.Get(CardId.ShakyHands).OneShot, "Shaky Hands lasts one shot");
+            Assert.IsFalse(CardCatalog.Get(CardId.ShakyHands).OneShot, "Shaky Hands lasts the whole turn");
             Assert.AreEqual(0, CardCatalog.Get(CardId.SkipTurn).Turns);
         }
 

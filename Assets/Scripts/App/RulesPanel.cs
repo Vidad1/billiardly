@@ -139,7 +139,7 @@ namespace PocketHex.App
                     "Cards with a limit stop appearing once they were dealt that many times in a match. " +
                     "Extra Time and Hurry Up cancel each other: one on a player who has the other removes it instead of adding up. " +
                     "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; " +
-                    "Big and Tiny Pockets cancel each other out a little."),
+                    "Big and Tiny Pockets cancel each other out: the pockets stay normal."),
                 ("SPECIAL CARDS",
                     "BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. " +
                     "BAD ANGLE — walls rise at the corners of the side where you stand: you can't walk past them and can only shoot with the cue on your side. " +

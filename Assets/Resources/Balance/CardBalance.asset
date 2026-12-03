@@ -81,7 +81,7 @@ MonoBehaviour:
     enabled: 1
     draftWeight: 0.75
     turns: 1
-    oneShot: 1
+    oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 2.5
@@ -162,7 +162,7 @@ MonoBehaviour:
     enabled: 1
     draftWeight: 0.625
     turns: 1
-    oneShot: 1
+    oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0
@@ -171,7 +171,7 @@ MonoBehaviour:
     enabled: 1
     draftWeight: 0.875
     turns: 1
-    oneShot: 1
+    oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0
@@ -180,7 +180,7 @@ MonoBehaviour:
     enabled: 1
     draftWeight: 0.875
     turns: 1
-    oneShot: 1
+    oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0.2

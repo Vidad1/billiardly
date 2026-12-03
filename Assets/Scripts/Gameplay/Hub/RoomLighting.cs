@@ -19,6 +19,7 @@ namespace PocketHex.Gameplay
         private static readonly Color Warm = new Color(1f, 0.86f, 0.64f);
         private static readonly Color Lantern = new Color(1f, 0.78f, 0.48f);
 
+        private const float PendantAngle = 140f;
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
         private static readonly Vector3[] Pendants =
         {
@@ -47,8 +48,15 @@ namespace PocketHex.Gameplay
                 l.shadowStrength = 0.75f;
             }
 
+            // pendants: a spotlight down from just under the bulb — the shade is opaque, so no light goes up to the ceiling,
+            // and the cone ends where the shade's rim cuts it off (from the bulb to the rim ≈ 70° off the vertical)
             foreach (var p in Pendants)
-                Add(root, "PendantLight", LightType.Point, HubLayout.B(p.x, p.y, p.z + 0.06f), 4.5f, 2.2f, Warm);
+            {
+                var l = Add(root, "PendantLight", LightType.Spot, HubLayout.B(p.x, p.y, p.z + 0.02f), 4.5f, 2.2f, Warm);
+                l.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                l.spotAngle = PendantAngle;
+                l.innerSpotAngle = 80f;
+            }
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
             foreach (float x in Lanterns)

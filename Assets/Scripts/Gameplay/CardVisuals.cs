@@ -65,7 +65,25 @@ namespace PocketHex.Gameplay
             return go;
         }
 
-        private static Texture2D _ray;
+        private static Texture2D _ray, _glowTex;
+
+        /// <summary>A glow strip: brightest along its middle line, fading out to both sides and softly at both ends.</summary>
+        private static Texture2D GlowTexture()
+        {
+            if (_glowTex != null) return _glowTex;
+            const int w = 32, h = 64;
+            _glowTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "FX_Glow" };
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float across = 1f - Mathf.Abs((x + 0.5f) / w * 2f - 1f);
+                float ends = Mathf.SmoothStep(0f, 1f, Mathf.Min((y + 0.5f) / h, 1f - (y + 0.5f) / h) * 12f);
+                _glowTex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Pow(across, 2.5f) * ends));
+            }
+
+            _glowTex.Apply();
+            return _glowTex;
+        }
 
         /// <summary>A soft streak: bright along the middle, fading to the sides and to the far end.</summary>
         private static Texture2D RayTexture()
@@ -86,7 +104,7 @@ namespace PocketHex.Gameplay
             return _ray;
         }
 
-        /// <summary>Double Points: golden rays radiating from the cue's shaft, slowly turning and pulsing.</summary>
+        /// <summary>Double Points: a golden glow along the whole cue — many short rays from the shaft, slowly turning and pulsing.</summary>
         public static GameObject CueRays(Transform model, float back)
         {
             var root = new GameObject("GoldRays");
@@ -95,47 +113,59 @@ namespace PocketHex.Gameplay
             var mat = Transparent(new Color(1f, 0.8f, 0.25f, 0.7f), additive: true);
             mat.SetTexture("_BaseMap", RayTexture());
             var rng = new System.Random(3);
-            const int count = 14;
+            // a soft glow round the whole shaft: crossed strips along it, bright on the shaft and fading out to the sides
+            var glow = Transparent(new Color(1f, 0.8f, 0.25f, 0.5f), additive: true);
+            glow.SetTexture("_BaseMap", GlowTexture());
+            for (int k = 0; k < 4; k++)
+                Part(PrimitiveType.Quad, root.transform, new Vector3(0f, 0f, back * 0.5f), new Vector3(0.075f, back * 1.02f, 1f), glow, "Glow",
+                    Quaternion.Euler(0f, 0f, k * 45f) * Quaternion.Euler(90f, 0f, 0f));
+            const int count = 44;
             for (int i = 0; i < count; i++)
             {
-                float z = Mathf.Lerp(back * 0.15f, back * 0.95f, (i + 0.5f) / count);
+                float z = Mathf.Lerp(back * 0.01f, back * 0.99f, (i + 0.5f) / count);
                 float around = i * 137.5f; // spread evenly around the shaft
-                float len = 0.12f + 0.12f * (float)rng.NextDouble();
+                float len = 0.02f + 0.02f * (float)rng.NextDouble();
                 var pivot = new GameObject("Ray").transform;
                 pivot.SetParent(root.transform, false);
                 pivot.localPosition = new Vector3(0f, 0f, z);
                 pivot.localRotation = Quaternion.Euler(0f, 0f, around);
                 // a quad lying across the shaft: its bottom edge at the shaft, pointing out (local +Y of the pivot)
-                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.01f, 0f), new Vector3(0.035f, len, 1f), mat, "RayA");
-                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.01f, 0f), new Vector3(0.035f, len, 1f), mat, "RayB",
+                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.006f, 0f), new Vector3(0.018f, len, 1f), mat, "RayA");
+                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.006f, 0f), new Vector3(0.018f, len, 1f), mat, "RayB",
                     Quaternion.Euler(0f, 90f, 0f));
             }
 
-            root.AddComponent<RaysSpin>().Init(mat);
+            root.AddComponent<RaysSpin>().Init(mat, glow);
             return root;
         }
 
         private sealed class RaysSpin : MonoBehaviour
         {
-            private Material _mat;
-            public void Init(Material mat) => _mat = mat;
+            private Material _mat, _glow;
+
+            public void Init(Material mat, Material glow)
+            {
+                _mat = mat;
+                _glow = glow;
+            }
 
             private void Update()
             {
                 transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 40f);
-                float pulse = 0.55f + 0.3f * Mathf.Sin(Time.time * 5f);
-                _mat.SetColor("_BaseColor", new Color(1.6f, 1.2f, 0.35f, pulse)); // HDR: bloom makes it shine
+                float pulse = 0.6f + 0.2f * Mathf.Sin(Time.time * 4f);
+                _mat.SetColor("_BaseColor", new Color(1.6f, 1.2f, 0.35f, pulse * 0.8f)); // HDR: bloom makes it shine
+                _glow.SetColor("_BaseColor", new Color(1.3f, 0.95f, 0.3f, 0.35f + 0.15f * Mathf.Sin(Time.time * 4f)));
             }
         }
     }
 
     /// <summary>
     /// The cards on the head above a cue (what the others see on that player):
-    ///  • Fog — a round cloud of fog around the head;
-    ///  • Blind Aim — a blindfold over the eyes;
+    ///  • Fog — the head inside a round cloud of fog;
+    ///  • Blind Aim — a red cloth blindfold over the eyes, knotted at the back;
     ///  • Weak Arm — the head smoothly shrinks and stretches up;
     ///  • Shaky Hands — the head trembles;
-    ///  • Steady Hands — sunglasses and a lit cigarette with a wisp of smoke, and none of the debuffs above show.
+    ///  • Steady Hands — a slightly bigger head in sunglasses with a lit cigarette and a wisp of smoke; none of the debuffs above show.
     /// Every effect fades in and out. Head local space: forward +Z, the head's center at (0, 0.18, 0.013), radius ≈ 0.17.
     /// </summary>
     public sealed class HeadCardFx : MonoBehaviour
@@ -194,15 +224,16 @@ namespace PocketHex.Gameplay
             // the avatar sets the head's pose in its Update (a slight sway); the cards go on top of it here, in LateUpdate
             // Weak Arm: smaller and longer (the neck stays where it is)
             float w = Mathf.SmoothStep(0f, 1f, _weak);
-            _head.localScale = Vector3.Scale(_restScale, Vector3.Lerp(Vector3.one, new Vector3(0.62f, 0.98f, 0.62f), w));
+            float proud = 1f + 0.12f * Mathf.SmoothStep(0f, 1f, _steady); // Steady Hands: a bigger head
+            _head.localScale = Vector3.Scale(_restScale, Vector3.Lerp(Vector3.one, new Vector3(0.62f, 0.98f, 0.62f), w)) * proud;
 
-            // Shaky Hands: a quick small tremble
+            // Shaky Hands: a small tremble
             if (_shaky > 0f)
             {
-                float t = Time.time * 22f;
+                float t = Time.time * 11f;
                 var jitter = new Vector3(Mathf.PerlinNoise(_seed, t) - 0.5f, Mathf.PerlinNoise(_seed + 7f, t) - 0.5f, Mathf.PerlinNoise(_seed + 13f, t) - 0.5f);
-                _head.localPosition += jitter * (0.05f * _shaky);
-                _head.localRotation *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(_seed + 21f, t) - 0.5f) * 14f * _shaky);
+                _head.localPosition += jitter * (0.04f * _shaky);
+                _head.localRotation *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(_seed + 21f, t) - 0.5f) * 11f * _shaky);
             }
 
             // the head is hidden (with its cue, or the camera is right at it): so is everything on it
@@ -216,6 +247,8 @@ namespace PocketHex.Gameplay
         private bool _shown = true;
 
         // ------------------------------------------------------------------ Fog
+
+        private const int Puffs = 26;
 
         private void UpdateFog()
         {
@@ -231,9 +264,9 @@ namespace PocketHex.Gameplay
                 _cloud.transform.SetParent(transform, false); // the root: the cloud doesn't shrink with Weak Arm
                 _cloud.layer = gameObject.layer;
                 _cloudMat = CardVisuals.Transparent(new Color(0.9f, 0.91f, 0.94f, 0f), additive: false);
-                for (int i = 0; i < 12; i++)
+                for (int i = 0; i < Puffs; i++)
                 {
-                    float s = 0.16f + 0.05f * (i % 3);
+                    float s = 0.17f + 0.04f * (i % 3);
                     _puffs.Add(CardVisuals.Part(PrimitiveType.Sphere, _cloud.transform, Vector3.zero, Vector3.one * s, _cloudMat, "Puff").transform);
                 }
             }
@@ -241,16 +274,17 @@ namespace PocketHex.Gameplay
             _cloud.SetActive(true);
             _cloud.transform.localPosition = _head.localPosition + Center;
             var c = _cloudMat.GetColor("_BaseColor");
-            c.a = 0.4f * _fog;
+            c.a = 0.3f * _fog;
             _cloudMat.SetColor("_BaseColor", c);
             float grow = Mathf.SmoothStep(0.3f, 1f, _fog);
             for (int i = 0; i < _puffs.Count; i++)
             {
-                // a ring of puffs around the head, slowly turning, rising and sinking
-                float a = i / (float)_puffs.Count * Mathf.PI * 2f + Time.time * 0.35f;
-                float r = (0.24f + 0.04f * Mathf.Sin(Time.time * 0.9f + i)) * grow;
-                float y = 0.09f * Mathf.Sin(Time.time * 0.7f + i * 1.7f) + (i % 2 == 0 ? 0.05f : -0.04f);
-                _puffs[i].localPosition = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                // puffs spread evenly over a ball around the head (a Fibonacci sphere, a little flattened), slowly turning and breathing
+                float y = 1f - 2f * (i + 0.5f) / _puffs.Count;
+                float ring = Mathf.Sqrt(1f - y * y);
+                float a = i * 2.39996f + Time.time * 0.3f;
+                float r = (0.21f + 0.03f * Mathf.Sin(Time.time * 0.9f + i)) * grow;
+                _puffs[i].localPosition = new Vector3(Mathf.Cos(a) * ring * r, y * r * 0.85f, Mathf.Sin(a) * ring * r);
             }
         }
 
@@ -269,15 +303,16 @@ namespace PocketHex.Gameplay
                 _blindfold = new GameObject("Blindfold");
                 _blindfold.transform.SetParent(_head, false);
                 _blindfold.layer = gameObject.layer;
-                var cloth = CardVisuals.Lit(new Color(0.13f, 0.15f, 0.24f), 0.1f);
-                // the band: a flat ring hugging the head at eye level
+                var cloth = CardVisuals.Lit(new Color(0.72f, 0.06f, 0.07f), 0.25f);
+                // the cloth: wide over the eyes, narrowing to a band at the back of the head
                 var band = CardVisuals.Part(PrimitiveType.Cylinder, _blindfold.transform, Vector3.zero, Vector3.one, cloth, "Band");
                 band.GetComponent<MeshFilter>().sharedMesh = Band();
-                CardVisuals.Part(PrimitiveType.Sphere, _blindfold.transform, new Vector3(0f, 0f, -0.163f), new Vector3(0.05f, 0.045f, 0.035f), cloth, "Knot");
-                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(-0.02f, -0.045f, -0.172f), new Vector3(0.022f, 0.08f, 0.006f), cloth, "TailL",
-                    Quaternion.Euler(-15f, 0f, -12f));
-                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(0.022f, -0.05f, -0.17f), new Vector3(0.022f, 0.09f, 0.006f), cloth, "TailR",
-                    Quaternion.Euler(-12f, 0f, 14f));
+                // the knot at the back and its two loose ends hanging down
+                CardVisuals.Part(PrimitiveType.Sphere, _blindfold.transform, new Vector3(0f, 0f, -0.166f), new Vector3(0.042f, 0.036f, 0.03f), cloth, "Knot");
+                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(-0.022f, -0.06f, -0.178f), new Vector3(0.03f, 0.11f, 0.005f), cloth, "TailL",
+                    Quaternion.Euler(-18f, 0f, -14f));
+                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(0.024f, -0.068f, -0.176f), new Vector3(0.03f, 0.125f, 0.005f), cloth, "TailR",
+                    Quaternion.Euler(-14f, 0f, 16f));
             }
 
             _blindfold.SetActive(true);
@@ -286,35 +321,40 @@ namespace PocketHex.Gameplay
             _blindfold.transform.localScale = new Vector3(1f, k, 1f); // it opens out from a thin line
         }
 
-        /// <summary>A ring (an open tube) around the head at eye level: an ellipse 0.18 × 0.165 m, 5.5 cm high.</summary>
+        /// <summary>
+        /// The blindfold's cloth around the head at eye level (an ellipse 0.18 × 0.16 m): about 10 cm high over the eyes,
+        /// a 3 cm band at the back; three rows of points, the middle one a little out, so the cloth looks padded and soft.
+        /// </summary>
         private static Mesh _band;
 
         private static Mesh Band()
         {
             if (_band != null) return _band;
-            const int seg = 28;
-            const float rx = 0.178f, rz = 0.162f, h = 0.036f;
+            const int seg = 36;
+            const float rx = 0.178f, rz = 0.162f;
             var v = new List<Vector3>();
-            var n = new List<Vector3>();
             var tri = new List<int>();
             for (int i = 0; i <= seg; i++)
             {
                 float a = i / (float)seg * Mathf.PI * 2f;
-                var p = new Vector3(Mathf.Sin(a) * rx, 0f, Mathf.Cos(a) * rz);
-                var normal = new Vector3(Mathf.Sin(a) / rx, 0f, Mathf.Cos(a) / rz).normalized;
-                v.Add(p + Vector3.up * h);
-                v.Add(p - Vector3.up * h);
-                n.Add(normal);
-                n.Add(normal);
+                float front = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(a)), 1.6f); // 1 in front of the eyes, 0 at the sides and back
+                float h = Mathf.Lerp(0.016f, 0.05f, front);
+                var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                var p = new Vector3(dir.x * rx, 0f, dir.z * rz);
+                var outward = new Vector3(dir.x / rx, 0f, dir.z / rz).normalized;
+                v.Add(p + outward * 0.001f + Vector3.up * h);
+                v.Add(p + outward * (0.004f + 0.008f * front));
+                v.Add(p + outward * 0.001f - Vector3.up * h * 0.9f);
                 if (i == seg) break;
-                int b = i * 2;
-                tri.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 }); // facing out
+                int b = i * 3;
+                for (int r = 0; r < 2; r++)
+                    tri.AddRange(new[] { b + r, b + r + 1, b + r + 3, b + r + 1, b + r + 4, b + r + 3 }); // facing out
             }
 
             _band = new Mesh { name = "BlindfoldBand" };
             _band.SetVertices(v);
-            _band.SetNormals(n);
             _band.SetTriangles(tri, 0);
+            _band.RecalculateNormals();
             _band.RecalculateBounds();
             return _band;
         }
