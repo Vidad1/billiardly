@@ -43,8 +43,8 @@ namespace PocketHex.Tests
             for (int a = 0; a <= 36; a++)
                 for (int b = 0; b <= 36; b++)
                 {
-                    int ab = RouletteMachine.Combine(a, b);
-                    Assert.AreEqual(ab, RouletteMachine.Combine(b, a));
+                    int ab = RouletteRules.Combine(a, b);
+                    Assert.AreEqual(ab, RouletteRules.Combine(b, a));
                     Assert.That(ab, Is.InRange(0, 36));
                 }
         }

@@ -22,7 +22,7 @@ namespace PocketHex.Gameplay
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
         private static readonly Vector3[] Pendants =
         {
-            new Vector3(HubLayout.DiningX, HubLayout.DiningY, 1.2f), new Vector3(HubLayout.HalfX - 1.25f, -1.64f, 1.35f),
+            new Vector3(HubLayout.DiningX, HubLayout.DiningY, 1.2f), new Vector3(HubLayout.HalfX - 1.25f, (HubLayout.BarY0 + HubLayout.BarY1) / 2f, 1.35f),
             new Vector3(HubLayout.RouletteX, HubLayout.RouletteY, 1.35f),
         };
         private static readonly float[] Lanterns = { -3.25f, 3.25f };  // x of the lanterns at the corners on the window wall (BACK_LANTERNS)

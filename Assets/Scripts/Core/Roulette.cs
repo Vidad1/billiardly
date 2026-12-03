@@ -33,6 +33,13 @@ namespace PocketHex.Core
         /// <summary>The number the ball landed on (each of the 37 is equally likely).</summary>
         public static int Spin(Random rng) => WheelOrder[rng.Next(WheelOrder.Count)];
 
+        /// <summary>
+        /// Online: the number of a round two or more players opened at the same moment (each before hearing the other).
+        /// Everyone adds up the openers' numbers — the order doesn't matter, so every computer gets the same one,
+        /// and it is as random as any one of them.
+        /// </summary>
+        public static int Combine(int a, int b) => (a + b) % WheelOrder.Count;
+
         /// <summary>Wheel sector for a number.</summary>
         public static int SectorOf(int number)
         {

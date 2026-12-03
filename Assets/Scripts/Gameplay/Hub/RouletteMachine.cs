@@ -35,7 +35,7 @@ namespace PocketHex.Gameplay
         public const float BetWindowSeconds = 2f;
 
         /// <summary>Online room (set by HubController): a bet opens a round with a countdown instead of spinning at once.</summary>
-        public Func<bool> IsOnline = () => false;
+        public Func<bool> IsOnline { get; set; } = () => false;
 
         private sealed class RoundBet
         {
@@ -98,12 +98,6 @@ namespace PocketHex.Gameplay
         public static bool Joins(int packed) => packed < 0;
 
         /// <summary>
-        /// The number of a round two or more people opened at the same moment (each before hearing the other):
-        /// everyone adds up the openers' numbers — the order doesn't matter, so every computer gets the same one.
-        /// </summary>
-        public static int Combine(int a, int b) => (a + b) % RouletteRules.WheelOrder.Count;
-
-        /// <summary>
         /// Someone else's bet (online room). A round is open — their bet joins it; none — theirs opens one (with their number).
         /// The wheel already spinning — too late for this spin: only a "who won how much" message on their number.
         /// Money doesn't change here — only messages about them.
@@ -118,7 +112,7 @@ namespace PocketHex.Gameplay
             }
 
             if (!_roundOpen) OpenRound(number);
-            else if (!joins) _roundNumber = Combine(_roundNumber, number);
+            else if (!joins) _roundNumber = RouletteRules.Combine(_roundNumber, number);
             _roundBets.Add(new RoundBet { Who = who, Color = color, Amount = amount });
             Announce?.Invoke($"{who} bets ${amount:N0} on {color.ToString().ToUpperInvariant()}", new Color(1f, 0.85f, 0.35f));
         }
@@ -135,10 +129,10 @@ namespace PocketHex.Gameplay
 
         private static Color ResultColor(int win) => win > 0 ? PocketHex.UI.Gui.GoodText : PocketHex.UI.Gui.BadText;
 
+        /// <summary>Someone else's result: «Bob won $40 on RED!» / «Alex lost $30 on BLACK».</summary>
         private static string ResultText(string who, RouletteColor color, int amount, int win)
         {
             string c = color.ToString().ToUpperInvariant();
-            if (who == null) return win > 0 ? $"You won ${win:N0}!" : $"You lost ${amount:N0}";
             return win > 0 ? $"{who} won ${win:N0} on {c}!" : $"{who} lost ${amount:N0} on {c}";
         }
 
