@@ -23,6 +23,7 @@ namespace PocketHex.Gameplay
         private const float SettleSpeed = 0.5f, StillSpeed = 0.04f;       // rad/s: below these it settles, then goes to sleep
         private const float DampingGrowth = 0.5f;                         // per second after a push: every swing dies out in ~8 s
         private const float SwingDrag = 0.15f, DragGrowth = 0.35f;        // linear damping of the swing, and its growth per second
+        private const float TouchGap = 0.003f;                            // m between the two dice at rest (they look touching)
         private const float WallGap = 0.01f;                              // m between a die at rest and the wall
 
         // the dice's own rotation in the model (build_room.py wall_dice: Rotation(Y) @ Rotation(Z), degrees)
@@ -96,7 +97,45 @@ namespace PocketHex.Gameplay
             toRoom.y = 0f;
             _out = Mathf.Abs(toRoom.x) > Mathf.Abs(toRoom.z) ? new Vector3(Mathf.Sign(toRoom.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(toRoom.z));
             _along = Vector3.Cross(Vector3.up, _out);
+            if (_dice.Length == 2) HangTogether(_dice[0], _dice[1]);
             foreach (var d in _dice) ClearOfWall(d);
+        }
+
+        /// <summary>
+        /// The art spreads the two dice on their cords (their middles ~42 cm apart), so they never met. Like fuzzy dice on one nail
+        /// they hang together: both rest poses are turned about the nail toward each other until the cubes all but touch.
+        /// </summary>
+        private static void HangTogether(Die a, Die b)
+        {
+            var boxA = a.Body.GetComponentInChildren<BoxCollider>();
+            var boxB = b.Body.GetComponentInChildren<BoxCollider>();
+            if (boxA == null || boxB == null) return;
+            var axis = Vector3.Cross(a.Down, b.Down);
+            if (axis.sqrMagnitude < 1e-6f) return;
+            axis.Normalize();
+            for (int step = 0; step < 120; step++)
+            {
+                Physics.SyncTransforms();
+                if (Near(boxA, boxB, TouchGap)) break;
+                Turn(a, Quaternion.AngleAxis(0.25f, axis));
+                Turn(b, Quaternion.AngleAxis(-0.25f, axis));
+            }
+        }
+
+        private static void Turn(Die d, Quaternion turn)
+        {
+            var t = d.Body.transform;
+            t.rotation = turn * t.rotation;
+            d.Body.rotation = t.rotation;
+            d.Down = turn * d.Down;
+            d.RestRot = t.rotation;
+        }
+
+        private static bool Near(BoxCollider a, BoxCollider b, float gap)
+        {
+            foreach (var c in Physics.OverlapBox(a.transform.position, a.size * 0.5f + Vector3.one * gap, a.transform.rotation, ~0, QueryTriggerInteraction.Ignore))
+                if (c == b) return true;
+            return false;
         }
 
         /// <summary>

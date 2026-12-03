@@ -12,7 +12,7 @@ namespace PocketHex.Gameplay
     {
         [Header("Overall brightness")]
         [Tooltip("'Sun' (no shadows): overall brightness of the whole room")]
-        [Range(0f, 2f)] public float sunIntensity = 0.55f;
+        [Range(0f, 2f)] public float sunIntensity = 0.22f;
         [Tooltip("Ambient light: 1 — as in the scene, less — darker corners and stronger lamp shadows")]
         [Range(0f, 1.5f)] public float ambient = 0.62f;
 
@@ -35,7 +35,9 @@ namespace PocketHex.Gameplay
         public Color pendantColor = new Color(1f, 0.86f, 0.64f);
         [Tooltip("A weak narrow beam straight down from each pendant (like a torch)")]
         [Range(0f, 5f)] public float pendantBeamIntensity = 2.4f;
-        [Range(10f, 90f)] public float pendantBeamAngle = 40f;
+        [Range(10f, 120f)] public float pendantBeamAngle = 60f;
+        [Tooltip("How visible the beam under a pendant is (a soft cone of light in the air; 0 — none)")]
+        [Range(0f, 0.3f)] public float pendantConeStrength = 0.075f;
 
         [Header("Wall lanterns")]
         [Range(0f, 5f)] public float lanternIntensity = 0.45f;

@@ -23,45 +23,45 @@ MonoBehaviour:
     stacks: 1
     value: 2
   - card: 2
-    rating: 3
+    rating: 5
     enabled: 1
-    draftWeight: 1.125
+    draftWeight: 0.875
     turns: -1
     oneShot: 0
     maxPerGame: 2
     stacks: 1
     value: 5
   - card: 3
-    rating: 7
+    rating: 9
     enabled: 1
-    draftWeight: 0.625
+    draftWeight: 0.375
     turns: 1
     oneShot: 1
     maxPerGame: 0
     stacks: 0
     value: 4
   - card: 4
-    rating: 5
+    rating: 8
     enabled: 1
-    draftWeight: 0.875
+    draftWeight: 0.5
     turns: -1
     oneShot: 0
     maxPerGame: 1
     stacks: 0
     value: 0
   - card: 5
-    rating: 6
+    rating: 9
     enabled: 1
-    draftWeight: 0.75
+    draftWeight: 0.375
     turns: 1
     oneShot: 1
     maxPerGame: 0
     stacks: 0
     value: 2
   - card: 100
-    rating: 5
+    rating: 6
     enabled: 1
-    draftWeight: 0.875
+    draftWeight: 0.75
     turns: 1
     oneShot: 0
     maxPerGame: 0
@@ -77,69 +77,51 @@ MonoBehaviour:
     stacks: 0
     value: 0.5
   - card: 102
-    rating: 6
+    rating: 7
     enabled: 1
-    draftWeight: 0.75
+    draftWeight: 0.625
     turns: 1
     oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 2.5
   - card: 103
-    rating: 4
+    rating: 6
     enabled: 1
-    draftWeight: 1
+    draftWeight: 0.75
     turns: -1
     oneShot: 0
     maxPerGame: 2
     stacks: 1
     value: 3
   - card: 105
-    rating: 8
+    rating: 9
     enabled: 1
-    draftWeight: 0.5
+    draftWeight: 0.375
     turns: 0
     oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0
   - card: 106
-    rating: 3
+    rating: 5
     enabled: 1
-    draftWeight: 1.125
+    draftWeight: 0.875
     turns: 1
     oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0
   - card: 6
-    rating: 7
+    rating: 8
     enabled: 1
-    draftWeight: 0.625
+    draftWeight: 0.5
     turns: 1
     oneShot: 1
     maxPerGame: 0
     stacks: 0
     value: 0
   - card: 7
-    rating: 5
-    enabled: 1
-    draftWeight: 0.875
-    turns: 1
-    oneShot: 1
-    maxPerGame: 0
-    stacks: 0
-    value: 0.3
-  - card: 8
-    rating: 8
-    enabled: 1
-    draftWeight: 0.5
-    turns: 1
-    oneShot: 0
-    maxPerGame: 0
-    stacks: 0
-    value: 0
-  - card: 9
     rating: 7
     enabled: 1
     draftWeight: 0.625
@@ -147,11 +129,29 @@ MonoBehaviour:
     oneShot: 1
     maxPerGame: 0
     stacks: 0
-    value: 0
-  - card: 10
+    value: 0.3
+  - card: 8
     rating: 6
     enabled: 1
     draftWeight: 0.75
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 9
+    rating: 8
+    enabled: 1
+    draftWeight: 0.5
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 10
+    rating: 7
+    enabled: 1
+    draftWeight: 0.625
     turns: 0
     oneShot: 0
     maxPerGame: 0
@@ -176,18 +176,18 @@ MonoBehaviour:
     stacks: 0
     value: 0
   - card: 109
-    rating: 5
+    rating: 8
     enabled: 1
-    draftWeight: 0.875
+    draftWeight: 0.5
     turns: 1
     oneShot: 0
     maxPerGame: 0
     stacks: 0
     value: 0.2
   - card: 110
-    rating: 6
+    rating: 7
     enabled: 1
-    draftWeight: 0.75
+    draftWeight: 0.625
     turns: 1
     oneShot: 0
     maxPerGame: 0

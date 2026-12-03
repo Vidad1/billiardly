@@ -118,8 +118,8 @@ namespace PocketHex.Tests
             Assert.AreEqual(2f, ShotModifiers.LongSightScale, 1e-4f);
             Assert.AreEqual(5f, ShotModifiers.ExtraTimeSeconds, 1e-4f);
             Assert.AreEqual(0.5f, ShotModifiers.WeakArmScale, 1e-4f);
-            Assert.AreEqual(0.5f, CardCatalog.Get(CardId.SkipTurn).DraftWeight, 1e-4f, "rating 8 → weight 0.5");
-            Assert.AreEqual(1.125f, CardCatalog.Get(CardId.BrickWall).DraftWeight, 1e-4f, "rating 3 → weight 1.125");
+            Assert.AreEqual(0.375f, CardCatalog.Get(CardId.SkipTurn).DraftWeight, 1e-4f, "rating 9 → weight 0.375");
+            Assert.AreEqual(0.875f, CardCatalog.Get(CardId.BrickWall).DraftWeight, 1e-4f, "rating 5 → weight 0.875");
             Assert.AreEqual(3f, ShotModifiers.HurryUpSeconds, 1e-4f);
             Assert.AreEqual(1000, PlayerProfile.WinReward); // online win (block 18)
             Assert.AreEqual(10, RouletteRules.MinBet);

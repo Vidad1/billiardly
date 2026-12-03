@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -21,6 +22,8 @@ namespace PocketHex.Gameplay
 
         private const float PendantAngle = 140f;
         private const float BulbAboveRim = 0.07f;                                // the bulb's middle above the shade's rim
+        private const float ShadeRim = 0.17f;                                    // radius just inside the pendant shade's rim (r = 0.19)
+        private const float ConeLength = 1.1f, ConePlanes = 8;
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
         private static readonly Vector3[] Pendants =
         {
@@ -61,8 +64,9 @@ namespace PocketHex.Gameplay
                 l.innerSpotAngle = 80f;
                 var beam = Add(root, "PendantBeam", LightType.Spot, at, 3.5f, 2.4f, Warm);
                 beam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                beam.spotAngle = 40f;
-                beam.innerSpotAngle = 12f;
+                beam.spotAngle = 60f;
+                beam.innerSpotAngle = 20f;
+                LightCone(root, HubLayout.B(p.x, p.y, p.z), ShadeRim, 30f);
             }
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
@@ -77,6 +81,79 @@ namespace PocketHex.Gameplay
             pic.innerSpotAngle = 40f;
 
             return root;
+        }
+
+        // ------------------------------------------------------------------ visible light cone
+
+        private static Material _coneMaterial;
+        private static Texture2D _coneTexture;
+
+        /// <summary>
+        /// A soft visible beam under a lamp (light in dusty air): crossed planes round the beam's axis, each a trapezoid that widens
+        /// with the beam, bright at the shade and in the middle, fading out downward and to its sides — so it has no hard outline
+        /// from any side. Additive, no shadows.
+        /// </summary>
+        private static void LightCone(Transform root, Vector3 rim, float topRadius, float halfAngle)
+        {
+            var go = new GameObject("LightCone");
+            go.transform.SetParent(root, false);
+            go.transform.position = rim;
+            float bottom = topRadius + ConeLength * Mathf.Tan(halfAngle * Mathf.Deg2Rad);
+            var verts = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            for (int i = 0; i < ConePlanes; i++)
+            {
+                float a = i * Mathf.PI / ConePlanes;
+                var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                int k = verts.Count;
+                verts.Add(-side * topRadius); uv.Add(new Vector2(0f, 1f));
+                verts.Add(side * topRadius); uv.Add(new Vector2(1f, 1f));
+                verts.Add(side * bottom + Vector3.down * ConeLength); uv.Add(new Vector2(1f, 0f));
+                verts.Add(-side * bottom + Vector3.down * ConeLength); uv.Add(new Vector2(0f, 0f));
+                tris.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+            }
+
+            var mesh = new Mesh { name = "LightCone" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = ConeMaterial();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        private static Material ConeMaterial()
+        {
+            if (_coneMaterial != null) return _coneMaterial;
+            _coneMaterial = CardVisuals.Transparent(new Color(1f, 0.86f, 0.64f, 0.075f), additive: true);
+            _coneMaterial.name = "LightCone";
+            _coneMaterial.SetTexture("_BaseMap", ConeTexture());
+            return _coneMaterial;
+        }
+
+        /// <summary>Bright at the top (v = 1) and along the middle (u = 0.5), fading to nothing downward and to the sides.</summary>
+        private static Texture2D ConeTexture()
+        {
+            if (_coneTexture != null) return _coneTexture;
+            const int n = 64;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "LightConeGradient", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                float across = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(u * 2f - 1f)), 1.6f);
+                float down = Mathf.Pow(v, 2.2f);
+                px[y * n + x] = new Color(1f, 1f, 1f, across * down);
+            }
+
+            t.SetPixels(px);
+            t.Apply();
+            return _coneTexture = t;
         }
 
         private static Light Add(Transform root, string name, LightType type, Vector3 position, float range, float intensity, Color color)
@@ -160,6 +237,7 @@ namespace PocketHex.Gameplay
                 RenderSettings.ambientGroundColor = _ground * s.ambient;
             }
 
+            if (_coneMaterial != null) _coneMaterial.SetColor("_BaseColor", s.pendantColor * new Color(1f, 1f, 1f, s.pendantConeStrength));
             var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
             _central = CentralPoolLamp(lights);
             foreach (var l in lights)

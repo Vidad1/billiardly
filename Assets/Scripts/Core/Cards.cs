@@ -138,27 +138,27 @@ namespace PocketHex.Core
         /// <summary>Default balance (if there is no asset — e.g. in tests).</summary>
         public static IReadOnlyList<CardTuning> Defaults => new[]
         {
-            // rating X/10 from the agreed balance; the draft weight follows it: weight = 1.5 − 0.125·rating
+            // rating X/10 from the user's tier list (2026-12-03, Card Tier List); the draft weight follows it: weight = 1.5 − 0.125·rating
             T(CardId.LongSight, 5, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 2f), // also cancels Blind Aim
-            T(CardId.ExtraTime, 3, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 5f),
-            T(CardId.MagnetPockets, 7, turns: 1, oneShot: true, value: 4f),
-            T(CardId.SafetyNet, 5, turns: CardDefinition.WholeGame, maxPerGame: 1),
-            T(CardId.DoublePoints, 6, turns: 1, oneShot: true, value: 2f),
-            T(CardId.BlindAim, 5, turns: 1),
+            T(CardId.ExtraTime, 5, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 5f),
+            T(CardId.MagnetPockets, 9, turns: 1, oneShot: true, value: 4f),
+            T(CardId.SafetyNet, 8, turns: CardDefinition.WholeGame, maxPerGame: 1),
+            T(CardId.DoublePoints, 9, turns: 1, oneShot: true, value: 2f),
+            T(CardId.BlindAim, 6, turns: 1),
             T(CardId.WeakArm, 6, turns: 1, value: 0.5f),
-            T(CardId.ShakyHands, 6, turns: 1, value: 2.5f),
-            T(CardId.HurryUp, 4, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 3f),
-            T(CardId.SkipTurn, 8, turns: 0),
-            T(CardId.BrickWall, 3, turns: 1),
-            T(CardId.Trajectory, 7, turns: 1, oneShot: true),
-            T(CardId.BigPockets, 5, turns: 1, oneShot: true, value: 0.3f),
-            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse for the turn
-            T(CardId.BallInHand, 7, turns: 1, oneShot: true),
-            T(CardId.Steal, 6, turns: 0),
+            T(CardId.ShakyHands, 7, turns: 1, value: 2.5f),
+            T(CardId.HurryUp, 6, turns: CardDefinition.WholeGame, maxPerGame: 2, stacks: true, value: 3f),
+            T(CardId.SkipTurn, 9, turns: 0),
+            T(CardId.BrickWall, 5, turns: 1),
+            T(CardId.Trajectory, 8, turns: 1, oneShot: true),
+            T(CardId.BigPockets, 7, turns: 1, oneShot: true, value: 0.3f),
+            T(CardId.SteadyHands, 6, turns: 1),                 // removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse for the turn
+            T(CardId.BallInHand, 8, turns: 1, oneShot: true),
+            T(CardId.Steal, 7, turns: 0),
             T(CardId.Fog, 7, turns: 1),
             T(CardId.MouseInverse, 5, turns: 1),
-            T(CardId.TinyPockets, 5, turns: 1, value: 0.2f),
-            T(CardId.BadAngle, 6, turns: 1),                    // every debuff lasts the whole turn (none is one shot)
+            T(CardId.TinyPockets, 8, turns: 1, value: 0.2f),
+            T(CardId.BadAngle, 7, turns: 1),                    // every debuff lasts the whole turn (none is one shot)
         };
 
         /// <summary>Draft weight from a 1–10 rating: the stronger the card, the rarer it is (3 → 1.125, 5 → 0.875, 8 → 0.5).</summary>
