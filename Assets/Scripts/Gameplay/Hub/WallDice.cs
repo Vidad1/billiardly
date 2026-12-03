@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PocketHex.Audio;
 using UnityEngine;
 
@@ -6,25 +7,32 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// The two big dice hanging on the wall behind the roulette (Room.fbx: WallDie_0 / WallDie_1, each pivoted at the nail).
-    /// E shakes them: each die is a damped pendulum swinging from the nail (plus a twist around its cord). A shake is a push
-    /// away from the player — so it depends on the side you push from — with a random strength, angle and twist for each die,
-    /// added to whatever motion they already have: no two shakes look the same. They bounce off the wall instead of going
-    /// through it. Online the push is sent to the others (packed in one int) and replayed there.
+    /// They are real PhysX bodies: a box collider each, hung from the nail by a joint (the cord is stiff), so they hit the wall,
+    /// each other, a thrown bottle or the player and bounce off. E pushes them away from the player: an impulse at a point on
+    /// the near side of each die, with its own direction, strength and offset (so they spin), added to whatever motion they
+    /// already have — no two shakes look the same. Online the push is sent to the others (packed in one int) and replayed there.
+    /// "Gravity" for them points from the nail to where the die hangs in the model (the art hangs them a little off the wall),
+    /// so they settle back to that pose.
     /// </summary>
     public sealed class WallDice : MonoBehaviour
     {
+        private const float Size = 0.21f;          // build_room.py wall_dice(size)
+        private const float Mass = 0.8f;           // light hollow wooden dice: they fly off a push instead of creeping
+        private const float TwistSpring = 0.035f, TwistDamping = 0.006f; // the cord untwists the die (N·m per radian)
+
+        // the dice's own rotation in the model (build_room.py wall_dice: Rotation(Y) @ Rotation(Z), degrees)
+        private static readonly Vector2[] BlenderYZ = { new Vector2(18f, -14f), new Vector2(-24f, 12f) };
+
         private sealed class Die
         {
-            public Transform T;
+            public Rigidbody Body;
+            public Vector3 Down;      // the die's own "gravity": nail → die center at rest (unit)
             public Quaternion RestRot;
-            public Vector3 Pivot, Rest;   // the nail, the die's resting position (its origin is at the nail, so Rest == Pivot)
-            public float Length;          // nail → die center
-            public Vector2 Angle, Speed;  // swing, radians: x — along the wall, y — out from the wall (+ into the room)
-            public float Twist, TwistSpeed;
         }
 
         private Die[] _dice = Array.Empty<Die>();
         private Vector3 _along, _out; // the wall's direction and its normal into the room (horizontal)
+        private bool _live;
 
         /// <summary>A shake of ours: the packed push (send it to the others).</summary>
         public event Action<int> Shaken;
@@ -34,26 +42,74 @@ namespace PocketHex.Gameplay
 
         public void Init(Func<string, Transform> find)
         {
-            var list = new System.Collections.Generic.List<Die>();
-            foreach (var name in new[] { "WallDie_0", "WallDie_1" })
+            var list = new List<Die>();
+            var mat = new PhysicsMaterial("Die") { bounciness = 0.35f, dynamicFriction = 0.4f, staticFriction = 0.5f, bounceCombine = PhysicsMaterialCombine.Maximum };
+            for (int k = 0; k < 2; k++)
             {
-                var t = find(name);
+                var t = find("WallDie_" + k);
                 if (t == null) continue;
-                var r = t.GetComponent<Renderer>();
-                var center = r != null ? r.bounds.center : t.position;
-                list.Add(new Die { T = t, RestRot = t.rotation, Pivot = t.position, Rest = t.position, Length = Mathf.Max(0.2f, Vector3.Distance(center, t.position)) });
+                foreach (var mc in t.GetComponents<MeshCollider>()) Destroy(mc); // the import's mesh collider (a moving body needs its own)
+
+                var center = BodyCenter(t);
+                var box = new GameObject("DieBox").AddComponent<BoxCollider>();
+                box.transform.SetParent(t, false);
+                box.transform.SetPositionAndRotation(center, t.rotation * FromBlender(BlenderYZ[k].x, BlenderYZ[k].y));
+                box.size = Vector3.one * (Size - 0.004f);
+                box.sharedMaterial = mat;
+
+                var rb = t.gameObject.AddComponent<Rigidbody>();
+                rb.mass = Mass;
+                rb.useGravity = false;
+                rb.linearDamping = 0.02f;
+                rb.angularDamping = 0.3f;
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rb.solverIterations = 12;
+                rb.maxAngularVelocity = 25f;
+
+                var joint = t.gameObject.AddComponent<ConfigurableJoint>();
+                joint.autoConfigureConnectedAnchor = false;
+                joint.anchor = Vector3.zero;                 // the body's origin is the nail
+                joint.connectedAnchor = t.position;          // fixed to the world
+                joint.xMotion = joint.yMotion = joint.zMotion = ConfigurableJointMotion.Locked;
+                joint.angularXMotion = joint.angularYMotion = joint.angularZMotion = ConfigurableJointMotion.Free;
+                joint.enableCollision = false;
+
+                t.gameObject.AddComponent<DieContact>();
+                list.Add(new Die { Body = rb, Down = (center - t.position).normalized, RestRot = t.rotation });
             }
 
             _dice = list.ToArray();
             if (_dice.Length == 0) return;
             var sum = Vector3.zero;
-            foreach (var d in _dice) sum += d.T.GetComponent<Renderer>() is { } rr ? rr.bounds.center : d.T.position;
+            foreach (var d in _dice) sum += d.Body.worldCenterOfMass;
             Center = sum / _dice.Length;
             // the wall: the dice hang in front of it; its normal points from the nail toward the room's middle
             var toRoom = -Center;
             toRoom.y = 0f;
             _out = Mathf.Abs(toRoom.x) > Mathf.Abs(toRoom.z) ? new Vector3(Mathf.Sign(toRoom.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(toRoom.z));
             _along = Vector3.Cross(Vector3.up, _out);
+        }
+
+        /// <summary>The middle of the die's body (its first submesh) in world space (the submesh bounds need no read access).</summary>
+        private static Vector3 BodyCenter(Transform t)
+        {
+            var mf = t.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || mf.sharedMesh.subMeshCount == 0) return t.position + Vector3.down * 0.45f;
+            return t.TransformPoint(mf.sharedMesh.GetSubMesh(0).bounds.center);
+        }
+
+        /// <summary>A Blender rotation (about Y, then Z — degrees) in Unity's axes (x, y, z) → (−x, z, −y).</summary>
+        private static Quaternion FromBlender(float yDeg, float zDeg)
+        {
+            float a = yDeg * Mathf.Deg2Rad, b = zDeg * Mathf.Deg2Rad;
+            var ry = Matrix4x4.identity;
+            ry.m00 = Mathf.Cos(a); ry.m02 = Mathf.Sin(a); ry.m20 = -Mathf.Sin(a); ry.m22 = Mathf.Cos(a);
+            var rz = Matrix4x4.identity;
+            rz.m00 = Mathf.Cos(b); rz.m01 = -Mathf.Sin(b); rz.m10 = Mathf.Sin(b); rz.m11 = Mathf.Cos(b);
+            var m = Matrix4x4.zero;
+            m.m00 = -1f; m.m12 = 1f; m.m21 = -1f; m.m33 = 1f;
+            return (m * ry * rz * m.transpose).rotation;
         }
 
         /// <summary>Shake from a point (the player's position): a push away from it.</summary>
@@ -90,48 +146,67 @@ namespace PocketHex.Gameplay
             float R() => (float)rng.NextDouble() * 2f - 1f;
             foreach (var d in _dice)
             {
-                // each die gets its own share of the push: its direction turned a little, its own strength and twist
-                float a = (angleDeg + R() * 28f) * Mathf.Deg2Rad;
-                float kick = strength * (1.1f + 0.5f * R()); // rad/s
-                d.Speed += new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * kick;
-                d.TwistSpeed += R() * 6f * strength;
+                // each die gets its own share of the push: the direction turned a little (and a little up), its own speed,
+                // hit off its middle (up/down, left/right) so it spins
+                float a = (angleDeg + R() * 25f) * Mathf.Deg2Rad;
+                var dir = (_along * Mathf.Cos(a) + _out * Mathf.Sin(a) + Vector3.up * (0.15f + 0.15f * R())).normalized;
+                float speed = strength * (2.3f + 0.7f * R()); // m/s right after the push
+                var side = Vector3.Cross(Vector3.up, dir).normalized;
+                var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.07f) + Vector3.up * (R() * 0.07f);
+                d.Body.WakeUp();
+                d.Body.AddForceAtPosition(dir * (speed * Mass), at, ForceMode.Impulse);
             }
 
+            SetLive(true);
             Sfx.Play(SoundId.DiceShake, Center, 0.6f + 0.4f * strength);
         }
 
-        private const float Damping = 0.9f, TwistSpring = 9f, TwistDamping = 1.4f, MaxSwing = 0.9f;
-        private const float WallLimit = 0.12f; // radians toward the wall before a die touches it (it hangs ~6 cm off)
-
-        private void Update()
+        private void FixedUpdate()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            bool moving = false;
             foreach (var d in _dice)
             {
-                if (d.T == null) continue;
-                if (d.Angle.sqrMagnitude < 1e-7f && d.Speed.sqrMagnitude < 1e-7f && Mathf.Abs(d.Twist) < 1e-4f && Mathf.Abs(d.TwistSpeed) < 1e-4f) continue;
+                var rb = d.Body;
+                if (rb == null || rb.IsSleeping()) continue;
+                moving = true;
+                rb.AddForce(d.Down * Physics.gravity.magnitude, ForceMode.Acceleration);
 
-                float w2 = Physics.gravity.magnitude / d.Length; // a pendulum: θ'' = −(g/L)·θ − c·θ'
-                d.Speed += (-w2 * d.Angle - Damping * d.Speed) * dt;
-                d.Angle += d.Speed * dt;
-                if (d.Angle.magnitude > MaxSwing) d.Angle = d.Angle.normalized * MaxSwing;
-                if (d.Angle.y < -WallLimit) // hits the wall: bounces back
-                {
-                    d.Angle.y = -WallLimit;
-                    if (d.Speed.y < -0.3f) Sfx.Play(SoundId.DiceShake, d.T.position, Mathf.Clamp01(-d.Speed.y * 0.25f));
-                    d.Speed.y = Mathf.Abs(d.Speed.y) * 0.4f;
-                }
+                // the cord untwists: a weak spring on the turn around the cord (nail → die)
+                var axis = (rb.worldCenterOfMass - rb.position).normalized;
+                var q = rb.rotation * Quaternion.Inverse(d.RestRot);
+                var v = new Vector3(q.x, q.y, q.z);
+                float twist = 2f * Mathf.Atan2(Vector3.Dot(v, axis), q.w);
+                if (twist > Mathf.PI) twist -= 2f * Mathf.PI;
+                if (twist < -Mathf.PI) twist += 2f * Mathf.PI;
+                rb.AddTorque(axis * (-TwistSpring * twist - TwistDamping * Vector3.Dot(rb.angularVelocity, axis)));
+            }
 
-                d.TwistSpeed += (-TwistSpring * d.Twist - TwistDamping * d.TwistSpeed) * dt;
-                d.Twist += d.TwistSpeed * dt;
+            if (!moving) SetLive(false);
+        }
 
-                // swing: the bottom moves along (Angle.x · along + Angle.y · out); the axis is down × that direction
-                var move = _along * d.Angle.x + _out * d.Angle.y;
-                float th = move.magnitude;
-                var swing = th > 1e-6f ? Quaternion.AngleAxis(th * Mathf.Rad2Deg, Vector3.Cross(Vector3.down, move / th)) : Quaternion.identity;
-                var twist = Quaternion.AngleAxis(d.Twist * Mathf.Rad2Deg, Vector3.up);
-                var rot = swing * twist;
-                d.T.SetPositionAndRotation(d.Pivot + rot * (d.Rest - d.Pivot), rot * d.RestRot);
+        /// <summary>
+        /// While the dice move PhysX must step on an online client too (there nothing steps it but flying glass, see BarBottles).
+        /// </summary>
+        private void SetLive(bool live)
+        {
+            if (_live == live) return;
+            _live = live;
+            BarBottles.LiveGlass += live ? 1 : -1;
+        }
+
+        private void OnDisable() => SetLive(false);
+
+        /// <summary>A knock on the wall, the other die or anything else: the sound by how hard.</summary>
+        private sealed class DieContact : MonoBehaviour
+        {
+            private float _last;
+
+            private void OnCollisionEnter(Collision c)
+            {
+                float v = c.relativeVelocity.magnitude;
+                if (v < 0.35f || Time.time - _last < 0.08f) return;
+                _last = Time.time;
+                Sfx.Play(SoundId.DiceShake, c.GetContact(0).point, Mathf.Clamp01(v * 0.35f));
             }
         }
 

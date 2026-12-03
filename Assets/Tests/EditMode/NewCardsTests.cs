@@ -24,7 +24,9 @@ namespace PocketHex.Tests
             Assert.AreEqual(0.875f, CardCatalog.Get(CardId.TinyPockets).DraftWeight, 1e-4f, "rating 5");
             Assert.AreEqual(CardKind.Buff, CardCatalog.Get(CardId.Steal).Kind);
             Assert.AreEqual(CardKind.Debuff, CardCatalog.Get(CardId.BadAngle).Kind);
-            Assert.IsTrue(CardCatalog.Get(CardId.Fog).OneShot);
+            Assert.IsFalse(CardCatalog.Get(CardId.Fog).OneShot, "Fog lasts the whole turn");
+            foreach (var c in CardCatalog.All)
+                if (c.Kind == CardKind.Debuff) Assert.IsFalse(c.OneShot, $"{c.Name}: every debuff lasts the whole turn");
         }
 
         [Test]
@@ -197,6 +199,11 @@ namespace PocketHex.Tests
             var tiny = ShotModifiers.From(new[] { new CardEffect { Card = CardId.TinyPockets, Target = A, TurnsLeft = 1 } });
             Assert.AreEqual(1.3f, big.PocketScale, 1e-4f);
             Assert.AreEqual(0.8f, tiny.PocketScale, 1e-4f);
+            var both = ShotModifiers.From(new[]
+            {
+                new CardEffect { Card = CardId.TinyPockets, Target = A, TurnsLeft = 1 }, new CardEffect { Card = CardId.BigPockets, Target = A, TurnsLeft = 1 },
+            });
+            Assert.AreEqual(1f, both.PocketScale, 1e-4f, "Big and Tiny Pockets cancel out");
         }
 
         [Test]

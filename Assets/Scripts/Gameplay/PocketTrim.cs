@@ -357,11 +357,21 @@ namespace PocketHex.Gameplay
             var path2 = SidePath(open2, e2, t2, -1f);
             var nose1 = path1[0];
             var nose2 = path2[0];
-            // the hole's edge across the mouth: right at the cushions' base (where the ball is taken in), rounded into the sides
+            // the hole's edge across the mouth: behind the jaws, on the line where the physics takes the ball in
+            // (TablePhysics.CheckPockets: a corner past the noses' line by 0.9 r, a side past the cushion line by the capture depth),
+            // so the cushions' ends come first and then the hole — at every pocket size; rounded into the sides
+            var spec = _table.Table;
+            float behind = side ? spec.ballRadius * spec.pocketCaptureDepth : spec.ballRadius * 0.9f;
+            var noseMid = (e1.Nose + e2.Nose) / 2f;
+            float Past(Vector2 q) => Vector2.Dot(q - noseMid, kk) - behind;
             float mouthW = (path1[0] - path2[0]).magnitude;
-            var mouth = Mouth(path1, path2, mouthW * 0.02f, mouthW * 0.08f);
-            path1[0] = mouth[0];
-            path2[0] = mouth[mouth.Count - 1];
+            float bend = mouthW * 0.015f; // just a touch: the sides here are the cushions' ends, a wider round left a sliver of cloth by them
+            float limit1 = (Along(nose1, open1 ? kk : (e1.Back - e1.Foot).normalized, false) - nose1).magnitude - bend - 0.002f;
+            float limit2 = (Along(nose2, open2 ? kk : (e2.Back - e2.Foot).normalized, !side) - nose2).magnitude - bend - 0.002f;
+            float back1 = Mathf.Min(Crossing(path1, Past), limit1), back2 = Mathf.Min(Crossing(path2, Past), limit2);
+            var mouth = Mouth(path1, path2, back1, back2, bend);
+            path1 = Trim(path1, back1 + bend, mouth[0]);
+            path2 = Trim(path2, back2 + bend, mouth[mouth.Count - 1]);
             float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
             const int straight = 8, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
@@ -443,12 +453,16 @@ namespace PocketHex.Gameplay
             BuildPit(mb, mouth, path1, path2, arc);
             Apply(index, mb);
 
-            // the cloth's cut: from the cloth's edge along the first side of the hole to the mouth, across, out along the other
-            var d1 = open1 ? kk : (e1.Back - e1.Foot).normalized;
-            var d2 = open2 ? kk : (e2.Back - e2.Foot).normalized;
-            var cut = new List<Vector2> { Along(nose1, d1, false) };
+            // the cloth's cut follows the hole exactly: in from the cloth's edge along the first side's wall to the rail, back along
+            // that side to the mouth, across, out along the other side and its wall — no sliver of cloth is left inside the hole
+            int n1 = path1.Count - 1, n2 = path2.Count - 1;
+            var cut = new List<Vector2> { Along(path1[n1], kk, false) }; // the rail's edge is about where the cloth ends: out straight back
+            for (int i = n1; i >= 1; i--) cut.Add(path1[i]);
             cut.AddRange(mouth);
-            cut.Add(Along(nose2, d2, !side));
+            for (int i = 1; i <= n2; i++) cut.Add(path2[i]);
+            cut.Add(Along(path2[n2], kk, !side));
+            for (int i = cut.Count - 1; i > 0; i--)
+                if ((cut[i] - cut[i - 1]).sqrMagnitude < 1e-8f) cut.RemoveAt(i); // the cloth's edge may be right at the rail
             for (int i = 0; i < cut.Count; i++) cut[i] = Canon(cut[i]); // the mirror is its own inverse
             if (_su * _sv > 0f) cut.Reverse(); // keep the cloth outline counter-clockwise
             _cuts[index] = cut;
@@ -581,23 +595,62 @@ namespace PocketHex.Gameplay
         }
 
 
-        /// <summary>
-        /// The edge of the hole across the mouth: from each side, set back by <paramref name="setBack"/> from where the
-        /// cushion's base meets it, a curve that leaves the side walls round (over <paramref name="round"/>) and crosses
-        /// the mouth with a slight bow — a cubic from one side to the other with its handles at the set-back corners.
-        /// </summary>
-        private static List<Vector2> Mouth(List<Vector2> path1, List<Vector2> path2, float setBack, float round)
+        /// <summary>The point <paramref name="dist"/> along a path (at most 90 % of its length).</summary>
+        private static Vector2 PointAt(List<Vector2> path, float dist)
         {
-            Vector2 OnSide(List<Vector2> path, float dist)
+            float total = 0f;
+            for (int i = 1; i < path.Count; i++) total += (path[i] - path[i - 1]).magnitude;
+            dist = Mathf.Clamp(dist, 0f, total * 0.9f);
+            for (int i = 1; i < path.Count; i++)
             {
-                var seg = path[1] - path[0];
-                return path[0] + seg.normalized * Mathf.Min(dist, seg.magnitude * 0.8f);
+                float len = (path[i] - path[i - 1]).magnitude;
+                if (dist <= len || i == path.Count - 1) return path[i - 1] + (path[i] - path[i - 1]) * (len > 1e-6f ? Mathf.Min(1f, dist / len) : 0f);
+                dist -= len;
             }
 
-            var p0 = OnSide(path1, setBack + round);
-            var p1 = OnSide(path1, setBack);
-            var p2 = OnSide(path2, setBack);
-            var p3 = OnSide(path2, setBack + round);
+            return path[path.Count - 1];
+        }
+
+        /// <summary>How far along the path it first gets past the line (<paramref name="past"/> ≥ 0); the whole length if never.</summary>
+        private static float Crossing(List<Vector2> path, System.Func<Vector2, float> past)
+        {
+            if (past(path[0]) >= 0f) return 0f;
+            float at = 0f;
+            for (int i = 1; i < path.Count; i++)
+            {
+                float g0 = past(path[i - 1]), g1 = past(path[i]), len = (path[i] - path[i - 1]).magnitude;
+                if (g1 >= 0f) return at + len * (g1 - g0 > 1e-6f ? -g0 / (g1 - g0) : 1f);
+                at += len;
+            }
+
+            return at;
+        }
+
+        /// <summary>The rest of a side path from the hole's corner on: <paramref name="start"/>, then the points further than <paramref name="from"/>.</summary>
+        private static List<Vector2> Trim(List<Vector2> path, float from, Vector2 start)
+        {
+            var list = new List<Vector2> { start };
+            float at = 0f;
+            for (int i = 1; i < path.Count; i++)
+            {
+                at += (path[i] - path[i - 1]).magnitude;
+                if (at > from + 1e-4f || i == path.Count - 1) list.Add(path[i]);
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// The edge of the hole across the mouth: from each side, set back by <paramref name="back1"/> / <paramref name="back2"/>
+        /// along the side, a curve that leaves the side walls round (over <paramref name="round"/>) and crosses
+        /// the mouth with a slight bow — a cubic from one side to the other with its handles at the set-back corners.
+        /// </summary>
+        private static List<Vector2> Mouth(List<Vector2> path1, List<Vector2> path2, float back1, float back2, float round)
+        {
+            var p0 = PointAt(path1, back1 + round);
+            var p1 = PointAt(path1, back1);
+            var p2 = PointAt(path2, back2);
+            var p3 = PointAt(path2, back2 + round);
             var pts = new List<Vector2>();
             const int n = 14;
             for (int i = 0; i <= n; i++)
