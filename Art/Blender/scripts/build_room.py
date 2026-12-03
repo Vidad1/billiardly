@@ -515,7 +515,8 @@ def bar(x_in, y0, y1):
     y = y0
     k = 0
     while y < y1:
-        box(x_in, x_in + 0.06, y + 0.004, min(y + 0.16, y1) - 0.004, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
+        # 3 mm seams between the boards (they were 8 mm: the dark body behind showed as wide stripes)
+        box(x_in, x_in + 0.06, y + 0.0015, min(y + 0.16, y1) - 0.0015, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
         y += 0.16
         k += 1
     box(x_in + 0.06, x_back, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
@@ -638,7 +639,9 @@ POOL_LAMP_Z = 1.15                     # bottom of the shades above the cloth (c
 DINING = (-3.55, 1.94)
 ROULETTE = (2.8, 3.35)  # the back edge 0.29 m off the front wall
 BAR_Y = (-3.14, -0.14)
-PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, (BAR_Y[0] + BAR_Y[1]) / 2, 1.35), (ROULETTE[0], ROULETTE[1], 1.35)]
+BAR_LAMP_IN = 0.8                      # the two lamps over the bar: this far in from the counter's ends
+PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, BAR_Y[0] + BAR_LAMP_IN, 1.35), (FX - 1.25, BAR_Y[1] - BAR_LAMP_IN, 1.35),
+            (ROULETTE[0], ROULETTE[1], 1.35)]
 
 
 def wall_lamp_x(x, y, z, facing_x=-1):
@@ -663,8 +666,9 @@ def corner_posts():
             box(xa, xb, ya, yb, FZ - 0.1, TOP, "WallTrim", "CornerPost")
 
 
-# lanterns: two at the corners on the window wall and one on the side wall left of the bar (looking at the bar)
-BACK_LANTERNS = (-3.25, 3.25)
+# lanterns: two on the window wall (by the ship's wheel; between the life buoy and a window) and one on the side wall left of the bar
+LIFE_RING_X = -0.2                     # the life buoy, a little left of the middle: the lantern hangs between it and the right window
+BACK_LANTERNS = (-3.25, 0.67)          # by the ship's wheel; midway between the buoy (edge 0.11) and the window's frame (1.22)
 SIDE_LANTERN_Y = 0.35
 
 
@@ -1058,7 +1062,7 @@ box(-1.9, 1.9, -1.25, 1.25, FZ + 0.016, FZ + 0.018, "Beer", "RugPattern")
 box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
 
 # back wall: windows, life buoy, ship's wheel, lamps, cue rack
-life_ring(0.0, FZ + 1.75, -FY + 0.085)
+life_ring(LIFE_RING_X, FZ + 1.75, -FY + 0.085)
 ship_wheel(-4.05, -FY + 0.02, FZ + 1.6)
 cue_rack(3.95, -FY + 0.0)
 for lx in BACK_LANTERNS:

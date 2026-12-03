@@ -23,7 +23,10 @@ namespace PocketHex.Gameplay
         private const float SettleSpeed = 0.5f, StillSpeed = 0.04f;       // rad/s: below these it settles, then goes to sleep
         private const float DampingGrowth = 0.5f;                         // per second after a push: every swing dies out in ~8 s
         private const float SwingDrag = 0.15f, DragGrowth = 0.35f;        // linear damping of the swing, and its growth per second
+        private const float TouchGap = 0.003f;                            // m between the two dice at rest (they look touching)
         private const float WallGap = 0.01f;                              // m between a die at rest and the wall
+        private const float FreeSwing = 2.5f;                             // s after a push with only the light drag
+        private const float PushSpeed = 4.6f;                             // m/s of a full push (± 0.8): a wide swing
 
         // the dice's own rotation in the model (build_room.py wall_dice: Rotation(Y) @ Rotation(Z), degrees)
         private static readonly Vector2[] BlenderYZ = { new Vector2(18f, -14f), new Vector2(-24f, 12f) };
@@ -96,7 +99,45 @@ namespace PocketHex.Gameplay
             toRoom.y = 0f;
             _out = Mathf.Abs(toRoom.x) > Mathf.Abs(toRoom.z) ? new Vector3(Mathf.Sign(toRoom.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(toRoom.z));
             _along = Vector3.Cross(Vector3.up, _out);
+            if (_dice.Length == 2) HangTogether(_dice[0], _dice[1]);
             foreach (var d in _dice) ClearOfWall(d);
+        }
+
+        /// <summary>
+        /// The art spreads the two dice on their cords (their middles ~42 cm apart), so they never met. Like fuzzy dice on one nail
+        /// they hang together: both rest poses are turned about the nail toward each other until the cubes all but touch.
+        /// </summary>
+        private static void HangTogether(Die a, Die b)
+        {
+            var boxA = a.Body.GetComponentInChildren<BoxCollider>();
+            var boxB = b.Body.GetComponentInChildren<BoxCollider>();
+            if (boxA == null || boxB == null) return;
+            var axis = Vector3.Cross(a.Down, b.Down);
+            if (axis.sqrMagnitude < 1e-6f) return;
+            axis.Normalize();
+            for (int step = 0; step < 120; step++)
+            {
+                Physics.SyncTransforms();
+                if (Near(boxA, boxB, TouchGap)) break;
+                Turn(a, Quaternion.AngleAxis(0.25f, axis));
+                Turn(b, Quaternion.AngleAxis(-0.25f, axis));
+            }
+        }
+
+        private static void Turn(Die d, Quaternion turn)
+        {
+            var t = d.Body.transform;
+            t.rotation = turn * t.rotation;
+            d.Body.rotation = t.rotation;
+            d.Down = turn * d.Down;
+            d.RestRot = t.rotation;
+        }
+
+        private static bool Near(BoxCollider a, BoxCollider b, float gap)
+        {
+            foreach (var c in Physics.OverlapBox(a.transform.position, a.size * 0.5f + Vector3.one * gap, a.transform.rotation, ~0, QueryTriggerInteraction.Ignore))
+                if (c == b) return true;
+            return false;
         }
 
         /// <summary>
@@ -186,15 +227,21 @@ namespace PocketHex.Gameplay
             var (angleDeg, strength, seed) = Unpack(packed);
             var rng = new System.Random(seed);
             float R() => (float)rng.NextDouble() * 2f - 1f;
+            float sideways = (seed & 1) == 0 ? 1f : -1f;
             foreach (var d in _dice)
             {
                 // each die gets its own share of the push: the direction turned a little (and a little up), its own speed,
                 // hit off its middle (up/down, left/right) so it spins
+                // a push straight at the wall only knocked them against it: most of it turns along the wall (to one side,
+                // from the seed — both dice the same way), so they swing out wide
                 float a = (angleDeg + R() * 25f) * Mathf.Deg2Rad;
-                var dir = (_along * Mathf.Cos(a) + _out * Mathf.Sin(a) + Vector3.up * (0.15f + 0.15f * R())).normalized;
-                float speed = strength * (2.3f + 0.7f * R()); // m/s right after the push
+                float along = Mathf.Cos(a), across = Mathf.Sin(a);
+                if (across < 0f) across *= 0.35f;
+                along += sideways * (1f - Mathf.Abs(along)) * 0.9f;
+                var dir = (_along * along + _out * across + Vector3.up * (0.2f + 0.15f * R())).normalized;
+                float speed = strength * (PushSpeed + 0.8f * R()); // m/s right after the push
                 var side = Vector3.Cross(Vector3.up, dir).normalized;
-                var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.07f) + Vector3.up * (R() * 0.07f);
+                var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.035f) + Vector3.up * (R() * 0.035f);
                 d.Body.WakeUp();
                 d.Pushed = Time.time;
                 d.Body.AddForceAtPosition(dir * (speed * Mass), at, ForceMode.Impulse);
@@ -216,9 +263,9 @@ namespace PocketHex.Gameplay
                 float w = rb.angularVelocity.magnitude;
                 // a swing on the cord is mostly the die's middle moving (the joint turns that back into a turn of the die), so the
                 // air's drag is on both: a light drag right after a push, growing until every swing dies out
-                float age = Mathf.Max(0f, Time.time - d.Pushed - 1.5f);
+                float age = Mathf.Max(0f, Time.time - d.Pushed - FreeSwing); // a free swing first, then the drag grows
                 float damping = Mathf.Min(SwingDamping + DampingGrowth * age, 6f);
-                bool settling = w < SettleSpeed;
+                bool settling = w < SettleSpeed && Time.time - d.Pushed > FreeSwing; // not at the turn of a swing right after a push
                 rb.angularDamping = settling ? Mathf.Max(SettleDamping, damping) : damping;
                 rb.linearDamping = settling ? Mathf.Max(SettleDamping, damping) : SwingDrag + DragGrowth * age;
                 d.Still = w < StillSpeed && rb.linearVelocity.sqrMagnitude < 1e-4f ? d.Still + Time.fixedDeltaTime : 0f;

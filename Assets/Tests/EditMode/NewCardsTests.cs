@@ -19,9 +19,9 @@ namespace PocketHex.Tests
         [Test]
         public void Ratings_GiveDraftWeights()
         {
-            Assert.AreEqual(0.625f, CardCatalog.Get(CardId.Trajectory).DraftWeight, 1e-4f, "rating 7");
-            Assert.AreEqual(0.5f, CardCatalog.Get(CardId.SteadyHands).DraftWeight, 1e-4f, "rating 8");
-            Assert.AreEqual(0.875f, CardCatalog.Get(CardId.TinyPockets).DraftWeight, 1e-4f, "rating 5");
+            Assert.AreEqual(0.5f, CardCatalog.Get(CardId.Trajectory).DraftWeight, 1e-4f, "rating 8");
+            Assert.AreEqual(0.75f, CardCatalog.Get(CardId.SteadyHands).DraftWeight, 1e-4f, "rating 6");
+            Assert.AreEqual(0.5f, CardCatalog.Get(CardId.TinyPockets).DraftWeight, 1e-4f, "rating 8");
             Assert.AreEqual(CardKind.Buff, CardCatalog.Get(CardId.Steal).Kind);
             Assert.AreEqual(CardKind.Debuff, CardCatalog.Get(CardId.BadAngle).Kind);
             Assert.IsFalse(CardCatalog.Get(CardId.Fog).OneShot, "Fog lasts the whole turn");
