@@ -322,6 +322,8 @@ namespace PocketHex.Gameplay
         {
             // the tutorial's end screen is up: nothing more happens behind it (no draft, no Coach's shot)
             if (_tutorial != null && _tutorial.Finished) { _input.AimLocked = true; yield break; }
+            // the banner shows the new shooter from the start — the effect icons next to it too, also while the draft is up
+            _cards.CurrentShooter = _match.Current;
             if (newTurn && _cards.Cards.IsDraftRound(_match.RoundNumber) && _match.RoundNumber != _draftedRound)
             {
                 _draftedRound = _match.RoundNumber;

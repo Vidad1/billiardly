@@ -51,9 +51,8 @@ namespace PocketHex.Gameplay
         private float _readyTime;
         private bool _teamMode;          // offline: team mode is on (online it's in the lobby)
         private bool _lastLobbyTeamMode; // online: to notice the host switching it
-        private string _toast;
+        private (string text, Color color)[] _toast = System.Array.Empty<(string, Color)>();
         private float _toastUntil;
-        private Color _toastColor = Color.white;
 
         // online room
         private NetSession _net;
@@ -139,7 +138,7 @@ namespace PocketHex.Gameplay
             if (!Online) _game.Roster.ClearTeams(); // back in the room — everyone for themselves until the host presses Z
             BuildInteractables(cuePrefab);
             // grid for the bots: the room with furniture and the table rails (bots walk around barrels, chairs, the counter…)
-            HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
+            HubNav.Build(new Vector2(-HubLayout.HalfX, -HubLayout.HalfY), new Vector2(HubLayout.HalfX, HubLayout.HalfY), HubLayout.FloorY);
             LockCursor(true);
             if (Tutorial.Active == null) Toast("Walk up to the pool table and look at it to join the game", Color.white, 4f);
 
@@ -318,7 +317,7 @@ namespace PocketHex.Gameplay
                 // "seat" here is the packed spin (color, number, bet)
                 var (color, number, amount) = RouletteMachine.UnpackSpin(seat);
                 string who = _remotes.TryGetValue(slot, out var spinner) && !string.IsNullOrEmpty(spinner.Name) ? spinner.Name : "Someone";
-                _roulette?.PlayRemote(who, color, amount, number);
+                _roulette?.PlayRemote(who, color, amount, number, RouletteMachine.Joins(seat));
                 return;
             }
             if (!_remotes.TryGetValue(slot, out var r) || !r.HasPose || _dining == null) return;
@@ -439,8 +438,10 @@ namespace PocketHex.Gameplay
                 _roulette = new GameObject("Roulette").AddComponent<RouletteMachine>();
                 _roulette.Build(wheel, ball);
                 _roulette.Announce += (text, color) => Toast(text, color, 3f);
+                _roulette.AnnounceLines += lines => Toast(lines, 3.5f); // the results of a spin: one line per player
                 // network: everyone in the room sees our spin
-                _roulette.Spun += (color, amount, number) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount));
+                _roulette.IsOnline = () => Online; // online the first bet opens a short window for the others to join the spin
+                _roulette.Spun += (color, amount, number, joins) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount, joins));
                 _roulette.BetChanged += amount => { if (Online) _net.SendAct(HubAct.Bet, amount); }; // the others see our bet on their screen
             }
         }
@@ -927,10 +928,12 @@ namespace PocketHex.Gameplay
             Cursor.visible = !locked;
         }
 
-        private void Toast(string text, Color color, float seconds)
+        private void Toast(string text, Color color, float seconds) => Toast(new[] { (text, color) }, seconds);
+
+        /// <summary>A message of several lines, each in its own color (one under another).</summary>
+        private void Toast((string text, Color color)[] lines, float seconds)
         {
-            _toast = text;
-            _toastColor = color;
+            _toast = lines;
             _toastUntil = Time.unscaledTime + seconds;
         }
 
@@ -962,7 +965,9 @@ namespace PocketHex.Gameplay
             }
             }
 
-            if (Time.unscaledTime < _toastUntil) Gui.OutlinedLabel(new Rect(0, 110, Gui.Width, 44), _toast, 26, _toastColor);
+            if (Time.unscaledTime < _toastUntil)
+                for (int i = 0; i < _toast.Length; i++)
+                    Gui.OutlinedLabel(new Rect(0, 110 + i * 38, Gui.Width, 44), _toast[i].text, 26, _toast[i].color);
             DrawModeHint();
             if (_ready)
             {

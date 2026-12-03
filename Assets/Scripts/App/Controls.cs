@@ -11,7 +11,7 @@ namespace PocketHex.App
     public enum Control
     {
         // in the room
-        MoveForward, MoveBack, MoveLeft, MoveRight, Run, Interact, StandUp, CopyCode, Chat, CameraUp, CameraDown, TeamMode, ThrowBottle,
+        MoveForward, MoveBack, MoveLeft, MoveRight, Run, Interact, StandUp, CopyCode, Chat, CameraUp, CameraDown, TeamMode, ThrowBottle, BuyItem, Continue,
         // at the table
         WalkLeft, WalkRight, AimLeft, AimRight, PreciseAim, CancelShot, SpeedUp, CameraView, CardsInfo,
         // cards
@@ -46,6 +46,8 @@ namespace PocketHex.App
             D(Control.Chat, "IN THE ROOM", "write in chat (online)", Key.T),
             D(Control.TeamMode, "IN THE ROOM", "host at the table: team mode on / off", Key.Z),
             D(Control.ThrowBottle, "IN THE ROOM", "throw the bottle in your hand", Key.Q),
+            D(Control.BuyItem, "IN THE ROOM", "mirror: buy the chosen item", Key.Space),
+            D(Control.Continue, "IN THE ROOM", "tutorial: continue", Key.Space),
 
             D(Control.WalkLeft, "AT THE TABLE", "walk around the table — left", Key.A),
             D(Control.WalkRight, "AT THE TABLE", "walk around the table — right", Key.D),

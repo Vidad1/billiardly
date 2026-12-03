@@ -9,12 +9,12 @@ namespace PocketHex.Gameplay
     /// Dining table with crabs: three crabs on the plate (DiningCrab_0..2), each chair has its own beer mug (DiningMug_k).
     ///  • eat a crab — the crab flies to the mouth and disappears; when the plate is empty, a whole new batch appears 5 s later;
     ///  • drink beer — the mug rises to the mouth, tilts, the beer level drops to the bottom; the mug goes back
-    ///    and is filled again after 15 s (the beer is its own object «…_Beer» in the room model).
+    ///    and is filled again after 5 s (the beer is its own object «…_Beer» in the room model).
     /// Both the player (seated, E) and the bots can do this.
     /// </summary>
     public sealed class DiningTable : MonoBehaviour
     {
-        private const float CrabRefill = 5f, BeerRefill = 15f;
+        private const float CrabRefill = 5f, BeerRefill = 5f;
 
         /// <summary>The beer inside a mug: its rest place (in the mug's space), the axis that points up and how far to lower it.</summary>
         private sealed class Beer

@@ -145,6 +145,7 @@ namespace PocketHex.Gameplay
 
         /// <summary>The local player took bottle k / drank it / threw it (position, velocity, spin) — to send online.</summary>
         public event Action<int> Taken;
+        /// <summary>The player here starts drinking the bottle in the hand (sent at the start, so the others see it in time).</summary>
         public event Action Drunk;
         public event Action<int, Vector3, Vector3, Vector3> Thrown;
 
@@ -210,6 +211,7 @@ namespace PocketHex.Gameplay
         {
             _drinking = true;
             var t = _held;
+            Drunk?.Invoke(); // online the others start the same drinking now, not after it (they used to see it ~2 s late)
             yield return Move(t, HandPose, HandTilt, MouthPose, MouthTilt, 0.35f);
             if (t == null) yield break;
             Sfx.Play(SoundId.Drink, _cam.transform.position);
@@ -222,7 +224,6 @@ namespace PocketHex.Gameplay
             yield return Move(t, MouthPose, MouthTilt, HandPose, HandTilt, 0.35f);
             _full = false;
             _drinking = false;
-            Drunk?.Invoke();
         }
 
         private static IEnumerator Move(Transform t, Vector3 p0, Quaternion r0, Vector3 p1, Quaternion r1, float seconds)

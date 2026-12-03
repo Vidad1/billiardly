@@ -18,7 +18,7 @@ import bpy, bmesh, math, random
 random.seed(21)
 EXPORT = "/Users/vidadi/Pool/Assets/Models/Room.fbx"
 
-FX, FY, FZ, H = 6.0, 4.6, -0.78, 3.0     # room half-sizes, floor level, wall height
+FX, FY, FZ, H = 5.1, 4.14, -0.78, 3.0    # room half-sizes, floor level, wall height (was 6.0 × 4.6: door/window walls −15 %, side walls −10 %)
 TOP = FZ + H
 
 
@@ -54,7 +54,7 @@ PALETTE = {
     "Mug": "E7DCC6", "Beer": "E9A93A",
     "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
     "Ceiling": "B88A62", "CeilingB": "AD7F58", "Shade": "2F6E4F",
-    "Foam": "F7F1E1", "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
+    "Foam": "F7F1E1", "DiceBody": "B3201C", "DicePip": "F4EFE4", "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
 }
 M = {}
 for k, v in PALETTE.items():
@@ -634,7 +634,11 @@ def pendant(cx, cy, zb):
 
 # Where the lamps hang (Blender): the Unity lights go to the same points (RoomLights in Unity, x → −x, y → −z).
 POOL_LAMP_Z = 1.15                     # bottom of the shades above the cloth (cloth ≈ z 0)
-PENDANTS = [(-4.3, 2.4, 1.2), (4.75, -2.1, 1.35), (3.9, 3.2, 1.35)]
+# the room's layout (Blender x, y) — also in Unity (HubLayout, RoomLighting): change both together
+DINING = (-3.55, 1.94)
+ROULETTE = (2.8, 3.35)  # the back edge 0.29 m off the front wall
+BAR_Y = (-3.14, -0.14)
+PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, (BAR_Y[0] + BAR_Y[1]) / 2, 1.35), (ROULETTE[0], ROULETTE[1], 1.35)]
 
 
 def wall_lamp_x(x, y, z, facing_x=-1):
@@ -660,7 +664,7 @@ def corner_posts():
 
 
 # lanterns: two at the corners on the window wall and one on the side wall left of the bar (looking at the bar)
-BACK_LANTERNS = (-3.6, 3.6)
+BACK_LANTERNS = (-3.25, 3.25)
 SIDE_LANTERN_Y = 0.35
 
 
@@ -864,19 +868,62 @@ def painting(x_wall, yc, zc, w, h):
     lathe([(0.0, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.16), (0.0, zc + h / 2 + 0.16)], 10, x_wall + 0.22, yc, "LampGlow", "PicLampGlow")
 
 
-def paddles(x, y, z):
-    """Two crossed oars on the front wall; each blade lies along its shaft."""
+def paddles_x(x, y, z):
+    """Two crossed oars on the right wall (x = +FX), facing into the room (−X); each blade lies along its shaft."""
     from mathutils import Matrix, Vector
     for k, a in enumerate((-0.5, 0.5)):
-        dx, dz = math.sin(a), math.cos(a)
-        yy = y - 0.03 * k  # one oar over the other, not through it
-        rod((x - dx * 0.55, yy, z - dz * 0.55), (x + dx * 0.6, yy, z + dz * 0.6), 0.018, "Wood", "Paddle", 6)
-        rod((x + dx * 0.6, yy, z + dz * 0.6), (x + dx * 0.68, yy, z + dz * 0.68), 0.026, "WoodDark", "PaddleGrip", 6)
-        cx, cz = x - dx * 0.75, z - dz * 0.75
-        blade = ellipsoid(0.0, 0.0, 0.0, 0.085, 0.014, 0.24, "Barrel", "Blade", 10, 5)
-        rot = Matrix.Rotation(a, 3, 'Y')  # the blade's long axis (Z) turned to the shaft direction (sin a, 0, cos a)
+        dy, dz = math.sin(a), math.cos(a)
+        xx = x - 0.03 * k  # one oar over the other, not through it
+        rod((xx, y - dy * 0.55, z - dz * 0.55), (xx, y + dy * 0.6, z + dz * 0.6), 0.018, "Wood", "Paddle", 6)
+        rod((xx, y + dy * 0.6, z + dz * 0.6), (xx, y + dy * 0.68, z + dz * 0.68), 0.026, "WoodDark", "PaddleGrip", 6)
+        cy, cz = y - dy * 0.75, z - dz * 0.75
+        blade = ellipsoid(0.0, 0.0, 0.0, 0.014, 0.085, 0.24, "Barrel", "Blade", 10, 5)
+        rot = Matrix.Rotation(-a, 3, 'X')  # the blade's long axis (Z) turned to the shaft direction (0, sin a, cos a)
         for v in blade.data.vertices:
-            v.co = rot @ v.co + Vector((cx, yy, cz))
+            v.co = rot @ v.co + Vector((xx, cy, cz))
+
+
+def wall_dice(cx, y_wall, z_nail, size=0.21):
+    """A pair of big dice (each about a head) on cords from one nail, on the front wall (y = +FY), facing −Y.
+    Rounded edges, pips on every side (opposite sides add up to 7)."""
+    from mathutils import Matrix, Vector
+    nail = Vector((cx, y_wall - 0.012, z_nail))
+    h, g = size / 2, size * 0.26
+    layouts = {1: [(0, 0)], 2: [(-g, -g), (g, g)], 3: [(-g, -g), (0, 0), (g, g)],
+               4: [(-g, -g), (-g, g), (g, -g), (g, g)], 5: [(-g, -g), (-g, g), (0, 0), (g, -g), (g, g)],
+               6: [(-g, -g), (-g, 0), (-g, g), (g, -g), (g, 0), (g, g)]}
+    dice = [(Vector((cx - 0.19, y_wall - 0.17, z_nail - 0.5)), Matrix.Rotation(math.radians(18), 3, 'Y') @ Matrix.Rotation(math.radians(-14), 3, 'Z'), 5, (1, 3)),
+            (Vector((cx + 0.19, y_wall - 0.17, z_nail - 0.39)), Matrix.Rotation(math.radians(-24), 3, 'Y') @ Matrix.Rotation(math.radians(12), 3, 'Z'), 6, (2, 3))]
+    for c, rot, top, side in dice:
+        xf = Matrix.Translation(c) @ rot.to_4x4()
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=size)
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=size * 0.14, segments=3, affect='EDGES', profile=0.5)
+        bm.normal_update()
+        big = (size * 0.7) ** 2 * 0.8
+        flat = [f.calc_area() > big for f in bm.faces]
+        for v in bm.verts:
+            v.co = xf @ v.co
+        ob = add(bm, "DiceBody", "Die", smooth=True)
+        for p, fl in zip(ob.data.polygons, flat):
+            p.use_smooth = not fl  # the six sides flat, the rounded edges smooth
+        for n, value in [((0, 0, 1), top), ((0, 0, -1), 7 - top), ((0, -1, 0), side[0]), ((0, 1, 0), 7 - side[0]),
+                         ((1, 0, 0), side[1]), ((-1, 0, 0), 7 - side[1])]:
+            n = Vector(n)
+            u = Vector((1, 0, 0)) if abs(n.x) < 0.5 else Vector((0, 1, 0))
+            v = n.cross(u)
+            for a, b in layouts[value]:
+                p = n * (h + 0.0012) + u * a + v * b
+                bm = bmesh.new()
+                bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=12, radius1=size * 0.085, radius2=size * 0.085, depth=0.002)
+                pxf = xf @ Matrix.Translation(p) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+                for vv in bm.verts:
+                    vv.co = pxf @ vv.co
+                add(bm, "DicePip", "Pip")
+        knot = c + rot @ Vector((0, 0, h - 0.004))
+        rod(nail + Vector((0, -0.01, 0)), knot, 0.0045, "WoodDark", "DiceCord", 6)
+    rod(Vector((cx, y_wall + 0.01, z_nail)), Vector((cx, y_wall - 0.03, z_nail)), 0.006, "Brass", "DiceNail", 8)
+    rod(Vector((cx, y_wall - 0.03, z_nail)), Vector((cx, y_wall - 0.036, z_nail)), 0.014, "Brass", "DiceNail", 10)
 
 
 def cue_rack(cx, y):
@@ -1009,35 +1056,37 @@ box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
 
 # back wall: windows, life buoy, ship's wheel, lamps, cue rack
 life_ring(0.0, FZ + 1.75, -FY + 0.085)
-ship_wheel(-4.4, -FY + 0.02, FZ + 1.6)
-cue_rack(4.4, -FY + 0.0)
+ship_wheel(-4.05, -FY + 0.02, FZ + 1.6)
+cue_rack(3.95, -FY + 0.0)
 for lx in BACK_LANTERNS:
     wall_lamp(lx, -FY, FZ + 2.05, +1)
 wall_lamp_x(FX, SIDE_LANTERN_Y, FZ + 2.05, -1)
 
 # left side: dining corner, coat stand and mirror (customization happens at the mirror in the game)
-dining_set(-4.3, 2.4)
-coat_rack(-5.45, -4.05)
-wall_mirror(-FX + 0.01, -2.9, FZ + 1.55)
-dresser(-FX + 0.02, -2.9)
+dining_set(*DINING)
+coat_rack(-4.65, -3.65)
+wall_mirror(-FX + 0.01, -2.44, FZ + 1.55)
+dresser(-FX + 0.02, -2.44)
 painting(-FX, 0.0, FZ + 1.65, 2.0, 1.25)
 
 # barrels and crates — by the life buoy on the back wall
-barrel(0.75, -4.12)
-barrel(1.35, -4.2, 0.75, 0.27)
-barrel(0.95, -3.5, 0.7, 0.25)
-crate(-0.85, -4.05)
-crate(-0.85, -4.05, 0.42, 0.36, FZ + 0.5)
+barrel(0.75, -FY + 0.48)
+barrel(1.35, -FY + 0.4, 0.75, 0.27)
+barrel(0.95, -FY + 1.1, 0.7, 0.25)
+crate(-0.85, -FY + 0.55)
+crate(-0.85, -FY + 0.55, 0.42, 0.36, FZ + 0.5)
 
 # right side: bar and roulette
-bar(FX - 1.55, -3.6, -0.6)  # counter x 4.45…4.95, a 0.7 m walkway to the shelves on the wall
-wx, wy, wz = roulette(3.9, 3.2)
-crate(5.4, 1.2)
-barrel(5.35, 2.1, 0.8, 0.28)
+bar(FX - 1.55, *BAR_Y)  # counter x FX − 1.55 … FX − 1.05, a 0.7 m walkway to the shelves on the wall
+wx, wy, wz = roulette(*ROULETTE)
+crate(FX - 0.6, 1.2)
+barrel(FX - 0.65, 2.1, 0.8, 0.28)
+# oars on the right wall above the crate and the barrel
+paddles_x(FX - 0.05, 1.65, FZ + 1.7)
 
-# front wall: a net with floats and oars
-ball_shelves(-3.9, -1.7, FY)
-paddles(2.6, FY - 0.05, FZ + 1.6)
+# front wall: shelves with balls; the dice right behind the roulette
+ball_shelves(-3.45, -1.25, FY)
+wall_dice(ROULETTE[0], FY, FZ + 2.1)
 
 # corners and the ceiling with lamps
 corner_posts()

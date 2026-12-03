@@ -548,10 +548,13 @@ namespace PocketHex.EditorTools
         [MenuItem("Billiardly/Update lamps in scenes", priority = 14)]
         public static void UpdateRoomLightsMenu() => Debug.Log("[Billiardly] " + UpdateRoomLights());
 
-        public static string UpdateRoomLights()
+        public static string UpdateRoomLights() => UpdateRoomLights(GameScenePath, MenuScenePath);
+
+        /// <summary>The same for the given scenes only (e.g. just the Game scene).</summary>
+        public static string UpdateRoomLights(params string[] paths)
         {
             var report = new System.Text.StringBuilder();
-            foreach (var path in new[] { GameScenePath, MenuScenePath })
+            foreach (var path in paths)
             {
                 var scene = SceneManager.GetSceneByPath(path);
                 bool opened = false;

@@ -20,11 +20,15 @@ namespace PocketHex.Gameplay
         private static readonly Color Lantern = new Color(1f, 0.78f, 0.48f);
 
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
-        private static readonly Vector3[] Pendants = { new Vector3(-4.3f, 2.4f, 1.2f), new Vector3(4.75f, -2.1f, 1.35f), new Vector3(3.9f, 3.2f, 1.35f) };
-        private static readonly float[] Lanterns = { -3.6f, 3.6f };   // x of the lanterns at the corners on the window wall (BACK_LANTERNS)
+        private static readonly Vector3[] Pendants =
+        {
+            new Vector3(HubLayout.DiningX, HubLayout.DiningY, 1.2f), new Vector3(HubLayout.HalfX - 1.25f, (HubLayout.BarY0 + HubLayout.BarY1) / 2f, 1.35f),
+            new Vector3(HubLayout.RouletteX, HubLayout.RouletteY, 1.35f),
+        };
+        private static readonly float[] Lanterns = { -3.25f, 3.25f };  // x of the lanterns at the corners on the window wall (BACK_LANTERNS)
         private const float SideLanternY = 0.35f;                      // lantern on the wall left of the bar (SIDE_LANTERN_Y)
-        private static readonly Vector3 PictureLamp = new Vector3(-5.78f, 0f, 1.65f);  // lamp above the painting
-        private static readonly Vector3 PictureCenter = new Vector3(-6f, 0f, 0.87f);   // center of the painting
+        private static readonly Vector3 PictureLamp = new Vector3(-HubLayout.HalfX + 0.22f, 0f, 1.65f);  // lamp above the painting
+        private static readonly Vector3 PictureCenter = new Vector3(-HubLayout.HalfX, 0f, 0.87f);        // center of the painting
 
         /// <summary>Create the lamps under parent (in the Editor — when building the scene, in the game — if the scene has none).</summary>
         public static Transform Build(Transform parent)
@@ -48,8 +52,8 @@ namespace PocketHex.Gameplay
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
             foreach (float x in Lanterns)
-                Add(root, "LanternLight", LightType.Point, HubLayout.B(x, -4.4f, 1.21f), 2.2f, 0.45f, Lantern);
-            Add(root, "LanternLight", LightType.Point, HubLayout.B(5.8f, SideLanternY, 1.21f), 2.2f, 0.45f, Lantern);
+                Add(root, "LanternLight", LightType.Point, HubLayout.B(x, -HubLayout.HalfY + 0.2f, 1.21f), 2.2f, 0.45f, Lantern);
+            Add(root, "LanternLight", LightType.Point, HubLayout.B(HubLayout.HalfX - 0.2f, SideLanternY, 1.21f), 2.2f, 0.45f, Lantern);
 
             // soft painting light: a narrow warm beam from above onto the canvas
             var pic = Add(root, "PictureLight", LightType.Spot, HubLayout.B(PictureLamp.x, PictureLamp.y, PictureLamp.z), 2.4f, 1.2f, Warm);
@@ -92,7 +96,11 @@ namespace PocketHex.Gameplay
                         r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            if (GameObject.Find(RootName) == null) Build(null);
+            // the scene's own lamps are rebuilt from the layout: a scene saved before the room changed keeps them where they belong
+            var old = GameObject.Find(RootName);
+            Transform parent = old != null ? old.transform.parent : null;
+            if (old != null) Object.DestroyImmediate(old); // at once: the light settings below look for lamps by name
+            Build(parent);
             CandleFlame.Ensure(); // the candle on the dresser by the mirror burns
             RememberAmbient();
             Apply();

@@ -1,6 +1,7 @@
 using PocketHex.Audio;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using PocketHex.App;
 using PocketHex.Core;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace PocketHex.Gameplay
     /// On the betting fields — red, black and green buttons: press one — the bet is taken, the wheel spins,
     /// the ball runs around and drops into a sector. Payout: red/black ×2, green ×36.
     /// The wheel and the ball are the RouletteWheel / RouletteBall objects from the room model.
+    /// Online the first bet opens a round: the wheel waits <see cref="BetWindowSeconds"/> so friends can bet on the same spin,
+    /// then one spin, one number for everyone, each paid for their own bet.
     /// </summary>
     public sealed class RouletteMachine : MonoBehaviour
     {
@@ -28,11 +31,36 @@ namespace PocketHex.Gameplay
         private readonly System.Random _rng = new System.Random();
         private int _forced = -1;
 
-        /// <summary>A message for the player (the spin result).</summary>
+        /// <summary>Online: how long after the first bet the others can still join the same spin.</summary>
+        public const float BetWindowSeconds = 2f;
+
+        /// <summary>Online room (set by HubController): a bet opens a round with a countdown instead of spinning at once.</summary>
+        public Func<bool> IsOnline { get; set; } = () => false;
+
+        private sealed class RoundBet
+        {
+            public string Who; // null — the player at this computer
+            public RouletteColor Color;
+            public int Amount;
+        }
+
+        // the open round (online): bets taken, the number, when the wheel starts
+        private bool _roundOpen;
+        private float _roundStart;
+        private int _roundNumber;
+        private readonly List<RoundBet> _roundBets = new List<RoundBet>();
+
+        /// <summary>A message for the player (not enough money, a friend's bet).</summary>
         public event Action<string, Color> Announce;
 
-        /// <summary>The player at this computer spun the wheel: color, bet, number drawn (online — broadcast to the others).</summary>
-        public event Action<RouletteColor, int, int> Spun;
+        /// <summary>The spin's results, one line per player (ours first): won — green, lost — red.</summary>
+        public event Action<(string text, Color color)[]> AnnounceLines;
+
+        /// <summary>
+        /// The player at this computer bet: color, bet, number drawn, joins (true — into a round already open, the number is
+        /// just the round's; false — opens a round, the number counts). Online — broadcast to the others.
+        /// </summary>
+        public event Action<RouletteColor, int, int, bool> Spun;
 
         /// <summary>The player at this computer changed the bet (sent at most twice a second — online the others see it on their screen).</summary>
         public event Action<int> BetChanged;
@@ -54,27 +82,58 @@ namespace PocketHex.Gameplay
         /// <summary>The wheel is spinning now (our own or someone else's spin).</summary>
         public bool Busy => _spinning;
 
-        /// <summary>Pack a spin into one number for the network: 2 bits of color, 6 bits of number, the bet (up to 16 777 215).</summary>
-        public static int PackSpin(RouletteColor color, int number, int amount) =>
-            ((int)color & 3) | ((number & 63) << 2) | (Mathf.Clamp(amount, 0, 0xFFFFFF) << 8);
-
-        public static (RouletteColor color, int number, int amount) UnpackSpin(int packed) =>
-            ((RouletteColor)(packed & 3), (packed >> 2) & 63, (packed >> 8) & 0xFFFFFF);
+        /// <summary>The biggest bet the network carries.</summary>
+        public const int MaxNetBet = 0x7FFFFF;
 
         /// <summary>
-        /// Someone else's spin (online room): the wheel and ball spin the same way and land on the same number,
-        /// money doesn't change — only a "who won how much" message. If the wheel is busy with our own spin — only the message.
+        /// Pack a bet into one number for the network: 2 bits of color, 6 bits of number, 23 bits of the bet (up to 8 388 607),
+        /// the top bit — «joins a round already open».
         /// </summary>
-        public void PlayRemote(string who, RouletteColor color, int amount, int number)
+        public static int PackSpin(RouletteColor color, int number, int amount, bool joins = false) =>
+            ((int)color & 3) | ((number & 63) << 2) | (Mathf.Clamp(amount, 0, MaxNetBet) << 8) | (joins ? int.MinValue : 0);
+
+        public static (RouletteColor color, int number, int amount) UnpackSpin(int packed) =>
+            ((RouletteColor)(packed & 3), (packed >> 2) & 63, (packed >> 8) & MaxNetBet);
+
+        public static bool Joins(int packed) => packed < 0;
+
+        /// <summary>
+        /// Someone else's bet (online room). A round is open — their bet joins it; none — theirs opens one (with their number).
+        /// The wheel already spinning — too late for this spin: only a "who won how much" message on their number.
+        /// Money doesn't change here — only messages about them.
+        /// </summary>
+        public void PlayRemote(string who, RouletteColor color, int amount, int number, bool joins = false)
         {
-            int win = RouletteRules.Payout(color, amount, number);
-            string text = win > 0 ? $"{who} won ${win:N0} on {color.ToString().ToUpperInvariant()}!" : $"{who} lost ${amount:N0} on {color.ToString().ToUpperInvariant()}";
             if (_spinning || _wheel == null)
             {
-                Announce?.Invoke(text, Color.white);
+                int win = RouletteRules.Payout(color, amount, number);
+                AnnounceLines?.Invoke(new[] { (ResultText(who, color, amount, win), ResultColor(win)) });
                 return;
             }
-            StartCoroutine(SpinRoutine(color, amount, number, remoteText: text));
+
+            if (!_roundOpen) OpenRound(number);
+            else if (!joins) _roundNumber = RouletteRules.Combine(_roundNumber, number);
+            _roundBets.Add(new RoundBet { Who = who, Color = color, Amount = amount });
+            Announce?.Invoke($"{who} bets ${amount:N0} on {color.ToString().ToUpperInvariant()}", new Color(1f, 0.85f, 0.35f));
+        }
+
+        private float SecondsLeft => Mathf.Max(0f, _roundStart - Time.time);
+
+        private void OpenRound(int number)
+        {
+            _roundOpen = true;
+            _roundStart = Time.time + BetWindowSeconds;
+            _roundNumber = number;
+            _roundBets.Clear();
+        }
+
+        private static Color ResultColor(int win) => win > 0 ? PocketHex.UI.Gui.GoodText : PocketHex.UI.Gui.BadText;
+
+        /// <summary>Someone else's result: «Bob won $40 on RED!» / «Alex lost $30 on BLACK».</summary>
+        private static string ResultText(string who, RouletteColor color, int amount, int win)
+        {
+            string c = color.ToString().ToUpperInvariant();
+            return win > 0 ? $"{who} won ${win:N0} on {c}!" : $"{who} lost ${amount:N0} on {c}";
         }
 
         public bool Spinning => _spinning;
@@ -285,6 +344,13 @@ namespace PocketHex.Gameplay
         private void UpdateScreen()
         {
             if (_screen == null) return;
+            if (_roundOpen)
+            {
+                // the round is open: the countdown (just the seconds), everyone can still bet
+                SetScreen(Mathf.CeilToInt(SecondsLeft).ToString());
+                _screen.color = new Color(1f, 0.85f, 0.35f);
+                return;
+            }
             bool result = Time.time < _messageUntil;
             bool remote = !result && Time.time < _remoteBetUntil;
             SetScreen(result ? _message : remote ? _remoteBet : $"${_bet:N0}");
@@ -302,6 +368,12 @@ namespace PocketHex.Gameplay
 
         private void Update()
         {
+            if (_roundOpen && !_spinning && Time.time >= _roundStart)
+            {
+                _roundOpen = false;
+                StartCoroutine(SpinRoutine(_roundNumber, new List<RoundBet>(_roundBets)));
+                _roundBets.Clear();
+            }
             if (!_spinning) UpdateScreen();
             if (_betDirty && Time.time >= _nextBetSend)
             {
@@ -323,20 +395,37 @@ namespace PocketHex.Gameplay
             }
 
             ProfileStore.Save();
+            int amount = Mathf.Min(_bet, MaxNetBet);
+            var mine = new RoundBet { Who = null, Color = bet, Amount = _bet };
+            if (_roundOpen)
+            {
+                // a round is open (a friend's bet or our own): this bet joins the same spin
+                _roundBets.Add(mine);
+                Spun?.Invoke(bet, amount, _roundNumber, true);
+                return;
+            }
+
             int number = _forced >= 0 ? _forced : RouletteRules.Spin(_rng);
             _forced = -1;
-            Spun?.Invoke(bet, _bet, number); // online — the others will see the same spin
-            StartCoroutine(SpinRoutine(bet, _bet, number));
+            Spun?.Invoke(bet, amount, number, false); // online — the others see the bet and can join the same spin
+            if (IsOnline())
+            {
+                OpenRound(number);
+                _roundBets.Add(mine);
+                UpdateScreen();
+                return;
+            }
+            StartCoroutine(SpinRoutine(number, new List<RoundBet> { mine }));
         }
 
-        /// <param name="remoteText">Someone else's spin: don't touch money, show this message at the end.</param>
-        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number, string remoteText = null)
+        /// <summary>One spin for all the bets of the round: ours change money, the others' — only messages.</summary>
+        private IEnumerator SpinRoutine(int number, List<RoundBet> bets)
         {
             _spinning = true;
-            // someone else's spin: their bet and color on the screen while the wheel turns
-            if (remoteText != null)
+            if (bets.Count == 1 && bets[0].Who != null)
             {
-                SetScreen($"${amount:N0} {bet.ToString().ToUpperInvariant()}");
+                // only someone else's bet: their bet and color on the screen while the wheel turns
+                SetScreen($"${bets[0].Amount:N0} {bets[0].Color.ToString().ToUpperInvariant()}");
                 _screen.color = new Color(1f, 0.85f, 0.35f);
             }
             else SetScreen("...");
@@ -404,30 +493,41 @@ namespace PocketHex.Gameplay
                 yield return null;
             }
 
-            int win = RouletteRules.Payout(bet, amount, number);
-            // no pocket number: only how much was won or lost (on the console screen — «+$amount»)
-            string screen;
-            if (remoteText != null)
+            // no pocket number: only how much was won or lost; our own bets first (the screen shows our total)
+            int myWin = 0, myBet = 0, myCount = 0;
+            bool mine = false;
+            var lines = new List<(string, Color)>();
+            foreach (var b in bets)
             {
-                Announce?.Invoke(remoteText, Color.white);
-                Sfx.Play(win > 0 ? SoundId.Coins : SoundId.Lose, _wheel != null ? _wheel.position : (Vector3?)null);
-                screen = win > 0 ? $"+${win:N0}" : $"-${amount:N0}";
+                int win = RouletteRules.Payout(b.Color, b.Amount, number);
+                if (b.Who == null) { mine = true; myWin += win; myBet += b.Amount; myCount++; }
+                else lines.Add((ResultText(b.Who, b.Color, b.Amount, win), ResultColor(win)));
             }
-            else if (win > 0)
+
+            string screen;
+            if (mine)
             {
-                ProfileStore.Current.Add(win);
-                ProfileStore.Save();
-                Announce?.Invoke($"You won ${win:N0}!", PocketHex.UI.Gui.GoodText);
-                Sfx.Play(SoundId.Coins);
-                screen = $"+${win:N0}";
+                if (myWin > 0)
+                {
+                    ProfileStore.Current.Add(myWin);
+                    ProfileStore.Save();
+                }
+                int net = myWin - myBet; // several bets on one spin: the net result
+                bool up = myWin > 0;
+                lines.Insert(0, (up ? $"You won ${myWin:N0}!" : $"You lost ${myBet:N0}", ResultColor(myWin)));
+                Sfx.Play(up ? SoundId.Coins : SoundId.Lose);
+                screen = up ? $"+${myWin:N0}" : $"-${myBet:N0}";
+                if (myCount > 1) screen = net >= 0 ? $"+${net:N0}" : $"-${-net:N0}";
             }
             else
             {
-                Announce?.Invoke($"You lost ${amount:N0}", PocketHex.UI.Gui.BadText);
-                Sfx.Play(SoundId.Lose);
-                screen = $"-${amount:N0}";
+                var b = bets[0];
+                int win = RouletteRules.Payout(b.Color, b.Amount, number);
+                Sfx.Play(win > 0 ? SoundId.Coins : SoundId.Lose, _wheel != null ? _wheel.position : (Vector3?)null);
+                screen = win > 0 ? $"+${win:N0}" : $"-${b.Amount:N0}";
             }
 
+            if (lines.Count > 0) AnnounceLines?.Invoke(lines.ToArray());
             _message = screen;
             _messageUntil = Time.time + 2f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
