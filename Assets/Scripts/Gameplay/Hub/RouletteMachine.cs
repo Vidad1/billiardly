@@ -14,7 +14,7 @@ namespace PocketHex.Gameplay
     /// the ball runs around and drops into a sector. Payout: red/black ×2, green ×36.
     /// The wheel and the ball are the RouletteWheel / RouletteBall objects from the room model.
     /// Online the first bet opens a round: the wheel waits <see cref="BetWindowSeconds"/> so friends can bet on the same spin,
-    /// then one spin, one number for everyone, each paid for their own bet.
+    /// then one spin, one number for everyone, each paid for their own bet. One bet per player per spin (one color).
     /// </summary>
     public sealed class RouletteMachine : MonoBehaviour
     {
@@ -115,6 +115,14 @@ namespace PocketHex.Gameplay
             else if (!joins) _roundNumber = RouletteRules.Combine(_roundNumber, number);
             _roundBets.Add(new RoundBet { Who = who, Color = color, Amount = amount });
             Announce?.Invoke($"{who} bets ${amount:N0} on {color.ToString().ToUpperInvariant()}", new Color(1f, 0.85f, 0.35f));
+        }
+
+        /// <summary>Has the player at this computer (who = null) already bet in the open round?</summary>
+        private bool HasBet(string who)
+        {
+            foreach (var b in _roundBets)
+                if (b.Who == who) return true;
+            return false;
         }
 
         private float SecondsLeft => Mathf.Max(0f, _roundStart - Time.time);
@@ -386,6 +394,14 @@ namespace PocketHex.Gameplay
         private void Spin(RouletteColor bet)
         {
             if (_spinning) return;
+            if (_roundOpen && HasBet(null))
+            {
+                // one bet per spin: not a second one, and not on another color
+                Announce?.Invoke("One bet per spin — wait for the wheel", new Color(1f, 0.5f, 0.4f));
+                Sfx.Play(SoundId.Denied);
+                return;
+            }
+
             var profile = ProfileStore.Current;
             if (!profile.TrySpend(_bet))
             {

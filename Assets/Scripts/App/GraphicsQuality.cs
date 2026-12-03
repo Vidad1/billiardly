@@ -9,23 +9,25 @@ namespace PocketHex.App
 {
     /// <summary>
     /// Graphics settings (the GRAPHICS tab, PlayerPrefs):
-    ///  • preset Low / Medium / High — render scale, MSAA, shadows (distance, atlas, which lamps cast them), mirror quality;
+    ///  • preset Low / Medium / High / Ultra — render scale, MSAA, shadows (distance, atlas, which lamps cast them), mirror quality;
     ///  • post-processing on / off (bloom, color grading, SMAA);
     ///  • FPS limit (works when VSync is off).
-    /// High is the game as it was designed (plus 4x MSAA); Medium and Low save GPU time.
+    /// Ultra is the game as it was designed (plus 4x MSAA); High and Medium save GPU time; Low is the plainest (for weak computers).
+    /// Render and shadows have four levels each (0 — Low … 3 — Ultra); before block 25 they had three (Medium, High, Ultra of today),
+    /// so the old saved values are read one level up.
     /// The URP asset is copied at start, so the project file is never changed (not even in the Editor).
     /// </summary>
     public static class GraphicsQuality
     {
-        public enum Preset { Low, Medium, High, Custom }
+        public enum Preset { Low, Medium, High, Ultra, Custom }
 
         /// <summary>Every graphics option on its own (what the GRAPHICS tab edits before APPLY).</summary>
         [System.Serializable]
         public struct Options
         {
-            public int Render;   // 0..2 — render scale 70 / 85 / 100 %, the mirror 256 (every other frame) / 384 / 512, ambient occlusion off / light / normal
+            public int Render;   // 0..3 — render scale 60 / 70 / 85 / 100 %, the mirror 128 / 256 (both every other frame) / 384 / 512, ambient occlusion off / off / light / normal
             public int Msaa;     // 0..3 — off / 2x / 4x / 8x
-            public int Shadows;  // 0..2 — no lanterns, 6 m, 1024, no shadows in the mirror / all lamps, 8 m, 2048 / all lamps, 10 m, 4096
+            public int Shadows;  // 0..3 — only the middle pool lamp, 5 m, 512 / no lanterns, 6 m, 1024 (none in the mirror at both) / all lamps, 8 m, 2048 / all lamps, 10 m, 4096
             public bool Post;    // post-processing: color grading, vignette, tonemapping
             public bool Bloom;
             public bool Smaa;
@@ -35,8 +37,9 @@ namespace PocketHex.App
             {
                 // SMAA is off in every preset: only the player turns it on
                 Preset.Low => new Options { Render = 0, Msaa = 0, Shadows = 0, Post = true, Bloom = false, Smaa = false },
-                Preset.Medium => new Options { Render = 1, Msaa = 1, Shadows = 1, Post = true, Bloom = true, Smaa = false },
-                _ => new Options { Render = 2, Msaa = 2, Shadows = 2, Post = true, Bloom = true, Smaa = false },
+                Preset.Medium => new Options { Render = 1, Msaa = 0, Shadows = 1, Post = true, Bloom = false, Smaa = false },
+                Preset.High => new Options { Render = 2, Msaa = 1, Shadows = 2, Post = true, Bloom = true, Smaa = false },
+                _ => new Options { Render = 3, Msaa = 2, Shadows = 3, Post = true, Bloom = true, Smaa = false },
             };
 
             /// <summary>Which preset these options are (FPS doesn't count), or Custom.</summary>
@@ -44,7 +47,7 @@ namespace PocketHex.App
             {
                 get
                 {
-                    for (var p = Preset.Low; p <= Preset.High; p++)
+                    for (var p = Preset.Low; p <= Preset.Ultra; p++)
                     {
                         var o = For(p);
                         if (o.Render == Render && o.Msaa == Msaa && o.Shadows == Shadows && o.Post == Post && o.Bloom == Bloom && o.Smaa == Smaa) return p;
@@ -56,7 +59,8 @@ namespace PocketHex.App
         }
 
         private const string LegacyPresetKey = "BL_GfxPreset", PostKey = "BL_GfxPost", FpsKey = "BL_GfxFps",
-            RenderKey = "BL_GfxRender", MsaaKey = "BL_GfxMsaa", ShadowKey = "BL_GfxShadows", BloomKey = "BL_GfxBloom", SmaaKey = "BL_GfxSmaa";
+            RenderKey = "BL_GfxRender4", MsaaKey = "BL_GfxMsaa", ShadowKey = "BL_GfxShadows4",
+            OldRenderKey = "BL_GfxRender", OldShadowKey = "BL_GfxShadows", BloomKey = "BL_GfxBloom", SmaaKey = "BL_GfxSmaa";
 
         /// <summary>FPS limit options; 0 — no limit.</summary>
         public static readonly int[] FpsOptions = { 0, 60, 120, 144, 200, 300 };
@@ -67,7 +71,7 @@ namespace PocketHex.App
         /// What a new player starts with (chosen by the author): full render scale, MSAA 2x, all lamp shadows,
         /// post-processing and bloom, no SMAA, FPS limited to 120 (VSync is off by default — see GameSettings.VSync).
         /// </summary>
-        public static readonly Options Default = new Options { Render = 2, Msaa = 1, Shadows = 2, Post = true, Bloom = true, Smaa = false, Fps = 120 };
+        public static readonly Options Default = new Options { Render = 3, Msaa = 1, Shadows = 3, Post = true, Bloom = true, Smaa = false, Fps = 120 };
 
         /// <summary>The saved options (the first time — from the old preset if there was one).</summary>
         public static Options Current
@@ -75,10 +79,14 @@ namespace PocketHex.App
             get
             {
                 if (_cached.HasValue) return _cached.Value;
-                var o = PlayerPrefs.HasKey(LegacyPresetKey) ? Options.For((Preset)Mathf.Clamp(PlayerPrefs.GetInt(LegacyPresetKey), 0, 2)) : Default;
-                o.Render = Mathf.Clamp(PlayerPrefs.GetInt(RenderKey, o.Render), 0, 2);
+                // the oldest saves had just a preset (then Low / Medium / High — today's Medium / High / Ultra)
+                var o = PlayerPrefs.HasKey(LegacyPresetKey) ? Options.For((Preset)(Mathf.Clamp(PlayerPrefs.GetInt(LegacyPresetKey), 0, 2) + 1)) : Default;
+                // render and shadows saved with three levels: one level up (there is a new, lower one under them)
+                if (PlayerPrefs.HasKey(OldRenderKey)) o.Render = Mathf.Clamp(PlayerPrefs.GetInt(OldRenderKey), 0, 2) + 1;
+                if (PlayerPrefs.HasKey(OldShadowKey)) o.Shadows = Mathf.Clamp(PlayerPrefs.GetInt(OldShadowKey), 0, 2) + 1;
+                o.Render = Mathf.Clamp(PlayerPrefs.GetInt(RenderKey, o.Render), 0, 3);
                 o.Msaa = Mathf.Clamp(PlayerPrefs.GetInt(MsaaKey, o.Msaa), 0, 3);
-                o.Shadows = Mathf.Clamp(PlayerPrefs.GetInt(ShadowKey, o.Shadows), 0, 2);
+                o.Shadows = Mathf.Clamp(PlayerPrefs.GetInt(ShadowKey, o.Shadows), 0, 3);
                 o.Post = PlayerPrefs.GetInt(PostKey, o.Post ? 1 : 0) == 1;
                 o.Bloom = PlayerPrefs.GetInt(BloomKey, o.Bloom ? 1 : 0) == 1;
                 o.Smaa = PlayerPrefs.GetInt(SmaaKey, o.Smaa ? 1 : 0) == 1;
@@ -108,22 +116,31 @@ namespace PocketHex.App
 
         // ------------------------------------------------------------------ what each option means
 
-        public static float RenderScale => Current.Render switch { 0 => 0.7f, 1 => 0.85f, _ => 1f };
+        /// <summary>Render scale for a render level (the GRAPHICS tab shows it as a percentage).</summary>
+        public static float ScaleFor(int render) => render switch { 0 => 0.6f, 1 => 0.7f, 2 => 0.85f, _ => 1f };
+
+        public static float RenderScale => ScaleFor(Current.Render);
         public static int Msaa => Current.Msaa switch { 0 => 1, 1 => 2, 2 => 4, _ => 8 };
-        public static float ShadowDistance => Current.Shadows switch { 0 => 6f, 1 => 8f, _ => 10f };
-        public static int ShadowAtlas => Current.Shadows switch { 0 => 1024, 1 => 2048, _ => 4096 };
+        public static float ShadowDistance => Current.Shadows switch { 0 => 5f, 1 => 6f, 2 => 8f, _ => 10f };
+        public static int ShadowAtlas => Current.Shadows switch { 0 => 512, 1 => 1024, 2 => 2048, _ => 4096 };
 
-        /// <summary>Does the mirror camera draw lamp shadows (Low — no; Medium — yes, at the mirror's smaller size).</summary>
-        public static bool MirrorShadows => Current.Shadows > 0;
+        /// <summary>Does the mirror camera draw lamp shadows (Low and Medium — no; High — yes, at the mirror's smaller size).</summary>
+        public static bool MirrorShadows => Current.Shadows > 1;
 
-        /// <summary>Mirror texture size and whether it updates only every other frame (the lowest render quality).</summary>
-        public static int MirrorResolution => Current.Render switch { 0 => 256, 1 => 384, _ => 512 };
-        public static bool MirrorEveryOtherFrame => Current.Render == 0;
+        /// <summary>Mirror texture size and whether it updates only every other frame (the two lowest render levels).</summary>
+        public static int MirrorResolution => Current.Render switch { 0 => 128, 1 => 256, 2 => 384, _ => 512 };
+        public static bool MirrorEveryOtherFrame => Current.Render <= 1;
 
         /// <summary>
-        /// May a room lamp cast shadows? High and Medium — all of them (Medium at a smaller atlas); Low — all but the small wall lanterns.
+        /// May a room lamp cast shadows? Ultra and High — all of them (High at a smaller atlas); Medium — all but the small wall lanterns;
+        /// Low — only the middle lamp over the pool table (the balls still have shadows).
         /// </summary>
-        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows > 0 || (lampName != "LanternLight" && lampName != "WindowLanternLight");
+        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows switch
+        {
+            0 => centralPoolLamp,
+            1 => lampName != "LanternLight" && lampName != "WindowLanternLight",
+            _ => true,
+        };
 
         /// <summary>Raised after any change (the mirror and the lamps re-read the settings).</summary>
         public static event System.Action Changed;
@@ -181,7 +198,7 @@ namespace PocketHex.App
         private static ScriptableRendererFeature _ssao;
 
         /// <summary>
-        /// SSAO follows the render quality: Low — off; Medium — half resolution, few samples; High — half resolution, normal samples.
+        /// SSAO follows the render quality: Low and Medium — off; High — half resolution, few samples; Ultra — half resolution, normal samples.
         /// It reads the depth the frame already has (no second pass of the whole scene for normals).
         /// Changed on runtime copies of the renderer and the feature — the project's assets stay as they are.
         /// </summary>
@@ -190,15 +207,15 @@ namespace PocketHex.App
             if (_rendererCopy == null && !CopyRenderer()) return;
             if (_ssao == null) return;
             int q = Current.Render;
-            _ssao.SetActive(q > 0);
+            _ssao.SetActive(q > 1);
             var field = _ssao.GetType().GetField("m_Settings", BindingFlags.NonPublic | BindingFlags.Instance);
             var st = field?.GetValue(_ssao);
             if (st != null)
             {
                 SetSetting(st, "Downsample", true);
                 SetSetting(st, "Source", "Depth");
-                SetSetting(st, "Samples", q >= 2 ? "Medium" : "Low");
-                SetSetting(st, "BlurQuality", q >= 2 ? "Medium" : "Low");
+                SetSetting(st, "Samples", q >= 3 ? "Medium" : "Low");
+                SetSetting(st, "BlurQuality", q >= 3 ? "Medium" : "Low");
                 field.SetValue(_ssao, st);
             }
 
