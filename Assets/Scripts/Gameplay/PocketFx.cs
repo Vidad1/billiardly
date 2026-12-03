@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using PocketHex.Audio;
 using PocketHex.Simulation;
 using PocketHex.Table;
 using UnityEngine;
@@ -60,10 +62,114 @@ namespace PocketHex.Gameplay
             for (int i = 0; i < 6; i++)
             {
                 bool on = (mask & (1 << i)) != 0;
+                bool was = _walls[i] != null && _walls[i].activeSelf;
                 if (on && _walls[i] == null) _walls[i] = CreateWall(i, _brickMat, "BrickWall_" + i);
+                if (on && !was) _build[i] = 0f; // a new wall goes up row by row
+                if (!on && was) Crumble(_walls[i]); // the card is over: the wall falls apart
                 if (_walls[i] != null) _walls[i].SetActive(on);
                 if (_walls[i] != null && on) PlaceWall(_walls[i], i); // Big Pockets: between the pulled-back jaws
             }
+        }
+
+        // ------------------------------------------------------------------ the wall going up and falling apart
+
+        private const float BuildSeconds = 0.6f, DebrisSeconds = 1.3f;
+        private readonly float[] _build = { 1f, 1f, 1f, 1f, 1f, 1f };
+
+        private struct Debris
+        {
+            public Transform T;
+            public Vector3 Velocity, Spin;
+            public float Born, Floor;
+            public Vector3 Scale;
+        }
+
+        private readonly List<Debris> _debris = new List<Debris>();
+
+        /// <summary>The wall grows up from the cloth (the bricks show row by row, they don't stretch).</summary>
+        private void AnimateWalls()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var w = _walls[i];
+                if (w == null || !w.activeSelf || _build[i] >= 1f) continue;
+                _build[i] = Mathf.Min(1f, _build[i] + Time.deltaTime / BuildSeconds);
+                float k = Mathf.SmoothStep(0f, 1f, _build[i]);
+                float h = Mathf.Max(0.002f, WallHeight * k);
+                var sc = w.transform.localScale;
+                var bottom = w.transform.position.y - sc.y / 2f;
+                w.transform.localScale = new Vector3(sc.x, h, sc.z);
+                w.transform.position = new Vector3(w.transform.position.x, bottom + h / 2f, w.transform.position.z);
+                var block = new MaterialPropertyBlock();
+                block.SetVector("_BaseMap_ST", new Vector4(sc.x / 0.15f, k, 0f, 0f));
+                w.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            }
+
+            for (int i = _debris.Count - 1; i >= 0; i--)
+            {
+                var d = _debris[i];
+                float age = Time.time - d.Born;
+                if (d.T == null || age >= DebrisSeconds)
+                {
+                    if (d.T != null) Destroy(d.T.gameObject);
+                    _debris.RemoveAt(i);
+                    continue;
+                }
+
+                d.Velocity += Physics.gravity * Time.deltaTime;
+                var p = d.T.position + d.Velocity * Time.deltaTime;
+                if (p.y < d.Floor) // lands on the cloth (or the rail) and settles
+                {
+                    p.y = d.Floor;
+                    d.Velocity = new Vector3(d.Velocity.x * 0.5f, -d.Velocity.y * 0.25f, d.Velocity.z * 0.5f);
+                    d.Spin *= 0.5f;
+                }
+
+                d.T.position = p;
+                d.T.Rotate(d.Spin * Time.deltaTime, Space.World);
+                float fade = Mathf.Clamp01((DebrisSeconds - age) / 0.35f); // shrink away at the end
+                d.T.localScale = d.Scale * fade;
+                _debris[i] = d;
+            }
+        }
+
+        /// <summary>The wall breaks into bricks that jump up, scatter and vanish.</summary>
+        private void Crumble(GameObject wall)
+        {
+            var t = wall.transform;
+            var sc = t.localScale;
+            const int cols = 4, rows = 2;
+            var block = new MaterialPropertyBlock();
+            block.SetVector("_BaseMap_ST", new Vector4(sc.x / cols / 0.15f, 1f / rows, 0f, 0f));
+            float floor = t.position.y - sc.y / 2f;
+            for (int c = 0; c < cols; c++)
+            for (int r = 0; r < rows; r++)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "BrickDebris";
+                Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(transform, true);
+                var size = new Vector3(sc.x / cols * 0.92f, sc.y / rows * 0.92f, sc.z);
+                go.transform.position = t.TransformPoint(new Vector3((c + 0.5f) / cols - 0.5f, (r + 0.5f) / rows - 0.5f, 0f));
+                go.transform.rotation = t.rotation;
+                go.transform.localScale = size;
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = _brickMat;
+                mr.SetPropertyBlock(block);
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                var outward = (go.transform.position - transform.position);
+                outward.y = 0f;
+                outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : Vector3.up;
+                var side = t.right * ((c + 0.5f) / cols - 0.5f) * 1.2f;
+                _debris.Add(new Debris
+                {
+                    T = go.transform, Born = Time.time, Floor = floor + size.y / 2f, Scale = size,
+                    Velocity = (outward * 0.35f + side + Vector3.up * (0.9f + 0.4f * r)) * Random.Range(0.8f, 1.2f),
+                    Spin = Random.insideUnitSphere * 540f,
+                });
+            }
+
+            Sfx.Play(SoundId.WallBreak, t.position);
         }
 
         /// <summary>Show a semi-transparent wall at the pocket (−1 — hide): while the player chooses a pocket.</summary>
@@ -195,6 +301,7 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             PulsePreview();
+            AnimateWalls();
             UpdatePocketSize();
             UpdateFog();
             UpdateSideWalls();
@@ -575,23 +682,7 @@ namespace PocketHex.Gameplay
         // ------------------------------------------------------------------ materials
 
         /// <summary>Transparent URP Unlit material (additive — glowing).</summary>
-        private static Material Transparent(Color color, bool additive)
-        {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = additive ? "FX_Glow" : "FX_Ghost" };
-            m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", additive ? 2f : 0f);
-            m.SetOverrideTag("RenderType", "Transparent");
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
-            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
-            m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-            m.SetFloat("_ZWrite", 0f);
-            m.SetFloat("_Cull", (float)CullMode.Off);
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.renderQueue = (int)RenderQueue.Transparent;
-            m.SetColor("_BaseColor", color);
-            return m;
-        }
+        private static Material Transparent(Color color, bool additive) => CardVisuals.Transparent(color, additive);
 
         /// <summary>Masonry texture: two rows of offset bricks, light mortar.</summary>
         private static Texture2D BrickTexture()

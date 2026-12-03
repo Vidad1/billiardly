@@ -710,6 +710,9 @@ namespace PocketHex.Core
         /// <summary>Must the player skip the turn (Skip Turn was played). Reset by calling EndTurn.</summary>
         public bool SkipPending(PlayerId player) => _skipPending.Contains(player);
 
+        /// <summary>Put an effect on a player directly (debug and tests — the game plays cards with <see cref="Play"/>).</summary>
+        public void AddEffect(CardEffect effect) => _effects.Add(effect);
+
         /// <summary>Effects active on the player's turn.</summary>
         public IEnumerable<CardEffect> EffectsOn(PlayerId player) => _effects.Where(e => e.Target == player);
 

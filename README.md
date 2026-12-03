@@ -29,7 +29,7 @@ Everything the game needs is in the repository (models, textures, sounds, music,
 from `Packages/manifest.json`. Online play uses Unity Gaming Services (Authentication, Relay, Multiplayer Services);
 the project is linked to a Unity Cloud project, so the builds work for everyone without any setup.
 
-Tests: *Window → General → Test Runner → EditMode → Run All* (147 tests: rules, cards, physics, economy, network guards).
+Tests: *Window → General → Test Runner → EditMode → Run All* (148 tests: rules, cards, physics, economy, network guards).
 
 ## Rules in short
 

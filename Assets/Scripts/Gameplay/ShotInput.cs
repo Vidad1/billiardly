@@ -85,6 +85,7 @@ namespace PocketHex.Gameplay
         public void AfterCuePlaced()
         {
             _placeSpot = null;
+            _ghostTarget = null;
             _waitRelease = Mouse.current != null && Mouse.current.leftButton.isPressed; // the click that put the ball down doesn't charge
             if (_placingView) { _placingView = false; _camera3D?.ApplyPreferred(); }
         }
@@ -128,6 +129,49 @@ namespace PocketHex.Gameplay
 
             bool confirm = (mouse != null && mouse.leftButton.wasPressedThisFrame) || (kb != null && Controls.Pressed(Control.CardPlay));
             if (confirm && free) _game.Submit(new PlaceCueBallCommand(_player.Id, spot.x, spot.y));
+        }
+
+        // Ball in Hand of someone else (a bot, a player online): a see-through white ball shows where they move the cue ball
+        private Vector2? _ghostTarget;
+        private Vector2 _ghostPos;
+        private GameObject _ghostBall;
+        private Material _ghostMat;
+
+        /// <summary>Where the shooter (not at this computer) wants to put the cue ball.</summary>
+        public void ShowPlacementGhost(Vector2 spot)
+        {
+            if (!_active || _humanControl) return;
+            if (!_ghostTarget.HasValue && _table.CueBall != null) _ghostPos = _table.ToTable(_table.CueBall.transform.position);
+            _ghostTarget = spot;
+        }
+
+        private void UpdatePlacementGhost(bool show, Ball cueBall)
+        {
+            show &= _ghostTarget.HasValue && cueBall != null;
+            if (!show)
+            {
+                if (_ghostBall != null) _ghostBall.SetActive(false);
+                return;
+            }
+
+            float r = _table.Table.ballRadius;
+            if (_ghostBall == null)
+            {
+                _ghostMat = CardVisuals.Transparent(new Color(1f, 1f, 1f, 0.45f), additive: false);
+                _ghostBall = CardVisuals.Part(PrimitiveType.Sphere, null, Vector3.zero, Vector3.one * (2f * r), _ghostMat, "CueBallGhost");
+            }
+
+            _ghostBall.SetActive(true);
+            _ghostPos = Vector2.Lerp(_ghostPos, _ghostTarget.Value, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
+            _ghostBall.transform.position = _table.ToWorld(_ghostPos, r);
+            _ghostMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.35f + 0.15f * Mathf.Sin(Time.unscaledTime * 5f)));
+        }
+
+        /// <summary>Our own Ball in Hand spot while we move the cue ball — to send to the others.</summary>
+        public bool TryGetLocalPlacement(out Vector2 spot)
+        {
+            spot = _placeSpot ?? Vector2.zero;
+            return PlacingCueBall && _placeSpot.HasValue;
         }
 
         private void DrawRing(LineRenderer ring, Vector2 center, float radius, Color color)
@@ -210,6 +254,7 @@ namespace PocketHex.Gameplay
             _waitRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
             _power = 0f;
             _hasRemoteAim = false;
+            _ghostTarget = null;
             _seatPos = Mathf.Repeat(seatPosition, SeatCount);
             _seatTarget = Mathf.RoundToInt(_seatPos) % SeatCount;
             AimFromSeat();
@@ -273,10 +318,12 @@ namespace PocketHex.Gameplay
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
             bool placing = canAim && human && _game.BallInHandPending;
-            _aimLine.enabled = canAim && human && _aimLineScale > 0f && !placing; // Blind Aim — no line
+            // Blind Aim — no line; the others see the shooter's line only with Trajectory (where the balls go)
+            _aimLine.enabled = canAim && (human || _trajectory) && _aimLineScale > 0f && !placing && !_game.BallInHandPending;
             _aimEdge.enabled = _aimLine.enabled;
             _pathLine.enabled = _pathEdge.enabled = false;
             _ghostRing.enabled = false;
+            UpdatePlacementGhost(canAim && !human && _game.BallInHandPending, cueBall);
             if (placing)
             {
                 if (_cue != null) _cue.SetVisible(false);

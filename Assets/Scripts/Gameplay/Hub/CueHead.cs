@@ -14,8 +14,13 @@ namespace PocketHex.Gameplay
         public const float Scale = 0.8f;
         private const float HideDistance = 1.2f;
 
-        private Transform _anchor;
         private PlayerCue _cue;
+        private Renderer[] _renderers;
+
+        /// <summary>The cards shown on this head (fog, blindfold, sunglasses…).</summary>
+        public HeadCardFx Cards { get; private set; }
+
+        public PlayerCue Cue => _cue;
         private Vector3 _headOffset;
         private float _seed;
         private bool _shown = true;
@@ -36,9 +41,11 @@ namespace PocketHex.Gameplay
             avatar.transform.localScale = Vector3.one * Scale;
             var head = avatar.gameObject.AddComponent<CueHead>();
             head._cue = cue;
-            head._anchor = cue.HeadAnchor;
             head._headOffset = avatar.HeadCenterLocal * Scale;
             head._seed = Random.Range(0f, 6f);
+            head._renderers = avatar.GetComponentsInChildren<Renderer>(true);
+            head.Cards = avatar.gameObject.AddComponent<HeadCardFx>();
+            head.Cards.Init(avatar.Head);
             head.LateUpdate();
             return head;
         }
@@ -48,9 +55,9 @@ namespace PocketHex.Gameplay
 
         private void LateUpdate()
         {
-            if (_anchor == null) return;
+            if (_cue == null) return;
             float bob = Mathf.Sin(Time.time * 2.2f + _seed) * 0.015f;
-            var center = _anchor.position + Vector3.up * (0.12f + bob);
+            var center = _cue.HeadPoint + Vector3.up * (0.12f + bob);
             var pinned = PinTo?.Invoke(_cue);
             _pin = Mathf.MoveTowards(_pin, pinned.HasValue ? 1f : 0f, Time.deltaTime * 3f);
             if (pinned.HasValue)
@@ -71,11 +78,11 @@ namespace PocketHex.Gameplay
             if (visible != _shown)
             {
                 _shown = visible;
-                foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = visible;
+                foreach (var r in _renderers) if (r != null) r.enabled = visible; // the head's own parts; the card effects follow it themselves
             }
 
             // looks along the cue — from the butt to the tip (the cue model's tip is at +Z)
-            var along = _anchor.parent != null ? _anchor.parent.forward : _cue != null ? _cue.transform.forward : Vector3.forward;
+            var along = _cue.AimForward;
             var look = new Vector3(along.x, 0f, along.z);
             var rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : transform.rotation;
             var face = new Vector3(_pinFacing.x, 0f, _pinFacing.z);

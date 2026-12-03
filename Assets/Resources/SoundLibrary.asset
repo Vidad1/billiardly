@@ -321,3 +321,36 @@ MonoBehaviour:
     spatial: 0
     minInterval: 1
     maxVoices: 1
+  - name: WallBreak
+    id: 29
+    note: Brick Wall falls apart when its card ends
+    clips:
+    - {fileID: 8300000, guid: 9296688e1477e419599910e7e1f3337c, type: 3}
+    volume: 0.8
+    pitchJitter: 0.06
+    spatial: 1
+    minInterval: 0.1
+    maxVoices: 2
+  - name: DiceShake
+    id: 30
+    note: the dice on the wall shaken (E)
+    clips:
+    - {fileID: 8300000, guid: bf3e0472286034c959c0ebb413880d0b, type: 3}
+    - {fileID: 8300000, guid: 06dfc168a39a043a7b079bbfde70e3d0, type: 3}
+    volume: 0.65
+    pitchJitter: 0.08
+    spatial: 1
+    minInterval: 0.25
+    maxVoices: 1
+  - name: Whoosh
+    id: 31
+    note: 'a swing: a thrown bottle, a cue turned round (Mouse Inverse)'
+    clips:
+    - {fileID: 8300000, guid: 7be9150c1c2e0430cbc4a76f1bd5da95, type: 3}
+    - {fileID: 8300000, guid: cbed40569d26d45d9a94ae59e4203e77, type: 3}
+    - {fileID: 8300000, guid: 0b2327aea4692464aa3fb0dfcc57be74, type: 3}
+    volume: 0.55
+    pitchJitter: 0.1
+    spatial: 1
+    minInterval: 0.1
+    maxVoices: 2

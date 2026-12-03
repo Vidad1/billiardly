@@ -894,7 +894,8 @@ def wall_dice(cx, y_wall, z_nail, size=0.21):
                6: [(-g, -g), (-g, 0), (-g, g), (g, -g), (g, 0), (g, g)]}
     dice = [(Vector((cx - 0.19, y_wall - 0.17, z_nail - 0.5)), Matrix.Rotation(math.radians(18), 3, 'Y') @ Matrix.Rotation(math.radians(-14), 3, 'Z'), 5, (1, 3)),
             (Vector((cx + 0.19, y_wall - 0.17, z_nail - 0.39)), Matrix.Rotation(math.radians(-24), 3, 'Y') @ Matrix.Rotation(math.radians(12), 3, 'Z'), 6, (2, 3))]
-    for c, rot, top, side in dice:
+    for k, (c, rot, top, side) in enumerate(dice):
+        n0 = len(PARTS)  # each die with its cord is a separate object: the game swings it from the nail (E shakes them)
         xf = Matrix.Translation(c) @ rot.to_4x4()
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=size)
@@ -922,6 +923,8 @@ def wall_dice(cx, y_wall, z_nail, size=0.21):
                 add(bm, "DicePip", "Pip")
         knot = c + rot @ Vector((0, 0, h - 0.004))
         rod(nail + Vector((0, -0.01, 0)), knot, 0.0045, "WoodDark", "DiceCord", 6)
+        SEPARATE.append((f"WallDie_{k}", PARTS[n0:], nail + Vector((0, -0.01, 0))))  # origin at the nail
+        del PARTS[n0:]
     rod(Vector((cx, y_wall + 0.01, z_nail)), Vector((cx, y_wall - 0.03, z_nail)), 0.006, "Brass", "DiceNail", 8)
     rod(Vector((cx, y_wall - 0.03, z_nail)), Vector((cx, y_wall - 0.036, z_nail)), 0.014, "Brass", "DiceNail", 10)
 
@@ -1119,7 +1122,8 @@ room.data.name = "Room"
 wheel, rball = roulette_wheel(wx, wy, wz)
 
 separate = []
-for name, parts in SEPARATE:
+for entry in SEPARATE:
+    name, parts = entry[0], entry[1]
     for o in sc.objects:
         o.select_set(o in parts)
     bpy.context.view_layer.objects.active = parts[0]
@@ -1127,7 +1131,12 @@ for name, parts in SEPARATE:
     ob = bpy.context.view_layer.objects.active
     ob.name = name
     ob.data.name = name
-    bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    if len(entry) > 2:  # a pivot of its own (the dice hang from the nail)
+        sc.cursor.location = entry[2]
+        bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+        sc.cursor.location = (0, 0, 0)
+    else:
+        bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     separate.append(ob)
 
 for o in [room, wheel, rball] + separate:
@@ -1136,7 +1145,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_", "WallDie_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},
