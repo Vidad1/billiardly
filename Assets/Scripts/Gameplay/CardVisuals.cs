@@ -281,7 +281,7 @@ namespace PocketHex.Gameplay
             }
 
             _blindfold.SetActive(true);
-            _blindfold.transform.localPosition = new Vector3(0f, 0.215f, 0.013f);
+            _blindfold.transform.localPosition = new Vector3(0f, 0.195f, 0.013f); // over the eyes
             float k = Mathf.SmoothStep(0f, 1f, _blind);
             _blindfold.transform.localScale = new Vector3(1f, k, 1f); // it opens out from a thin line
         }
@@ -293,7 +293,7 @@ namespace PocketHex.Gameplay
         {
             if (_band != null) return _band;
             const int seg = 28;
-            const float rx = 0.178f, rz = 0.162f, h = 0.03f;
+            const float rx = 0.178f, rz = 0.162f, h = 0.036f;
             var v = new List<Vector3>();
             var n = new List<Vector3>();
             var tri = new List<int>();
@@ -387,17 +387,18 @@ namespace PocketHex.Gameplay
             _glasses = new GameObject("Sunglasses");
             _glasses.transform.SetParent(_head, false);
             _glasses.layer = gameObject.layer;
-            _glasses.transform.localPosition = new Vector3(0f, 0.215f, 0.013f);
+            _glasses.transform.localPosition = new Vector3(0f, 0.203f, 0.013f);
             var lens = CardVisuals.Lit(new Color(0.05f, 0.05f, 0.07f), 0.9f);
             var frame = CardVisuals.Lit(new Color(0.1f, 0.08f, 0.07f), 0.5f);
             var face = Quaternion.Euler(90f, 0f, 0f); // a cylinder's axis turned to face forward
-            CardVisuals.Part(PrimitiveType.Cylinder, _glasses.transform, new Vector3(-0.062f, 0f, 0.168f), new Vector3(0.075f, 0.008f, 0.06f), lens, "LensL", face);
-            CardVisuals.Part(PrimitiveType.Cylinder, _glasses.transform, new Vector3(0.062f, 0f, 0.168f), new Vector3(0.075f, 0.008f, 0.06f), lens, "LensR", face);
+            CardVisuals.Part(PrimitiveType.Cylinder, _glasses.transform, new Vector3(-0.064f, 0f, 0.168f), new Vector3(0.092f, 0.008f, 0.078f), lens, "LensL", face);
+            CardVisuals.Part(PrimitiveType.Cylinder, _glasses.transform, new Vector3(0.064f, 0f, 0.168f), new Vector3(0.092f, 0.008f, 0.078f), lens, "LensR", face);
             CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(0f, 0.01f, 0.172f), new Vector3(0.05f, 0.01f, 0.01f), frame, "Bridge");
-            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(-0.172f, 0.005f, 0.07f), new Vector3(0.008f, 0.01f, 0.19f), frame, "ArmL",
-                Quaternion.Euler(0f, -8f, 0f));
-            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(0.172f, 0.005f, 0.07f), new Vector3(0.008f, 0.01f, 0.19f), frame, "ArmR",
-                Quaternion.Euler(0f, 8f, 0f));
+            // hinges from the lenses to the sides of the head, the arms along the sides back to the ears
+            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(-0.132f, 0.005f, 0.163f), new Vector3(0.07f, 0.01f, 0.01f), frame, "HingeL");
+            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(0.132f, 0.005f, 0.163f), new Vector3(0.07f, 0.01f, 0.01f), frame, "HingeR");
+            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(-0.168f, 0.005f, 0.08f), new Vector3(0.008f, 0.01f, 0.17f), frame, "ArmL");
+            CardVisuals.Part(PrimitiveType.Cube, _glasses.transform, new Vector3(0.168f, 0.005f, 0.08f), new Vector3(0.008f, 0.01f, 0.17f), frame, "ArmR");
 
             // the cigarette: from the corner of the mouth, slightly down and to the side; filter, paper, grey ash rim, a red ember
             _cigarette = new GameObject("Cigarette");
