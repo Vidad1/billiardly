@@ -318,8 +318,9 @@ namespace PocketHex.Gameplay
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
             bool placing = canAim && human && _game.BallInHandPending;
-            // Blind Aim — no line; the others see the shooter's line only with Trajectory (where the balls go)
-            _aimLine.enabled = canAim && (human || _trajectory) && _aimLineScale > 0f && !placing && !_game.BallInHandPending;
+            // Blind Aim — no aim line (with Trajectory only the object ball's path shows); the others see the shooter's lines only with Trajectory
+            _linesAllowed = canAim && (human || _trajectory) && !placing && !_game.BallInHandPending;
+            _aimLine.enabled = _linesAllowed && _aimLineScale > 0f;
             _aimEdge.enabled = _aimLine.enabled;
             _pathLine.enabled = _pathEdge.enabled = false;
             _ghostRing.enabled = false;
@@ -330,7 +331,18 @@ namespace PocketHex.Gameplay
                 HandlePlacing(kb, mouse);
                 return;
             }
-            if (_cue != null) _cue.SetVisible(canAim);
+            if (_cue != null)
+            {
+                // between shots our own cue is put away (it would stand right in front of the camera); another player's cue
+                // rises and stands upright beside the table — their head goes down beside it — until they aim again
+                if (canAim) _cue.SetVisible(true);
+                else if (_humanControl) _cue.SetVisible(false); // our own (the turn may already be over: not "human")
+                else if (_active || _table.ShotInProgress) // their shot (not after the match, not someone else's cue at its spot)
+                {
+                    _cue.SetVisible(true);
+                    StandCueAside();
+                }
+            }
             // While aiming the camera looks at the cue ball, while the balls roll — at the table center.
             _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
             if (!canAim)
@@ -593,7 +605,7 @@ namespace PocketHex.Gameplay
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             // the line is no longer than the distance to the cushion (the ball center doesn't pass the cushion nose): a long Long Sight stays on the table
             var end = cuePos + dir * Mathf.Min(AimLineLength * _aimLineScale, DistanceToRail(cuePos, dir));
-            if (_trajectory && _aimLine.enabled) DrawTrajectory(cuePos, dir, ref end);
+            if (_trajectory && _linesAllowed) DrawTrajectory(cuePos, dir, ref end);
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
             _aimLine.SetPosition(1, _table.ToWorld(end, r));
             _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // edge — slightly lower and wider
@@ -628,7 +640,22 @@ namespace PocketHex.Gameplay
             _pathLine.SetPosition(1, _table.ToWorld(to, r));
             _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
             _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
-            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
+            if (_aimLine.enabled) DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f)); // Blind Aim: only the object ball's path
+        }
+
+        private bool _linesAllowed;
+
+        /// <summary>After the shot: the cue lifts and stands upright just behind where its butt was, tip on the floor (like a waiting cue).</summary>
+        private void StandCueAside()
+        {
+            if (_cue.Standing) return;
+            var f = _cue.transform.forward;
+            f.y = 0f;
+            if (f.sqrMagnitude < 1e-4f) return;
+            f.Normalize();
+            var butt = _table.ToTable(_cue.ButtPoint);
+            var spot = butt - new Vector2(f.x, f.z) * 0.15f;
+            _cue.GlideTo(_table.ToWorld(spot, -0.76f), Quaternion.LookRotation(Vector3.down, f), 0.7f);
         }
 
         /// <summary>The ideal geometry: the first ball on the aim line and the line of centers at contact.</summary>

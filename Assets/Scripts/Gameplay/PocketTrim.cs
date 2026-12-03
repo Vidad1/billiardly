@@ -23,7 +23,9 @@ namespace PocketHex.Gameplay
     {
         // the rail blocks cut out of the model (table coordinates, metres)
         private const float CornerArm = 0.19f, SideHalf = 0.15f;
-        private const float IronMax = 0.02f, IronMin = 0.009f, IronHeight = 0.011f, IronDrop = 0.03f;
+        private const float IronMax = 0.02f, IronMin = 0.009f, IronHeight = 0.011f;
+        private const float OuterWood = 0.02f; // wood left between the iron and the rail's outer edge: the hole sits in from the edge
+        private float IronDrop => _top - _bottom; // the iron's inside face goes all the way down to the cloth, level with the rail's bottom
         private const float EarLength = 0.028f;
 
         private TablePhysics _table;
@@ -372,7 +374,7 @@ namespace PocketHex.Gameplay
             var mouth = Mouth(path1, path2, back1, back2, bend);
             path1 = Trim(path1, back1 + bend, mouth[0]);
             path2 = Trim(path2, back2 + bend, mouth[mouth.Count - 1]);
-            float limX = _ox - (IronMin + 0.004f), limY = _oz - (IronMin + 0.004f);
+            float limX = _ox - (IronMin + OuterWood), limY = _oz - (IronMin + OuterWood);
             const int straight = 8, round = 20, steps = straight * 2 + round;
             var arc = new Vector2[steps + 1];
             var c = Vector2.zero;
@@ -406,7 +408,7 @@ namespace PocketHex.Gameplay
             int last = arc.Length - 1;
 
             // a big pocket: flatten the back of the curve so the iron still fits on the rail
-            float margin = IronMin + 0.004f, limU = _ox - margin, limV = _oz - margin;
+            float margin = IronMin + OuterWood, limU = _ox - margin, limV = _oz - margin;
             var chordMid = (t1 + t2) / 2f;
             var k = new Vector2(-(t2 - t1).y, (t2 - t1).x).normalized;
             if (Vector2.Dot(k, backDir) < 0f) k = -k;
@@ -445,7 +447,7 @@ namespace PocketHex.Gameplay
                 if (!side) room = Mathf.Min(room, _ox - p.x);
             }
 
-            float width = Mathf.Clamp(room - 0.004f, IronMin, IronMax);
+            float width = Mathf.Clamp(room - OuterWood, IronMin, IronMax);
 
             var mb = new MeshBuild();
             BuildWood(mb, side, e1, e2, arc, u);
@@ -668,7 +670,7 @@ namespace PocketHex.Gameplay
         /// </summary>
         private void BuildPit(MeshBuild mb, List<Vector2> mouth, List<Vector2> path1, List<Vector2> path2, Vector2[] arc)
         {
-            float cloth = _bottom, under = _top - IronDrop + 0.002f;
+            float cloth = _bottom, under = _bottom + 0.002f;
             var loop = new List<(Vector2 p, float y)>();
             foreach (var p in mouth) loop.Add((p, cloth));
             for (int i = 1; i < path2.Count; i++) loop.Add((path2[i], cloth));

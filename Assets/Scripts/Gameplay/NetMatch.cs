@@ -38,6 +38,7 @@ namespace PocketHex.Gameplay
             EndMatch = 5,
             StartMatch = 6,
             PlayerLeft = 7,
+            LateDrop = 8,
         }
 
         private GameManager _game;
@@ -132,6 +133,15 @@ namespace PocketHex.Gameplay
         public void SendTimeOut(int turn) => SendEvent(Kind.TimeOut, w => w.Write(turn));
         public void SendEndMatch() => SendEvent(Kind.EndMatch, w => { });
 
+        /// <summary>A ball dropped between shots: whose point it is (the last shooter's slot) and which ball.</summary>
+        public void SendLateDrop(int turn, int shooterSlot, int ball, int pocket) => SendEvent(Kind.LateDrop, w =>
+        {
+            w.Write(turn);
+            w.Write(shooterSlot);
+            w.Write(ball);
+            w.Write(pocket);
+        });
+
         public void SendShotResult(int turn, ShotOutcome outcome) => SendEvent(Kind.ShotResult, w =>
         {
             w.Write(turn);
@@ -207,6 +217,13 @@ namespace PocketHex.Gameplay
                 case Kind.EndMatch:
                     Enqueue(() => _game.ForceEnd(), "match end");
                     break;
+                case Kind.LateDrop:
+                {
+                    int turn = r.ReadInt32(), shooter = r.ReadInt32(), ball = r.ReadInt32(), pocket = r.ReadInt32();
+                    if (ball < 0 || ball > 15) break; // NetGuard-style: only a real ball
+                    Enqueue(() => _game.Match != null && _game.Match.TurnNumber >= turn && _game.LateDrop(shooter, ball, pocket), $"late drop {ball}, turn {turn}");
+                    break;
+                }
             }
         }
 

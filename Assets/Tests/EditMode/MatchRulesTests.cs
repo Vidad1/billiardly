@@ -17,6 +17,21 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void LateDrop_ScoresForLastShooter_TurnStays()
+        {
+            var (roster, state) = TwoPlayers();
+            state.Apply(MatchRules.EvaluateShot(Rules, state.Current.Id, new int[0], false, 15)); // A misses, the ball stops on a lip
+            Assert.AreEqual(roster.Players[1], state.Current);
+            Assert.IsFalse(state.AwardLate(roster.Players[0].Id, 1), "B's Big Pockets drops it: A scores, the match goes on");
+            Assert.AreEqual(1, roster.Players[0].Score);
+            Assert.AreEqual(0, roster.Players[1].Score);
+            Assert.AreEqual(roster.Players[1], state.Current, "B still shoots");
+            roster.Players[0].Score = Rules.TargetScore - 1;
+            Assert.IsTrue(state.AwardLate(roster.Players[0].Id, 1), "reaching the target ends the match");
+            Assert.IsTrue(state.IsOver);
+        }
+
+        [Test]
         public void Pocketing_GivesPointsAndExtraTurn()
         {
             var (roster, state) = TwoPlayers();

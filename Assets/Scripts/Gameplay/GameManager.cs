@@ -156,6 +156,7 @@ namespace PocketHex.Gameplay
 
             table.Rack();
             table.ShotFinished += OnShotFinished;
+            table.EventRaised += OnTableEvent;
             _seats = SeatLayout.Build(table.Table, config.seatCount, config.seatMargin);
             SpawnCues();
 
@@ -266,7 +267,7 @@ namespace PocketHex.Gameplay
 
         private const float IdleCueBack = 0.55f;
 
-        /// <summary>Cues of those waiting stand upright at their spots (butt up — head on top).</summary>
+        /// <summary>Cues of those waiting stand upright at their spots (butt up — the head beside the top).</summary>
         private void PlaceIdleCues(PlayerInfo current)
         {
             foreach (var p in _roster.Players)
@@ -283,9 +284,16 @@ namespace PocketHex.Gameplay
                 // half a metre back from the table edge: the waiting cue and head don't block the shooter's view
                 var flat = seat.Position + seat.Position.normalized * IdleCueBack;
                 var tip = table.ToWorld(flat, -0.76f);
+                bool shown = cue.gameObject.activeSelf;
                 cue.SetVisible(true);
                 cue.SetElevation(0f);
-                cue.PlaceAt(tip, Quaternion.LookRotation(Vector3.down, (new Vector3(-flat.x, 0f, -flat.y)).normalized));
+                var rot = Quaternion.LookRotation(Vector3.down, (new Vector3(-flat.x, 0f, -flat.y)).normalized);
+                if (shown) cue.GlideTo(tip, rot, 0.8f); // the last shooter's cue walks back to its spot
+                else
+                {
+                    cue.Teleport(tip, rot);
+                    cue.GlideTo(tip, rot, 0.01f); // standing: the next aim glides down from here
+                }
             }
         }
 
@@ -457,7 +465,7 @@ namespace PocketHex.Gameplay
                 if (!_cues.TryGetValue(p.Id, out var cue) || cue == null) continue;
                 bool shooting = shooter != null && p.Id == shooter.Id;
                 cue.SetFlipped(shooting && on.Contains(CardId.MouseInverse));
-                cue.SetGoldRays(shooting && on.Contains(CardId.DoublePoints));
+                cue.SetGoldGlow(shooting && on.Contains(CardId.DoublePoints));
             }
         }
 
@@ -606,6 +614,7 @@ namespace PocketHex.Gameplay
 
         private void ApplyResult(TurnResult result)
         {
+            _lastShooter = result.Player;
             _match.Apply(result);
             if (result.Shielded) Sfx.Play(SoundId.CardBuff);                         // Safety Net saved
             else if (result.Foul == FoulKind.CueBallPocketed) Sfx.Play(SoundId.Foul);
@@ -746,6 +755,62 @@ namespace PocketHex.Gameplay
                 if (pending && (p.Left || _cards.PickTimeLeft(p.Id) <= 0f)) Commands.Submit(new PickCardCommand(p.Id, 0));
                 if (p.Left && _cards.WindowOpen && !_cards.IsDone(p.Id)) Commands.Submit(new EndCardsCommand(p.Id));
             }
+        }
+
+        // ------------------------------------------------------------------ a ball dropping between shots
+
+        private PlayerId? _lastShooter; // whose shot (turn result) came last
+
+        /// <summary>
+        /// A ball dropped while nobody was shooting: it stopped on a pocket's lip and the pockets grew under it (Big Pockets,
+        /// or Tiny Pockets ending). The host decides it (the replicas hear it from the host).
+        /// </summary>
+        private void OnTableEvent(ShotEvent e)
+        {
+            if (e.Type != ShotEventType.Pocketed || table.ShotInProgress || _phase == Phase.Rolling || _phase == Phase.Resolving) return;
+            if (_match == null || _match.IsOver || Replica) return;
+            int shooter = _lastShooter?.Value ?? -1;
+            if (Online) _net.SendLateDrop(_match.TurnNumber, shooter, e.BallA, e.Pocket);
+            LateDrop(shooter, e.BallA, e.Pocket);
+        }
+
+        /// <summary>
+        /// The ball's point goes to the player whose shot left it on the lip (whoever plays now keeps their turn); the cue ball
+        /// just goes back on its spot.
+        /// </summary>
+        public bool LateDrop(int shooterSlot, int ball, int pocket)
+        {
+            if (_match == null || _phase == Phase.Over) return true;
+            if (Replica && pocket >= 0 && pocket < 6) // nothing steps the table here: the ball drops as on the host
+            {
+                var b = table.Balls.FirstOrDefault(x => x.Number == ball);
+                if (b != null && !b.Pocketed)
+                    b.SendToPocket(pocket, table.ToWorld(TableColliders.PocketCenters(table.Table)[pocket], -table.Table.ballRadius * 3f));
+            }
+            if (ball == 0)
+            {
+                StartCoroutine(RespotLater());
+                ShowToast("The cue ball dropped — back on its spot", Color.white);
+                return true;
+            }
+
+            var shooter = _roster.Find(new PlayerId(shooterSlot));
+            if (shooter == null) return true;
+            bool over = _match.AwardLate(shooter.Id, 1);
+            Sfx.Play(SoundId.Score);
+            ShowToast($"The ball dropped: +1 for {shooter.DisplayName}", Gui.GoodText);
+            if (Online && !Replica)
+                NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, p.Score)), _match.RoundNumber, _match.IsOver ? -1 : _match.Current.Id.Value);
+            bool empty = !table.Balls.Any(b => !b.IsCueBall && !b.Pocketed);
+            if ((over || empty) && !Replica) ForceEnd(); // the target is reached, or that was the last ball (online the host's end reaches everyone)
+            if ((over || empty) && Online && !Replica) _net.SendEndMatch();
+            return true;
+        }
+
+        private IEnumerator RespotLater()
+        {
+            yield return new WaitForSeconds(0.8f); // let it drop first
+            if (table.CueBall != null && table.CueBall.Pocketed) table.Respot(0, table.Table.HeadSpot);
         }
 
         /// <summary>End the match early (online, only one player is left at the table).</summary>

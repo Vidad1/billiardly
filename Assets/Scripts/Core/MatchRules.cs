@@ -233,6 +233,21 @@ namespace PocketHex.Core
         /// <summary>End the match early (online, only one player is left at the table).</summary>
         public void End() => IsOver = true;
 
+        /// <summary>
+        /// A ball that dropped between shots (it stopped on a pocket's lip and the next player's Big Pockets let it fall):
+        /// its points go to the player whose shot left it there; whose turn it is doesn't change. Returns true when that
+        /// reaches the target score (the match is over).
+        /// </summary>
+        public bool AwardLate(PlayerId player, int points)
+        {
+            if (IsOver || points <= 0) return false;
+            var p = _roster.Players.FirstOrDefault(x => x.Id == player);
+            if (p == null) return false;
+            p.Score += points;
+            if (_rules.TargetScore > 0 && ScoreFor(p) >= _rules.TargetScore) IsOver = true;
+            return IsOver;
+        }
+
         /// <summary>Apply a turn result: points (not below zero), match end, next turn.</summary>
         public void Apply(TurnResult result)
         {
