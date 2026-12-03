@@ -68,7 +68,7 @@ namespace PocketHex.Gameplay
 
         private float _elev, _lift, _flip, _flipTarget;
         private float? _back;
-        private GameObject _rays;
+        private GameObject _glow;
 
         /// <summary>How far the butt reaches back from the tip (local −Z of the model, a negative number).</summary>
         private float Back
@@ -123,11 +123,11 @@ namespace PocketHex.Gameplay
             if (isActiveAndEnabled) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Whoosh, transform.position);
         }
 
-        /// <summary>Double Points: golden rays come off the cue.</summary>
-        public void SetGoldRays(bool on)
+        /// <summary>Double Points: the cue glows gold.</summary>
+        public void SetGoldGlow(bool on)
         {
-            if (on && _rays == null) _rays = CardVisuals.CueRays(model != null ? model : transform, Back);
-            if (_rays != null) _rays.SetActive(on);
+            if (on && _glow == null) _glow = CardVisuals.CueGlow(model != null ? model : transform, Back);
+            if (_glow != null) _glow.SetActive(on);
         }
 
         private void Update()
@@ -152,7 +152,83 @@ namespace PocketHex.Gameplay
             model.localPosition = e * (center - f * center) + raise;
         }
 
-        public void PlaceAt(Vector3 position, Quaternion rotation) => transform.SetPositionAndRotation(position, rotation);
+        // ------------------------------------------------------------------ gliding between poses
+
+        private Vector3 _fromPos, _toPos;
+        private Quaternion _fromRot = Quaternion.identity, _toRot = Quaternion.identity;
+        private float _glide = 1f, _glideSeconds = 0.5f;
+        private bool _toFixed;
+
+        /// <summary>Standing upright (after a shot, or waiting): the next <see cref="PlaceAt"/> glides down into the aim instead of jumping.</summary>
+        public bool Standing { get; private set; }
+
+        /// <summary>How upright the cue is now: 0 — lying along the shot, 1 — standing tip down (the head moves beside it).</summary>
+        public float Upright => Mathf.Clamp01(-transform.forward.y);
+
+        /// <summary>The butt's end (world).</summary>
+        public Vector3 ButtPoint => transform.TransformPoint(Quaternion.Euler(_elev, 0f, 0f) * new Vector3(0f, 0f, Back));
+
+        /// <summary>Glide to a standing pose (smoothly, from wherever the cue is now).</summary>
+        public void GlideTo(Vector3 position, Quaternion rotation, float seconds)
+        {
+            BeginGlide(seconds);
+            _toFixed = true;
+            _toPos = position;
+            _toRot = rotation;
+            Standing = true;
+            if (!gameObject.activeInHierarchy) Snap();
+        }
+
+        /// <summary>Straight to the pose, no glide (the cue appears there).</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            _glide = 1f;
+            _toFixed = false;
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>The aim pose (every frame while aiming). From a standing cue it glides down into it first.</summary>
+        public void PlaceAt(Vector3 position, Quaternion rotation)
+        {
+            if (Standing)
+            {
+                Standing = false;
+                BeginGlide(0.45f);
+            }
+
+            _toFixed = false;
+            _toPos = position;
+            _toRot = rotation;
+            if (_glide >= 1f) transform.SetPositionAndRotation(position, rotation);
+            else ApplyGlide();
+        }
+
+        private void BeginGlide(float seconds)
+        {
+            _fromPos = transform.position;
+            _fromRot = transform.rotation;
+            _glide = 0f;
+            _glideSeconds = Mathf.Max(0.05f, seconds);
+        }
+
+        private void Snap()
+        {
+            _glide = 1f;
+            transform.SetPositionAndRotation(_toPos, _toRot);
+        }
+
+        private void ApplyGlide()
+        {
+            float k = Mathf.SmoothStep(0f, 1f, _glide);
+            transform.SetPositionAndRotation(Vector3.Lerp(_fromPos, _toPos, k), Quaternion.Slerp(_fromRot, _toRot, k));
+        }
+
+        private void LateUpdate()
+        {
+            if (_glide >= 1f) return;
+            _glide = Mathf.Min(1f, _glide + Time.deltaTime / _glideSeconds);
+            ApplyGlide();
+        }
 
         public void SetActiveTurn(bool active)
         {

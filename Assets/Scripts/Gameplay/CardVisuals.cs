@@ -7,7 +7,7 @@ namespace PocketHex.Gameplay
 {
     /// <summary>
     /// What the cards look like on the players: shared run-time materials (the shaders are kept for the build by
-    /// Resources/RuntimeShaders), the golden rays of Double Points on a cue and <see cref="HeadCardFx"/> on the head above a cue.
+    /// Resources/RuntimeShaders), the golden glow of Double Points on a cue and <see cref="HeadCardFx"/> on the head above a cue.
     /// Everything is built from Unity's primitives — no assets to import.
     /// </summary>
     public static class CardVisuals
@@ -65,7 +65,7 @@ namespace PocketHex.Gameplay
             return go;
         }
 
-        private static Texture2D _ray, _glowTex;
+        private static Texture2D _glowTex;
 
         /// <summary>A glow strip: brightest along its middle line, fading out to both sides and softly at both ends.</summary>
         private static Texture2D GlowTexture()
@@ -85,77 +85,29 @@ namespace PocketHex.Gameplay
             return _glowTex;
         }
 
-        /// <summary>A soft streak: bright along the middle, fading to the sides and to the far end.</summary>
-        private static Texture2D RayTexture()
+        /// <summary>Double Points: a soft golden glow round the whole cue, slowly pulsing (no rays).</summary>
+        public static GameObject CueGlow(Transform model, float back)
         {
-            if (_ray != null) return _ray;
-            const int w = 16, h = 64;
-            _ray = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "FX_Ray" };
-            for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                float across = 1f - Mathf.Abs((x + 0.5f) / w * 2f - 1f);
-                float along = 1f - (y + 0.5f) / h;
-                float a = Mathf.Pow(across, 2f) * Mathf.Pow(along, 0.8f);
-                _ray.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-            }
-
-            _ray.Apply();
-            return _ray;
-        }
-
-        /// <summary>Double Points: a golden glow along the whole cue — many short rays from the shaft, slowly turning and pulsing.</summary>
-        public static GameObject CueRays(Transform model, float back)
-        {
-            var root = new GameObject("GoldRays");
+            var root = new GameObject("GoldGlow");
             root.transform.SetParent(model, false);
             root.layer = model.gameObject.layer;
-            var mat = Transparent(new Color(1f, 0.8f, 0.25f, 0.7f), additive: true);
-            mat.SetTexture("_BaseMap", RayTexture());
-            var rng = new System.Random(3);
-            // a soft glow round the whole shaft: crossed strips along it, bright on the shaft and fading out to the sides
+            // crossed strips along the shaft, bright on it and fading out to the sides: from any side it looks like a halo
             var glow = Transparent(new Color(1f, 0.8f, 0.25f, 0.5f), additive: true);
             glow.SetTexture("_BaseMap", GlowTexture());
-            for (int k = 0; k < 4; k++)
-                Part(PrimitiveType.Quad, root.transform, new Vector3(0f, 0f, back * 0.5f), new Vector3(0.075f, back * 1.02f, 1f), glow, "Glow",
-                    Quaternion.Euler(0f, 0f, k * 45f) * Quaternion.Euler(90f, 0f, 0f));
-            const int count = 44;
-            for (int i = 0; i < count; i++)
-            {
-                float z = Mathf.Lerp(back * 0.01f, back * 0.99f, (i + 0.5f) / count);
-                float around = i * 137.5f; // spread evenly around the shaft
-                float len = 0.02f + 0.02f * (float)rng.NextDouble();
-                var pivot = new GameObject("Ray").transform;
-                pivot.SetParent(root.transform, false);
-                pivot.localPosition = new Vector3(0f, 0f, z);
-                pivot.localRotation = Quaternion.Euler(0f, 0f, around);
-                // a quad lying across the shaft: its bottom edge at the shaft, pointing out (local +Y of the pivot)
-                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.006f, 0f), new Vector3(0.018f, len, 1f), mat, "RayA");
-                Part(PrimitiveType.Quad, pivot, new Vector3(0f, len * 0.5f + 0.006f, 0f), new Vector3(0.018f, len, 1f), mat, "RayB",
-                    Quaternion.Euler(0f, 90f, 0f));
-            }
-
-            root.AddComponent<RaysSpin>().Init(mat, glow);
+            for (int k = 0; k < 6; k++)
+                Part(PrimitiveType.Quad, root.transform, new Vector3(0f, 0f, back * 0.5f), new Vector3(0.08f, back * 1.02f, 1f), glow, "Glow",
+                    Quaternion.Euler(0f, 0f, k * 30f) * Quaternion.Euler(90f, 0f, 0f));
+            root.AddComponent<GlowPulse>().Init(glow);
             return root;
         }
 
-        private sealed class RaysSpin : MonoBehaviour
+        private sealed class GlowPulse : MonoBehaviour
         {
-            private Material _mat, _glow;
+            private Material _glow;
+            public void Init(Material glow) => _glow = glow;
 
-            public void Init(Material mat, Material glow)
-            {
-                _mat = mat;
-                _glow = glow;
-            }
-
-            private void Update()
-            {
-                transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 40f);
-                float pulse = 0.6f + 0.2f * Mathf.Sin(Time.time * 4f);
-                _mat.SetColor("_BaseColor", new Color(1.6f, 1.2f, 0.35f, pulse * 0.8f)); // HDR: bloom makes it shine
-                _glow.SetColor("_BaseColor", new Color(1.3f, 0.95f, 0.3f, 0.35f + 0.15f * Mathf.Sin(Time.time * 4f)));
-            }
+            private void Update() =>
+                _glow.SetColor("_BaseColor", new Color(1.4f, 1.02f, 0.32f, 0.36f + 0.14f * Mathf.Sin(Time.time * 4f))); // HDR: bloom makes it shine
         }
     }
 
@@ -248,7 +200,7 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ Fog
 
-        private const int Puffs = 26;
+        private const int Puffs = 16;
 
         private void UpdateFog()
         {
@@ -308,17 +260,26 @@ namespace PocketHex.Gameplay
                 var band = CardVisuals.Part(PrimitiveType.Cylinder, _blindfold.transform, Vector3.zero, Vector3.one, cloth, "Band");
                 band.GetComponent<MeshFilter>().sharedMesh = Band();
                 // the knot at the back and its two loose ends hanging down
-                CardVisuals.Part(PrimitiveType.Sphere, _blindfold.transform, new Vector3(0f, 0f, -0.166f), new Vector3(0.042f, 0.036f, 0.03f), cloth, "Knot");
-                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(-0.022f, -0.06f, -0.178f), new Vector3(0.03f, 0.11f, 0.005f), cloth, "TailL",
-                    Quaternion.Euler(-18f, 0f, -14f));
-                CardVisuals.Part(PrimitiveType.Cube, _blindfold.transform, new Vector3(0.024f, -0.068f, -0.176f), new Vector3(0.03f, 0.125f, 0.005f), cloth, "TailR",
-                    Quaternion.Euler(-14f, 0f, 16f));
+                CardVisuals.Part(PrimitiveType.Sphere, _blindfold.transform, new Vector3(0f, 0f, -0.168f), new Vector3(0.04f, 0.034f, 0.03f), cloth, "Knot");
+                // each end hangs from the knot itself (a pivot at the knot, the strip below it), falling back off the head a little
+                Tail(cloth, -0.01f, 0.115f, Quaternion.Euler(16f, 0f, -12f));
+                Tail(cloth, 0.011f, 0.13f, Quaternion.Euler(12f, 0f, 14f));
             }
 
             _blindfold.SetActive(true);
             _blindfold.transform.localPosition = new Vector3(0f, 0.195f, 0.013f); // over the eyes
             float k = Mathf.SmoothStep(0f, 1f, _blind);
             _blindfold.transform.localScale = new Vector3(1f, k, 1f); // it opens out from a thin line
+        }
+
+        private void Tail(Material cloth, float x, float length, Quaternion hang)
+        {
+            var pivot = new GameObject("Tail").transform;
+            pivot.SetParent(_blindfold.transform, false);
+            pivot.localPosition = new Vector3(x, -0.004f, -0.176f);
+            pivot.localRotation = hang;
+            pivot.gameObject.layer = gameObject.layer;
+            CardVisuals.Part(PrimitiveType.Cube, pivot, new Vector3(0f, -length * 0.5f + 0.006f, 0f), new Vector3(0.028f, length, 0.005f), cloth, "TailStrip");
         }
 
         /// <summary>
@@ -381,7 +342,7 @@ namespace PocketHex.Gameplay
                 _emberMat.SetColor("_BaseColor", new Color(3.2f, 0.55f, 0.12f) * glow);
                 if (Time.time >= _nextSmoke && _steady > 0.9f && _shown)
                 {
-                    _nextSmoke = Time.time + 0.22f;
+                    _nextSmoke = Time.time + 0.4f;
                     var m = CardVisuals.Transparent(new Color(0.62f, 0.66f, 0.74f, 0f), additive: false);
                     var puff = CardVisuals.Part(PrimitiveType.Sphere, null, _tip.position, Vector3.one * 0.012f, m, "Smoke");
                     puff.transform.position = _tip.position;
