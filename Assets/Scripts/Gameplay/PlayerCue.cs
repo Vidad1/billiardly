@@ -157,7 +157,6 @@ namespace PocketHex.Gameplay
         private Vector3 _fromPos, _toPos;
         private Quaternion _fromRot = Quaternion.identity, _toRot = Quaternion.identity;
         private float _glide = 1f, _glideSeconds = 0.5f;
-        private bool _toFixed;
 
         /// <summary>Standing upright (after a shot, or waiting): the next <see cref="PlaceAt"/> glides down into the aim instead of jumping.</summary>
         public bool Standing { get; private set; }
@@ -172,7 +171,6 @@ namespace PocketHex.Gameplay
         public void GlideTo(Vector3 position, Quaternion rotation, float seconds)
         {
             BeginGlide(seconds);
-            _toFixed = true;
             _toPos = position;
             _toRot = rotation;
             Standing = true;
@@ -183,7 +181,6 @@ namespace PocketHex.Gameplay
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             _glide = 1f;
-            _toFixed = false;
             transform.SetPositionAndRotation(position, rotation);
         }
 
@@ -196,7 +193,6 @@ namespace PocketHex.Gameplay
                 BeginGlide(0.45f);
             }
 
-            _toFixed = false;
             _toPos = position;
             _toRot = rotation;
             if (_glide >= 1f) transform.SetPositionAndRotation(position, rotation);

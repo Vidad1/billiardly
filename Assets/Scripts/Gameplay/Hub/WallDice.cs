@@ -18,7 +18,12 @@ namespace PocketHex.Gameplay
     {
         private const float Size = 0.21f;          // build_room.py wall_dice(size)
         private const float Mass = 0.8f;           // light hollow wooden dice: they fly off a push instead of creeping
-        private const float TwistSpring = 0.035f, TwistDamping = 0.006f; // the cord untwists the die (N·m per radian)
+        private const float TwistSpring = 0.035f, TwistDamping = 0.02f;  // the cord untwists the die (N·m per radian)
+        private const float SwingDamping = 0.6f, SettleDamping = 3f;      // angular damping: swinging, and once nearly still
+        private const float SettleSpeed = 0.5f, StillSpeed = 0.04f;       // rad/s: below these it settles, then goes to sleep
+        private const float DampingGrowth = 0.5f;                         // per second after a push: every swing dies out in ~8 s
+        private const float SwingDrag = 0.15f, DragGrowth = 0.35f;        // linear damping of the swing, and its growth per second
+        private const float WallGap = 0.01f;                              // m between a die at rest and the wall
 
         // the dice's own rotation in the model (build_room.py wall_dice: Rotation(Y) @ Rotation(Z), degrees)
         private static readonly Vector2[] BlenderYZ = { new Vector2(18f, -14f), new Vector2(-24f, 12f) };
@@ -28,6 +33,8 @@ namespace PocketHex.Gameplay
             public Rigidbody Body;
             public Vector3 Down;      // the die's own "gravity": nail → die center at rest (unit)
             public Quaternion RestRot;
+            public float Still;       // seconds it has been nearly still
+            public float Pushed;      // Time.time of the last push
         }
 
         private Die[] _dice = Array.Empty<Die>();
@@ -60,8 +67,8 @@ namespace PocketHex.Gameplay
                 var rb = t.gameObject.AddComponent<Rigidbody>();
                 rb.mass = Mass;
                 rb.useGravity = false;
-                rb.linearDamping = 0.02f;
-                rb.angularDamping = 0.3f;
+                rb.linearDamping = SwingDrag;
+                rb.angularDamping = SwingDamping;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 rb.solverIterations = 12;
@@ -89,6 +96,41 @@ namespace PocketHex.Gameplay
             toRoom.y = 0f;
             _out = Mathf.Abs(toRoom.x) > Mathf.Abs(toRoom.z) ? new Vector3(Mathf.Sign(toRoom.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(toRoom.z));
             _along = Vector3.Cross(Vector3.up, _out);
+            foreach (var d in _dice) ClearOfWall(d);
+        }
+
+        /// <summary>
+        /// The nail is 2 cm off the wall and the art hangs a die 17 cm out from it — less than half the cube's diagonal (18 cm),
+        /// so any turn of the die put a corner into the wall: pulled toward its pose by its own "gravity" it knocked and rocked
+        /// against the wall for good and never came to rest. So the rest pose is turned about the nail away from the wall
+        /// until a die turned any way clears it.
+        /// </summary>
+        private void ClearOfWall(Die d)
+        {
+            var rb = d.Body;
+            var axis = Vector3.Cross(d.Down, _out);
+            if (axis.sqrMagnitude < 1e-6f) return;
+            axis.Normalize();
+            float need = Size * 0.5f * Mathf.Sqrt(3f) + WallGap;
+            for (int step = 0; step < 40 && WallDistance(rb) < need; step++)
+            {
+                var turn = Quaternion.AngleAxis(0.5f, axis);
+                rb.transform.rotation = turn * rb.transform.rotation;
+                rb.rotation = rb.transform.rotation;
+                d.Down = turn * d.Down;
+            }
+
+            d.RestRot = rb.rotation;
+        }
+
+        /// <summary>From the die's middle to the wall behind it (straight back), m.</summary>
+        private float WallDistance(Rigidbody rb)
+        {
+            var box = rb.GetComponentInChildren<BoxCollider>();
+            var center = box != null ? box.transform.position : rb.worldCenterOfMass;
+            foreach (var hit in Physics.RaycastAll(center, -_out, 1f, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.rigidbody == null) return hit.distance;
+            return float.MaxValue;
         }
 
         /// <summary>The middle of the die's body (its first submesh) in world space (the submesh bounds need no read access).</summary>
@@ -154,6 +196,7 @@ namespace PocketHex.Gameplay
                 var side = Vector3.Cross(Vector3.up, dir).normalized;
                 var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.07f) + Vector3.up * (R() * 0.07f);
                 d.Body.WakeUp();
+                d.Pushed = Time.time;
                 d.Body.AddForceAtPosition(dir * (speed * Mass), at, ForceMode.Impulse);
             }
 
@@ -169,15 +212,36 @@ namespace PocketHex.Gameplay
                 var rb = d.Body;
                 if (rb == null || rb.IsSleeping()) continue;
                 moving = true;
+                // nearly still: the air and the cord eat the rest of the swing quickly, then the die sleeps (stops for good)
+                float w = rb.angularVelocity.magnitude;
+                // a swing on the cord is mostly the die's middle moving (the joint turns that back into a turn of the die), so the
+                // air's drag is on both: a light drag right after a push, growing until every swing dies out
+                float age = Mathf.Max(0f, Time.time - d.Pushed - 1.5f);
+                float damping = Mathf.Min(SwingDamping + DampingGrowth * age, 6f);
+                bool settling = w < SettleSpeed;
+                rb.angularDamping = settling ? Mathf.Max(SettleDamping, damping) : damping;
+                rb.linearDamping = settling ? Mathf.Max(SettleDamping, damping) : SwingDrag + DragGrowth * age;
+                d.Still = w < StillSpeed && rb.linearVelocity.sqrMagnitude < 1e-4f ? d.Still + Time.fixedDeltaTime : 0f;
+                if (d.Still > 0.4f)
+                {
+                    rb.angularVelocity = Vector3.zero;
+                    rb.linearVelocity = Vector3.zero;
+                    rb.Sleep();
+                    d.Still = 0f;
+                    continue;
+                }
+
                 rb.AddForce(d.Down * Physics.gravity.magnitude, ForceMode.Acceleration);
 
-                // the cord untwists: a weak spring on the turn around the cord (nail → die)
-                var axis = (rb.worldCenterOfMass - rb.position).normalized;
+                // the cord untwists: a weak spring on the turn around the cord. The twist is the part of the turn from the
+                // rest pose about the cord as it hangs at rest (a swing alone is no twist — measured about the moving cord,
+                // every swing read as a little twist and the spring kept pumping the swing)
                 var q = rb.rotation * Quaternion.Inverse(d.RestRot);
                 var v = new Vector3(q.x, q.y, q.z);
-                float twist = 2f * Mathf.Atan2(Vector3.Dot(v, axis), q.w);
+                float twist = 2f * Mathf.Atan2(Vector3.Dot(v, d.Down), q.w);
                 if (twist > Mathf.PI) twist -= 2f * Mathf.PI;
                 if (twist < -Mathf.PI) twist += 2f * Mathf.PI;
+                var axis = (rb.worldCenterOfMass - rb.position).normalized;
                 rb.AddTorque(axis * (-TwistSpring * twist - TwistDamping * Vector3.Dot(rb.angularVelocity, axis)));
             }
 
