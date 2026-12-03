@@ -21,13 +21,16 @@ namespace PocketHex.Gameplay
         private static readonly Color Lantern = new Color(1f, 0.78f, 0.48f);
 
         private const float PendantAngle = 140f;
+        private const float BarLampIn = 0.8f;                                    // two lamps over the bar, this far in from its ends (BAR_LAMP_IN)
         private const float BulbAboveRim = 0.07f;                                // the bulb's middle above the shade's rim
-        private const float ShadeRim = 0.17f;                                    // radius just inside the pendant shade's rim (r = 0.19)
+        private const float ShadeRim = 0.17f;
+        private const float PoolShadeRim = 0.22f;                                // just inside a pool lamp shade's rim (r = 0.24)                                    // radius just inside the pendant shade's rim (r = 0.19)
         private const float ConeLength = 1.25f;                                 // the visible beam's length below the rim, m
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
         private static readonly Vector3[] Pendants =
         {
-            new Vector3(HubLayout.DiningX, HubLayout.DiningY, 1.2f), new Vector3(HubLayout.HalfX - 1.25f, (HubLayout.BarY0 + HubLayout.BarY1) / 2f, 1.35f),
+            new Vector3(HubLayout.DiningX, HubLayout.DiningY, 1.2f),
+            new Vector3(HubLayout.HalfX - 1.25f, HubLayout.BarY0 + BarLampIn, 1.35f), new Vector3(HubLayout.HalfX - 1.25f, HubLayout.BarY1 - BarLampIn, 1.35f),
             new Vector3(HubLayout.RouletteX, HubLayout.RouletteY, 1.35f),
         };
         private static readonly float[] Lanterns = { -3.25f, 3.25f };  // x of the lanterns at the corners on the window wall (BACK_LANTERNS)
@@ -52,6 +55,13 @@ namespace PocketHex.Gameplay
                 l.shadowStrength = 0.75f;
             }
 
+            // the same visible beams under the three shades over the pool table (r = 0.24); they fade out while a match is played
+            var poolCones = new GameObject("PoolLightCones").transform;
+            poolCones.SetParent(root, false);
+            for (int i = 0; i < 3; i++)
+                LightCone(poolCones, HubLayout.B((i - 1) * 0.62f, 0f, PoolLampZ), PoolShadeRim, 26f, PoolConeMaterial());
+            poolCones.gameObject.AddComponent<LightConeFade>().Init(PoolConeMaterial());
+
             // pendants: a wide spotlight down from the bulb's middle (build_room.py shade(): the bulb is 7 cm above the rim) —
             // the shade is opaque, so no light goes up to the ceiling, and the cone ends where the shade's rim cuts it off
             // (from the bulb to the rim ≈ 70° off the vertical); plus a weak narrow beam straight down, like a torch's
@@ -66,7 +76,9 @@ namespace PocketHex.Gameplay
                 beam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 beam.spotAngle = 60f;
                 beam.innerSpotAngle = 20f;
-                LightCone(root, HubLayout.B(p.x, p.y, p.z), ShadeRim, 30f);
+                LightCone(root, HubLayout.B(p.x, p.y, p.z), ShadeRim, 30f, ConeMaterial());
+                // light the shade throws round the room: off the table, the floor and the walls (no shadows)
+                Add(root, "PendantFill", LightType.Point, HubLayout.B(p.x, p.y, p.z - 0.45f), 6f, 0.6f, Warm);
             }
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
@@ -92,7 +104,7 @@ namespace PocketHex.Gameplay
         /// brightest in its middle and near the lamp, fading to its outline, downward, and where it meets the table or the floor.
         /// It starts a little inside the shade, so its top edge hides there. No shadows.
         /// </summary>
-        private static void LightCone(Transform root, Vector3 rim, float topRadius, float halfAngle)
+        private static void LightCone(Transform root, Vector3 rim, float topRadius, float halfAngle, Material material)
         {
             const int sides = 40, rows = 8;
             var go = new GameObject("LightCone");
@@ -134,9 +146,21 @@ namespace PocketHex.Gameplay
             mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = ConeMaterial();
+            mr.sharedMaterial = material;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
+        }
+
+        private static Material _poolConeMaterial;
+
+        /// <summary>The pool table's beams have their own material: they fade out while a match is played.</summary>
+        private static Material PoolConeMaterial()
+        {
+            if (_poolConeMaterial != null) return _poolConeMaterial;
+            var shader = Shader.Find("PocketHex/LightCone");
+            if (shader == null) return null;
+            _poolConeMaterial = new Material(shader) { name = "PoolLightCone" };
+            return _poolConeMaterial;
         }
 
         private static Material ConeMaterial()
@@ -256,6 +280,9 @@ namespace PocketHex.Gameplay
                         Set(l, s.pendantBeamIntensity, s.pendantRange, s.pendantColor, 0f, Low); // no shadows: the wide one casts them
                         l.spotAngle = s.pendantBeamAngle;
                         l.innerSpotAngle = Mathf.Min(l.innerSpotAngle, s.pendantBeamAngle);
+                        break;
+                    case "PendantFill":
+                        Set(l, s.pendantFillIntensity, s.pendantRange, s.pendantColor, 0f, Low);
                         break;
                     case "LanternLight":
                         Set(l, s.lanternIntensity, s.lanternRange, s.lanternColor, s.lanternShadow, Low);

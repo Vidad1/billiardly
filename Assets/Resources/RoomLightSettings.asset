@@ -20,15 +20,17 @@ MonoBehaviour:
   poolInnerAngle: 70
   poolShadow: 0.7
   poolColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  pendantIntensity: 1.7
+  pendantIntensity: 2.1
   pendantRange: 9
   pendantShadow: 0.6
   pendantColor: {r: 1, g: 0.86, b: 0.64, a: 1}
   pendantBeamIntensity: 2
   pendantBeamAngle: 60
   pendantConeStrength: 0.2
-  lanternIntensity: 0.5
-  lanternRange: 6
+  pendantFillIntensity: 0.6
+  poolConeStrength: 0.22
+  lanternIntensity: 0.3
+  lanternRange: 9
   lanternShadow: 0.4
   lanternColor: {r: 1, g: 0.78, b: 0.48, a: 1}
   pictureIntensity: 0.3

@@ -638,7 +638,9 @@ POOL_LAMP_Z = 1.15                     # bottom of the shades above the cloth (c
 DINING = (-3.55, 1.94)
 ROULETTE = (2.8, 3.35)  # the back edge 0.29 m off the front wall
 BAR_Y = (-3.14, -0.14)
-PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, (BAR_Y[0] + BAR_Y[1]) / 2, 1.35), (ROULETTE[0], ROULETTE[1], 1.35)]
+BAR_LAMP_IN = 0.8                      # the two lamps over the bar: this far in from the counter's ends
+PENDANTS = [(DINING[0], DINING[1], 1.2), (FX - 1.25, BAR_Y[0] + BAR_LAMP_IN, 1.35), (FX - 1.25, BAR_Y[1] - BAR_LAMP_IN, 1.35),
+            (ROULETTE[0], ROULETTE[1], 1.35)]
 
 
 def wall_lamp_x(x, y, z, facing_x=-1):

@@ -38,6 +38,10 @@ namespace PocketHex.Gameplay
         [Range(10f, 120f)] public float pendantBeamAngle = 60f;
         [Tooltip("How visible the beam under a pendant is (a soft cone of light in the air; 0 — none)")]
         [Range(0f, 0.5f)] public float pendantConeStrength = 0.2f;
+        [Tooltip("Light the pendants throw round the room (off the table, the floor and the walls; no shadows)")]
+        [Range(0f, 3f)] public float pendantFillIntensity = 0.6f;
+        [Tooltip("How visible the beams under the pool table lamps are (they fade out while a match is played)")]
+        [Range(0f, 0.5f)] public float poolConeStrength = 0.22f;
 
         [Header("Wall lanterns")]
         [Range(0f, 5f)] public float lanternIntensity = 0.45f;
