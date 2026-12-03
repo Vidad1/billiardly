@@ -200,7 +200,7 @@ def wall_x(y_inner, outward, openings=()):
     y0, y1 = (y_inner - t, y_inner) if outward < 0 else (y_inner, y_inner + t)
     x, k = -FX, 0
     while x < FX:
-        xa, xb = x + 0.0015, min(x + 0.18, FX) - 0.0015
+        xa, xb = x, min(x + 0.18, FX)  # planks touch: a seam caught lamp shadows and ambient occlusion (dark stripes)
         tone = random.choice(["Wall", "WallB", "WallC"])
         # a plank that crosses an opening is cut exactly at the opening's edges (the window frame then fits the hole)
         pieces = [(xa, xb, [(FZ, TOP)])]
@@ -242,7 +242,7 @@ def wall_y(x_inner, outward):
     x0, x1 = (x_inner - t, x_inner) if outward < 0 else (x_inner, x_inner + t)
     y = -FY
     while y < FY:
-        box(x0, x1, y + 0.0015, min(y + 0.18, FY) - 0.0015, FZ, TOP, random.choice(["Wall", "WallB", "WallC"]), "WallSide")
+        box(x0, x1, y, min(y + 0.18, FY), FZ, TOP, random.choice(["Wall", "WallB", "WallC"]), "WallSide")
         y += 0.18
     bx0, bx1 = (x0 - 0.04, x0) if outward < 0 else (x1, x1 + 0.04)
     box(bx0, bx1, -FY, FY, FZ - 0.1, TOP, "WallSeam", "WallBack")
