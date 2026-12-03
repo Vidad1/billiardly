@@ -101,31 +101,25 @@ namespace PocketHex.UI
                 }
 
                 case CardId.WeakArm:
-                {
-                    // an arm "showing off a bicep", but there's barely any bicep: a thin arm, a tiny muscle, a fist; a drop of sweat
-                    var arm = Union(Circle(0.14f, 0.36f, 0.08f), Capsule(0.14f, 0.36f, 0.5f, 0.36f, 0.11f),
-                        Capsule(0.5f, 0.36f, 0.6f, 0.66f, 0.1f), Circle(0.62f, 0.74f, 0.095f), Circle(0.33f, 0.43f, 0.045f));
-                    l.Add(new Layer(arm, White));
-                    l.Add(new Layer(Union(Circle(0.84f, 0.5f, 0.055f), Polygon(0.84f, 0.66f, 0.79f, 0.51f, 0.89f, 0.51f)), Blue));
+                    // a thin arm trying to flex: a tiny bicep, a small fist, a drop of sweat
+                    Arm(l, strong: false);
+                    l.Add(new Layer(Union(Circle(0.3f, 0.6f, 0.05f), Polygon(0.3f, 0.75f, 0.255f, 0.6f, 0.345f, 0.6f)), Blue));
                     break;
-                }
 
                 case CardId.ShakyHands:
-                    for (int row = 0; row < 3; row++)
+                {
+                    // an open palm and soft wavy tremor lines around it, each at its own angle
+                    Palm(l);
+                    Sdf tremor = null;
+                    foreach (var (x, y, deg) in new[] { (0.12f, 0.5f, 95f), (0.88f, 0.5f, 85f), (0.24f, 0.86f, 30f), (0.77f, 0.86f, 150f) })
                     {
-                        float y = 0.3f + row * 0.2f;
-                        Sdf wave = null;
-                        for (float x = 0.14f; x < 0.84f; x += 0.07f)
-                        {
-                            float y0 = y + 0.06f * Mathf.Sin(x * 4f * Mathf.PI), y1 = y + 0.06f * Mathf.Sin((x + 0.07f) * 4f * Mathf.PI);
-                            var seg = Capsule(x, y0, x + 0.07f, y1, 0.075f);
-                            wave = wave == null ? seg : Union(wave, seg);
-                        }
-
-                        l.Add(new Layer(wave, White));
+                        var z = Wave(x, y, deg, 0.24f, 0.028f, 1.5f);
+                        tremor = tremor == null ? z : Union(tremor, z);
                     }
 
+                    l.Add(new Layer(tremor, White));
                     break;
+                }
 
                 case CardId.SkipTurn:
                     l.Add(new Layer(Union(Polygon(0.16f, 0.26f, 0.16f, 0.74f, 0.46f, 0.5f), Polygon(0.44f, 0.26f, 0.44f, 0.74f, 0.74f, 0.5f),
@@ -158,57 +152,65 @@ namespace PocketHex.UI
 
                 case CardId.Trajectory:
                 {
-                    // a ball and a dashed path to the upper right ending in an arrow head
-                    l.Add(new Layer(Circle(0.27f, 0.27f, 0.14f), White));
-                    Sdf dashes = null;
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float t0 = 0.42f + i * 0.11f;
-                        var seg = Capsule(t0, t0, t0 + 0.06f, t0 + 0.06f, 0.07f);
-                        dashes = dashes == null ? seg : Union(dashes, seg);
-                    }
-
-                    l.Add(new Layer(Union(dashes, Polygon(0.92f, 0.92f, 0.66f, 0.86f, 0.86f, 0.66f)), Blue));
+                    // the aim line goes at an angle to a ball; a second line shows where that ball goes — to the right
+                    l.Add(new Layer(Circle(0.17f, 0.2f, 0.1f), White));
+                    l.Add(new Layer(Circle(0.5f, 0.56f, 0.11f), Yellow));
+                    l.Add(new Layer(Dashes(0.23f, 0.27f, 0.43f, 0.48f, 3), White));
+                    l.Add(new Layer(Union(Dashes(0.64f, 0.56f, 0.84f, 0.56f, 3), Polygon(0.95f, 0.56f, 0.84f, 0.65f, 0.84f, 0.47f)), Blue));
                     break;
                 }
 
                 case CardId.BigPockets:
-                    l.Add(new Layer(Circle(0.5f, 0.5f, 0.2f), new Color(0.16f, 0.15f, 0.18f)));
-                    Arrows(l, 0.3f, 0.44f, outward: true, Green);
+                    // a table corner from above: a huge corner pocket, a small ball next to it
+                    TableCorner(l, pocket: 0.19f);
+                    l.Add(new Layer(Circle(0.36f, 0.36f, 0.07f), White));
                     break;
 
                 case CardId.TinyPockets:
-                    l.Add(new Layer(Circle(0.5f, 0.5f, 0.12f), new Color(0.16f, 0.15f, 0.18f)));
-                    Arrows(l, 0.22f, 0.42f, outward: false, Red);
+                    // the same corner, but the pocket is smaller than the ball
+                    TableCorner(l, pocket: 0.09f);
+                    l.Add(new Layer(Circle(0.4f, 0.4f, 0.14f), White));
                     break;
 
                 case CardId.SteadyHands:
-                    // calm straight lines (Shaky Hands has waves) and a check mark
-                    for (int row = 0; row < 3; row++)
-                    {
-                        float y = 0.28f + row * 0.18f;
-                        l.Add(new Layer(Capsule(0.12f, y, 0.62f, y, 0.075f), White));
-                    }
-
-                    l.Add(new Layer(Union(Capsule(0.62f, 0.62f, 0.72f, 0.5f, 0.1f), Capsule(0.72f, 0.5f, 0.9f, 0.82f, 0.1f)), Green));
+                    // the other side of Weak Arm: a strong arm with a big bicep
+                    Arm(l, strong: true);
                     break;
 
                 case CardId.BallInHand:
                 {
-                    // a cupped palm (the lower half of a ring) holding the cue ball
-                    var skin = new Color(1f, 0.82f, 0.62f);
-                    Sdf cup = p => Mathf.Max(Ring(0.5f, 0.52f, 0.33f, 0.13f)(p), p.y - 0.48f);
-                    l.Add(new Layer(Union(cup, Circle(0.18f, 0.5f, 0.075f), Circle(0.82f, 0.5f, 0.075f)), skin));
-                    l.Add(new Layer(Circle(0.5f, 0.55f, 0.17f), White));
+                    // a hand from the side, curled into a "C" (as in a real grip): the index finger in three bent joints arches over
+                    // the cue ball, the middle finger peeks out under it, the thumb holds the ball from below; nails and knuckle creases
+                    var shade = new Color(0.93f, 0.7f, 0.5f);
+                    var nail = new Color(1f, 0.91f, 0.82f);
+                    l.Add(new Layer(Circle(0.39f, 0.48f, 0.135f), White));
+                    l.Add(new Layer(Union(Capsule(0.69f, 0.54f, 0.62f, 0.67f, 0.1f), Capsule(0.62f, 0.67f, 0.49f, 0.7f, 0.09f),
+                        Capsule(0.49f, 0.7f, 0.43f, 0.64f, 0.08f)), shade));                                   // middle finger, behind
+                    var hand = Union(
+                        Capsule(0.9f, 0.04f, 0.76f, 0.3f, 0.19f),                                           // forearm and wrist
+                        Capsule(0.77f, 0.3f, 0.64f, 0.5f, 0.22f), Circle(0.66f, 0.47f, 0.115f),               // back of the hand
+                        Capsule(0.63f, 0.56f, 0.53f, 0.76f, 0.105f),                                         // index: first joint
+                        Capsule(0.53f, 0.76f, 0.38f, 0.81f, 0.095f),                                         // second joint
+                        Capsule(0.38f, 0.81f, 0.29f, 0.72f, 0.085f),                                         // the tip, bent down
+                        Capsule(0.62f, 0.37f, 0.47f, 0.27f, 0.11f), Capsule(0.47f, 0.27f, 0.33f, 0.3f, 0.09f)); // thumb
+                    l.Add(new Layer(hand, Skin));
+                    l.Add(new Layer(Union(Capsule(0.3f, 0.75f, 0.27f, 0.71f, 0.035f), Capsule(0.35f, 0.3f, 0.31f, 0.32f, 0.035f)), nail));
+                    l.Add(new Layer(Union(Capsule(0.52f, 0.72f, 0.55f, 0.79f, 0.012f), Capsule(0.39f, 0.77f, 0.4f, 0.84f, 0.012f),
+                        Capsule(0.46f, 0.25f, 0.48f, 0.3f, 0.012f)), shade));                                  // knuckle creases
                     break;
                 }
 
                 case CardId.Steal:
-                    // a card pulled away by an arrow
-                    l.Add(new Layer(Box(0.34f, 0.5f, 0.17f, 0.25f, 0.04f), White));
-                    l.Add(new Layer(Box(0.34f, 0.5f, 0.09f, 0.15f, 0.03f), Red));
-                    l.Add(new Layer(Union(Capsule(0.5f, 0.5f, 0.8f, 0.5f, 0.1f), Polygon(0.95f, 0.5f, 0.76f, 0.66f, 0.76f, 0.34f)), Yellow));
+                {
+                    // a thief's balaclava: slits for the eyes and the mouth
+                    var mask = new Color(0.26f, 0.25f, 0.29f);
+                    Sdf head = p => Mathf.Max(Union(Circle(0.5f, 0.58f, 0.33f), Box(0.5f, 0.32f, 0.27f, 0.2f, 0.12f))(p),
+                        -Union(Box(0.5f, 0.6f, 0.24f, 0.075f, 0.06f), Box(0.5f, 0.3f, 0.1f, 0.035f, 0.03f))(p));
+                    l.Add(new Layer(head, mask));
+                    l.Add(new Layer(Union(Circle(0.39f, 0.6f, 0.055f), Circle(0.61f, 0.6f, 0.055f)), White));
+                    l.Add(new Layer(Union(Circle(0.41f, 0.59f, 0.025f), Circle(0.63f, 0.59f, 0.025f)), Gui.Ink));
                     break;
+                }
 
                 case CardId.Fog:
                 {
@@ -221,22 +223,100 @@ namespace PocketHex.UI
 
                 case CardId.MouseInverse:
                 {
-                    // a computer mouse and a "back" arrow under it
-                    l.Add(new Layer(Box(0.5f, 0.6f, 0.17f, 0.25f, 0.16f), White));
-                    l.Add(new Layer(Capsule(0.5f, 0.66f, 0.5f, 0.78f, 0.05f), Gui.Ink));
-                    Sdf arc = p => Mathf.Max(Ring(0.5f, 0.3f, 0.3f, 0.09f)(p), p.y - 0.22f);
-                    l.Add(new Layer(Union(arc, Polygon(0.12f, 0.36f, 0.08f, 0.14f, 0.3f, 0.22f)), Red));
+                    // a computer mouse and a two-way arrow under it (it turns the other way)
+                    l.Add(new Layer(Box(0.5f, 0.64f, 0.14f, 0.21f, 0.13f), White));
+                    l.Add(new Layer(Capsule(0.5f, 0.7f, 0.5f, 0.8f, 0.045f), Gui.Ink));
+                    Sdf arc = p => Mathf.Max(Ring(0.5f, 0.42f, 0.27f, 0.08f)(p), p.y - 0.36f);
+                    l.Add(new Layer(Union(arc, Polygon(0.23f, 0.5f, 0.13f, 0.34f, 0.33f, 0.34f), Polygon(0.77f, 0.5f, 0.67f, 0.34f, 0.87f, 0.34f)), Red));
                     break;
                 }
 
                 case CardId.BadAngle:
-                    // the table from above and two walls across its upper corners
+                {
+                    // the table from above (with its six pockets) and two walls across its upper corners
                     l.Add(new Layer(Box(0.5f, 0.45f, 0.36f, 0.22f, 0.05f), new Color(0.35f, 0.7f, 0.45f)));
+                    var dark = new Color(0.16f, 0.15f, 0.18f);
+                    l.Add(new Layer(Union(Circle(0.16f, 0.25f, 0.045f), Circle(0.5f, 0.24f, 0.04f), Circle(0.84f, 0.25f, 0.045f),
+                        Circle(0.16f, 0.65f, 0.045f), Circle(0.5f, 0.66f, 0.04f), Circle(0.84f, 0.65f, 0.045f)), dark));
                     l.Add(new Layer(Union(Capsule(0.05f, 0.62f, 0.25f, 0.88f, 0.1f), Capsule(0.95f, 0.62f, 0.75f, 0.88f, 0.1f)), Brick));
                     break;
+                }
+
             }
 
             return l;
+        }
+
+        private static readonly Color Skin = new Color(1f, 0.82f, 0.62f);
+        private static readonly Color Sleeve = new Color(0.31f, 0.5f, 0.79f);
+
+        /// <summary>A flexing arm (side view): a sleeve at the shoulder, the upper arm, the forearm up, a fist. Strong — thick with a big bicep.</summary>
+        private static void Arm(List<Layer> l, bool strong)
+        {
+            float w = strong ? 0.17f : 0.1f;
+            var upper = Capsule(0.2f, 0.3f, 0.56f, 0.3f, w);
+            var fore = Capsule(0.56f, 0.3f, 0.7f, 0.66f, w * 0.92f);
+            var fist = Box(0.71f, 0.75f, strong ? 0.1f : 0.07f, strong ? 0.09f : 0.065f, strong ? 0.05f : 0.035f);
+            var bicep = strong ? Circle(0.38f, 0.4f, 0.13f) : Circle(0.36f, 0.355f, 0.04f);
+            l.Add(new Layer(Union(upper, fore, fist, bicep), Skin));
+            l.Add(new Layer(Box(0.15f, 0.3f, 0.07f, strong ? 0.13f : 0.1f, 0.03f), Sleeve));
+            if (strong) l.Add(new Layer(Capsule(0.31f, 0.47f, 0.42f, 0.49f, 0.03f), new Color(1f, 0.93f, 0.82f))); // a highlight on the muscle
+        }
+
+        /// <summary>An open palm facing us: the wrist, the palm, four fingers and the thumb.</summary>
+        private static void Palm(List<Layer> l)
+        {
+            var palm = Union(Capsule(0.5f, 0.06f, 0.5f, 0.22f, 0.17f), Box(0.5f, 0.38f, 0.15f, 0.15f, 0.07f),
+                Capsule(0.39f, 0.5f, 0.37f, 0.76f, 0.075f), Capsule(0.465f, 0.52f, 0.465f, 0.84f, 0.075f),
+                Capsule(0.54f, 0.52f, 0.555f, 0.82f, 0.075f), Capsule(0.61f, 0.5f, 0.64f, 0.72f, 0.07f),
+                Capsule(0.37f, 0.34f, 0.23f, 0.5f, 0.08f));
+            l.Add(new Layer(palm, Skin));
+        }
+
+        /// <summary>A table corner from above: felt, the two rails meeting at the top right, the corner pocket cut into them.</summary>
+        private static void TableCorner(List<Layer> l, float pocket)
+        {
+            var felt = new Color(0.35f, 0.7f, 0.45f);
+            var rail = new Color(0.62f, 0.4f, 0.24f);
+            var hole = Circle(0.8f - pocket * 0.35f, 0.8f - pocket * 0.35f, pocket); // a big pocket moves in so its outline stays inside the icon
+            l.Add(new Layer(Box(0.46f, 0.46f, 0.38f, 0.38f, 0.04f), felt));
+            l.Add(new Layer(p => Mathf.Max(Union(Box(0.5f, 0.84f, 0.42f, 0.08f, 0.03f), Box(0.84f, 0.5f, 0.08f, 0.42f, 0.03f))(p), -hole(p)), rail));
+            l.Add(new Layer(hole, new Color(0.16f, 0.15f, 0.18f)));
+        }
+
+        /// <summary>A smooth wavy stroke centred at (x, y) along the angle deg: length, amplitude, how many periods.</summary>
+        private static Sdf Wave(float x, float y, float deg, float length, float amp, float periods)
+        {
+            var dir = new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
+            var side = new Vector2(-dir.y, dir.x);
+            var start = new Vector2(x, y) - dir * (length / 2f);
+            const int steps = 14;
+            Sdf all = null;
+            Vector2 prev = start;
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                var next = start + dir * (length * t) + side * (amp * Mathf.Sin(t * periods * 2f * Mathf.PI));
+                var seg = Capsule(prev.x, prev.y, next.x, next.y, 0.034f);
+                all = all == null ? seg : Union(all, seg);
+                prev = next;
+            }
+
+            return all;
+        }
+
+        /// <summary>A dashed line from a to b: count dashes with gaps between them.</summary>
+        private static Sdf Dashes(float ax, float ay, float bx, float by, int count)
+        {
+            Sdf all = null;
+            for (int i = 0; i < count; i++)
+            {
+                float t0 = i / (float)count, t1 = t0 + 0.45f / count;
+                var dash = Capsule(Mathf.Lerp(ax, bx, t0), Mathf.Lerp(ay, by, t0), Mathf.Lerp(ax, bx, t1), Mathf.Lerp(ay, by, t1), 0.05f);
+                all = all == null ? dash : Union(all, dash);
+            }
+
+            return all;
         }
 
         /// <summary>Four diagonal arrows around the center: outward (grow) or inward (shrink).</summary>

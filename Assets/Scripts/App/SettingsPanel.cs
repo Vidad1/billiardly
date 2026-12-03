@@ -10,7 +10,7 @@ namespace PocketHex.App
 {
     /// <summary>
     /// Settings window (uGUI) with tabs:
-    ///  • GAME — mouse, view, screen;
+    ///  • GAME — mouse, view, game mode (pocket size), screen;
     ///  • GRAPHICS — "&lt; value &gt;" rows (arrows with the mouse or the arrow keys): preset, render, MSAA, shadows, post-processing, bloom, SMAA, VSync, FPS;
     ///  • SOUND — game volume (one slider; individual sounds — in Unity, Resources/SoundLibrary);
     ///  • CONTROLS — all control keys; keys can be rebound (Controls).
@@ -113,6 +113,14 @@ namespace PocketHex.App
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
+            // the game mode: a "< value >" row like in GRAPHICS (the arrows or Left / Right) — changed only from the main menu,
+            // never in the middle of a singleplayer game or an online room
+            bool modeLocked = FindAnyObjectByType<MainMenu>() == null;
+            ArrowRowUi(col, "GAME MODE (POCKET SIZE)", () => PocketHex.Core.GameModes.Label(_mode),
+                d => _mode = (PocketHex.Core.GameMode)Wrap((int)_mode + d, 3), null, modeLocked);
+            if (modeLocked)
+                UiKit.Text(col, "LEAVE THE CURRENT LOBBY TO CHANGE IT", 14, new Color(0.55f, 0.52f, 0.56f), TextAlignmentOptions.Left).Size(20f);
+            _selected = 0;
             // check boxes: one neat column of equal rows (they don't stretch to fill the window); Developer mode is the last one
             var toggles = UiKit.Rect(col, "Toggles");
             var list = toggles.Column(ToggleGap, 0, TextAnchor.UpperLeft);
@@ -121,6 +129,7 @@ namespace PocketHex.App
             UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
             UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
             DeveloperRow(toggles);
+            RefreshRows();
         }
 
         private const float ToggleRow = 34f, ToggleGap = 10f;
@@ -291,6 +300,7 @@ namespace PocketHex.App
             public string Hint;
             public Image Back;
             public TextMeshProUGUI ValueText;
+            public bool Locked; // shown greyed out, can't be changed here
         }
 
         private readonly List<ArrowRow> _rows = new List<ArrowRow>();
@@ -314,11 +324,11 @@ namespace PocketHex.App
                 _gfx.Fps = fps;
             }, "SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)");
             ArrowRowUi(col, "RENDER QUALITY", () => Levels[_gfx.Render] + (_gfx.Render switch { 0 => "  70%", 1 => "  85%", _ => "  100%" }),
-                d => _gfx.Render = Wrap(_gfx.Render + d, 3), "RENDER RESOLUTION AND THE MIRROR (LOW — THE MIRROR UPDATES EVERY OTHER FRAME)");
+                d => _gfx.Render = Wrap(_gfx.Render + d, 3), "RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)");
             ArrowRowUi(col, "MSAA", () => _gfx.Msaa switch { 0 => "OFF", 1 => "2X", 2 => "4X", _ => "8X" },
                 d => _gfx.Msaa = Wrap(_gfx.Msaa + d, 4), "SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE");
             ArrowRowUi(col, "SHADOWS", () => Levels[_gfx.Shadows], d => _gfx.Shadows = Wrap(_gfx.Shadows + d, 3),
-                "LOW — ONLY THE LAMP ABOVE THE TABLE, 6 M  •  MEDIUM — NO LANTERNS, 8 M  •  HIGH — ALL LAMPS, 10 M");
+                "LOW — NO WALL LANTERNS, NONE IN THE MIRROR  •  MEDIUM — ALL LAMPS, LOWER DETAIL  •  HIGH — ALL LAMPS, SHARPEST");
             ArrowRowUi(col, "POST-PROCESSING", () => OnOff(_gfx.Post), _ => _gfx.Post = !_gfx.Post, "COLOR GRADING, TONEMAPPING AND VIGNETTE");
             ArrowRowUi(col, "BLOOM", () => OnOff(_gfx.Bloom), _ => _gfx.Bloom = !_gfx.Bloom, "THE GLOW AROUND LAMPS AND BRIGHT LIGHTS");
             ArrowRowUi(col, "SMAA", () => OnOff(_gfx.Smaa), _ => _gfx.Smaa = !_gfx.Smaa, "EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN");
@@ -339,9 +349,9 @@ namespace PocketHex.App
             RefreshRows();
         }
 
-        private void ArrowRowUi(RectTransform parent, string label, Func<string> value, Action<int> step, string hint)
+        private void ArrowRowUi(RectTransform parent, string label, Func<string> value, Action<int> step, string hint, bool locked = false)
         {
-            var row = new ArrowRow { Value = value, Step = step, Hint = hint };
+            var row = new ArrowRow { Value = value, Step = step, Hint = hint, Locked = locked };
             int index = _rows.Count;
             _rows.Add(row);
             var rt = UiKit.Rect(parent, "Row " + label);
@@ -352,20 +362,21 @@ namespace PocketHex.App
                 _selected = index;
                 RefreshRows();
             };
-            var name = UiKit.Text(rt, label, 19, UiKit.Ink, TextAlignmentOptions.Left);
+            var name = UiKit.Text(rt, label, 19, locked ? new Color(0.55f, 0.52f, 0.56f) : UiKit.Ink, TextAlignmentOptions.Left);
             name.rectTransform.Fill(12, 0, 300, 0);
             var area = UiKit.Rect(rt, "Choice").At(new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(290, 28), new Vector2(1f, 0.5f));
             var left = UiKit.Button(area, "<", UiKit.Grey, () => StepRow(index, -1), 18f);
             ((RectTransform)left.transform).At(new Vector2(0f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(0f, 0.5f));
             var right = UiKit.Button(area, ">", UiKit.Grey, () => StepRow(index, 1), 18f);
             ((RectTransform)right.transform).At(new Vector2(1f, 0.5f), Vector2.zero, new Vector2(40, 28), new Vector2(1f, 0.5f));
-            row.ValueText = UiKit.Text(area, "", 19, UiKit.Orange, TextAlignmentOptions.Center);
+            row.ValueText = UiKit.Text(area, "", 19, locked ? new Color(0.6f, 0.57f, 0.6f) : UiKit.Orange, TextAlignmentOptions.Center);
             row.ValueText.rectTransform.Fill(44, 0, 44, 0);
+            if (locked) left.interactable = right.interactable = false;
         }
 
         private void StepRow(int index, int dir)
         {
-            if (index < 0 || index >= _rows.Count) return;
+            if (index < 0 || index >= _rows.Count || _rows[index].Locked) return;
             _selected = index;
             _rows[index].Step(dir);
             RefreshRows();
@@ -376,10 +387,10 @@ namespace PocketHex.App
             for (int i = 0; i < _rows.Count; i++)
             {
                 _rows[i].ValueText.text = _rows[i].Value();
-                _rows[i].Back.color = i == _selected ? new Color(0.92f, 0.58f, 0.24f, 0.2f) : Color.clear;
+                _rows[i].Back.color = i == _selected && !_rows[i].Locked ? new Color(0.92f, 0.58f, 0.24f, 0.2f) : Color.clear;
             }
 
-            if (_hint != null && _selected < _rows.Count) _hint.text = _rows[_selected].Hint;
+            if (_hint != null && _selected < _rows.Count) _hint.text = _rows[_selected].Hint ?? "";
             RefreshApply();
         }
 
@@ -394,6 +405,7 @@ namespace PocketHex.App
 
         private float _sens, _fov;
         private bool _invertY, _fullscreen, _vsync;
+        private PocketHex.Core.GameMode _mode;
         private GraphicsQuality.Options _gfx;
         private float _volume, _menuMusic, _roomMusic;           // sound — what was saved (the sliders change it live, to hear it)
         private Dictionary<Control, UnityEngine.InputSystem.Key> _keys; // controls — what was saved
@@ -405,6 +417,7 @@ namespace PocketHex.App
             _invertY = GameSettings.InvertY;
             _fullscreen = GameSettings.Fullscreen;
             _vsync = GameSettings.VSync;
+            _mode = GameSettings.Mode;
             _gfx = GraphicsQuality.Current;
             _volume = GameSettings.MasterVolume;
             _menuMusic = PocketHex.Audio.Music.MenuVolume;
@@ -416,7 +429,7 @@ namespace PocketHex.App
         private bool Dirty()
         {
             if (!Mathf.Approximately(_sens, GameSettings.MouseSensitivity) || !Mathf.Approximately(_fov, GameSettings.FieldOfView)
-                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync
+                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync || _mode != GameSettings.Mode
                 || !_gfx.Equals(GraphicsQuality.Current)) return true;
             if (!Mathf.Approximately(_volume, GameSettings.MasterVolume) || !Mathf.Approximately(_menuMusic, PocketHex.Audio.Music.MenuVolume)
                 || !Mathf.Approximately(_roomMusic, PocketHex.Audio.Music.RoomVolume)) return true;
@@ -440,6 +453,7 @@ namespace PocketHex.App
             GameSettings.MouseSensitivity = _sens;
             GameSettings.FieldOfView = _fov;
             GameSettings.InvertY = _invertY;
+            GameSettings.Mode = _mode;
             if (_fullscreen != GameSettings.Fullscreen) GameSettings.Fullscreen = _fullscreen;
             if (_vsync != GameSettings.VSync) GameSettings.VSync = _vsync;
             if (!_gfx.Equals(GraphicsQuality.Current)) GraphicsQuality.Set(_gfx);
@@ -564,6 +578,7 @@ namespace PocketHex.App
                 var k = UiKit.Text(row, keys, 17, UiKit.Ink, TextAlignmentOptions.Center);
                 k.Size(30f, 160f);
                 k.textWrappingMode = TextWrappingModes.NoWrap;
+                UiKit.FitWidth(k);
                 var a = UiKit.Text(row, action.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
                 a.Size(30f).flexibleWidth = 1f;
             }

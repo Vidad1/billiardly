@@ -190,7 +190,7 @@ namespace PocketHex.Gameplay
             return best;
         }
 
-        /// <summary>The graphics preset changed: lamp shadows again (Low — only the central lamp above the table).</summary>
+        /// <summary>The graphics preset changed: lamp shadows again (Low — no shadows from the small wall lanterns).</summary>
         public static void ApplyShadowQuality()
         {
             if (GameObject.Find(RootName) != null) Apply();

@@ -98,7 +98,7 @@ namespace PocketHex.Gameplay
         /// <summary>Host: everyone is ready — broadcast the roster and the seed, start locally.</summary>
         public void HostStartMatch()
         {
-            var start = OnlineMatchStart.From(_net.Lobby, new System.Random().Next());
+            var start = OnlineMatchStart.From(_net.Lobby, new System.Random().Next(), PocketHex.App.GameSettings.Mode);
             _net.SetMatchRunning(true);
             string json = JsonUtility.ToJson(start);
             SendEvent(Kind.StartMatch, w => w.Write(json));

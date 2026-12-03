@@ -92,7 +92,7 @@ namespace PocketHex.App
                     "each end is a team, 2 players each; the team is named after whoever joined it first (e.g. \"Bob's team\"). " +
                     "With fewer than 4 players, or not 2 against 2, team mode doesn't start. " +
                     "Team points are the sum of both players' points; the first team to reach the target wins together. " +
-                    "The top left shows only the team names and scores; hold Tab to see how many points each player brought."),
+                    "The top left shows only the team names and scores; press Tab to see how many points each player brought."),
                 ("THE TABLE",
                     "15 colored balls are racked in a triangle, the white cue ball is the one you hit. " +
                     "There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids."),
@@ -104,7 +104,9 @@ namespace PocketHex.App
                     "Miss, and the next player takes the turn. A turn is all your shots until you miss; a round is one turn of every player."),
                 ("FOULS",
                     $"If the cue ball drops into a pocket, it is a foul: you lose {r.FoulPenalty} point (your score never goes below 0), " +
-                    "balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes."),
+                    "balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes. " +
+                    "With Safety Net there is no penalty and the balls count (the cue ball itself scores nothing): if the cue ball touched " +
+                    "a colored ball first, you shoot again; if it went straight into a pocket without touching any ball, the turn passes."),
                 ("WINNING",
                     $"The winner (in team mode — both players of the winning team) earns money: ${EconomyRules.WinRewardAgainst(BotLevel.Easy)} against an easy bot, " +
                     $"${EconomyRules.WinRewardAgainst(BotLevel.Medium)} against a medium one, ${EconomyRules.WinRewardAgainst(BotLevel.Hard)} against a hard one, ${PlayerProfile.WinReward} online. " +
@@ -123,7 +125,8 @@ namespace PocketHex.App
                 ("CARD TIME",
                     $"At the start of every turn cards are played in two steps, {r.CardWindowSeconds:0} seconds each. First the other players may play a DEBUFF " +
                     "on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. " +
-                    "Every player can play only one card per turn (Steal doesn't count), and a card is used up when played — " +
+                    "Every player can play only one card per turn (Steal doesn't count) — except buffs: after every pot the shooter " +
+                    "(and the teammate) may play one more buff before the next shot. A card is used up when played — " +
                     "one card works on one player only."),
                 ("CARDS IN TEAMS",
                     "Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — " +
@@ -134,7 +137,7 @@ namespace PocketHex.App
                 ("STACKING",
                     "The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. " +
                     "Cards with a limit stop appearing once they were dealt that many times in a match. " +
-                    "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim and Shaky Hands and blocks them for the turn; " +
+                    "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; " +
                     "Big and Tiny Pockets cancel each other out a little."),
                 ("SPECIAL CARDS",
                     "BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. " +

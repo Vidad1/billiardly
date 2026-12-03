@@ -44,6 +44,43 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void SteadyHands_AlsoRemovesMouseInverseAndShakyHands()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B, C });
+            cards.Give(B, CardId.MouseInverse);
+            cards.Give(C, CardId.ShakyHands);
+            cards.Give(A, CardId.SteadyHands);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(B, CardId.MouseInverse, A));
+            Assert.IsTrue(cards.Play(C, CardId.ShakyHands, A));
+            Assert.IsTrue(cards.ModifiersFor(A).InvertAim);
+            Assert.IsTrue(cards.Play(A, CardId.SteadyHands, A));
+            var m = cards.ModifiersFor(A);
+            Assert.IsFalse(m.InvertAim, "Mouse Inverse is removed");
+            Assert.AreEqual(0f, m.AimWobbleDegrees, 1e-4f, "Shaky Hands is removed");
+        }
+
+        [Test]
+        public void AfterAPot_TheShooterMayPlayAnotherBuff_DebuffsStayOncePerTurn()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B, C });
+            cards.Give(A, CardId.BigPockets);
+            cards.Give(A, CardId.DoublePoints);
+            cards.Give(B, CardId.WeakArm);
+            cards.Give(B, CardId.Fog);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(B, CardId.WeakArm, A), "the turn's debuff");
+            Assert.IsTrue(cards.Play(A, CardId.BigPockets, A), "the turn's buff");
+            Assert.IsFalse(cards.CanPlay(A, CardId.DoublePoints, A), "one card per window");
+            cards.EndShot(A); // the shot potted a ball: one-shot Big Pockets is gone
+            cards.StartShot(A);
+            cards.WindowKind = CardKind.Buff;
+            Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A), "another buff before the next shot");
+            Assert.AreEqual(1f, cards.ModifiersFor(A).PocketScale, 1e-4f, "the first shot's Big Pockets doesn't carry over");
+            Assert.IsFalse(cards.CanPlay(B, CardId.Fog, A), "no second debuff in the turn");
+        }
+
+        [Test]
         public void Steal_TakesACard_SameOnEveryCopy()
         {
             CardId Run()
@@ -91,6 +128,29 @@ namespace PocketHex.Tests
             cards.Give(B, CardId.WeakArm);
             Assert.IsTrue(cards.Play(A, CardId.Steal, A));
             Assert.AreEqual(CardId.WeakArm, cards.LastStolen, "Steal takes the usable card");
+        }
+
+        [Test]
+        public void DoublePoints_MoreLikely_WhenFarBehind()
+        {
+            var scores = new System.Collections.Generic.Dictionary<PlayerId, int> { [A] = 9, [B] = 4, [C] = 5 };
+            var cards = new MatchCards(Rules, new[] { A, B, C }) { ScoreOf = p => scores[p] };
+            Assert.AreEqual(1.2f, cards.CatchUpScale(B), 1e-4f, "5 behind the leader");
+            Assert.AreEqual(1f, cards.CatchUpScale(C), 1e-4f, "exactly 4 behind — no bonus");
+            Assert.AreEqual(1f, cards.CatchUpScale(A), 1e-4f, "the leader");
+        }
+
+        [Test]
+        public void Steal_CantTakeAnotherSteal()
+        {
+            var cards = new MatchCards(Rules, new[] { A, B });
+            cards.Give(A, CardId.Steal);
+            cards.Give(B, CardId.Steal);
+            cards.StartTurn();
+            Assert.IsFalse(cards.CanPlay(A, CardId.Steal, A), "B holds only a Steal — nothing to take");
+            cards.Give(B, CardId.Fog);
+            Assert.IsTrue(cards.Play(A, CardId.Steal, A));
+            Assert.AreEqual(CardId.Fog, cards.LastStolen);
         }
 
         [Test]

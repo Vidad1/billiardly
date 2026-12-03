@@ -1,101 +1,121 @@
 # Billiardly
 
-Многопользовательский бильярд с картами-способностями. До 4 игроков, каждый сам за себя,
-камера над столом, вместо персонажей — кии. Визуальный стиль вдохновлён How to Fish:
-low-poly, мягкая палитра, тёплый свет. Университетский проект.
+A cozy low-poly pool game with ability cards, for 2–4 players: against bots or online with friends.
+You walk around a seaside club room in first person, dress up your character at the mirror, try your luck at the roulette,
+drink a beer at the bar — and play pool at the table, where every turn starts with a short card battle:
+buffs help you, debuffs get in your opponents' way.
 
-- Движок: Unity 6000.6.2f1, URP
-- Платформы: Windows, macOS, Linux
-- Физика: PhysX (столкновения) + свои поправки для сукна (скольжение → качение, торможение)
-- Сеть (план): Netcode for GameObjects + Unity Relay/Lobby, вход по коду комнаты
+University project · Unity 6 (6000.6.2f1) · Universal Render Pipeline · C#
 
-Правила: забил — очко и ещё удар; биток в лузе — фол (−1); игра до 10 очков или пока на столе есть шары (настраивается в GameConfig).
-Термины: **удар** — один удар кием; **ход** — серия ударов одного игрока до промаха; **круг** — по ходу каждого игрока.
+## Playing the build
 
-Карты: зелёные — баффы (себе), красные — дебаффы (тому, чей ход). Перед игрой каждый трижды выбирает 1 из 2 карт (всегда один бафф и один дебафф)
-(3 слота), затем раздача каждые 3 круга — на пустые слоты; кто не потратил карты, раздачу пропускает.
-В начале хода 7 секунд на розыгрыш (всё, кроме слотов, становится серым): ← / → — выбрать, пробел — сыграть,
-Enter — готово. Каждый может сыграть не больше одной карты за ход. Эффекты складываются
-и действуют 1 удар, 1 ход, 2 хода или всю игру. Набор и сила карт — `Assets/Scripts/Core/Cards.cs`.
+Download the build for your system (see the project's release page), unzip it and start **Billiardly**.
 
-Все надписи в игре — на английском.
+- **Windows:** run `Billiardly.exe`. If SmartScreen warns about an unknown app: *More info → Run anyway*.
+- **macOS:** the app is not notarized. The first time, right-click `Billiardly.app` → *Open* → *Open*
+  (or run `xattr -dr com.apple.quarantine Billiardly.app` in Terminal).
 
-Комната-хаб: игрок появляется у двери и ходит от первого лица (WASD, мышь, Shift — бег, E — взаимодействие).
-Зеркало у вешалки — кастомизация персонажа и кия (кожа, рубашка, цвет волос, брови, усы, головной убор, кий;
-часть вещей платная). Рулетка: «−» / «+» меняют ставку ($10), кнопки цветов запускают колесо (красное/чёрное ×2,
-зелёное ×36). Обеденный стол: E — сесть, E на тарелку — съесть краба, E на кружку — выпить пива, пробел — встать (боты тоже едят и пьют).
-У бильярдного стола E — Ready: боты подходят к ближайшим точкам стола, матч начинается с тех мест, где все стояли.
-В партии Esc — «Leave this match?». Настройки (чувствительность мыши, угол обзора, инверсия) — в паузе комнаты и в меню. В начале $10, за победу +$30;
-профиль хранится локально (persistentDataPath/profile.json), в редакторе денег не меньше $100 000 для тестов.
+The quickest way in is **TUTORIAL** in the main menu: about five minutes, step by step.
+**SINGLEPLAYER** plays against 1–3 bots (easy / medium / hard). **MULTIPLAYER** creates a room with a code
+(up to 4 players over the internet, Unity Relay) — the others join with that code.
 
-## Как запустить
+## Opening the project
 
-1. Открыть проект в Unity Hub (версия 6000.6.2f1).
-2. Меню **Billiardly → Открыть сцену MainMenu** (или сцену Game для быстрой проверки) и нажать Play.
-3. Управление: A/D — обойти стол (Shift — медленно), мышь — прицел, зажать ЛКМ — сила, отпустить — удар,
-   E — отменить удар, Tab — обзор стола, пробел (пока катятся шары) — ускорить, Esc — таблица очков,
-   ← / → и пробел — карты.
+1. Install **Unity 6000.6.2f1** with Unity Hub (the Windows / Mac build support modules are needed only for builds).
+2. *Unity Hub → Add → Add project from disk* → this folder. The first import takes a few minutes.
+3. Open `Assets/Scenes/MainMenu.unity` and press **Play**.
 
-## Структура
+Everything the game needs is in the repository (models, textures, sounds, music, fonts). Packages are restored by Unity
+from `Packages/manifest.json`. Online play uses Unity Gaming Services (Authentication, Relay, Multiplayer Services);
+the project is linked to a Unity Cloud project, so the builds work for everyone without any setup.
+
+Tests: *Window → General → Test Runner → EditMode → Run All* (144 tests: rules, cards, physics, economy, network guards).
+
+## Rules in short
+
+- Pot a ball — **+1 point** and shoot again. The cue ball in a pocket is a **foul: −1** (never below 0).
+- The game goes to **10 points** (or until the table is empty). A *turn* is all your shots until you miss;
+  a *round* is one turn of every player.
+- **Cards:** three slots in your hand. Before the first round and then every **2 rounds** you pick 1 of 2 cards per empty slot.
+  At the start of each turn there is a card window — first the opponents play **debuffs** on the shooter,
+  then the shooter (and the teammate in team mode) answers with a **buff**. One card per player per turn —
+  except buffs: after every pot the shooter (and the teammate) may play one more buff before the next shot.
+  One-shot buffs end with their shot, so they never stack.
+- 20 cards: Long Sight, Extra Time, Magnet Pockets, Safety Net, Double Points, Trajectory, Big Pockets, Steady Hands,
+  Ball in Hand, Steal (buffs); Blind Aim, Weak Arm, Shaky Hands, Hurry Up, Skip Turn, Brick Wall, Fog, Mouse Inverse,
+  Tiny Pockets, Bad Angle (debuffs). The full list with durations is in the game: *Game Rules* in the menu or the pause.
+- **Game mode** (*Settings → Game*, from the main menu): the pocket size — Normal, Easy (20 % wider) or Hard (20 % narrower).
+  Online the host's mode is used for everyone.
+- **Team mode** (4 players, 2 vs 2): the host presses Z at the table; you join a team by standing at a short end of the table.
+- Money: a win pays $100 / $300 / $1000 against an easy / medium / hard bot and $1000 online. Spend it on looks
+  at the mirror or at the roulette.
+
+## Controls (default — every key can be rebound in *Settings → Controls*)
+
+| In the room | | At the table | | Cards | |
+|---|---|---|---|---|---|
+| W A S D | walk | A / D | walk around the table | A / D or ← → | choose |
+| Shift | run | mouse | aim | Space | take / play |
+| E | use (table, mirror, roulette, chair, bottle) | hold LMB | charge, release to shoot | Enter | done for this turn |
+| Space | stand up | ↑ / ↓ | camera height | Backspace | back (Brick Wall pocket) |
+| Q | throw an empty bottle | Ctrl | top view | | |
+| T / C | chat / copy the room code (online) | Tab | cards in play on everyone (open / close) | | |
+| Esc | pause | Shift (hold) | precise aim · speed up rolling balls | | |
+
+## Project structure
 
 ```
 Assets/
-  Scenes/            MainMenu, Game
-  Scripts/           PocketHex.asmdef — весь код игры
-    Core/            правила, игроки, команды, автомат состояний (обычный C#)
-    Table/           TableSettings, расстановка, точки у стола, коллайдеры бортов
-    Physics/         Ball (поправки сукна), TablePhysics (шаг физики, лузы, события удара), ShotSimulator (песочница бота)
-    Gameplay/        GameManager, ShotInput, BotBrain, PlayerCue, TableCamera
-    App/             GameConfig, GameSession, MainMenu
-    Editor/          SceneBuilder (первичная сборка префабов и сцен), стиль, текстуры шаров, DevBridge
-  Prefabs/           Table, Ball, Cue
-  Models/            FBX из Blender (Table, Cue, Ball, Room)
-  Materials/ Textures/ Audio/
-  Settings/Game/     GameConfig, TableSettings, BallPhysicsSettings — правятся в инспекторе
-  Tests/EditMode/    тесты правил и физики (Window → General → Test Runner)
-Art/Blender/         исходник моделей (PocketHex.blend)
-Tools/               скрипты разработки (управление редактором из терминала, проверка компиляции)
+  Scenes/              MainMenu, Game (the room and the table are in one scene)
+  Scripts/             all game code — assembly PocketHex (namespace PocketHex.*)
+    Core/              plain C# game logic, no Unity dependencies where possible: rules, match state, cards,
+                       commands, roster, economy, roulette, cosmetics catalog
+    Table/             table geometry: TableSettings, seat layout around the table, cushion and pocket shapes
+    Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, exact ball-to-ball collisions, pockets, shot events),
+                       ShotSimulator (a sandbox copy of the table for the hard bot)
+    Gameplay/          GameManager (the match), ShotInput (aiming), CardController, BotBrain, PocketFx (card effects),
+                       PocketTrim (the wood, brass irons, leather and the open holes of the pockets, rebuilt for every pocket size),
+                       TableCamera, NetMatch (online match sync), Tutorial
+      Hub/             the room: first-person controller, characters, customization, mirror, roulette, dining table,
+                       bar bottles, lighting, bots walking around
+    Net/               NetSession (Unity Relay room, lobby, messages), NetGuard (checks on everything clients send)
+    App/               menu, settings, graphics quality, controls, profile storage, game rules screen, chat
+    Balance/           tuning assets (cards, bots, economy) and the developer-mode lock
+    Audio/             sound and music libraries
+    UI/                UI kit (uGUI) and the immediate-mode HUD helpers, card visuals and icons
+    Editor/            editor-only tools: scene/prefab builder, build menu, style kit, DevBridge (terminal control)
+  Tests/EditMode/      unit tests
+  Models/ Materials/ Textures/ Audio/ Fonts/ Prefabs/ Resources/ Settings/
+Art/
+  Blender/             model sources: Room.blend (+ scripts/build_room.py that builds and exports it),
+                       PocketHex.blend (table, cue, balls, character), build_character.py, build_painting.py
+  Audio/               raw sound sources
+Tools/                 development scripts (editor bridge, audio levelling, compile check, texture generator)
 ```
 
-Меню **Billiardly → Собрать префабы и сцены** пересоздаёт префабы и сцены из настроек и моделей.
-Это стартовый генератор: после сборки сцены — обычные ассеты; повторная сборка их перезапишет.
+## Architecture notes
 
-## Этапы (ветки `block-NN-*`, метки `vN.N-*`)
+- **Commands.** Every player action (shot, card, pick, seat, cue-ball placement) is a command on a `CommandBus`.
+  Offline it runs at once; online a client sends it to the host, the host validates and runs it and broadcasts the result —
+  so all copies of the game stay in step, and the host is the only authority.
+- **Determinism where it matters.** Card drafts, Steal and the turn order use a seed shared by the host, so every client
+  computes the same result.
+- **Security.** The host never trusts a client: `NetGuard` rate-limits messages, rejects oversized or malformed packets
+  and non-finite numbers (NaN shots), clamps positions; chat strips rich-text tags; money and cosmetics in the lobby are
+  display-only; the developer mode is protected by a hashed code with a lockout. The player profile is saved atomically.
+- **Balance without code.** Card ratings, durations and values, bot accuracy and the economy live in
+  `Assets/Resources/Balance/*.asset` and can be tuned in the Inspector, also during Play.
+- **Graphics presets** (Low / Medium / High + custom) change render scale, MSAA, shadows, SSAO and the mirror on runtime
+  copies of the URP assets — the project's own assets are never modified.
 
-| Метка | Блок |
-|---|---|
-| v0.0-setup | Подготовка: git, инструменты |
-| v0.1-core | Каркас (первая версия) |
-| v0.2-physics | Своя физика (первая версия) |
-| v0.3-classic | Классическая структура Unity, физика PhysX с поправками |
-| v0.4-style | Модели из Blender, стиль How to Fish |
-| v0.5-shot | Удар и камера: обход стола, вид от игрока, шкала силы, комната |
-| v0.6-rules | Правила и ходы: очередь, очки, фолы, таймер, простой бот, итоги |
-| v0.7-bot | Бот с уровнями Easy / Medium / Hard (сложный проигрывает удары на копии стола), обход стола ботом, надписи на английском |
-| v0.8-cards | Карты: выбор перед кругом (3 на выбор, рука до 3), окно 5 с перед ударом, 12 карт, эффекты складываются |
-| v0.8.1-cards | Переделка карт: длительность в ходах, раздача 1 из 2, без редкости, иконки, стрелки + пробел, стенка, магнит со свечением, пропуск хода |
-| v0.8.2-cards | До 10 очков, одна карта за ход, магнит — три диаметра, номер круга, серый экран и 7 с на выбор карты |
-| v0.8.3-cards | Safety Net сохраняет ход, одинаковые карты не складываются |
-| v0.8.4-cards | Выбор «бафф или дебафф», карты снова играются каждый ход, окно закрывается сразу, круг магнита, стенка без проходов сквозь борт |
-| v0.8.5-cards | Magnet Pockets — на один удар, радиус два диаметра шара |
-| v0.8.6-cards | Лимиты карт за игру (Long Sight, Extra Time, Hurry Up — 2, Safety Net — 1); складываются только Extra Time, Hurry Up, Long Sight |
-| v0.8.7-cards | Магнит не тянет биток (раньше биток падал в лузу — фол, шары не засчитывались) |
-| v0.8.8-cards | Double Points — на один удар, как магнит |
-| v0.9-hub | Комната-хаб: вид от первого лица, персонажи с кастомизацией, зеркало-магазин, рулетка со ставками, боты гуляют и сидят, Ready у стола, головы над киями, деньги |
-| v0.9.1-hub | Правки хаба: выход из партии по Esc, настоящее зеркало, комод, обеденный стол (сесть, краб, пиво), пульт рулетки на дальнем краю, шарик по секторам, настройки мыши, старт матча с той точки стола, где стоял |
-| v0.9.2-hub | Пиво за столом и у бара, карты на A/D, своя камера в чужой ход, туман вдвое слабее, подсветка под столом, «Join the game» у стола |
-| v0.9.4-hub | Подсветка стола убрана |
-| v0.10.0-setup | Игра называется Billiardly (старое сохранение переносится), проект привязан к Unity Cloud, поставлены Netcode for GameObjects, Multiplayer Services и Multiplayer Play Mode |
-| v0.10.1-online-hub | Меню Singleplayer (1–3 бота) / Multiplayer (ник, Host game, вход по коду). Сетевая комната до 4 человек через Relay: видны другие игроки (ник над головой, внешность, ходьба, стулья, пиво и крабы), общий Ready, код комнаты и список игроков. Сборка для macOS (меню Billiardly), шейдеры для сборки в Resources |
-| v0.10.2-online-match | Сетевой матч: хост считает физику и время, команды игроков идут через хост, у всех одинаковые правила и раздача (общее зерно). Видно, как целится соперник, шары у всех двигаются по хосту. Выход игрока посреди матча (его ход пропускается, один за столом — конец), «Back to room» и следующий матч. Автопилот -bl-autoplay для проверки |
-| v0.10.3-chat | Чат в комнате и матче (T — написать), сообщения о входе и выходе. В сети 15 с на выбор карты при раздаче, потом берётся первая. Счёт идущего матча в панели комнаты для зрителей, C — скопировать код комнаты. Вылетевший игрок может вернуться в комнату. Проверено вчетвером |
-| v0.11.0-menu | Главное меню на uGUI в комнате: камера автора, персонаж игрока сидит на столе и болтает ногами, большое название, кнопки Multiplayer / Singleplayer / Settings / Game rules / Quit the game. Настройки с вкладками (игра, звук, управление), правила бильярда и карт. Шрифт ZeroCool во всей игре (TextMeshPro + старые экраны) |
-| v0.12.0-sound | Звуки (ElevenLabs, выровнены по громкости): удары кия, шаров, борта, лузы, интерфейс, карты, ход, таймер, очко, фол, победа, шаги, стулья, еда, рулетка, монеты. Библиотека Resources/SoundLibrary с ползунком на каждый звук, в настройках игры — один ползунок. В сети звуки ударов приходят от хоста |
-| v0.12.1-room | Потолок с балками (3 м), бильярдная лампа над столом, подвесные лампы, свет ламп и фонарей в игре и меню; обзор стола сверху скрывает потолок и лампу. Боты ходят в обход мебели (поиск пути по сетке) |
-| v0.13.0-icon | Иконка игры для Windows, macOS и Linux (персонаж на столе, кадр из игры с чуть более ярким светом, скруглённые углы). Лёгкий тёплый туман в комнате и меню |
-| v0.14.0-polish | Тени в комнате снова видны (потолок не закрывает «солнце»). Вид сверху (Tab) запоминается между ходами и партиями. Быстрые ставки +$100 / +$300 / +$500 в рулетке, $300 за победу (цены косметики ×10). Новая пиратская треуголка, ковбойская шляпа, шлем викинга, колпак волшебника, берет; формы головы и фигуры; новые раскраски кожи, рубашек (клетка, камуфляж, золото) и киёв. Карты в окне выбора крупнее в 1.5 раза, Enter — skip |
-| v0.14.1-polish | Тени дают лампы (стол, подвесные, фонари), «солнце» — только общая яркость. Музыка (Kevin MacLeod, CC BY 4.0) и ползунок MUSIC, благодарности в настройках. Код комнаты — в меню паузы (Esc), «Main menu» вместо «Leave room». Окно Multiplayer: Create game / Join game. Рулетка: кнопки 100 / 300 / 500 как «−» и «+», на экране «+$сумма». Одинаковые эффекты — «×2», много эффектов — значки. Подсказки внизу без Mouse / Esc, Space — speed up. Проверено: 103 теста, сетевой матч хост + клиент, сохранение денег |
-| v0.14.2-polish | Свет: корпуса ламп без теней, ползунки всех ламп, солнца, рассеянного света и тумана в Resources/RoomLightSettings. Разбой — камера сразу на треугольник. Голова над кием смотрит вдоль кия. В матче курсор скрыт и захвачен: мышь поворачивает кий в любую сторону (Shift — точно), линия прицела толще и с каймой. Пауза в матче: Continue / Settings / Leave match. Музыка: свои ползунки для меню и комнаты, за столом — тишина. Тексты белые (очки: зелёный / красный), обводка мягче. Brick Wall: светящаяся проекция, карты меньше при выборе лузы |
-| v0.10 … | Мультиплеер, интерфейс, звук, сборки |
+## Credits
 
-История этапов: `git log --graph --oneline --decorate` и `git tag`.
+- Music: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0.
+- Sound effects: generated with ElevenLabs (non-commercial use with attribution), the glass break is procedural.
+- Font: ZeroCool; Liberation Sans (TextMesh Pro).
+- Models, textures, card icons and the painting: made for this project (Blender scripts and procedural generation).
+
+## Development history
+
+Work was done in blocks, one git branch each (`block-NN-*`), merged into `main` with a tag (`vX.Y-*`):
+`git log --graph --oneline --decorate`. Early commit messages are in Russian; the code, comments and the game are in English.

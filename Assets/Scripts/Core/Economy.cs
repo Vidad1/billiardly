@@ -13,7 +13,7 @@ namespace PocketHex.Core
         [UnityEngine.Tooltip("Money in a new profile.")]
         [UnityEngine.Min(0)] public int startMoney = 10;
         [UnityEngine.Tooltip("Reward for winning a match against people (online).")]
-        [UnityEngine.Min(0)] public int winReward = 300;
+        [UnityEngine.Min(0)] public int winReward = 1000;
         [UnityEngine.Tooltip("Reward for beating an easy bot (the hardest bot on the other side counts).")]
         [UnityEngine.Min(0)] public int winRewardEasy = 100;
         [UnityEngine.Tooltip("Reward for beating a medium bot.")]

@@ -23,7 +23,7 @@ namespace PocketHex.Table
         [Tooltip("How far the cushion stops short of the corner on each side — the corner pocket mouth width")]
         [Min(0.02f)] public float cornerPocketCut = 0.075f;
         [Tooltip("Side pocket mouth width")]
-        [Min(0.02f)] public float sidePocketMouth = 0.125f;
+        [Min(0.02f)] public float sidePocketMouth = 0.106f; // as wide as a corner mouth (cornerPocketCut · √2)
         [Tooltip("Pocket radius (for the model and the ball drop point)")]
         [Min(0.02f)] public float pocketRadius = 0.062f;
         [Tooltip("How many ball radii the center must go past the cushion line in the pocket mouth for the ball to count as pocketed")]

@@ -70,6 +70,10 @@ namespace PocketHex.EditorTools
                 // room: mirror and coat stand
                 ["Mirror"] = ("C9D9E4", 0.95f, 1f, 0f), ["Coat"] = ("3E6A5A", 0.1f, 0f, 0f), ["CoatDark"] = ("2C4C41", 0.1f, 0f, 0f),
                 ["Scarf"] = ("D8402F", 0.05f, 0f, 0f),
+                // bottles (block 18): more glass colors, paper labels, corks
+                ["Bottle4"] = ("B9782E", 0.75f, 0f, 0f), ["Bottle5"] = ("2E4A36", 0.75f, 0f, 0f),
+                ["Label"] = ("EFE5CB", 0.05f, 0f, 0f), ["LabelB"] = ("D9B45A", 0.3f, 0f, 0f), ["LabelC"] = ("B8442A", 0.05f, 0f, 0f),
+                ["Cork"] = ("9C7248", 0.05f, 0f, 0f), ["Foam"] = ("F7F1E1", 0.1f, 0f, 0f),
                 // character (CH_Skin, CH_Shirt, CH_Hair are recolored by code — default colors here)
                 ["CH_Skin"] = ("F2C29B", 0.25f, 0f, 0f), ["CH_Shirt"] = ("E8743A", 0.1f, 0f, 0f), ["CH_Pants"] = ("3B4A6B", 0.1f, 0f, 0f),
                 ["CH_Boot"] = ("3A2A22", 0.3f, 0f, 0f), ["CH_Belt"] = ("2A2026", 0.3f, 0f, 0f), ["CH_Hair"] = ("4A3326", 0.2f, 0f, 0f),
@@ -82,6 +86,17 @@ namespace PocketHex.EditorTools
                 ["CH_Steel"] = ("B8BEC8", 0.7f, 1f, 0f), ["CH_Horn"] = ("EFE6CF", 0.35f, 0f, 0f),
                 ["CH_Wizard"] = ("3B3A8C", 0.1f, 0f, 0f), ["CH_Beret"] = ("B8322C", 0.05f, 0f, 0f),
             };
+
+        /// <summary>
+        /// The room's wood, walls, floor and ceiling get the wear texture (Tools/make-wear-texture.py: grain, scratches, dents) —
+        /// multiplied with their own color, so nothing looks perfectly smooth. The room model has world-space UVs (2 m per tile).
+        /// </summary>
+        public const string WearTexture = "Assets/Textures/Wear.png";
+
+        private static readonly System.Collections.Generic.HashSet<string> Worn = new System.Collections.Generic.HashSet<string>
+        {
+            "Wood", "WoodDark", "WallTrim", "Wall", "WallB", "WallC", "FloorA", "FloorB", "FloorC", "Barrel", "Barrel2", "Ceiling", "CeilingB",
+        };
 
         /// <summary>Material by name from the Named table (or with a fallback color).</summary>
         /// <summary>Materials with a texture from Assets/Textures (the painting etc.).</summary>
@@ -96,8 +111,9 @@ namespace PocketHex.EditorTools
             if (NamedTextures.TryGetValue(name, out var texPath))
                 return GetOrCreate(name, Color.white, 0.05f, AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
 
-            if (!Named.TryGetValue(name, out var spec)) return GetOrCreate(name, fallback, 0.15f);
-            var mat = GetOrCreate(name, Hex(spec.hex), spec.smooth);
+            var wear = Worn.Contains(name) ? AssetDatabase.LoadAssetAtPath<Texture2D>(WearTexture) : null;
+            if (!Named.TryGetValue(name, out var spec)) return GetOrCreate(name, fallback, 0.15f, wear);
+            var mat = GetOrCreate(name, Hex(spec.hex), spec.smooth, wear);
             mat.SetFloat("_Metallic", spec.metal);
             if (spec.emission > 0f)
             {

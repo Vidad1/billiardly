@@ -54,10 +54,11 @@ PALETTE = {
     "Mug": "E7DCC6", "Beer": "E9A93A",
     "Mirror": "C9D9E4", "Coat": "3E6A5A", "CoatDark": "2C4C41", "Scarf": "D8402F",
     "Ceiling": "B88A62", "CeilingB": "AD7F58", "Shade": "2F6E4F",
+    "Foam": "F7F1E1", "Bottle4": "B9782E", "Bottle5": "2E4A36", "Label": "EFE5CB", "LabelB": "D9B45A", "LabelC": "B8442A", "Cork": "9C7248",
 }
 M = {}
 for k, v in PALETTE.items():
-    M[k] = mat(k, v, 0.05 if k == "Mirror" else (0.35 if k.startswith(("Bottle", "Brass", "Plate")) else 0.85),
+    M[k] = mat(k, v, 0.05 if k == "Mirror" else (0.2 if k.startswith("Bottle") else 0.35 if k.startswith(("Brass", "Plate")) else 0.85),
                1.0 if k == "Mirror" else (0.6 if k == "Brass" else (0.4 if k == "Metal" else 0.0)),
                3.0 if k == "LampGlow" else (0.6 if k == "Sky" else 0.0))
 
@@ -71,7 +72,30 @@ PARTS = []
 SEPARATE = []  # (name, parts) — objects that move separately from the room in the game
 
 
+UV_SCALE = 0.5  # UV units per metre: one tile of the wear texture covers 2 m
+
+
+def box_uvs(bm):
+    """UVs by box projection in world space: each face takes the two axes it lies along (same texel size everywhere).
+    V goes along the part's longer side in that plane — the texture's wood grain then runs along each plank, beam or leg."""
+    uv = bm.loops.layers.uv.new("UVMap")
+    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
+    hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    size = [hi[i] - lo[i] for i in range(3)]
+    for f in bm.faces:
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        a, b = (0, 1) if az >= ax and az >= ay else (1, 2) if ax >= ay else (0, 2)
+        u_axis, v_axis = (a, b) if size[b] >= size[a] else (b, a)
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[uv].uv = (co[u_axis] * UV_SCALE, co[v_axis] * UV_SCALE)
+
+
 def add(bm, material, name="part", parts=PARTS, smooth=False):
+    if not bm.loops.layers.uv:
+        bm.normal_update()
+        box_uvs(bm)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -178,12 +202,20 @@ def wall_x(y_inner, outward, openings=()):
     while x < FX:
         xa, xb = x + 0.003, min(x + 0.18, FX) - 0.003
         tone = random.choice(["Wall", "WallB", "WallC"])
-        zs = [(FZ, TOP)]
+        # a plank that crosses an opening is cut exactly at the opening's edges (the window frame then fits the hole)
+        pieces = [(xa, xb, [(FZ, TOP)])]
         for ox0, ox1, oz0, oz1 in openings:
-            if xa > ox0 - 0.01 and xb < ox1 + 0.01:
-                zs = [(FZ, oz0), (oz1, TOP)]
-        for z0, z1 in zs:
-            box(xa, xb, y0, y1, z0, z1, tone, "Wall")
+            if xb <= ox0 or xa >= ox1:
+                continue
+            pieces = []
+            if xa < ox0:
+                pieces.append((xa, ox0, [(FZ, TOP)]))
+            pieces.append((max(xa, ox0), min(xb, ox1), [(FZ, oz0), (oz1, TOP)]))
+            if xb > ox1:
+                pieces.append((ox1, xb, [(FZ, TOP)]))
+        for pa, pb, zs in pieces:
+            for z0, z1 in zs:
+                box(pa, pb, y0, y1, z0, z1, tone, "Wall")
         x += 0.18
         k += 1
     # a backing without gaps, with cutouts for the openings
@@ -221,25 +253,33 @@ def wall_y(x_inner, outward):
 
 
 def window(x0, x1, z0, z1):
-    """A window in the back wall: frame, mullions, sill and a "view" of the sea."""
+    """A window in the back wall: a lining inside the hole, a frame and a sill on the wall face, mullions, a "view" of the sea.
+    Every board stands a few millimetres off the wall planks — no two faces share a plane (they flickered)."""
     y = -FY
-    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.07, z0 - 0.08, z0, "WallTrim", "Sill")
-    box(x0 - 0.08, x1 + 0.08, y - 0.02, y + 0.02, z1, z1 + 0.08, "WallTrim", "Frame")
+    lin = 0.025                    # lining boards inside the hole cover the cut ends of the planks
+    box(x0, x1, y - 0.12, y + 0.001, z0, z0 + lin - 0.002, "WallTrim", "Lining")  # 2 mm under the sill's top: no shared plane
+    box(x0, x1, y - 0.12, y + 0.001, z1 - lin, z1, "WallTrim", "Lining")
+    for sx in (x0, x1 - lin):
+        box(sx, sx + lin, y - 0.12, y + 0.001, z0 + lin, z1 - lin, "WallTrim", "Lining")
+    f0, f1 = y - 0.01, y + 0.03    # the frame is set 1 cm into the wall: no gap between it and the planks at any angle
+    box(x0 - 0.08, x1 + 0.08, f0, f1, z1, z1 + 0.08, "WallTrim", "Frame")
     for sx in (x0 - 0.08, x1):
-        box(sx, sx + 0.08, y - 0.02, y + 0.02, z0, z1, "WallTrim", "Frame")
+        box(sx, sx + 0.08, f0, f1, z0, z1, "WallTrim", "Frame")
+    box(x0 - 0.1, x1 + 0.1, f0, y + 0.08, z0 - 0.06, z0 + lin, "WallTrim", "Sill")
     mx = (x0 + x1) / 2
-    box(mx - 0.025, mx + 0.025, y - 0.05, y - 0.01, z0, z1, "WallTrim", "Mullion")
-    box(x0, x1, y - 0.05, y - 0.01, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, "WallTrim", "Mullion")
+    box(mx - 0.025, mx + 0.025, y - 0.05, y - 0.01, z0 + lin, z1 - lin, "WallTrim", "Mullion")
+    box(x0 + lin, x1 - lin, y - 0.05, y - 0.01, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, "WallTrim", "Mullion")
     horizon = z0 + 0.42
     box(x0, x1, y - 0.13, y - 0.12, z0, horizon, "Sea", "WindowSea")
     box(x0, x1, y - 0.13, y - 0.12, horizon, z1, "Sky", "WindowSky")
     box(x0, x1, y - 0.119, y - 0.117, horizon - 0.012, horizon, "RingWhite", "WindowFoam")
     box(x0 + (x1 - x0) * 0.55, x0 + (x1 - x0) * 0.75, y - 0.117, y - 0.115, horizon, horizon + 0.05, "Barrel", "WindowIsland")
     # a potted plant on the windowsill
-    lathe([(0.0, z0), (0.06, z0), (0.075, z0 + 0.1), (0.0, z0 + 0.1)], 8, x0 + 0.15, y + 0.035, "RingRed", "Pot")
+    zp = z0 + lin  # on the sill
+    lathe([(0.0, zp), (0.06, zp), (0.075, zp + 0.1), (0.0, zp + 0.1)], 8, x0 + 0.15, y + 0.045, "RingRed", "Pot")
     for k in range(5):
         a = k * 2 * math.pi / 5
-        rod((x0 + 0.15, y + 0.035, z0 + 0.1), (x0 + 0.15 + 0.07 * math.cos(a), y + 0.035 + 0.05 * math.sin(a), z0 + 0.24), 0.012, "Bottle", "Leaf", 4)
+        rod((x0 + 0.15, y + 0.045, zp + 0.1), (x0 + 0.15 + 0.07 * math.cos(a), y + 0.045 + 0.05 * math.sin(a), zp + 0.24), 0.012, "Bottle", "Leaf", 4)
 
 
 # ----------------------------------------------------------------------------- furniture and decor
@@ -264,34 +304,110 @@ def barrel(cx, cy, h=0.85, r=0.3):
 
 
 def crate(cx, cy, s=0.55, h=0.5, z=FZ):
+    """A slatted crate. No two faces share a plane (it flickered): the posts stop under the lid,
+    the side slats stop short of the end slats, and the end slats stick out past the posts."""
     t = 0.04
+    lid = 0.02
     for sx in (-1, 1):
         for sy in (-1, 1):
             box(cx + sx * s / 2 - (t if sx > 0 else 0), cx + sx * s / 2 + (t if sx < 0 else 0),
-                cy + sy * s / 2 - (t if sy > 0 else 0), cy + sy * s / 2 + (t if sy < 0 else 0), z, z + h, "WoodDark", "CratePost")
+                cy + sy * s / 2 - (t if sy > 0 else 0), cy + sy * s / 2 + (t if sy < 0 else 0), z, z + h - lid, "WoodDark", "CratePost")
     for k in range(4):
         zz = z + 0.03 + k * (h - 0.06) / 4
-        for side in range(4):
-            if side == 0:
-                box(cx - s / 2, cx + s / 2, cy - s / 2 - 0.01, cy - s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            elif side == 1:
-                box(cx - s / 2, cx + s / 2, cy + s / 2 - 0.01, cy + s / 2 + 0.01, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            elif side == 2:
-                box(cx - s / 2 - 0.01, cx - s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-            else:
-                box(cx + s / 2 - 0.01, cx + s / 2 + 0.01, cy - s / 2, cy + s / 2, zz, zz + (h - 0.1) / 4 - 0.02, "Wood", "Slat")
-    box(cx - s / 2, cx + s / 2, cy - s / 2, cy + s / 2, z + h - 0.02, z + h, "Wood", "CrateTop")
+        z1 = zz + (h - 0.1) / 4 - 0.02
+        for sy in (-1, 1):   # end slats (along X), 1 cm outside the posts
+            y = cy + sy * (s / 2 + 0.002)
+            box(cx - s / 2 - 0.006, cx + s / 2 + 0.006, y - 0.01, y + 0.01, zz, z1, "Wood", "Slat")
+        for sx in (-1, 1):   # side slats (along Y), between the end slats, a little lower
+            x = cx + sx * (s / 2 + 0.002)
+            box(x - 0.01, x + 0.01, cy - s / 2 + 0.013, cy + s / 2 - 0.013, zz + 0.004, z1 - 0.004, "Wood", "Slat")
+    box(cx - s / 2 - 0.004, cx + s / 2 + 0.004, cy - s / 2 - 0.004, cy + s / 2 + 0.004, z + h - lid, z + h, "Wood", "CrateTop")
 
 
-def bottle(cx, cy, z, color, h=0.28, r=0.035):
-    lathe([(0.0, z), (r, z), (r, z + h * 0.6), (r * 0.45, z + h * 0.78), (r * 0.3, z + h * 0.82), (r * 0.3, z + h), (0.0, z + h)],
-          10, cx, cy, color, "Bottle", smooth=True)
-    box(cx - r * 0.6, cx + r * 0.6, cy - r - 0.002, cy - r + 0.004, z + h * 0.2, z + h * 0.45, "RingWhite", "Label")
+BOTTLE_KINDS = ("wine", "beer", "liquor", "flask", "tall")
+
+
+def curved_label(cx, cy, r, z0, z1, face, arc, material, seg=14):
+    """A paper label hugging a round bottle: one thin surface 0.8 mm off the glass. Its corners sit on the same angles
+    as the bottle's own facets (the bottle is a lathe of seg sides), so it lies parallel to every facet — no gap, no thickness."""
+    step = 2 * math.pi / seg
+    n = max(1, min(seg, int(round(arc / step))))
+    first = int(round(face / step)) - n // 2
+    rr = r + 0.0008
+    bm = bmesh.new()
+    cols = []
+    for j in range(n + 1 if n < seg else n):
+        a = (first + j) * step
+        cols.append((bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z0)),
+                     bm.verts.new((cx + rr * math.cos(a), cy + rr * math.sin(a), z1))))
+    for j in range(n):
+        c0, c1 = cols[j], cols[(j + 1) % len(cols)]
+        bm.faces.new((c0[0], c1[0], c1[1], c0[1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # recalc may point a lone strip inward — make every face look away from the bottle's axis
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if (c.x - cx) * f.normal.x + (c.y - cy) * f.normal.y < 0:
+            f.normal_flip()
+    return add(bm, material, "Label", smooth=True)
+
+
+def bottle(cx, cy, z, color, kind="wine", s=1.0, face=math.pi, label="Label"):
+    """A bottle standing at (cx, cy) on height z; kind — its shape; s — size; face — where the label looks (radians, π = −X)."""
+    seg = 14
+    if kind == "liquor":
+        # a square bottle: four-sided body with chamfers, a short neck, a flat label on the front
+        w = 0.042 * s
+        lathe([(0.0, z), (w, z), (w * 1.02, z + 0.15 * s), (w * 0.55, z + 0.18 * s), (0.014 * s, z + 0.2 * s), (0.014 * s, z + 0.24 * s),
+               (0.0, z + 0.24 * s)], 4, cx, cy, color, "Bottle", smooth=False, rot=math.pi / 4 + face)
+        lathe([(0.0, z + 0.24 * s), (0.018 * s, z + 0.24 * s), (0.018 * s, z + 0.265 * s), (0.0, z + 0.265 * s)], 10, cx, cy, "Cork", "Cap")
+        dx, dy = math.cos(face), math.sin(face)
+        d = w * 0.7071 + 0.0008                    # 0.8 mm in front of the flat face (the square's half-width at 45°)
+        px, py = cx + dx * d, cy + dy * d
+        tx, ty = -dy, dx
+        hw = w * 0.5
+        bm = bmesh.new()
+        q = [bm.verts.new((px + tx * hw * sx, py + ty * hw * sx, zz)) for sx, zz in ((-1, z + 0.04 * s), (1, z + 0.04 * s), (1, z + 0.12 * s), (-1, z + 0.12 * s))]
+        bm.faces.new(q)
+        add(bm, label, "Label")
+        return
+    if kind == "flask":
+        # a round-bellied bottle with a long thin neck
+        rb = 0.05 * s
+        lathe([(0.0, z), (rb * 0.6, z), (rb, z + 0.04 * s), (rb, z + 0.08 * s), (rb * 0.55, z + 0.12 * s), (0.012 * s, z + 0.15 * s),
+               (0.012 * s, z + 0.22 * s), (0.016 * s, z + 0.225 * s), (0.016 * s, z + 0.235 * s), (0.0, z + 0.235 * s)], seg, cx, cy, color, "Bottle", smooth=True)
+        lathe([(0.0, z + 0.235 * s), (0.011 * s, z + 0.235 * s), (0.011 * s, z + 0.26 * s), (0.0, z + 0.26 * s)], 8, cx, cy, "Cork", "Cork")
+        curved_label(cx, cy, rb, z + 0.045 * s, z + 0.075 * s, face, 2.2, label)
+        return
+    # round bottles: wine (wide, sloping shoulders), beer (short, long neck), tall (slim)
+    r, body, neck_r, top = {"wine": (0.037, 0.19, 0.013, 0.31), "beer": (0.031, 0.13, 0.011, 0.23), "tall": (0.028, 0.22, 0.011, 0.34)}[kind]
+    r, body, neck_r, top = r * s, body * s, neck_r * s, top * s
+    shoulder = body + (0.06 if kind == "wine" else 0.045) * s
+    lathe([(0.0, z + 0.008 * s), (r * 0.6, z + 0.004 * s), (r * 0.92, z), (r, z + 0.012 * s), (r, z + body),
+           (r * 0.82, z + body + (shoulder - body) * 0.45), (neck_r * 1.25, z + shoulder), (neck_r, z + shoulder + 0.02 * s),
+           (neck_r, z + top - 0.012 * s), (neck_r * 1.3, z + top - 0.01 * s), (neck_r * 1.3, z + top), (0.0, z + top)],
+          seg, cx, cy, color, "Bottle", smooth=True)
+    cap = "Cork" if kind != "beer" else "Metal"
+    lathe([(0.0, z + top), (neck_r * 1.05, z + top), (neck_r * 1.05, z + top + 0.012 * s), (0.0, z + top + 0.014 * s)], 8, cx, cy, cap, "Cap")
+    curved_label(cx, cy, r, z + body * 0.3, z + body * 0.78, face, 2.2, label)
+    if kind != "beer":
+        curved_label(cx, cy, neck_r, z + shoulder + 0.03 * s, z + shoulder + 0.05 * s, face, 2 * math.pi, "LabelB")
+
+
+def separate_mug(name, parts):
+    """A mug object and its beer as a second object «<name>_Beer» (the game lowers the beer while someone drinks)."""
+    beer = [o for o in parts if o.name.split(".")[0].startswith("Beer")]  # the beer and its foam
+    SEPARATE.append((name, [o for o in parts if o not in beer]))
+    SEPARATE.append((name + "_Beer", beer))
 
 
 def mug(cx, cy, z):
     lathe([(0.0, z), (0.04, z), (0.042, z + 0.11), (0.036, z + 0.11), (0.036, z + 0.02), (0.0, z + 0.02)], 10, cx, cy, "Mug", "Mug")
     lathe([(0.0, z + 0.02), (0.035, z + 0.02), (0.035, z + 0.095), (0.0, z + 0.095)], 10, cx, cy, "Beer", "Beer")
+    # foam like on a real pint: it climbs the glass at the rim and slopes down to the beer level toward the middle,
+    # where the beer itself shows (a concave meniscus, not a ring). Part of the beer object: it sinks with the level.
+    lathe([(0.0352, z + 0.0945), (0.014, z + 0.0945), (0.014, z + 0.0951), (0.021, z + 0.0962), (0.027, z + 0.0985),
+           (0.0315, z + 0.1015), (0.0345, z + 0.1045), (0.0352, z + 0.1052)], 12, cx, cy, "Foam", "BeerFoam", smooth=True, loop=True)
     box(cx + 0.04, cx + 0.065, cy - 0.008, cy + 0.008, z + 0.03, z + 0.09, "Mug", "Handle")
 
 
@@ -341,16 +457,17 @@ def crab(cx, cy, z, ang):
     ob = ellipsoid(bx, by, bz, 0.075, 0.055, 0.03, "Crab", "CrabBody", 10, 6)
     ob.rotation_euler.z = 0  # the shape is already rotated via P
     for side in (-1, 1):
-        # claws
-        x0, y0, z0 = P(0.07, side * 0.045, 0.02)
-        x1, y1, z1 = P(0.12, side * 0.06, 0.03)
-        rod((x0, y0, z0), (x1, y1, z1), 0.009, "CrabDark", "Arm", 5)
-        ex, ey, ez = P(0.135, side * 0.065, 0.032)
+        # claws: the arm starts inside the shell, a joint, and the pincer sits on the arm's end (nothing floats)
+        x0, y0, z0 = P(0.045, side * 0.03, 0.022)
+        x1, y1, z1 = P(0.105, side * 0.062, 0.03)
+        rod((x0, y0, z0), (x1, y1, z1), 0.011, "CrabDark", "Arm", 6)
+        ellipsoid(x1, y1, z1, 0.013, 0.013, 0.012, "CrabDark", "ClawJoint", 6, 4)
+        ex, ey, ez = P(0.128, side * 0.07, 0.032)
         ellipsoid(ex, ey, ez, 0.028, 0.02, 0.016, "Crab", "Claw", 8, 5)
         # legs
         for k in range(3):
             lx = -0.03 + k * 0.03
-            a0 = P(lx, side * 0.05, 0.02)
+            a0 = P(lx, side * 0.035, 0.02)  # inside the shell
             a1 = P(lx - 0.02, side * 0.1, 0.03)
             a2 = P(lx - 0.035, side * 0.13, 0.0)
             rod(a0, a1, 0.006, "CrabDark", "Leg", 4)
@@ -381,45 +498,66 @@ def dining_set(cx, cy):
         a = k * math.pi / 2 + math.pi / 4
         n = len(PARTS)
         mug(cx + 0.42 * math.cos(a), cy + 0.42 * math.sin(a), top_z)
-        SEPARATE.append((f"DiningMug_{k}", PARTS[n:]))
+        separate_mug(f"DiningMug_{k}", PARTS[n:])
         del PARTS[n:]
         box(cx + 0.45 * math.cos(a) - 0.08, cx + 0.45 * math.cos(a) + 0.08, cy + 0.45 * math.sin(a) - 0.08, cy + 0.45 * math.sin(a) + 0.08,
             top_z, top_z + 0.004, "RingWhite", "Napkin")
 
 
+BAR_DEPTH = 0.5  # the counter is 0.5 m deep; behind it a walkway to the bottle shelves on the wall
+
+
 def bar(x_in, y0, y1):
-    """Bar counter along the right wall (x_in — the inner edge)."""
+    """Bar counter along the right wall (x_in — the inner edge, the side with the stools); behind it a passage to the wall."""
     h = 1.05
-    box(x_in, FX - 0.12, y0, y1, FZ, FZ + 0.08, "WoodDark", "BarPlinth")
+    x_back = x_in + BAR_DEPTH
+    box(x_in, x_back, y0, y1, FZ, FZ + 0.08, "WoodDark", "BarPlinth")
     y = y0
     k = 0
     while y < y1:
         box(x_in, x_in + 0.06, y + 0.004, min(y + 0.16, y1) - 0.004, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
         y += 0.16
         k += 1
-    box(x_in + 0.06, FX - 0.12, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
-    box(x_in - 0.08, FX - 0.1, y0 - 0.08, y1 + 0.08, FZ + h - 0.06, FZ + h, "Wood", "BarTop")
-    box(x_in - 0.1, x_in - 0.06, y0 - 0.08, y1 + 0.08, FZ + 0.16, FZ + 0.2, "Brass", "BarFootrail")
-    # bottles on the counter and a bottle shelf on the wall
-    cols = ["Bottle", "Bottle2", "Bottle3"]
-    for k, yy in enumerate([y0 + 0.3, y0 + 0.55, y1 - 0.5, y1 - 0.3]):
-        bottle(x_in + 0.25, yy, FZ + h, cols[k % 3])
+    box(x_in + 0.06, x_back, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")
+    box(x_in - 0.08, x_back + 0.04, y0 - 0.08, y1 + 0.08, FZ + h - 0.06, FZ + h, "Wood", "BarTop")
+    # the brass foot rail on brackets fixed to the counter front (it used to hang in the air)
+    box(x_in - 0.12, x_in - 0.08, y0 - 0.04, y1 + 0.04, FZ + 0.16, FZ + 0.2, "Brass", "BarFootrail")
+    n = max(2, int((y1 - y0) / 0.9) + 1)
+    for i in range(n):
+        by = y0 + (y1 - y0) * i / (n - 1)
+        box(x_in - 0.1, x_in + 0.001, by - 0.015, by + 0.015, FZ + 0.165, FZ + 0.195, "Brass", "BarFootrailBracket")
+    # bottles on the counter — each its own object: they can be taken and drunk (they come back in the game)
+    cols = ["Bottle", "Bottle2", "Bottle3", "Bottle4", "Bottle5"]
+    labels = ["Label", "Label", "LabelB", "LabelC"]
+    for k, (yy, kind) in enumerate(zip([y0 + 0.15, y0 + 1.0, y0 + 2.0], ["wine", "beer", "liquor"])):  # between the stools
+        n0 = len(PARTS)
+        bottle(x_in + 0.3, yy, FZ + h, cols[k % len(cols)], kind, 1.0, math.pi + random.uniform(-0.3, 0.3), labels[k % len(labels)])
+        SEPARATE.append((f"BarBottle_{k}", PARTS[n0:]))
+        del PARTS[n0:]
+    # bottle shelves on the wall: a jumble of shapes and sizes, uneven gaps, slightly turned — each bottle can be taken
+    rnd = random.Random(7)
+    shelf_k = 0
     for shelf_z in (FZ + 1.5, FZ + 1.95):
         box(FX - 0.32, FX - 0.08, y0 + 0.2, y1 - 0.2, shelf_z - 0.03, shelf_z, "WoodDark", "Shelf")
-        yy = y0 + 0.35
-        k = 0
+        yy = y0 + 0.3 + rnd.uniform(0.0, 0.08)
         while yy < y1 - 0.3:
-            bottle(FX - 0.2, yy, shelf_z, cols[(k + int(shelf_z * 10)) % 3], 0.24, 0.03)
-            yy += 0.22
-            k += 1
+            kind = rnd.choice(BOTTLE_KINDS)
+            size = rnd.uniform(0.82, 1.12)
+            n0 = len(PARTS)
+            bottle(FX - 0.2 + rnd.uniform(-0.05, 0.05), yy, shelf_z, rnd.choice(cols), kind, size,
+                   math.pi + rnd.uniform(-0.6, 0.6), rnd.choice(labels))
+            SEPARATE.append((f"ShelfBottle_{shelf_k}", PARTS[n0:]))
+            del PARTS[n0:]
+            shelf_k += 1
+            yy += (0.09 if kind in ("beer", "tall") else 0.11) * size + rnd.uniform(0.05, 0.2)  # sometimes a wide gap
     for k, yy in enumerate(range(3)):
         sy = y0 + 0.5 + k * ((y1 - y0 - 1.0) / 2)
         stool(x_in - 0.45, sy)
         # a beer mug on the counter in front of the stool — a separate object (people drink from it)
-        n = len(PARTS)
+        n0 = len(PARTS)
         mug(x_in + 0.06, sy, FZ + h)
-        SEPARATE.append((f"BarMug_{k}", PARTS[n:]))
-        del PARTS[n:]
+        separate_mug(f"BarMug_{k}", PARTS[n0:])
+        del PARTS[n0:]
 
 
 def wall_lamp(x, y, z, facing_y=1):
@@ -464,22 +602,34 @@ def shade(cx, cy, zb, r, material, parts):
 
 
 def pool_lamp(cx, cy, zb):
-    """A classic pool lamp: a bar with three green shades on two rods up to the ceiling."""
-    zbar = zb + 0.17
-    box(cx - 0.92, cx + 0.92, cy - 0.06, cy + 0.06, zbar, zbar + 0.07, "Wood", "LampBar", POOL_LAMP_PARTS)
+    """A classic pool lamp: a round wooden bar on two rods from the ceiling; three green shades hang from it on short stems
+    (each shade's tip — a brass socket — is below the bar, nothing goes through it)."""
+    r_bar = 0.035
+    top = zb + 0.2                      # the top of a shade (r = 0.24, see shade())
+    z_bar = top + 0.1 + r_bar           # bar axis: a 10 cm stem between the shade's tip and the bar
+    rod((cx - 0.95, cy, z_bar), (cx + 0.95, cy, z_bar), r_bar, "Wood", "LampBar", 12, POOL_LAMP_PARTS)
     for sx in (-1, 1):
-        box(cx + sx * 0.92 - 0.03, cx + sx * 0.92 + 0.03, cy - 0.07, cy + 0.07, zbar - 0.01, zbar + 0.08, "Brass", "LampCap", POOL_LAMP_PARTS)
-        rod((cx + sx * 0.6, cy, zbar + 0.07), (cx + sx * 0.6, cy, TOP - 0.24), 0.01, "Metal", "LampRod", 6, POOL_LAMP_PARTS)
+        # brass end caps and the rods up to the ceiling beam
+        rod((cx + sx * 0.95, cy, z_bar), (cx + sx * 0.99, cy, z_bar), r_bar + 0.006, "Brass", "LampCap", 12, POOL_LAMP_PARTS)
+        rod((cx + sx * 0.6, cy, z_bar + r_bar - 0.005), (cx + sx * 0.6, cy, TOP - 0.24), 0.01, "Metal", "LampRod", 6, POOL_LAMP_PARTS)
+        lathe([(0.0, z_bar + r_bar - 0.01), (0.022, z_bar + r_bar - 0.01), (0.018, z_bar + r_bar + 0.02), (0.0, z_bar + r_bar + 0.02)],
+              8, cx + sx * 0.6, cy, "Brass", "LampRodClamp", POOL_LAMP_PARTS)
     for dx in (-0.62, 0.0, 0.62):
         shade(cx + dx, cy, zb, 0.24, "Shade", POOL_LAMP_PARTS)
-        rod((cx + dx, cy, zb + 0.2), (cx + dx, cy, zbar), 0.012, "Brass", "ShadeStem", 6, POOL_LAMP_PARTS)
+        # the shade's tip: a brass socket on the shade, a stem up to a collar that wraps the bar from below
+        lathe([(0.0, top - 0.005), (0.04, top - 0.005), (0.03, top + 0.035), (0.0, top + 0.035)], 10, cx + dx, cy, "Brass", "ShadeSocket",
+              POOL_LAMP_PARTS, smooth=True)
+        rod((cx + dx, cy, top + 0.03), (cx + dx, cy, z_bar - r_bar + 0.004), 0.011, "Brass", "ShadeStem", 6, POOL_LAMP_PARTS)
+        rod((cx + dx - 0.025, cy, z_bar), (cx + dx + 0.025, cy, z_bar), r_bar + 0.007, "Brass", "ShadeCollar", 12, POOL_LAMP_PARTS)
 
 
 def pendant(cx, cy, zb):
     """A pendant lamp on a cord (dining table, bar, roulette)."""
-    rod((cx, cy, zb + 0.2), (cx, cy, TOP - 0.05), 0.008, "Metal", "Cord", 5)
-    lathe([(0.0, zb + 0.24), (0.035, zb + 0.24), (0.035, zb + 0.2), (0.0, zb + 0.2)], 8, cx, cy, "Brass", "Socket")
-    shade(cx, cy, zb, 0.19, "Brass", PARTS)
+    r = 0.19
+    top = zb + 0.2 * r / 0.24 - 0.005  # the shade's top (see shade()), the socket sinks into it a little
+    rod((cx, cy, top + 0.04), (cx, cy, TOP - 0.05), 0.008, "Metal", "Cord", 5)
+    lathe([(0.0, top + 0.04), (0.035, top + 0.04), (0.04, top), (0.0, top)], 8, cx, cy, "Brass", "Socket", smooth=True)
+    shade(cx, cy, zb, r, "Brass", PARTS)
 
 
 # Where the lamps hang (Blender): the Unity lights go to the same points (RoomLights in Unity, x → −x, y → −z).
@@ -715,11 +865,18 @@ def painting(x_wall, yc, zc, w, h):
 
 
 def paddles(x, y, z):
+    """Two crossed oars on the front wall; each blade lies along its shaft."""
+    from mathutils import Matrix, Vector
     for k, a in enumerate((-0.5, 0.5)):
         dx, dz = math.sin(a), math.cos(a)
-        rod((x - dx * 0.6, y, z - dz * 0.6), (x + dx * 0.35, y, z + dz * 0.35), 0.018, "Wood", "Paddle", 6)
-        cx, cz = x - dx * 0.7, z - dz * 0.7
-        ellipsoid(cx, y, cz, 0.08 if True else 0, 0.015, 0.2, "Barrel", "Blade", 8, 4)
+        yy = y - 0.03 * k  # one oar over the other, not through it
+        rod((x - dx * 0.55, yy, z - dz * 0.55), (x + dx * 0.6, yy, z + dz * 0.6), 0.018, "Wood", "Paddle", 6)
+        rod((x + dx * 0.6, yy, z + dz * 0.6), (x + dx * 0.68, yy, z + dz * 0.68), 0.026, "WoodDark", "PaddleGrip", 6)
+        cx, cz = x - dx * 0.75, z - dz * 0.75
+        blade = ellipsoid(0.0, 0.0, 0.0, 0.085, 0.014, 0.24, "Barrel", "Blade", 10, 5)
+        rot = Matrix.Rotation(a, 3, 'Y')  # the blade's long axis (Z) turned to the shaft direction (sin a, 0, cos a)
+        for v in blade.data.vertices:
+            v.co = rot @ v.co + Vector((cx, yy, cz))
 
 
 def cue_rack(cx, y):
@@ -827,12 +984,17 @@ wall_y(FX, +1)
 
 # the door in the front wall
 dz1 = FZ + 2.1
-box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.04, FY, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
+# the frame and the planks go 1 cm into the wall (they used to stand off it — the wall showed through the gaps);
+# a dark board behind the planks fills the seams between them
+box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.045, FY + 0.01, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
 for sx in (DOOR[0] - 0.09, DOOR[1]):
-    box(sx, sx + 0.09, FY - 0.04, FY, FZ, dz1, "WallTrim", "DoorFrame")
+    box(sx, sx + 0.09, FY - 0.045, FY + 0.01, FZ, dz1, "WallTrim", "DoorFrame")
+box(DOOR[0], DOOR[1], FY - 0.035, FY + 0.01, FZ, dz1 - 0.002, "WoodDark", "DoorBack")
 xx, k = DOOR[0], 0
 while xx < DOOR[1] - 0.01:
-    box(xx + 0.004, min(xx + 0.2, DOOR[1]) - 0.004, FY - 0.06, FY - 0.01, FZ + 0.01, dz1, "Wood" if k % 2 else "Barrel", "Door")
+    xa = xx + (0.003 if k > 0 else 0.0)
+    xb = min(xx + 0.2, DOOR[1]) - (0.003 if xx + 0.2 < DOOR[1] - 0.01 else 0.0)
+    box(xa, xb, FY - 0.06, FY - 0.036, FZ + 0.01, dz1 - 0.004, "Wood" if k % 2 else "Barrel", "Door")
     xx += 0.2
     k += 1
 for zz in (FZ + 0.4, FZ + 1.6):
@@ -868,7 +1030,7 @@ crate(-0.85, -4.05)
 crate(-0.85, -4.05, 0.42, 0.36, FZ + 0.5)
 
 # right side: bar and roulette
-bar(FX - 0.95, -3.6, -0.6)
+bar(FX - 1.55, -3.6, -0.6)  # counter x 4.45…4.95, a 0.7 m walkway to the shelves on the wall
 wx, wy, wz = roulette(3.9, 3.2)
 crate(5.4, 1.2)
 barrel(5.35, 2.1, 0.8, 0.28)
@@ -925,7 +1087,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

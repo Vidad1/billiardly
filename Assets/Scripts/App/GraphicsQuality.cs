@@ -23,9 +23,9 @@ namespace PocketHex.App
         [System.Serializable]
         public struct Options
         {
-            public int Render;   // 0..2 — render scale 70 / 85 / 100 % and the mirror 256 (every other frame) / 384 / 512
+            public int Render;   // 0..2 — render scale 70 / 85 / 100 %, the mirror 256 (every other frame) / 384 / 512, ambient occlusion off / light / normal
             public int Msaa;     // 0..3 — off / 2x / 4x / 8x
-            public int Shadows;  // 0..2 — table lamp only, 6 m, 2048 / no lanterns, 8 m / all lamps, 10 m, 4096
+            public int Shadows;  // 0..2 — no lanterns, 6 m, 1024, no shadows in the mirror / all lamps, 8 m, 2048 / all lamps, 10 m, 4096
             public bool Post;    // post-processing: color grading, vignette, tonemapping
             public bool Bloom;
             public bool Smaa;
@@ -33,9 +33,10 @@ namespace PocketHex.App
 
             public static Options For(Preset p) => p switch
             {
-                Preset.Low => new Options { Render = 0, Msaa = 0, Shadows = 0, Post = true, Bloom = false, Smaa = true },
-                Preset.Medium => new Options { Render = 1, Msaa = 1, Shadows = 1, Post = true, Bloom = true, Smaa = true },
-                _ => new Options { Render = 2, Msaa = 2, Shadows = 2, Post = true, Bloom = true, Smaa = true },
+                // SMAA is off in every preset: only the player turns it on
+                Preset.Low => new Options { Render = 0, Msaa = 0, Shadows = 0, Post = true, Bloom = false, Smaa = false },
+                Preset.Medium => new Options { Render = 1, Msaa = 1, Shadows = 1, Post = true, Bloom = true, Smaa = false },
+                _ => new Options { Render = 2, Msaa = 2, Shadows = 2, Post = true, Bloom = true, Smaa = false },
             };
 
             /// <summary>Which preset these options are (FPS doesn't count), or Custom.</summary>
@@ -110,22 +111,19 @@ namespace PocketHex.App
         public static float RenderScale => Current.Render switch { 0 => 0.7f, 1 => 0.85f, _ => 1f };
         public static int Msaa => Current.Msaa switch { 0 => 1, 1 => 2, 2 => 4, _ => 8 };
         public static float ShadowDistance => Current.Shadows switch { 0 => 6f, 1 => 8f, _ => 10f };
-        public static int ShadowAtlas => Current.Shadows == 2 ? 4096 : 2048;
+        public static int ShadowAtlas => Current.Shadows switch { 0 => 1024, 1 => 2048, _ => 4096 };
+
+        /// <summary>Does the mirror camera draw lamp shadows (Low — no; Medium — yes, at the mirror's smaller size).</summary>
+        public static bool MirrorShadows => Current.Shadows > 0;
 
         /// <summary>Mirror texture size and whether it updates only every other frame (the lowest render quality).</summary>
         public static int MirrorResolution => Current.Render switch { 0 => 256, 1 => 384, _ => 512 };
         public static bool MirrorEveryOtherFrame => Current.Render == 0;
 
         /// <summary>
-        /// May a room lamp cast shadows? High — all of them; Medium — not the dim lanterns; Low — only the central lamp above the table
-        /// (its shadows matter for the game: balls, cues, the table).
+        /// May a room lamp cast shadows? High and Medium — all of them (Medium at a smaller atlas); Low — all but the small wall lanterns.
         /// </summary>
-        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows switch
-        {
-            0 => centralPoolLamp,
-            1 => lampName != "LanternLight",
-            _ => true,
-        };
+        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows > 0 || lampName != "LanternLight";
 
         /// <summary>Raised after any change (the mirror and the lamps re-read the settings).</summary>
         public static event System.Action Changed;
@@ -172,6 +170,68 @@ namespace PocketHex.App
             _copy.shadowDistance = ShadowDistance;
             SetField(_copy, "m_AdditionalLightsShadowmapResolution", ShadowAtlas);
             SetField(_copy, "m_MainLightShadowmapResolution", ShadowAtlas);
+            // no material samples the camera's color copy (_CameraOpaqueTexture) — making it every frame only cost time
+            _copy.supportsCameraOpaqueTexture = false;
+            ApplyAmbientOcclusion();
+        }
+
+        // ------------------------------------------------------------------ ambient occlusion (SSAO)
+
+        private static ScriptableRendererData _rendererCopy;
+        private static ScriptableRendererFeature _ssao;
+
+        /// <summary>
+        /// SSAO follows the render quality: Low — off; Medium — half resolution, few samples; High — half resolution, normal samples.
+        /// It reads the depth the frame already has (no second pass of the whole scene for normals).
+        /// Changed on runtime copies of the renderer and the feature — the project's assets stay as they are.
+        /// </summary>
+        private static void ApplyAmbientOcclusion()
+        {
+            if (_rendererCopy == null && !CopyRenderer()) return;
+            if (_ssao == null) return;
+            int q = Current.Render;
+            _ssao.SetActive(q > 0);
+            var field = _ssao.GetType().GetField("m_Settings", BindingFlags.NonPublic | BindingFlags.Instance);
+            var st = field?.GetValue(_ssao);
+            if (st != null)
+            {
+                SetSetting(st, "Downsample", true);
+                SetSetting(st, "Source", "Depth");
+                SetSetting(st, "Samples", q >= 2 ? "Medium" : "Low");
+                SetSetting(st, "BlurQuality", q >= 2 ? "Medium" : "Low");
+                field.SetValue(_ssao, st);
+            }
+
+            _rendererCopy.SetDirty();
+        }
+
+        private static bool CopyRenderer()
+        {
+            var list = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (list?.GetValue(_copy) is not ScriptableRendererData[] datas || datas.Length == 0 || datas[0] == null) return false;
+            _rendererCopy = Object.Instantiate(datas[0]);
+            _rendererCopy.name = datas[0].name + " (runtime)";
+            var features = _rendererCopy.rendererFeatures;
+            for (int i = 0; i < features.Count; i++)
+            {
+                if (features[i] == null || !features[i].GetType().Name.Contains("AmbientOcclusion")) continue;
+                _ssao = Object.Instantiate(features[i]);
+                _ssao.name = features[i].name;
+                features[i] = _ssao;
+            }
+
+            var copyList = (ScriptableRendererData[])datas.Clone();
+            copyList[0] = _rendererCopy;
+            list.SetValue(_copy, copyList);
+            return true;
+        }
+
+        private static void SetSetting(object target, string name, object value)
+        {
+            var f = target.GetType().GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (f == null) return;
+            if (f.FieldType.IsEnum && value is string text) f.SetValue(target, System.Enum.Parse(f.FieldType, text));
+            else if (f.FieldType == value.GetType()) f.SetValue(target, value);
         }
 
         private static void SetField(object target, string field, int value)
@@ -237,7 +297,11 @@ namespace PocketHex.App
         {
             if (_original != null) QualitySettings.renderPipeline = _original;
             if (_copy != null) Object.Destroy(_copy);
+            if (_rendererCopy != null) Object.Destroy(_rendererCopy);
+            if (_ssao != null) Object.Destroy(_ssao);
             _copy = null;
+            _rendererCopy = null;
+            _ssao = null;
         }
 
         /// <summary>Cameras appear later (the room, the table, the mirror) — check them twice a second.</summary>

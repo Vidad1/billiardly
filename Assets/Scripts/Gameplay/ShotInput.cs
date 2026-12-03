@@ -14,7 +14,7 @@ namespace PocketHex.Gameplay
     ///  • A/D — slide freely around the table (Shift — slowly), the camera follows (arrows choose cards);
     ///  • mouse — shot direction from the cue ball;
     ///  • hold LMB — charge, release — shoot; E — cancel the charged shot;
-    ///  • Ctrl — overview of the whole table; Shift while the balls roll — speed up ×4; hold Tab — active cards.
+    ///  • Ctrl — overview of the whole table; Shift while the balls roll — speed up ×4; Tab — active cards (open / close).
     /// The bot's turn is run by PlayBotShot: the cue turns smoothly and charges in full view of everyone.
     /// </summary>
     public sealed class ShotInput : MonoBehaviour
@@ -258,13 +258,14 @@ namespace PocketHex.Gameplay
             if (GameManager.Paused) return; // the "leave the match?" window — time is stopped, input doesn't work
             // no speed-up online: the host computes the balls, everyone must have the same time
             Time.timeScale = kb != null && Controls.Held(Control.SpeedUp) && _table.ShotInProgress && !_game.Online ? 4f : 1f;
-            if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null) _camera3D.ToggleOverview();
+            var tutorial = Tutorial.Active; // the tutorial unlocks the controls one at a time
+            if (kb != null && Controls.Pressed(Control.CameraView) && _camera3D != null && (tutorial == null || tutorial.AllowView)) _camera3D.ToggleOverview();
 
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
             bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // the walk keys are choosing a card now
-            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall); // camera arrows: higher / lower
-            if (human && !cardsBusy) HandleSeatSliding(kb);
+            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall && (tutorial == null || tutorial.AllowHeight)); // camera arrows
+            if (human && !cardsBusy && (tutorial == null || tutorial.AllowWalk)) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
             if (Watching && !cardsBusy) SlideView(kb);
             UpdateSeatCamera(instant: false);
@@ -292,7 +293,8 @@ namespace PocketHex.Gameplay
             }
 
             var cuePos = _table.ToTable(cueBall.transform.position);
-            bool info = CardController.InfoOpen; // the cards info key is held: the cursor is for hovering cards, the cue stays still
+            // the cards info key is held (the cursor is for hovering cards) or the tutorial's end screen is up: the cue stays still
+            bool info = CardController.InfoOpen || (tutorial != null && tutorial.Finished);
             if (human && !info && !(_game.Cards != null && _game.Cards.KeyboardBusy)) KeyboardAim(cuePos); // arrows choose cards while picking
             if (human && mouse != null && !info)
             {
@@ -304,7 +306,7 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (human && !AimLocked && !info) HandleCharge(kb, mouse);
+            if (human && !AimLocked && !info && (tutorial == null || tutorial.AllowShot)) HandleCharge(kb, mouse);
             else if (AimLocked) _waitRelease = mouse != null && mouse.leftButton.isPressed;
             UpdateVisuals(cuePos);
         }
@@ -558,10 +560,32 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Trajectory: find the first ball the cue ball would hit along the aim line; the main line stops at the contact
-        /// (a ring shows the cue ball there), a second line shows where the object ball rolls (along the line of centers).
+        /// Trajectory: the first ball the cue ball would hit along the aim line; the main line stops at the contact (a ring
+        /// shows the cue ball there), a second line shows where the object ball goes — along the line of centers. The table
+        /// solves ball collisions exactly that way (TablePhysics.ResolveBallContacts), so the line is what really happens,
+        /// at any power.
         /// </summary>
         private void DrawTrajectory(Vector2 cuePos, Vector2 dir, ref Vector2 end)
+        {
+            float r = _table.Table.ballRadius;
+            if (!IdealContact(cuePos, dir, out var contact, out var ballPos, out var push, ref end)) return;
+
+            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
+            var toBall = ballPos - cuePos;
+            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
+            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
+            float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
+            var to = ballPos + push * len;
+            _pathLine.enabled = _pathEdge.enabled = true;
+            _pathLine.SetPosition(0, _table.ToWorld(ballPos, r));
+            _pathLine.SetPosition(1, _table.ToWorld(to, r));
+            _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
+            _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
+            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
+        }
+
+        /// <summary>The ideal geometry: the first ball on the aim line and the line of centers at contact.</summary>
+        private bool IdealContact(Vector2 cuePos, Vector2 dir, out Vector2 contact, out Vector2 ballPos, out Vector2 push, ref Vector2 end)
         {
             float r = _table.Table.ballRadius;
             float best = DistanceToRail(cuePos, dir);
@@ -579,28 +603,19 @@ namespace PocketHex.Gameplay
                 if (t < best) { best = t; hit = b; }
             }
 
+            contact = cuePos + dir * best;
+            ballPos = push = Vector2.zero;
             if (hit == null)
             {
-                end = cuePos + dir * best; // nothing in the way: the line goes all the way to the cushion
-                return;
+                end = contact; // nothing in the way: the line goes all the way to the cushion
+                return false;
             }
 
-            var contact = cuePos + dir * best;
-            var ballPos = _table.ToTable(hit.transform.position);
-            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
-            var toBall = ballPos - cuePos;
-            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
-            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
-            var push = (ballPos - contact).normalized;
-            float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
-            var to = ballPos + push * len;
-            _pathLine.enabled = _pathEdge.enabled = true;
-            _pathLine.SetPosition(0, _table.ToWorld(ballPos, r));
-            _pathLine.SetPosition(1, _table.ToWorld(to, r));
-            _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
-            _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
-            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
+            ballPos = _table.ToTable(hit.transform.position);
+            push = (ballPos - contact).normalized;
+            return true;
         }
+
 
         /// <summary>How far a ball center can roll from point in direction dir before the cushion (accounting for the ball radius).</summary>
         private float DistanceToRail(Vector2 point, Vector2 dir)
@@ -654,28 +669,18 @@ namespace PocketHex.Gameplay
 
         private const float KeyboardAimRadiansPerSecond = 0.9f;
 
-        /// <summary>Which way the angle must change so the line end moves to the right on screen (+1 or −1).</summary>
+        /// <summary>Which way the angle must change for «turn right» (+1 or −1): clockwise on screen.</summary>
         private float AimSide(Vector2 cuePos)
         {
-            var dir = new Vector2(Mathf.Cos(_angle), Mathf.Sin(_angle));
-            var tangent = new Vector2(-dir.y, dir.x);
-            float side;
-            if (_camera3D != null && _camera3D.IsOverview)
-            {
-                // Top view: mouse right always turns the cue clockwise on screen. The "where the line end moves" sign
-                // doesn't work here: when the line points sideways on screen it flips and the cue gets stuck at a "border".
-                var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
-                var a = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + dir * 0.1f, 0f)) - c;
-                var b = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + (dir + tangent * 0.05f).normalized * 0.1f, 0f)) - c;
-                float ccw = a.x * b.y - a.y * b.x; // > 0 — a growing angle turns the line counter-clockwise (screen Y is up)
-                side = ccw > 0f ? -1f : 1f;
-            }
-            else
-            {
-                // Player view: the camera is behind the cue ball, the line end moves the same way as the mouse
-                var w = _table.ToWorld(cuePos + tangent, 0f) - _table.ToWorld(cuePos, 0f);
-                side = Vector3.Dot(_camera.transform.right, w) >= 0f ? 1f : -1f;
-            }
+            // Mouse right (or →) always turns the cue clockwise as seen on screen. The table is always seen from above, so this
+            // sense never flips and the cue can be turned round and round in one direction. (The old rule — "the line end moves
+            // the way the mouse moves" — flipped when the line pointed back at the camera, so the cue stopped at a half turn.)
+            // a growing angle turns every direction the same way on screen, so the table's two axes tell which way that is
+            var c = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos, 0f));
+            var ta = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + new Vector2(1f, 0f) * 0.1f, 0f)) - c;
+            var tb = (Vector2)_camera.WorldToScreenPoint(_table.ToWorld(cuePos + new Vector2(0f, 1f) * 0.1f, 0f)) - c;
+            float ccw = ta.x * tb.y - ta.y * tb.x; // > 0 — a growing angle turns counter-clockwise on screen (screen Y is up)
+            float side = ccw > 0f ? -1f : 1f;
             return side;
         }
 

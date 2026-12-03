@@ -132,7 +132,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(7.0, rules.CardWindowSeconds, 1e-9);
             Assert.AreEqual(2, rules.CardsOffered);
             Assert.AreEqual(3, rules.HandSize);
-            Assert.AreEqual(3, rules.DraftEveryRounds);
+            Assert.AreEqual(2, rules.DraftEveryRounds);
             Assert.AreEqual(10, rules.TargetScore);
         }
     }

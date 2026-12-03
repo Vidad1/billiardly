@@ -20,7 +20,7 @@ MonoBehaviour:
   seatMargin: 0.25
   cardsOffered: 2
   handSize: 3
-  draftEveryRounds: 3
+  draftEveryRounds: 2
   pointsPerBall: 1
   foulPenalty: 1
   targetScore: 10

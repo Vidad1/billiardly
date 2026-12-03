@@ -28,6 +28,8 @@ namespace PocketHex.Net
         Eat = 2,
         /// <summary>Spun the roulette: the number is RouletteMachine.PackSpin (color, number, bet).</summary>
         Roulette = 3,
+        /// <summary>Changed the roulette bet: the number is the amount (the others see it on the console screen).</summary>
+        Bet = 4,
     }
 
     /// <summary>
@@ -623,7 +625,7 @@ namespace PocketHex.Net
 
         private void OnAct(ulong sender, FastBufferReader r)
         {
-            if (!FromTrusted(sender, MsgAct, 2f, 4f)) return;
+            if (!FromTrusted(sender, MsgAct, 4f, 8f)) return; // bet changes come at most twice a second
             try
             {
                 if (_nm.IsServer)
@@ -653,6 +655,7 @@ namespace PocketHex.Net
         private static bool SafeAct(HubAct act, int seat)
         {
             if (!Enum.IsDefined(typeof(HubAct), act)) return false;
+            if (act == HubAct.Bet) return seat >= 0;
             if (act != HubAct.Roulette) return true;
             var (color, number, _) = PocketHex.Gameplay.RouletteMachine.UnpackSpin(seat);
             return Enum.IsDefined(typeof(RouletteColor), color) && number <= 36;

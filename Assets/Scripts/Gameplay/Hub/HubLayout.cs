@@ -62,7 +62,7 @@ namespace PocketHex.Gameplay
             (B(2.1f, -3.9f), Vector3.forward),    // window
             (B(-4.95f, -2.9f), Vector3.right),    // mirror (in front of the dresser)
             (B(0f, -3.7f), Vector3.forward),      // life buoy
-            (B(4.1f, -0.4f), Vector3.left),       // at the bar
+            (B(3.55f, -0.4f), Vector3.left),      // at the bar
         };
 
         /// <summary>Seats: approach point, seat center, seat height above the floor, where to look, leg angle.</summary>
@@ -81,9 +81,9 @@ namespace PocketHex.Gameplay
                 list.Add((seat + outDir * 0.55f, seat, 0.5f, -outDir, 85f));
             }
 
-            // bar stools (Blender: x 4.6, y −3.1 / −2.1 / −1.1) — facing the counter
+            // bar stools (Blender: x 4.0, y −3.1 / −2.1 / −1.1; the counter is x 4.45…4.95 with a walkway behind it) — facing the counter
             foreach (float by in new[] { -3.1f, -2.1f, -1.1f })
-                list.Add((B(4.0f, by), B(4.6f, by), 0.755f, Vector3.left, 40f));
+                list.Add((B(3.4f, by), B(4.0f, by), 0.755f, Vector3.left, 40f));
             return list.ToArray();
         }
     }

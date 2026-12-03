@@ -107,12 +107,16 @@ namespace PocketHex.Simulation
             _balls.Clear();
             _balls.AddRange(GetComponentsInChildren<Ball>(true).OrderBy(b => b.Number));
             foreach (var ball in _balls) ball.Configure(physics, table.ballRadius, _ballMaterial);
+            IgnoreBallPairs();
 
             var cushions = transform.Find(TableColliders.RootName);
             if (cushions != null)
                 foreach (var c in cushions.GetComponentsInChildren<Collider>(true))
                     c.sharedMaterial = _cushionMaterial;
 
+            // the cushion colliders baked in the prefab may be from older settings (the side mouth was wider): fit them now
+            _jawScale = -1f;
+            ApplyJaws(PocketScale);
             _initialized = true;
         }
 
@@ -200,7 +204,7 @@ namespace PocketHex.Simulation
 
             foreach (var b in _balls) b.ApplyCloth(dt, physics, Effects.RollingScale);
             if (ShotInProgress && Effects.PocketPull > 0f) PullTowardPockets(dt);
-            DetectBallContacts(dt);
+            ResolveBallContacts(dt);
 
             gameObject.scene.GetPhysicsScene().Simulate(dt);
             _time += dt;
@@ -262,6 +266,7 @@ namespace PocketHex.Simulation
         private void ApplyJaws(float scale)
         {
             if (Mathf.Abs(scale - 1f) < 1e-3f) scale = 1f;
+            if (transform.Find(TableColliders.RootName) == null) return;
             if (Mathf.Abs(scale - _jawScale) < 1e-4f) return;
             _jawScale = scale;
             TableColliders.Resize(transform.Find(TableColliders.RootName), table, scale);
@@ -285,6 +290,23 @@ namespace PocketHex.Simulation
             var mid = (mouth.JawA + mouth.JawB) / 2f;
             if (Vector2.Dot(outward, mid) < 0f) outward = -outward; // outward from the table center
             return (mid - outward * (WallThickness / 2f), along, Vector2.Distance(mouth.JawA, mouth.JawB));
+        }
+
+        /// <summary>A ball stands where a Brick Wall would go in front of this pocket (at the current pocket size) — it can't be built there.</summary>
+        public bool WallBlocked(int pocket)
+        {
+            if (pocket < 0 || pocket > 5) return true;
+            var (center, along, width) = WallGeometry(table, pocket, PocketScale);
+            var across = new Vector2(-along.y, along.x);
+            float r = table.ballRadius + 0.002f;
+            foreach (var b in _balls)
+            {
+                if (b.Pocketed || !b.gameObject.activeInHierarchy) continue;
+                var d = ToTable(b.transform.position) - center;
+                if (Mathf.Abs(Vector2.Dot(d, along)) <= width / 2f + r && Mathf.Abs(Vector2.Dot(d, across)) <= WallThickness / 2f + r) return true;
+            }
+
+            return false;
         }
 
         private void ApplyWalls(int mask)
@@ -364,34 +386,78 @@ namespace PocketHex.Simulation
         // ------------------------------------------------------------------ events
 
         /// <summary>
-        /// Ball contacts are predicted before the PhysX step from the velocities (contact time within the step):
-        /// after the step fast balls are already flying apart, and the contact can't be caught from positions.
+        /// Ball-to-ball collisions are solved here, exactly, not by PhysX: the contact time within the step is found from
+        /// the velocities, the two balls meet at that moment, the impulse goes along the line of centers (elastic, with the
+        /// balls' restitution), and their positions are set so that after the step they are where they'd be had they
+        /// touched at that time and flown apart since. PhysX caught fast contacts early (its contact offset is ~2 cm),
+        /// so a cut sent the object ball several degrees off the line of centers — more or less depending on the power —
+        /// and the Trajectory card's line couldn't be trusted. Now the object ball leaves on the line of centers whatever
+        /// the power. (PhysX still does the cushions and the cloth; collisions between balls are switched off for it.)
         /// </summary>
-        private void DetectBallContacts(float dt)
+        private void ResolveBallContacts(float dt)
         {
-            float d2 = table.ballRadius * 2f;
+            float d = table.ballRadius * 2f, e = physics.ballBounciness;
+            for (int pass = 0; pass < 6; pass++) // a hit can set off another one in the same step (the break)
+            {
+                bool any = false;
+                for (int i = 0; i < _balls.Count; i++)
+                {
+                    var a = _balls[i];
+                    if (a.Pocketed || a.Body.isKinematic) continue;
+                    for (int j = i + 1; j < _balls.Count; j++)
+                    {
+                        var b = _balls[j];
+                        if (b.Pocketed || b.Body.isKinematic) continue;
+                        var pa = a.Body.position;
+                        var pb = b.Body.position;
+                        var va = a.Body.linearVelocity;
+                        var vb = b.Body.linearVelocity;
+                        var dp = new Vector2(pb.x - pa.x, pb.z - pa.z);
+                        var u = new Vector2(vb.x - va.x, vb.z - va.z);
+                        float closing = Vector2.Dot(dp, u);
+                        if (closing >= 0f) continue; // not approaching
+                        float uu = u.sqrMagnitude;
+                        float c = dp.sqrMagnitude - d * d;
+                        float disc = closing * closing - uu * c;
+                        if (disc < 0f) continue; // they pass by
+                        float t = c <= 0f ? 0f : (-closing - Mathf.Sqrt(disc)) / uu;
+                        if (t > dt) continue; // not in this step
+
+                        var n = dp + u * t; // the line of centers at the touch
+                        if (n.sqrMagnitude < 1e-12f) continue;
+                        n.Normalize();
+                        float rel = Vector2.Dot(new Vector2(va.x - vb.x, va.z - vb.z), n); // closing speed along it
+                        if (rel <= 0f) continue;
+                        float k = (1f + e) * 0.5f * rel; // equal masses
+                        var n3 = new Vector3(n.x, 0f, n.y);
+                        var va2 = va - n3 * k;
+                        var vb2 = vb + n3 * k;
+                        a.Body.linearVelocity = va2;
+                        b.Body.linearVelocity = vb2;
+                        // PhysX will move them by v·dt: shift them so they end the step where the real paths end
+                        a.Body.position = pa + (va - va2) * t;
+                        b.Body.position = pb + (vb - vb2) * t;
+                        a.transform.position = a.Body.position;
+                        b.transform.position = b.Body.position;
+                        _stepEvents.Add(new ShotEvent(ShotEventType.BallBall, _time + t, a.Number, b.Number, impactSpeed: rel));
+                        any = true;
+                    }
+                }
+
+                if (!any) break;
+            }
+        }
+
+        /// <summary>PhysX doesn't collide the balls with each other: ResolveBallContacts does that exactly.</summary>
+        private void IgnoreBallPairs()
+        {
             for (int i = 0; i < _balls.Count; i++)
             {
-                var a = _balls[i];
-                if (a.Pocketed) continue;
+                var ca = _balls[i].GetComponent<Collider>();
                 for (int j = i + 1; j < _balls.Count; j++)
                 {
-                    var b = _balls[j];
-                    if (b.Pocketed) continue;
-                    var d = ToTable(b.transform.position) - ToTable(a.transform.position);
-                    var u = b.PlanarVelocity - a.PlanarVelocity;
-                    float closing = Vector2.Dot(d, u);
-                    if (closing >= 0f) continue;
-
-                    float uu = u.sqrMagnitude;
-                    float c = d.sqrMagnitude - (d2 + 0.0005f) * (d2 + 0.0005f);
-                    float disc = closing * closing - uu * c;
-                    if (disc < 0f) continue;
-                    float t = c <= 0f ? 0f : (-closing - Mathf.Sqrt(disc)) / uu;
-                    if (t > dt) continue;
-
-                    _stepEvents.Add(new ShotEvent(ShotEventType.BallBall, _time + t, a.Number, b.Number,
-                        impactSpeed: -closing / Mathf.Max(d.magnitude, 1e-6f)));
+                    var cb = _balls[j].GetComponent<Collider>();
+                    if (ca != null && cb != null) UnityEngine.Physics.IgnoreCollision(ca, cb);
                 }
             }
         }
@@ -420,7 +486,7 @@ namespace PocketHex.Simulation
             {
                 if (b.Pocketed) continue;
                 var p = ToTable(b.transform.position);
-                if (Mathf.Abs(p.x) <= table.HalfLength + depth && Mathf.Abs(p.y) <= table.HalfWidth + depth) continue;
+                if (Mathf.Abs(p.x) <= table.HalfLength + depth && Mathf.Abs(p.y) <= table.HalfWidth + depth && !InCornerHole(p)) continue;
 
                 int nearest = 0;
                 for (int i = 1; i < pockets.Length; i++)
@@ -429,6 +495,21 @@ namespace PocketHex.Simulation
                 b.SendToPocket(nearest, ToWorld(pockets[nearest], -table.ballRadius * 3f));
                 _stepEvents.Add(new ShotEvent(ShotEventType.Pocketed, _time, b.Number, pocket: nearest));
             }
+        }
+
+        /// <summary>
+        /// A corner pocket's hole starts on the diagonal line across its mouth (just behind the jaws' noses, where the cushions
+        /// stand on the cloth), not on the cushion lines: a ball whose center is past that line is over the hole and drops,
+        /// even before it crosses either cushion line (it used to sit there, over the hole, and not fall).
+        /// </summary>
+        private bool InCornerHole(Vector2 p)
+        {
+            float hx = table.HalfLength, hz = table.HalfWidth, cut = table.cornerPocketCut * PocketScale;
+            float behindNoses = table.ballRadius * 0.9f; // the hole's edge behind the noses' line, along the pocket's axis
+            float sx = Mathf.Sign(p.x), sz = Mathf.Sign(p.y);
+            var kk = new Vector2(sx, sz) * 0.70710678f;
+            var jaw = new Vector2(sx * (hx - cut), sz * hz);
+            return Vector2.Dot(p - jaw, kk) > behindNoses;
         }
 
         // ------------------------------------------------------------------ rack

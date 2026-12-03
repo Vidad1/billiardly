@@ -152,7 +152,7 @@ namespace PocketHex.Core
             T(CardId.BrickWall, 3, turns: 1),
             T(CardId.Trajectory, 7, turns: 1, oneShot: true),
             T(CardId.BigPockets, 5, turns: 1, oneShot: true, value: 0.3f),
-            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim and Shaky Hands for the turn
+            T(CardId.SteadyHands, 8, turns: 1),                 // removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse for the turn
             T(CardId.BallInHand, 7, turns: 1, oneShot: true),
             T(CardId.Steal, 6, turns: 0),
             T(CardId.Fog, 7, turns: 1, oneShot: true),
@@ -224,7 +224,7 @@ namespace PocketHex.Core
                 CardId.BrickWall => ("Brick Wall", CardKind.Debuff, "Block one pocket with a wall."),
                 CardId.Trajectory => ("Trajectory", CardKind.Buff, "Your aim line also shows where the object ball goes."),
                 CardId.BigPockets => ("Big Pockets", CardKind.Buff, $"All pockets grow {Math.Round(v * 100f):0}% wider."),
-                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim and Shaky Hands this turn."),
+                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn."),
                 CardId.BallInHand => ("Ball in Hand", CardKind.Buff, "Place the cue ball anywhere on the table."),
                 CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent. You may still play a card."),
                 CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
@@ -312,7 +312,7 @@ namespace PocketHex.Core
             bool blind = false, longSight = false;
             if (effects == null) return m;
             var list = effects as ICollection<CardEffect> ?? effects.ToList();
-            bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these three
+            bool steady = list.Any(e => e.Card == CardId.SteadyHands); // Steady Hands cancels these four
             foreach (var e in list)
             {
                 if (steady && Steadied(e.Card)) continue;
@@ -347,7 +347,8 @@ namespace PocketHex.Core
         }
 
         /// <summary>Debuffs that Steady Hands removes and blocks.</summary>
-        public static bool Steadied(CardId card) => card == CardId.WeakArm || card == CardId.BlindAim || card == CardId.ShakyHands;
+        public static bool Steadied(CardId card) =>
+            card == CardId.WeakArm || card == CardId.BlindAim || card == CardId.ShakyHands || card == CardId.MouseInverse;
     }
 
     /// <summary>
@@ -362,6 +363,8 @@ namespace PocketHex.Core
         [UnityEngine.Range(0f, 1f)] public float repeatPenalty = 0.35f;
         [UnityEngine.Tooltip("How fast a penalized card recovers: its multiplier is multiplied by this on every new offer, up to 1.")]
         [UnityEngine.Min(1f)] public float recovery = 1.6f;
+        [UnityEngine.Tooltip("Weight multiplier for a card the player already holds (0.2 — five times rarer to get a second copy; 1 — no effect).")]
+        [UnityEngine.Range(0f, 1f)] public float inHandPenalty = 0.2f;
 
         public DraftVariety Clone() => (DraftVariety)MemberwiseClone();
     }
@@ -455,7 +458,7 @@ namespace PocketHex.Core
         public bool HandFull(PlayerId player) => Hand(player).Count >= _rules.HandSize;
         public IReadOnlyList<CardEffect> Effects => _effects;
 
-        /// <summary>Draft in this round: the first one and then every DraftEveryRounds (1, 4, 7… for 3).</summary>
+        /// <summary>Draft in this round: the first one and then every DraftEveryRounds (1, 3, 5… for 2).</summary>
         public bool IsDraftRound(int round) => round == 1 || (round - 1) % _rules.DraftEveryRounds == 0;
 
         // ------------------------------------------------------------------ draft
@@ -490,16 +493,41 @@ namespace PocketHex.Core
         // draft variety: per-player weight multipliers of recently offered cards (1 — normal)
         private readonly Dictionary<(PlayerId, CardId), float> _variety = new Dictionary<(PlayerId, CardId), float>();
 
+        /// <summary>The tutorial: hand-picked offers for a player (null from it — a normal random offer).</summary>
+        public Func<PlayerId, List<CardId>> ScriptedOffer { get; set; }
+
+        /// <summary>The players' scores (set by the game): used to help whoever is far behind.</summary>
+        public Func<PlayerId, int> ScoreOf { get; set; }
+
+        /// <summary>Behind the leader by more than this many points — Double Points comes up more often.</summary>
+        public const int CatchUpGap = 4;
+
+        public const float CatchUpBonus = 1.2f; // +20 % to Double Points' draft weight
+
+        /// <summary>×1.2 for Double Points when the player trails the best score by more than 4 points, otherwise ×1.</summary>
+        public float CatchUpScale(PlayerId player)
+        {
+            if (ScoreOf == null) return 1f;
+            int best = _order.Max(p => ScoreOf(p));
+            return best - ScoreOf(player) > CatchUpGap ? CatchUpBonus : 1f;
+        }
+
         /// <summary>The player's current draft weight multiplier for a card (below 1 — it was offered recently).</summary>
         public float VarietyScale(PlayerId player, CardId card) => _variety.TryGetValue((player, card), out var v) ? v : 1f;
 
-        private List<CardId> NewOffer(PlayerId player, Random rng)
+        /// <param name="newDeal">The first offer of a draft: older penalties recover only here, so within one deal a card
+        /// already offered stays rare (a repeat in the next pick of the same deal was common when it recovered every offer).</param>
+        private List<CardId> NewOffer(PlayerId player, Random rng, bool newDeal)
         {
-            var offer = CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c), c => VarietyScale(player, c));
             var v = CardDraft.Variety;
-            // older penalties recover, the cards just offered get a fresh penalty
-            foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())
-                _variety[key] = Math.Min(1f, _variety[key] * v.recovery);
+            if (newDeal)
+                foreach (var key in _variety.Keys.Where(k => k.Item1.Equals(player)).ToList())
+                    _variety[key] = Math.Min(1f, _variety[key] * v.recovery);
+            float trailing = CatchUpScale(player);
+            var hand = _hands[player];
+            var offer = ScriptedOffer?.Invoke(player) ?? CardDraft.Offer(rng, _rules.CardsOffered, c => CanReceive(player, c),
+                c => VarietyScale(player, c) * (c == CardId.DoublePoints ? trailing : 1f) * (hand.Contains(c) ? v.inHandPenalty : 1f));
+            // the cards just offered get a fresh penalty
             foreach (var c in offer) _variety[(player, c)] = VarietyScale(player, c) * v.repeatPenalty;
             return offer;
         }
@@ -518,7 +546,7 @@ namespace PocketHex.Core
                 int empty = _rules.HandSize - _hands[p].Count;
                 if (empty <= 0) continue;
                 _picksLeft[p] = _picksTotal[p] = empty;
-                _offers[p] = NewOffer(p, rng);
+                _offers[p] = NewOffer(p, rng, true);
             }
         }
 
@@ -530,7 +558,7 @@ namespace PocketHex.Core
             _hands[player].Add(card);
             _received[(player, card)] = TimesReceived(player, card) + 1;
             int left = --_picksLeft[player];
-            if (left > 0 && !HandFull(player)) _offers[player] = NewOffer(player, _rng ?? new Random());
+            if (left > 0 && !HandFull(player)) _offers[player] = NewOffer(player, _rng ?? new Random(), false);
             else
             {
                 _offers.Remove(player);
@@ -581,6 +609,18 @@ namespace PocketHex.Core
         }
 
         private readonly HashSet<PlayerId> _stoleThisTurn = new HashSet<PlayerId>();
+
+        /// <summary>
+        /// Another shot in the same turn (the shooter potted a ball): the shooter's side may play one more buff before it.
+        /// Debuffs stay once per turn (the window that opens after a pot takes buffs only). One-shot buffs are gone after
+        /// the shot they were played for, so they never stack this way; a per-turn effect can't be played twice anyway.
+        /// </summary>
+        public void StartShot(PlayerId shooter)
+        {
+            _playedThisTurn.Remove(shooter);
+            foreach (var p in _order)
+                if (IsTeammate(p, shooter)) _playedThisTurn.Remove(p);
+        }
 
         /// <summary>The player already played a card this turn (more than one per turn isn't allowed).</summary>
         public bool PlayedThisTurn(PlayerId player) => _playedThisTurn.Contains(player);
@@ -644,11 +684,12 @@ namespace PocketHex.Core
             _order.Where(p => !p.Equals(thief) && !IsTeammate(thief, p) && _hands[p].Any(c => Stealable(thief, c)));
 
         /// <summary>
-        /// Would the card be of any use to the thief: limited cards (Safety Net ×1, Extra Time ×2…) only while the thief
+        /// Would the card be of any use to the thief (never another Steal): limited cards (Safety Net ×1, Extra Time ×2…) only while the thief
         /// is under the per-game limit, and a lasting non-stacking effect (Safety Net) not while it is already on the thief.
         /// </summary>
         public bool Stealable(PlayerId thief, CardId card)
         {
+            if (card == CardId.Steal) return false; // a Steal can't be stolen (no chains of thefts)
             if (!CanReceive(thief, card)) return false;
             var def = CardCatalog.Get(card);
             return def.Stacks || !_effects.Any(e => e.Target == thief && e.Card == card && e.Permanent);

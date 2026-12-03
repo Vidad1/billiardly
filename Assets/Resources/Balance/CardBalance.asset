@@ -196,3 +196,4 @@ MonoBehaviour:
   variety:
     repeatPenalty: 0.35
     recovery: 1.6
+    inHandPenalty: 0.2

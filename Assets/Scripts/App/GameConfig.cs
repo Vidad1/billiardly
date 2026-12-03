@@ -31,7 +31,7 @@ namespace PocketHex.App
         [Tooltip("Hand slots")]
         [Range(1, 6)] public int handSize = 3;
         [Tooltip("Draft — before the game and then every N rounds")]
-        [Range(1, 10)] public int draftEveryRounds = 3;
+        [Range(1, 10)] public int draftEveryRounds = 2;
 
         [Header("Points")]
         public int pointsPerBall = 1;

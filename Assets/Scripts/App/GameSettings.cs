@@ -66,6 +66,15 @@ namespace PocketHex.App
             }
         }
 
+        /// <summary>Game mode — the pocket size in singleplayer and in the rooms this player hosts.</summary>
+        public static PocketHex.Core.GameMode Mode
+        {
+            get => PocketHex.Core.GameModes.FromInt(PlayerPrefs.GetInt(ModeKey, (int)PocketHex.Core.GameModes.Default));
+            set => PlayerPrefs.SetInt(ModeKey, (int)value);
+        }
+
+        private const string ModeKey = "BL_GameMode";
+
         /// <summary>Top view of the table: the player's choice is kept between turns, rounds and matches.</summary>
         public static bool TopView
         {

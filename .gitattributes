@@ -1,6 +1,6 @@
 * text=auto
 
-# Текстовые ассеты Unity (YAML) — всегда LF
+# Unity text assets (YAML) — always LF
 *.unity      text eol=lf
 *.prefab     text eol=lf
 *.asset      text eol=lf
@@ -12,7 +12,7 @@
 *.inputactions text eol=lf
 *.cs         text eol=lf diff=csharp
 
-# Бинарные файлы
+# Binary files
 *.png   binary
 *.jpg   binary
 *.jpeg  binary

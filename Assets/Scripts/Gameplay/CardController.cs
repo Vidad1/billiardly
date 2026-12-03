@@ -132,6 +132,7 @@ namespace PocketHex.Gameplay
         {
             if (!_windowOpen || _shooter == null) return false;
             var kind = _cards.WindowKind;
+            if (cmd.Card == CardId.BrickWall && !_game.Replica && _game.Table.WallBlocked(cmd.Pocket)) return false; // a ball is in the way
             if (_game.Replica) _cards.WindowKind = null; // the host already checked it (its window may be a step ahead)
             bool played = _cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket);
             _cards.WindowKind = kind;
@@ -222,6 +223,8 @@ namespace PocketHex.Gameplay
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
             _shooter = shooter;
+            _shotWindows = 0;
+            _shotWindow = false;
             // New turn: everyone may play one card again. Reset BEFORE checking "is there anything to play" —
             // otherwise last turn's mark kept the window from opening, and a card could be played only once per game.
             _cards.StartTurn();
@@ -237,6 +240,26 @@ namespace PocketHex.Gameplay
             if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
 
+        /// <summary>
+        /// After a pot, before the next shot of the same turn: a short window for the shooter's side to play one more buff
+        /// (no debuffs). Doesn't open at all when nobody has a buff to play.
+        /// </summary>
+        public IEnumerator RunShotWindow(PlayerInfo shooter, float seconds)
+        {
+            _shooter = shooter;
+            _cards.StartShot(shooter.Id);
+            _cards.BreakShot = false;
+            _shotWindows = Mathf.Min(_shotWindows + 1, 60);
+            _shotWindow = true;
+            yield return RunStep(shooter, seconds, CardKind.Buff, 1 + _shotWindows);
+            _shotWindow = false;
+            _cards.WindowKind = null;
+            _fx.Preview(-1);
+        }
+
+        private int _shotWindows;  // windows opened after pots this turn (each gets its own number online)
+        private bool _shotWindow;  // the open window is one of those (its title says so)
+
         /// <summary>The kind of cards the window takes now (null — the window is closed).</summary>
         public CardKind? WindowStep => _windowOpen ? _cards.WindowKind : null;
 
@@ -247,14 +270,14 @@ namespace PocketHex.Gameplay
             if (_cards.SkipPending(shooter.Id) && kind == CardKind.Buff) yield break; // the turn is skipped anyway
             if (!Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
 
-            _windowTurn = _game.Match.TurnNumber * 2 + step; // online: the host closes each step by this number
+            _windowTurn = _game.Match.TurnNumber * 64 + step; // online: the host closes each window by this number (it only grows)
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
             _selOwner = null;
             foreach (var p in Players)
             {
-                if (!_cards.HasPlayable(p.Id, shooter.Id)) _done.Add(p.Id);
+                if (!_cards.HasPlayable(p.Id, shooter.Id) || (p.IsBot && Tutorial.Active != null)) _done.Add(p.Id); // the coach plays no cards
                 else if (p.IsBot) StartCoroutine(BotWindow(p, Random.Range(0.8f, Mathf.Min(3f, seconds * 0.6f))));
             }
 
@@ -269,7 +292,7 @@ namespace PocketHex.Gameplay
 
                 // all humans have played or are done — bots decide at once, the game doesn't wait for the timer
                 if (Humans.Any() && Humans.All(h => _done.Contains(h.Id))) _hurryBots = true;
-                if (!_hold) _windowLeft = Mathf.Max(0f, _windowLeft - Time.deltaTime);
+                if (!_hold && Tutorial.Active == null) _windowLeft = Mathf.Max(0f, _windowLeft - Time.deltaTime); // no timer in the tutorial
                 yield return null;
             }
 
@@ -303,6 +326,7 @@ namespace PocketHex.Gameplay
                 {
                     if (!_windowOpen) break;
                     int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
+                    if (card == CardId.BrickWall && pocket < 0) continue; // a ball in every mouth
                     if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) { played = card; break; } // at most one card per turn
                 }
 
@@ -353,11 +377,18 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>The pocket the shooter will most likely aim at (for the wall).</summary>
+        /// <summary>The pocket the shooter most likely goes for, among those a wall can be built at (−1 — none: balls in every mouth).</summary>
         private int BestPocketForShooter()
         {
-            var candidates = BotBrain.Candidates(_game.Table);
-            return candidates.Count > 0 ? candidates[0].Pocket : _rng.Next(6);
+            var table = _game.Table;
+            foreach (var c in BotBrain.Candidates(table))
+                if (!table.WallBlocked(c.Pocket)) return c.Pocket;
+            var free = Enumerable.Range(0, 6).Where(p => !table.WallBlocked(p)).ToList();
+            return free.Count > 0 ? free[_rng.Next(free.Count)] : -1;
         }
+
+        /// <summary>Show the wall projection at the selected pocket: red when a ball is in the way.</summary>
+        private void PreviewSelected() => _fx.Preview(PocketOrder[_pocketSel], _game.Table.WallBlocked(PocketOrder[_pocketSel]));
 
         // ------------------------------------------------------------------ keyboard
 
@@ -411,17 +442,43 @@ namespace PocketHex.Gameplay
         /// <summary>The player is choosing a pocket for the wall (Esc doesn't open "leave the match" then).</summary>
         public bool PickingPocket => _choosingPocket;
 
+        /// <summary>The card under the local selection: in the draft offer or in the hand during the card window (null — none).</summary>
+        public CardId? SelectedCard
+        {
+            get
+            {
+                if (_cards == null) return null;
+                if (_drafting != null)
+                {
+                    var offer = _cards.Offer(_drafting.Id);
+                    return _sel >= 0 && _sel < offer.Count ? offer[_sel] : (CardId?)null;
+                }
+
+                var focus = WindowFocus();
+                if (focus == null) return null;
+                var hand = _cards.Hand(focus.Id);
+                return _sel >= 0 && _sel < hand.Count && PlayableIndices(focus).Contains(_sel) ? hand[_sel] : (CardId?)null;
+            }
+        }
+
         /// <summary>
-        /// Tab is held (Control.CardsInfo): on the right — a window with the cards active on you, on the left — the opponents' windows;
+        /// Tab (Control.CardsInfo) is pressed once to open, once more to close: on the right — a window with the cards active on you, on the left — the opponents' windows;
         /// the cursor appears, hovering an icon opens the full card. While the window is open the aim doesn't turn.
         /// </summary>
         public static bool InfoOpen { get; private set; }
 
+        private bool _infoToggled;
+
         private void Update()
         {
             if (_cards == null) return;
-            InfoOpen = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
-                       && !ChatBox.Captures && !SettingsPanel.IsOpen && Controls.Held(Control.CardsInfo);
+            bool canInfo = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
+                           && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo) && !ChatBox.Captures && !SettingsPanel.IsOpen;
+            // a toggle, not a hold: holding Tab while moving the mouse was tiring, and a dropped key closed the card under the cursor;
+            // it closes by itself when it can't be shown (pause, the draft, the end of the match)
+            if (!canInfo) _infoToggled = false;
+            else if (Controls.Pressed(Control.CardsInfo)) _infoToggled = !_infoToggled;
+            InfoOpen = canInfo && _infoToggled;
             if (!InfoOpen) _hoverOwner = null; // closed — the next Tab opens with no card unfolded
             UpdateGrey();
             if (GameManager.Paused || ChatBox.Captures) return;
@@ -463,8 +520,12 @@ namespace PocketHex.Gameplay
             {
                 if (dir != 0) Sfx.Play(SoundId.UiTick);
                 _pocketSel = ((_pocketSel + dir) % PocketOrder.Length + PocketOrder.Length) % PocketOrder.Length;
-                _fx.Preview(PocketOrder[_pocketSel]);
-                if (space) ConfirmPocket();
+                PreviewSelected();
+                if (space)
+                {
+                    if (_game.Table.WallBlocked(PocketOrder[_pocketSel])) Sfx.Play(SoundId.Denied); // a ball is in the way
+                    else ConfirmPocket();
+                }
                 else if (Controls.Pressed(Control.PocketBack)) { _choosingPocket = false; _fx.Preview(-1); _game.SetOverview(false); }
                 return;
             }
@@ -497,7 +558,7 @@ namespace PocketHex.Gameplay
                 int best = BestPocketForShooter();
                 _pocketSel = System.Array.IndexOf(PocketOrder, best);
                 if (_pocketSel < 0) _pocketSel = 0;
-                _fx.Preview(PocketOrder[_pocketSel]);
+                PreviewSelected();
                 return;
             }
 
@@ -507,6 +568,14 @@ namespace PocketHex.Gameplay
         private void ConfirmPocket()
         {
             var focus = _selOwner;
+            // time ran out on a blocked pocket: the shooter's likeliest free one instead (none free — the card isn't played)
+            if (_game.Table.WallBlocked(PocketOrder[_pocketSel]))
+            {
+                int free = BestPocketForShooter();
+                if (free < 0) focus = null;
+                else _pocketSel = System.Array.IndexOf(PocketOrder, free);
+            }
+
             _choosingPocket = false;
             _fx.Preview(-1);
             _game.SetOverview(false);
@@ -539,11 +608,11 @@ namespace PocketHex.Gameplay
         private float _handsTop = float.MaxValue; // top of the hand at the bottom right (the right window doesn't go over it)
         private const float InfoWidth = 280f, InfoIcon = 34f, InfoGap = 10f, InfoPad = 12f, InfoTitle = 26f, InfoDrop = 40f;
 
-        // sticky hover: which window/card is open; it closes only after the cursor has been away for HoverGrace seconds
+        // sticky hover: which window/card is open; it closes only after the cursor has been out of that window for HoverGrace seconds
         private PlayerId? _hoverOwner;
         private CardId _hoverCard;
         private float _hoverLostAt = -1f;
-        private const float HoverGrace = 0.15f;
+        private const float HoverGrace = 0.3f;
 
         private void DrawCardsInfo()
         {
@@ -591,7 +660,6 @@ namespace PocketHex.Gameplay
             float room = maxBottom - (iconsTop + iconsH + 4f) - 30f - InfoPad;
             float cardScale = Mathf.Clamp(room / CardH, 0.7f, 1f);
             float cw = CardW * cardScale, ch = CardH * cardScale;
-            var cardArea = new Rect(r.x, iconsTop + iconsH, r.width, ch + 40f);
 
             // which icon is under the cursor — decided only on Repaint and with a margin, so tiny cursor moves don't flicker the card
             if (Event.current.type == EventType.Repaint)
@@ -610,7 +678,7 @@ namespace PocketHex.Gameplay
                     _hoverCard = groups[under].effect.Card;
                     _hoverLostAt = -1f;
                 }
-                else if (mine && !cardArea.Contains(mouse))
+                else if (mine && !new Rect(r.x, r.y, r.width, InfoPad + InfoTitle + iconsH + InfoPad + ch + 40f).Contains(mouse))
                 {
                     if (_hoverLostAt < 0f) _hoverLostAt = Time.unscaledTime;
                     else if (Time.unscaledTime - _hoverLostAt > HoverGrace) _hoverOwner = null;
@@ -720,10 +788,15 @@ namespace PocketHex.Gameplay
                     bool buff = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
                     float c = 40f * z;
                     var circle = new Rect(x, y - c - 12 * z, c, c);
-                    Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
-                    Gui.Round(circle, new Color(1f, 0.85f, 0.3f), c / 2);
-                    Gui.OutlinedLabel(circle, Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
-                    string title = _choosingPocket ? "Pick a pocket" : buff ? "Choose a buff" : "Choose a debuff";
+                    if (Tutorial.Active != null) circle.width = -10f; // no clock in the tutorial — the title moves left
+                    else
+                    {
+                        Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
+                        Gui.Round(circle, new Color(1f, 0.85f, 0.3f), c / 2);
+                    }
+
+                    Gui.OutlinedLabel(circle, Tutorial.Active != null ? "" : Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
+                    string title = _choosingPocket ? "Pick a pocket" : _shotWindow ? "Pot! Another buff?" : buff ? "Choose a buff" : "Choose a debuff";
                     Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - c - 10, c), title, Mathf.RoundToInt(22 * z),
                         buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);
                 }
@@ -885,7 +958,7 @@ namespace PocketHex.Gameplay
             var c = FindAnyObjectByType<CardController>();
             if (c == null) return "no cards";
             if (c._drafting != null) c._sel = (c._sel + 1) % Mathf.Max(1, c._cards.Offer(c._drafting.Id).Count);
-            else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c._fx.Preview(PocketOrder[c._pocketSel]); }
+            else if (c._choosingPocket) { c._pocketSel = (c._pocketSel + 1) % PocketOrder.Length; c.PreviewSelected(); }
             else
             {
                 var focus = c.WindowFocus();

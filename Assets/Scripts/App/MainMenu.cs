@@ -9,7 +9,7 @@ namespace PocketHex.App
 {
     /// <summary>
     /// Main menu (uGUI) over the room: on the left the big BILLIARDLY title and the buttons
-    /// MULTIPLAYER, SINGLEPLAYER, SETTINGS, GAME RULES, QUIT THE GAME; on the right the player's character sits on the pool table.
+    /// MULTIPLAYER, SINGLEPLAYER, TUTORIAL, SETTINGS, GAME RULES, QUIT THE GAME; on the right the player's character sits on the pool table.
     ///  • Singleplayer — the player and 1–3 bots, bot level;
     ///  • Multiplayer — nickname, «Host game» (a room with a code) or join by code (up to 4 people, no bots);
     ///  • Settings and Game rules — separate windows.
@@ -32,12 +32,33 @@ namespace PocketHex.App
         private TMP_InputField _nameInput, _codeInput;
         private Button _hostButton, _joinButton, _backButton;
 
+        private PocketHex.Gameplay.PocketFx _tableFx;
+        private GameMode _tableMode;
+
+        private void LateUpdate()
+        {
+            if (_tableFx == null || GameSettings.Mode == _tableMode) return;
+            _tableMode = GameSettings.Mode;
+            _tableFx.SetPocketScale(GameModes.PocketScale(_tableMode)); // a short growing animation, like the cards
+        }
+
         private void Start()
         {
             _name = GameSession.PlayerName;
             PocketHex.Audio.Music.Where = PocketHex.Audio.Music.Place.Menu;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            // the menu's table: the wood, irons, leather and holes of the pockets are built in code (the model has the rail cut out there)
+            var table = FindAnyObjectByType<PocketHex.Simulation.TablePhysics>();
+            if (table != null)
+            {
+                PocketHex.Gameplay.PocketTrim.For(table);
+                // the pockets show the chosen game mode (and follow it when it's changed in the settings)
+                _tableFx = gameObject.AddComponent<PocketHex.Gameplay.PocketFx>();
+                _tableFx.Init(table);
+                _tableMode = GameSettings.Mode;
+                _tableFx.SetPocketScaleNow(GameModes.PocketScale(_tableMode));
+            }
             Build();
             // back in the menu because the connection dropped — show the reason on the multiplayer screen
             if (NetSession.Instance != null && !string.IsNullOrEmpty(NetSession.Instance.LastError)) Show(Screen.Multi);
@@ -57,10 +78,11 @@ namespace PocketHex.App
             title.characterSpacing = 4f;
             UiKit.Shadow(title, new Vector2(1.2f, -1.2f));
 
-            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 380));
+            _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 456));
             _mainColumn.Column(16f, 0, TextAnchor.UpperLeft);
             UiKit.Button(_mainColumn, "MULTIPLAYER", UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SINGLEPLAYER", UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
+            UiKit.Button(_mainColumn, "TUTORIAL", UiKit.Lilac, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
             UiKit.Button(_mainColumn, "SETTINGS", UiKit.Orange, () => Show(Screen.Settings), 28f).Size(60f);
             UiKit.Button(_mainColumn, "GAME RULES", UiKit.Orange, () => Show(Screen.Rules), 28f).Size(60f);
             UiKit.Button(_mainColumn, "QUIT THE GAME", UiKit.Red, GameSession.Quit, 28f).Size(60f);

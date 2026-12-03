@@ -106,20 +106,56 @@ namespace PocketHex.UI
         /// <summary>Bold text with a dark outline (readable on any background).</summary>
         public static void OutlinedLabel(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
+            // a solid black outline, even all round: the text is stamped round a circle (8 directions for small text,
+            // 16 for big — 4 left gaps at the diagonals, and a see-through outline went grey where the stamps overlapped)
+            OutlinedTitle(r, text, fontSize, color, OutlineInk, 0f, anchor);
+        }
+
+        /// <summary>
+        /// A big title with a solid even outline: the text stamped round a circle of 16 directions in an opaque colour
+        /// (the 4-direction OutlinedLabel shows gaps at the diagonals and goes grey on a light panel at big sizes).
+        /// </summary>
+        public static void OutlinedTitle(Rect r, string text, int fontSize, Color color, Color outline, float width = 0f, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
             if (_outlined == null) _outlined = PlainLabel();
+            fontSize = FitSize(_outlined, text, fontSize, r.width);
             _outlined.fontSize = fontSize;
             _outlined.alignment = anchor;
-            // a thin semi-transparent outline without a separate drop shadow — readable, but doesn't "pop out"
-            SetColor(_outlined, ToUi(new Color(Ink.r, Ink.g, Ink.b, 0.8f)));
-            float o = Mathf.Max(1.1f, fontSize / 16f);
-            foreach (var d in new[] { new Vector2(-o, 0), new Vector2(o, 0), new Vector2(0, -o), new Vector2(0, o) })
-                GUI.Label(new Rect(r.x + d.x, r.y + d.y, r.width, r.height), text, _outlined);
+            float o = width > 0f ? width : Mathf.Max(1.3f, fontSize / 14f);
+            int n = fontSize >= 20 ? 16 : 8;
+            SetColor(_outlined, ToUi(outline));
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * 2f * Mathf.PI / n;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * o, r.y + Mathf.Sin(a) * o, r.width, r.height), text, _outlined);
+            }
+
             SetColor(_outlined, ToUi(color));
             GUI.Label(r, text, _outlined);
         }
 
         private static GUIStyle _plain;
         private static GUIStyle _measure;
+
+        /// <summary>The outline colour of OutlinedLabel: nearly black.</summary>
+        public static readonly Color OutlineInk = new Color(0.03f, 0.025f, 0.04f, 1f);
+
+        /// <summary>
+        /// The biggest font size up to fontSize at which a one-line text fits the width (a little room left for the outline) —
+        /// so no label ever runs out of its window, whatever the text or the screen size.
+        /// </summary>
+        private static int FitSize(GUIStyle style, string text, int fontSize, float width)
+        {
+            if (string.IsNullOrEmpty(text) || width <= 0f) return fontSize;
+            style.fontSize = fontSize;
+            float w = style.CalcSize(new GUIContent(text)).x;
+            float room = width - 8f;
+            if (w <= room) return fontSize;
+            int size = Mathf.Max(8, Mathf.FloorToInt(fontSize * room / w));
+            style.fontSize = size;
+            while (size > 8 && style.CalcSize(new GUIContent(text)).x > room) style.fontSize = --size;
+            return size;
+        }
 
         /// <summary>Text width (with the same font as Text and OutlinedLabel).</summary>
         public static float MeasureText(string text, int fontSize)
@@ -133,7 +169,7 @@ namespace PocketHex.UI
         public static void Text(Rect r, string text, int fontSize, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             if (_plain == null) _plain = PlainLabel();
-            _plain.fontSize = fontSize;
+            _plain.fontSize = FitSize(_plain, text, fontSize, r.width);
             _plain.alignment = anchor;
             SetColor(_plain, ToUi(color));
             GUI.Label(r, text, _plain);
@@ -178,8 +214,16 @@ namespace PocketHex.UI
         }
 
         /// <summary>A cartoon button. Returns true when pressed.</summary>
-        public static bool CartoonButton(Rect r, string text, Color fill)
+        public static bool CartoonButton(Rect r, string text, Color fill, bool enabled = true)
         {
+            if (!enabled)
+            {
+                // inactive: a darker shade of the same button that doesn't react
+                Card(r, Color.Lerp(fill, new Color(0.12f, 0.12f, 0.14f), 0.45f), 12f);
+                OutlinedLabel(r, text, 22, new Color(0.82f, 0.82f, 0.84f));
+                return false;
+            }
+
             bool hover = r.Contains(Event.current.mousePosition);
             Card(r, hover ? Color.Lerp(fill, Color.white, 0.15f) : fill, 12f);
             OutlinedLabel(r, text, 22, Color.white);

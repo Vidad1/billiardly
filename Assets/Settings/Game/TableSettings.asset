@@ -16,7 +16,7 @@ MonoBehaviour:
   width: 1.12
   ballRadius: 0.0315
   cornerPocketCut: 0.075
-  sidePocketMouth: 0.125
+  sidePocketMouth: 0.106
   pocketRadius: 0.062
   pocketCaptureDepth: 0.5
   railWidth: 0.12

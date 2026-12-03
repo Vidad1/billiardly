@@ -96,11 +96,11 @@ namespace PocketHex.Tests
         }
 
         [Test]
-        public void DraftRounds_EveryThreeRounds()
+        public void DraftRounds_EveryTwoRounds()
         {
             var cards = ThreePlayers();
             var draft = Enumerable.Range(1, 10).Where(cards.IsDraftRound).ToArray();
-            CollectionAssert.AreEqual(new[] { 1, 4, 7, 10 }, draft);
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 7, 9 }, draft);
         }
 
         [Test]
@@ -364,17 +364,28 @@ namespace PocketHex.Tests
             Assert.AreEqual(FoulKind.CueBallPocketed, r.Foul);
             Assert.AreEqual(0, r.Penalty);
             Assert.IsTrue(r.RespotCueBall);
-            Assert.IsTrue(r.ExtraTurn);
+            Assert.IsFalse(r.ExtraTurn, "nothing potted: no penalty, but the turn passes");
             state.Apply(r);
             Assert.AreEqual(3, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current, "with Safety Net the turn doesn't pass");
-            Assert.AreEqual("Cue ball pocketed — Safety Net! Shoot again", r.Describe());
+            Assert.AreNotEqual(roster.Players[0], state.Current, "the turn passed");
+            Assert.AreEqual("Cue ball pocketed — Safety Net: no penalty, next player", r.Describe());
 
-            // potted a ball and the cue ball together — the ball counts
+            // potted a ball and the cue ball together — the ball counts and the shooter goes on
             var r2 = MatchRules.EvaluateShot(Rules, A, new[] { 7 }, true, 14, mods);
-            state.Apply(r2);
-            Assert.AreEqual(4, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current);
+            Assert.IsTrue(r2.ExtraTurn);
+            Assert.AreEqual(1, r2.PointsGained);
+
+            // touched a ball, nothing potted, the cue ball dropped — no penalty, no point, the shooter goes on
+            var r3 = MatchRules.EvaluateShot(Rules, A, new int[0], true, 15, mods, touchedBall: true);
+            Assert.IsTrue(r3.ExtraTurn);
+            Assert.AreEqual(0, r3.PointsGained);
+            Assert.AreEqual(0, r3.Penalty);
+            Assert.AreEqual("Cue ball pocketed — Safety Net: no penalty, shoot again", r3.Describe());
+
+            // without Safety Net touching a ball changes nothing — still a foul
+            var r4 = MatchRules.EvaluateShot(Rules, A, new int[0], true, 15, null, touchedBall: true);
+            Assert.IsFalse(r4.ExtraTurn);
+            Assert.AreEqual(Rules.FoulPenalty, r4.Penalty);
         }
 
         [Test]

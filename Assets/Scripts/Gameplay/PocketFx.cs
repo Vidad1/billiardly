@@ -23,6 +23,7 @@ namespace PocketHex.Gameplay
         private readonly GameObject[] _walls = new GameObject[6];
         private GameObject _preview;
         private int _previewPocket = -1;
+        private bool _previewBlocked;
         private Material _brickMat, _previewMat, _beamMat;
 
         private Light[] _lights;
@@ -34,9 +35,12 @@ namespace PocketHex.Gameplay
         private float _magnetTime;
         private float _magnetFade; // 0..1 overall brightness
 
+        private PocketTrim _trim;
+
         public void Init(TablePhysics table)
         {
             _table = table;
+            _trim = PocketTrim.For(table);
             _brickMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX_Brick" };
             _brickMat.SetTexture("_BaseMap", BrickTexture());
             _brickMat.SetFloat("_Smoothness", 0.1f);
@@ -63,8 +67,9 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Show a semi-transparent wall at the pocket (−1 — hide): while the player chooses a pocket.</summary>
-        public void Preview(int pocket)
+        public void Preview(int pocket, bool blocked = false)
         {
+            _previewBlocked = blocked;
             if (pocket == _previewPocket) return;
             _previewPocket = pocket;
             if (_preview != null) Destroy(_preview);
@@ -83,8 +88,13 @@ namespace PocketHex.Gameplay
         {
             if (_preview == null) return;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
-            _previewMat.SetColor("_BaseColor", new Color(1f, 0.72f, 0.45f, Mathf.Lerp(0.6f, 0.95f, pulse)));
-            _previewGlowMat.SetColor("_BaseColor", new Color(1f, 0.55f, 0.15f, Mathf.Lerp(0.18f, 0.5f, pulse)));
+            // a ball is in the way: red — the wall can't go here
+            var body = _previewBlocked ? new Color(1f, 0.25f, 0.2f) : new Color(1f, 0.72f, 0.45f);
+            var glow = _previewBlocked ? new Color(1f, 0.1f, 0.08f) : new Color(1f, 0.55f, 0.15f);
+            body.a = Mathf.Lerp(0.6f, 0.95f, pulse);
+            glow.a = Mathf.Lerp(0.18f, 0.5f, pulse);
+            _previewMat.SetColor("_BaseColor", body);
+            _previewGlowMat.SetColor("_BaseColor", glow);
         }
 
         private GameObject CreateWall(int pocket, Material material, string name)
@@ -217,9 +227,16 @@ namespace PocketHex.Gameplay
 
         // ------------------------------------------------------------------ pocket size (Big / Tiny Pockets)
 
-        private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = 1f;
+        private float _pocketTarget = 1f, _pocketShown = 1f, _pocketApplied = -1f; // −1: the first frame always fits the model
 
-        // the table model's own parts: cushions (stretched along their length), pocket cups and caps (scaled)
+        /// <summary>The side pocket mouth the table model was built with (Art/Blender/PocketHex.blend): the model's
+        /// cushions are moved from there to wherever the settings and the cards put the jaws (the settings' side mouth is
+        /// now as narrow as a corner's).</summary>
+        public const float ModelSideMouth = 0.125f;
+
+        private TableSettings _modelSpec;
+
+        // the table model's own parts: cushions (stretched along their length) and pocket cups (scaled)
         private struct ModelPart
         {
             public Transform T;
@@ -235,21 +252,38 @@ namespace PocketHex.Gameplay
 
         public void SetPocketScale(float scale) => _pocketTarget = scale > 0f ? scale : 1f;
 
+        /// <summary>The pocket size at once, without the card's growing animation (the room and the menu show the game mode).</summary>
+        public void SetPocketScaleNow(float scale)
+        {
+            _pocketTarget = _pocketShown = scale > 0f ? scale : 1f;
+            _pocketApplied = -1f;
+        }
+
         /// <summary>
         /// Big / Tiny Pockets on the table model itself: the cushion ends smoothly grow into the mouths or pull back
-        /// (exactly like the cushion colliders, TableColliders.Cushions); with Big Pockets the cups and caps grow too.
+        /// (exactly like the cushion colliders, TableColliders.Cushions); with Big Pockets the cups grow too.
+        /// The wood, irons and leather around the pockets are rebuilt to match (PocketTrim).
         /// </summary>
         private void UpdatePocketSize()
         {
             float k = 1.4f * Time.deltaTime; // ~0.35 s for a whole card
             _pocketShown = Mathf.MoveTowards(_pocketShown, _pocketTarget, k * Mathf.Max(0.15f, Mathf.Abs(_pocketTarget - 1f)));
-            if (Mathf.Abs(_pocketShown - _pocketApplied) < 1e-4f) return;
+            if (Mathf.Abs(_pocketShown - _pocketApplied) < 1e-4f)
+            {
+                return;
+            }
             _pocketApplied = _pocketShown;
             if (_parts == null) FindModelParts();
             if (_parts.Length == 0) return;
 
             var spec = _table.Table;
-            var normal = TableColliders.Cushions(spec, 1f);
+            if (_modelSpec == null)
+            {
+                _modelSpec = Instantiate(spec);
+                _modelSpec.sidePocketMouth = ModelSideMouth;
+            }
+
+            var normal = TableColliders.Cushions(_modelSpec, 1f);
             var now = TableColliders.Cushions(spec, _pocketShown);
             float grow = Mathf.Max(1f, _pocketShown);
             foreach (var part in _parts)
@@ -276,6 +310,8 @@ namespace PocketHex.Gameplay
                 sc[part.LocalAxis] *= stretch;
                 part.T.localScale = sc;
             }
+
+            if (_trim != null) _trim.Rebuild(); // the wood cut and the irons follow the cushion ends
         }
 
         /// <summary>A collider cushion's ends along a world direction.</summary>
@@ -308,7 +344,7 @@ namespace PocketHex.Gameplay
                 string n = r.name;
                 var t = r.transform;
                 var b = r.bounds;
-                if (n.StartsWith("PocketCup") || n.StartsWith("PocketCap"))
+                if (n.StartsWith("PocketCup"))
                 {
                     list.Add(new ModelPart { T = t, Pos = t.position, Scale = t.localScale, Center = b.center, Axis = Vector3.zero });
                     continue;
@@ -389,6 +425,7 @@ namespace PocketHex.Gameplay
 
         private void OnDestroy()
         {
+            if (_modelSpec != null) Destroy(_modelSpec);
             if (!_fogSaved) return;
             RenderSettings.fog = _roomFog;
             RenderSettings.fogMode = _roomFogMode;
