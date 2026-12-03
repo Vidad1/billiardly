@@ -515,7 +515,8 @@ def bar(x_in, y0, y1):
     y = y0
     k = 0
     while y < y1:
-        box(x_in, x_in + 0.06, y + 0.004, min(y + 0.16, y1) - 0.004, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
+        # 3 mm seams between the boards (they were 8 mm: the dark body behind showed as wide stripes)
+        box(x_in, x_in + 0.06, y + 0.0015, min(y + 0.16, y1) - 0.0015, FZ + 0.08, FZ + h - 0.06, "Wood" if k % 2 else "Barrel", "BarPanel")
         y += 0.16
         k += 1
     box(x_in + 0.06, x_back, y0, y1, FZ + 0.08, FZ + h - 0.06, "WoodDark", "BarBody")

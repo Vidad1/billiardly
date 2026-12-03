@@ -33,8 +33,10 @@ MonoBehaviour:
   lanternRange: 9
   lanternShadow: 0.4
   lanternColor: {r: 1, g: 0.78, b: 0.48, a: 1}
-  pictureIntensity: 0.3
-  pictureRange: 6
+  windowLanternIntensity: 0.55
+  windowLanternRange: 14
+  pictureIntensity: 0.45
+  pictureRange: 10
   pictureAngle: 150
   fogStart: 6.8
   fogEnd: 32

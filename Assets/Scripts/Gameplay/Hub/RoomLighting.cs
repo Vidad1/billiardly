@@ -82,8 +82,10 @@ namespace PocketHex.Gameplay
             }
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
+            // the two on the window wall light it along its length (it looked dark): their own, longer reach; the light sits a little
+            // out from the glass so it spreads over the wall instead of grazing it
             foreach (float x in Lanterns)
-                Add(root, "LanternLight", LightType.Point, HubLayout.B(x, -HubLayout.HalfY + 0.2f, 1.21f), 2.2f, 0.45f, Lantern);
+                Add(root, "WindowLanternLight", LightType.Point, HubLayout.B(x, -HubLayout.HalfY + 0.35f, 1.21f), 12f, 0.5f, Lantern);
             Add(root, "LanternLight", LightType.Point, HubLayout.B(HubLayout.HalfX - 0.2f, SideLanternY, 1.21f), 2.2f, 0.45f, Lantern);
 
             // soft painting light: a narrow warm beam from above onto the canvas
@@ -283,6 +285,9 @@ namespace PocketHex.Gameplay
                         break;
                     case "PendantFill":
                         Set(l, s.pendantFillIntensity, s.pendantRange, s.pendantColor, 0f, Low);
+                        break;
+                    case "WindowLanternLight":
+                        Set(l, s.windowLanternIntensity, s.windowLanternRange, s.lanternColor, s.lanternShadow, Low);
                         break;
                     case "LanternLight":
                         Set(l, s.lanternIntensity, s.lanternRange, s.lanternColor, s.lanternShadow, Low);

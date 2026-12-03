@@ -123,7 +123,7 @@ namespace PocketHex.App
         /// <summary>
         /// May a room lamp cast shadows? High and Medium — all of them (Medium at a smaller atlas); Low — all but the small wall lanterns.
         /// </summary>
-        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows > 0 || lampName != "LanternLight";
+        public static bool AllowShadow(string lampName, bool centralPoolLamp) => Current.Shadows > 0 || (lampName != "LanternLight" && lampName != "WindowLanternLight");
 
         /// <summary>Raised after any change (the mirror and the lamps re-read the settings).</summary>
         public static event System.Action Changed;

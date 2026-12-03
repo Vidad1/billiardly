@@ -48,10 +48,13 @@ namespace PocketHex.Gameplay
         [Range(0.5f, 10f)] public float lanternRange = 2.2f;
         [Range(0f, 1f)] public float lanternShadow = 0.4f;
         public Color lanternColor = new Color(1f, 0.78f, 0.48f);
+        [Tooltip("The two lanterns on the window wall (by the ship's wheel, by the life buoy)")]
+        [Range(0f, 5f)] public float windowLanternIntensity = 0.55f;
+        [Range(0.5f, 20f)] public float windowLanternRange = 14f;
 
         [Header("Painting lamp")]
         [Range(0f, 5f)] public float pictureIntensity = 1.2f;
-        [Range(0.5f, 6f)] public float pictureRange = 2.4f;
+        [Range(0.5f, 15f)] public float pictureRange = 10f;
         [Range(20f, 170f)] public float pictureAngle = 95f;
 
         [Header("Fog")]
