@@ -20,6 +20,7 @@ namespace PocketHex.Gameplay
         private static readonly Color Lantern = new Color(1f, 0.78f, 0.48f);
 
         private const float PendantAngle = 140f;
+        private const float BulbAboveRim = 0.07f;                                // the bulb's middle above the shade's rim
         private const float PoolLampZ = 1.15f;                                   // bottom of the shades (Blender z)
         private static readonly Vector3[] Pendants =
         {
@@ -48,14 +49,20 @@ namespace PocketHex.Gameplay
                 l.shadowStrength = 0.75f;
             }
 
-            // pendants: a spotlight down from just under the bulb — the shade is opaque, so no light goes up to the ceiling,
-            // and the cone ends where the shade's rim cuts it off (from the bulb to the rim ≈ 70° off the vertical)
+            // pendants: a wide spotlight down from the bulb's middle (build_room.py shade(): the bulb is 7 cm above the rim) —
+            // the shade is opaque, so no light goes up to the ceiling, and the cone ends where the shade's rim cuts it off
+            // (from the bulb to the rim ≈ 70° off the vertical); plus a weak narrow beam straight down, like a torch's
             foreach (var p in Pendants)
             {
-                var l = Add(root, "PendantLight", LightType.Spot, HubLayout.B(p.x, p.y, p.z + 0.02f), 4.5f, 2.2f, Warm);
+                var at = HubLayout.B(p.x, p.y, p.z + BulbAboveRim);
+                var l = Add(root, "PendantLight", LightType.Spot, at, 4.5f, 2.2f, Warm);
                 l.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 l.spotAngle = PendantAngle;
                 l.innerSpotAngle = 80f;
+                var beam = Add(root, "PendantBeam", LightType.Spot, at, 3.5f, 2.4f, Warm);
+                beam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                beam.spotAngle = 40f;
+                beam.innerSpotAngle = 12f;
             }
 
             // lanterns — dim (windows are nearby, their light is visible on the wall anyway)
@@ -174,6 +181,11 @@ namespace PocketHex.Gameplay
                         break;
                     case "PendantLight":
                         Set(l, s.pendantIntensity, s.pendantRange, s.pendantColor, s.pendantShadow, Medium);
+                        break;
+                    case "PendantBeam":
+                        Set(l, s.pendantBeamIntensity, s.pendantRange, s.pendantColor, 0f, Low); // no shadows: the wide one casts them
+                        l.spotAngle = s.pendantBeamAngle;
+                        l.innerSpotAngle = Mathf.Min(l.innerSpotAngle, s.pendantBeamAngle);
                         break;
                     case "LanternLight":
                         Set(l, s.lanternIntensity, s.lanternRange, s.lanternColor, s.lanternShadow, Low);

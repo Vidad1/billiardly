@@ -29,10 +29,13 @@ namespace PocketHex.Gameplay
         public Color poolColor = new Color(1f, 0.86f, 0.64f);
 
         [Header("Pendant lamps (dining table, bar, roulette)")]
-        [Range(0f, 10f)] public float pendantIntensity = 2.8f;
+        [Range(0f, 10f)] public float pendantIntensity = 2f;
         [Range(0.5f, 10f)] public float pendantRange = 4.5f;
         [Range(0f, 1f)] public float pendantShadow = 0.6f;
         public Color pendantColor = new Color(1f, 0.86f, 0.64f);
+        [Tooltip("A weak narrow beam straight down from each pendant (like a torch)")]
+        [Range(0f, 5f)] public float pendantBeamIntensity = 2.4f;
+        [Range(10f, 90f)] public float pendantBeamAngle = 40f;
 
         [Header("Wall lanterns")]
         [Range(0f, 5f)] public float lanternIntensity = 0.45f;

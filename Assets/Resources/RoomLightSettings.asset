@@ -20,10 +20,12 @@ MonoBehaviour:
   poolInnerAngle: 70
   poolShadow: 0.7
   poolColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  pendantIntensity: 1.4
+  pendantIntensity: 2
   pendantRange: 4.5
   pendantShadow: 0.6
   pendantColor: {r: 1, g: 0.86, b: 0.64, a: 1}
+  pendantBeamIntensity: 2.4
+  pendantBeamAngle: 40
   lanternIntensity: 0.4
   lanternRange: 2.2
   lanternShadow: 0.4

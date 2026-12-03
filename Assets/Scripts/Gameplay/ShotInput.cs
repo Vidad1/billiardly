@@ -452,7 +452,11 @@ namespace PocketHex.Gameplay
             int dir = (Controls.Held(Control.WalkRight) ? 1 : 0) - (Controls.Held(Control.WalkLeft) ? 1 : 0);
             if (dir == 0) return;
             float speed = SlideMetersPerSecond / SeatSpacing * (Controls.Held(Control.PreciseAim) ? 0.3f : 1f);
-            _viewSeat = Mathf.Repeat(_viewSeat + dir * speed * Time.unscaledDeltaTime, SeatCount);
+            float next = Mathf.Repeat(_viewSeat + dir * speed * Time.unscaledDeltaTime, SeatCount);
+            // Bad Angle holds the shooter on their side until the turn passes, also while their balls roll
+            if (_allowedSide >= 0 && _player == _viewer
+                && !SeatLayout.OnSide(_table.Table, Margin, SeatLayout.Evaluate(_table.Table, SeatCount, Margin, next).Position, _allowedSide)) return;
+            _viewSeat = next;
         }
 
         /// <summary>Distance between neighbouring spots along the perimeter, m.</summary>
