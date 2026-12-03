@@ -14,21 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: PocketHex::PocketHex.Gameplay.RoomLightSettings
   sunIntensity: 0.22
   ambient: 0.6
-  poolIntensity: 2.9
-  poolRange: 5.5
+  poolIntensity: 2.5
+  poolRange: 7.5
   poolAngle: 125
   poolInnerAngle: 70
   poolShadow: 0.7
   poolColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  pendantIntensity: 2
-  pendantRange: 7
+  pendantIntensity: 1.7
+  pendantRange: 9
   pendantShadow: 0.6
   pendantColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  pendantBeamIntensity: 2.4
+  pendantBeamIntensity: 2
   pendantBeamAngle: 60
-  pendantConeStrength: 0.075
-  lanternIntensity: 0.6
-  lanternRange: 4.5
+  pendantConeStrength: 0.2
+  lanternIntensity: 0.5
+  lanternRange: 6
   lanternShadow: 0.4
   lanternColor: {r: 1, g: 0.78, b: 0.48, a: 1}
   pictureIntensity: 0.3

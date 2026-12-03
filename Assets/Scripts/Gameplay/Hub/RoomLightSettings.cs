@@ -19,7 +19,7 @@ namespace PocketHex.Gameplay
         [Header("Lamp above the pool table (3 spotlights)")]
         [Range(0f, 10f)] public float poolIntensity = 4.2f;
         [Tooltip("How far the light reaches, m")]
-        [Range(0.5f, 8f)] public float poolRange = 3.4f;
+        [Range(0.5f, 12f)] public float poolRange = 3.4f;
         [Tooltip("Beam width, degrees")]
         [Range(30f, 170f)] public float poolAngle = 125f;
         [Tooltip("Bright center of the beam, degrees (not more than the width)")]
@@ -30,18 +30,18 @@ namespace PocketHex.Gameplay
 
         [Header("Pendant lamps (dining table, bar, roulette)")]
         [Range(0f, 10f)] public float pendantIntensity = 2f;
-        [Range(0.5f, 10f)] public float pendantRange = 4.5f;
+        [Range(0.5f, 12f)] public float pendantRange = 4.5f;
         [Range(0f, 1f)] public float pendantShadow = 0.6f;
         public Color pendantColor = new Color(1f, 0.86f, 0.64f);
         [Tooltip("A weak narrow beam straight down from each pendant (like a torch)")]
         [Range(0f, 5f)] public float pendantBeamIntensity = 2.4f;
         [Range(10f, 120f)] public float pendantBeamAngle = 60f;
         [Tooltip("How visible the beam under a pendant is (a soft cone of light in the air; 0 — none)")]
-        [Range(0f, 0.3f)] public float pendantConeStrength = 0.075f;
+        [Range(0f, 0.5f)] public float pendantConeStrength = 0.2f;
 
         [Header("Wall lanterns")]
         [Range(0f, 5f)] public float lanternIntensity = 0.45f;
-        [Range(0.5f, 6f)] public float lanternRange = 2.2f;
+        [Range(0.5f, 10f)] public float lanternRange = 2.2f;
         [Range(0f, 1f)] public float lanternShadow = 0.4f;
         public Color lanternColor = new Color(1f, 0.78f, 0.48f);
 
