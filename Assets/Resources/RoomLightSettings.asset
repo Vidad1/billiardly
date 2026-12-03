@@ -28,7 +28,7 @@ MonoBehaviour:
   pendantBeamAngle: 60
   pendantConeStrength: 0.2
   pendantFillIntensity: 0.6
-  poolConeStrength: 0.22
+  poolConeStrength: 0.11
   lanternIntensity: 0.3
   lanternRange: 9
   lanternShadow: 0.4

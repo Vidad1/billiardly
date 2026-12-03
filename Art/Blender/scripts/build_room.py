@@ -665,8 +665,9 @@ def corner_posts():
             box(xa, xb, ya, yb, FZ - 0.1, TOP, "WallTrim", "CornerPost")
 
 
-# lanterns: two at the corners on the window wall and one on the side wall left of the bar (looking at the bar)
-BACK_LANTERNS = (-3.25, 3.25)
+# lanterns: two on the window wall (by the ship's wheel; between the life buoy and a window) and one on the side wall left of the bar
+LIFE_RING_X = -0.2                     # the life buoy, a little left of the middle: the lantern hangs between it and the right window
+BACK_LANTERNS = (-3.25, 0.67)          # by the ship's wheel; midway between the buoy (edge 0.11) and the window's frame (1.22)
 SIDE_LANTERN_Y = 0.35
 
 
@@ -1060,7 +1061,7 @@ box(-1.9, 1.9, -1.25, 1.25, FZ + 0.016, FZ + 0.018, "Beer", "RugPattern")
 box(-1.82, 1.82, -1.17, 1.17, FZ + 0.018, FZ + 0.02, "Rug", "Rug")
 
 # back wall: windows, life buoy, ship's wheel, lamps, cue rack
-life_ring(0.0, FZ + 1.75, -FY + 0.085)
+life_ring(LIFE_RING_X, FZ + 1.75, -FY + 0.085)
 ship_wheel(-4.05, -FY + 0.02, FZ + 1.6)
 cue_rack(3.95, -FY + 0.0)
 for lx in BACK_LANTERNS:

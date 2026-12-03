@@ -33,7 +33,7 @@ namespace PocketHex.Gameplay
             new Vector3(HubLayout.HalfX - 1.25f, HubLayout.BarY0 + BarLampIn, 1.35f), new Vector3(HubLayout.HalfX - 1.25f, HubLayout.BarY1 - BarLampIn, 1.35f),
             new Vector3(HubLayout.RouletteX, HubLayout.RouletteY, 1.35f),
         };
-        private static readonly float[] Lanterns = { -3.25f, 3.25f };  // x of the lanterns at the corners on the window wall (BACK_LANTERNS)
+        private static readonly float[] Lanterns = { -3.25f, 0.67f };  // x of the lanterns on the window wall (BACK_LANTERNS)
         private const float SideLanternY = 0.35f;                      // lantern on the wall left of the bar (SIDE_LANTERN_Y)
         private static readonly Vector3 PictureLamp = new Vector3(-HubLayout.HalfX + 0.22f, 0f, 1.65f);  // lamp above the painting
         private static readonly Vector3 PictureCenter = new Vector3(-HubLayout.HalfX, 0f, 0.87f);        // center of the painting

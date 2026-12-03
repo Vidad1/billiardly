@@ -41,7 +41,7 @@ namespace PocketHex.Gameplay
         [Tooltip("Light the pendants throw round the room (off the table, the floor and the walls; no shadows)")]
         [Range(0f, 3f)] public float pendantFillIntensity = 0.6f;
         [Tooltip("How visible the beams under the pool table lamps are (they fade out while a match is played)")]
-        [Range(0f, 0.5f)] public float poolConeStrength = 0.22f;
+        [Range(0f, 0.5f)] public float poolConeStrength = 0.11f;
 
         [Header("Wall lanterns")]
         [Range(0f, 5f)] public float lanternIntensity = 0.45f;

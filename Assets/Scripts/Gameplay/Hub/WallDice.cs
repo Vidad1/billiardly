@@ -25,6 +25,8 @@ namespace PocketHex.Gameplay
         private const float SwingDrag = 0.15f, DragGrowth = 0.35f;        // linear damping of the swing, and its growth per second
         private const float TouchGap = 0.003f;                            // m between the two dice at rest (they look touching)
         private const float WallGap = 0.01f;                              // m between a die at rest and the wall
+        private const float FreeSwing = 2.5f;                             // s after a push with only the light drag
+        private const float PushSpeed = 4.6f;                             // m/s of a full push (± 0.8): a wide swing
 
         // the dice's own rotation in the model (build_room.py wall_dice: Rotation(Y) @ Rotation(Z), degrees)
         private static readonly Vector2[] BlenderYZ = { new Vector2(18f, -14f), new Vector2(-24f, 12f) };
@@ -225,15 +227,21 @@ namespace PocketHex.Gameplay
             var (angleDeg, strength, seed) = Unpack(packed);
             var rng = new System.Random(seed);
             float R() => (float)rng.NextDouble() * 2f - 1f;
+            float sideways = (seed & 1) == 0 ? 1f : -1f;
             foreach (var d in _dice)
             {
                 // each die gets its own share of the push: the direction turned a little (and a little up), its own speed,
                 // hit off its middle (up/down, left/right) so it spins
+                // a push straight at the wall only knocked them against it: most of it turns along the wall (to one side,
+                // from the seed — both dice the same way), so they swing out wide
                 float a = (angleDeg + R() * 25f) * Mathf.Deg2Rad;
-                var dir = (_along * Mathf.Cos(a) + _out * Mathf.Sin(a) + Vector3.up * (0.15f + 0.15f * R())).normalized;
-                float speed = strength * (2.3f + 0.7f * R()); // m/s right after the push
+                float along = Mathf.Cos(a), across = Mathf.Sin(a);
+                if (across < 0f) across *= 0.35f;
+                along += sideways * (1f - Mathf.Abs(along)) * 0.9f;
+                var dir = (_along * along + _out * across + Vector3.up * (0.2f + 0.15f * R())).normalized;
+                float speed = strength * (PushSpeed + 0.8f * R()); // m/s right after the push
                 var side = Vector3.Cross(Vector3.up, dir).normalized;
-                var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.07f) + Vector3.up * (R() * 0.07f);
+                var at = d.Body.worldCenterOfMass - dir * (Size * 0.5f) + side * (R() * 0.035f) + Vector3.up * (R() * 0.035f);
                 d.Body.WakeUp();
                 d.Pushed = Time.time;
                 d.Body.AddForceAtPosition(dir * (speed * Mass), at, ForceMode.Impulse);
@@ -255,9 +263,9 @@ namespace PocketHex.Gameplay
                 float w = rb.angularVelocity.magnitude;
                 // a swing on the cord is mostly the die's middle moving (the joint turns that back into a turn of the die), so the
                 // air's drag is on both: a light drag right after a push, growing until every swing dies out
-                float age = Mathf.Max(0f, Time.time - d.Pushed - 1.5f);
+                float age = Mathf.Max(0f, Time.time - d.Pushed - FreeSwing); // a free swing first, then the drag grows
                 float damping = Mathf.Min(SwingDamping + DampingGrowth * age, 6f);
-                bool settling = w < SettleSpeed;
+                bool settling = w < SettleSpeed && Time.time - d.Pushed > FreeSwing; // not at the turn of a swing right after a push
                 rb.angularDamping = settling ? Mathf.Max(SettleDamping, damping) : damping;
                 rb.linearDamping = settling ? Mathf.Max(SettleDamping, damping) : SwingDrag + DragGrowth * age;
                 d.Still = w < StillSpeed && rb.linearVelocity.sqrMagnitude < 1e-4f ? d.Still + Time.fixedDeltaTime : 0f;
