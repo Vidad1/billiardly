@@ -2,6 +2,7 @@
     "name": "PocketHex.Tests.EditMode",
     "rootNamespace": "PocketHex.Tests",
     "references": [
+        "PocketHex.Core",
         "PocketHex",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

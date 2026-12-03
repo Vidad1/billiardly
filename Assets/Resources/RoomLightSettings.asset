@@ -12,25 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8393c267b014e678fb9dc26e4fef9c, type: 3}
   m_Name: RoomLightSettings
   m_EditorClassIdentifier: PocketHex::PocketHex.Gameplay.RoomLightSettings
-  sunIntensity: 0.62
-  ambient: 0.62
-  poolIntensity: 3.1
+  sunIntensity: 0.33
+  ambient: 0.8
+  poolIntensity: 2.9
   poolRange: 3.4
   poolAngle: 125
   poolInnerAngle: 70
   poolShadow: 0.7
   poolColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  pendantIntensity: 2.8
+  pendantIntensity: 1.4
   pendantRange: 4.5
   pendantShadow: 0.6
   pendantColor: {r: 1, g: 0.86, b: 0.64, a: 1}
-  lanternIntensity: 0.45
+  lanternIntensity: 0.4
   lanternRange: 2.2
   lanternShadow: 0.4
   lanternColor: {r: 1, g: 0.78, b: 0.48, a: 1}
-  pictureIntensity: 1.2
-  pictureRange: 2.4
-  pictureAngle: 95
-  fogStart: 5.5
-  fogEnd: 40
+  pictureIntensity: 0.3
+  pictureRange: 6
+  pictureAngle: 150
+  fogStart: 6.8
+  fogEnd: 32
   fogColor: {r: 0.84, g: 0.76, b: 0.66, a: 1}

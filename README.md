@@ -29,7 +29,7 @@ Everything the game needs is in the repository (models, textures, sounds, music,
 from `Packages/manifest.json`. Online play uses Unity Gaming Services (Authentication, Relay, Multiplayer Services);
 the project is linked to a Unity Cloud project, so the builds work for everyone without any setup.
 
-Tests: *Window → General → Test Runner → EditMode → Run All* (144 tests: rules, cards, physics, economy, network guards).
+Tests: *Window → General → Test Runner → EditMode → Run All* (147 tests: rules, cards, physics, economy, network guards).
 
 ## Rules in short
 
@@ -67,9 +67,10 @@ Tests: *Window → General → Test Runner → EditMode → Run All* (144 tests:
 ```
 Assets/
   Scenes/              MainMenu, Game (the room and the table are in one scene)
-  Scripts/             all game code — assembly PocketHex (namespace PocketHex.*)
-    Core/              plain C# game logic, no Unity dependencies where possible: rules, match state, cards,
-                       commands, roster, economy, roulette, cosmetics catalog
+  Scripts/             all game code — assemblies PocketHex.Core and PocketHex (namespace PocketHex.*)
+    Core/              plain C# game logic in its own assembly (PocketHex.Core): rules, match state, cards,
+                       commands, roster, economy, roulette, cosmetics catalog. It references nothing of the game
+                       (the compiler enforces it); from Unity it uses only Inspector attributes
     Table/             table geometry: TableSettings, seat layout around the table, cushion and pocket shapes
     Physics/           Ball (cloth friction on top of PhysX), TablePhysics (stepping, exact ball-to-ball collisions, pockets, shot events),
                        ShotSimulator (a sandbox copy of the table for the hard bot)
