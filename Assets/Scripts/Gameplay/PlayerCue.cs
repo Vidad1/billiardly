@@ -21,10 +21,10 @@ namespace PocketHex.Gameplay
     /// </summary>
     public sealed class PlayerCue : MonoBehaviour, IPlayerAvatar
     {
-        [Tooltip("Части модели, которые красятся в цвет игрока")]
+        [Tooltip("Model parts painted in the player color")]
         [SerializeField] private Renderer[] accentRenderers;
 
-        [Tooltip("Наклон кия по умолчанию: задняя часть приподнята (градусы)")]
+        [Tooltip("Default cue tilt: the butt is raised (degrees)")]
         [SerializeField] private float elevation = 5f;
 
         [SerializeField] private Transform model;

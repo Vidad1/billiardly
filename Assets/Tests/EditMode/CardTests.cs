@@ -18,8 +18,8 @@ namespace PocketHex.Tests
         [Test]
         public void Catalog_BuffsAndDebuffs_EnglishText()
         {
-            Assert.AreEqual(5, CardCatalog.All.Count(c => c.Kind == CardKind.Buff));
-            Assert.AreEqual(6, CardCatalog.All.Count(c => c.Kind == CardKind.Debuff));
+            Assert.AreEqual(10, CardCatalog.All.Count(c => c.Kind == CardKind.Buff));
+            Assert.AreEqual(10, CardCatalog.All.Count(c => c.Kind == CardKind.Debuff));
             Assert.AreEqual(CardCatalog.All.Count, CardCatalog.All.Select(c => c.Id).Distinct().Count());
             foreach (var c in CardCatalog.All)
             {

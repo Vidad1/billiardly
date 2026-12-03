@@ -23,13 +23,38 @@ namespace PocketHex.Core
         public int MaxPlayers => _maxPlayers;
         public bool IsFull => _players.Count >= _maxPlayers;
 
+        /// <summary>Team names («Bob's team» — after whoever joined that side first).</summary>
+        public readonly string[] TeamNames = { "Team 1", "Team 2" };
+
+        /// <summary>Team mode: exactly 4 players, 2 in each team.</summary>
+        public bool TeamMode
+        {
+            get
+            {
+                if (_players.Count != 4) return false;
+                int a = 0, b = 0;
+                foreach (var p in _players)
+                    if (p.Team == 0) a++;
+                    else if (p.Team == 1) b++;
+                return a == 2 && b == 2;
+            }
+        }
+
+        /// <summary>Back to everyone for themselves.</summary>
+        public void ClearTeams()
+        {
+            foreach (var p in _players) p.Team = -1;
+            TeamNames[0] = "Team 1";
+            TeamNames[1] = "Team 2";
+        }
+
         public event Action<PlayerInfo> PlayerAdded;
         public event Action<PlayerInfo> PlayerRemoved;
 
         /// <summary>Adds a player with the first free id.</summary>
         public PlayerInfo Add(string displayName, bool isBot = false)
         {
-            if (IsFull) throw new InvalidOperationException("Все места заняты");
+            if (IsFull) throw new InvalidOperationException("All seats are taken");
             var player = new PlayerInfo(NextFreeId(), displayName, isBot);
             _players.Add(player);
             _players.Sort((a, b) => a.Id.Value.CompareTo(b.Id.Value));
@@ -40,8 +65,8 @@ namespace PocketHex.Core
         /// <summary>Adds a player with the given id (online — the room slot number).</summary>
         public PlayerInfo AddAt(PlayerId id, string displayName, bool isBot = false)
         {
-            if (IsFull) throw new InvalidOperationException("Все места заняты");
-            if (!id.IsValid || id.Value >= AbsoluteMaxPlayers || Find(id) != null) throw new ArgumentException($"Место {id} занято или неверно");
+            if (IsFull) throw new InvalidOperationException("All seats are taken");
+            if (!id.IsValid || id.Value >= AbsoluteMaxPlayers || Find(id) != null) throw new ArgumentException($"Slot {id} is taken or invalid");
             var player = new PlayerInfo(id, displayName, isBot);
             _players.Add(player);
             _players.Sort((a, b) => a.Id.Value.CompareTo(b.Id.Value));
@@ -69,7 +94,7 @@ namespace PocketHex.Core
         {
             for (int i = 0; i < _maxPlayers; i++)
                 if (Find(new PlayerId(i)) == null) return new PlayerId(i);
-            throw new InvalidOperationException("Нет свободного идентификатора");
+            throw new InvalidOperationException("No free id");
         }
     }
 }

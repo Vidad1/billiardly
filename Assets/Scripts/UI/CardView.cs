@@ -60,8 +60,8 @@ namespace PocketHex.UI
             // description on a light plate + duration
             var paper = new Rect(rect.x + 7 * s, rect.y + 104 * s, rect.width - 14 * s, rect.height - 111 * s);
             Gui.Round(paper, dim ? new Color(0.85f, 0.85f, 0.85f) : Paper, 8 * s);
-            Gui.Paragraph(new Rect(paper.x + 3 * s, paper.y + 2 * s, paper.width - 6 * s, paper.height - 16 * s), card.Description,
-                Mathf.RoundToInt(10 * s), new Color(0.22f, 0.2f, 0.25f), TextAnchor.MiddleCenter);
+            Gui.ParagraphFit(new Rect(paper.x + 3 * s, paper.y + 2 * s, paper.width - 6 * s, paper.height - 16 * s), card.Description,
+                Mathf.RoundToInt(10 * s), Mathf.Max(6, Mathf.RoundToInt(7 * s)), new Color(0.22f, 0.2f, 0.25f)); // a long description shrinks to fit
             Gui.Text(new Rect(paper.x, paper.yMax - 15 * s, paper.width, 13 * s), card.DurationText, Mathf.RoundToInt(9 * s),
                 DarkColor(card.Kind), TextAnchor.MiddleCenter);
 

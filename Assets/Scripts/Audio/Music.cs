@@ -24,9 +24,10 @@ namespace PocketHex.Audio
 
         public static Place Where { get; set; } = Place.Menu;
 
-        /// <summary>Pause (Esc in the room): the track freezes and continues from the same spot after the pause.</summary>
+        /// <summary>Pause (Esc in the room): the music keeps playing, only quieter (the settings window does the same).</summary>
         public static bool Paused { get; set; }
-        private bool _wasPaused;
+        private float _duck = 1f;
+        private const float DuckVolume = 0.3f; // how loud the music is in the pause / settings
 
         /// <summary>MENU MUSIC slider (0..1): music in the main menu.</summary>
         public static float MenuVolume
@@ -105,13 +106,9 @@ namespace PocketHex.Audio
             var lib = MusicLibrary.Current;
             if (lib == null || _track < 0 || _track >= lib.tracks.Count) return;
             var t = lib.tracks[_track];
-            if (Paused != _wasPaused)
-            {
-                _wasPaused = Paused;
-                if (Paused) _source.Pause();
-                else _source.UnPause();
-            }
-            if (Paused) return;
+            // pause and the settings window: the music doesn't stop, it gets quieter (smoothly)
+            bool duck = Paused || PocketHex.App.SettingsPanel.IsOpen;
+            _duck = Mathf.MoveTowards(_duck, duck ? DuckVolume : 1f, Time.unscaledDeltaTime * 2.5f);
 
             float fadeTime = Mathf.Max(0.01f, lib.fade);
 
@@ -124,7 +121,7 @@ namespace PocketHex.Audio
 
             _fade = Mathf.MoveTowards(_fade, _switching ? 0f : 1f, Time.unscaledDeltaTime / fadeTime);
             _place = Mathf.MoveTowards(_place, PlaceVolume, Time.unscaledDeltaTime * 0.8f); // ~1 s transition
-            _source.volume = _place * t.volume * lib.mix * _fade;
+            _source.volume = _place * t.volume * lib.mix * _fade * _duck;
         }
     }
 }

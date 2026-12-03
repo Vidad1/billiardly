@@ -46,6 +46,8 @@ namespace PocketHex.Gameplay
         private int _settingsClosedFrame = -10;
         private readonly Dictionary<PlayerId, float> _startSeats = new Dictionary<PlayerId, float>();
         private float _readyTime;
+        private bool _teamMode;          // offline: team mode is on (online it's in the lobby)
+        private bool _lastLobbyTeamMode; // online: to notice the host switching it
         private string _toast;
         private float _toastUntil;
         private Color _toastColor = Color.white;
@@ -131,6 +133,7 @@ namespace PocketHex.Gameplay
                 k++;
             }
 
+            if (!Online) _game.Roster.ClearTeams(); // back in the room — everyone for themselves until the host presses Z
             BuildInteractables(cuePrefab);
             // grid for the bots: the room with furniture and the table rails (bots walk around barrels, chairs, the counter…)
             HubNav.Build(new Vector2(-6f, -4.6f), new Vector2(6f, 4.6f), HubLayout.FloorY);
@@ -140,6 +143,7 @@ namespace PocketHex.Gameplay
             if (Online)
             {
                 _net.SetReady(false, -1f); // back in the room after a match — not ready again
+                _lastLobbyTeamMode = _net.Lobby.teamMode;
                 _net.LobbyChanged += SyncRemotes;
                 _net.ActReceived += OnRemoteAct;
                 if (_game.Net != null) _game.Net.MatchStarting += OnOnlineMatchStart;
@@ -299,9 +303,14 @@ namespace PocketHex.Gameplay
             };
             _spawned.Add(_panel.gameObject);
 
+            // the room has no reflection probe, so metal reflects the bluish default sky: at grazing angles the brass mirror frame
+            // got a white rim (most visible on Low). Indoors the sky reflection is kept faint.
+            RenderSettings.reflectionIntensity = 0.3f;
+
             // mirror: a real reflection of the room and of the player
             var mirrorFx = new GameObject("Mirror").AddComponent<MirrorReflection>();
-            mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.035f, HubLayout.MirrorFacing, 0.335f, 1 << 31);
+            mirrorFx.Init(_cam, HubLayout.Mirror + HubLayout.MirrorFacing * 0.025f, // 3 mm above the glass, deep inside the frame (its edge was flickering on Low)
+                 HubLayout.MirrorFacing, 0.335f, 1 << 31);
             _spawned.Add(mirrorFx.gameObject);
 
             // dining table: sit down, eat a crab, drink beer
@@ -371,6 +380,17 @@ namespace PocketHex.Gameplay
         private void OnReady()
         {
             if (_ready) return;
+            int team = -1;
+            if (TeamModeOn)
+            {
+                // team mode: the side is picked by standing at a short end of the table
+                if (!AtShortEnd(out team))
+                {
+                    Toast("Team mode: walk to a short end of the table to pick a team", new Color(1f, 0.85f, 0.35f), 3f);
+                    return;
+                }
+            }
+
             if (_mySeat >= 0) StandUp();
             _ready = true;
             _readyTime = Time.time;
@@ -383,9 +403,12 @@ namespace PocketHex.Gameplay
                 var others = _net.Lobby.members.Where(m => m.clientId != _net.LocalClientId && m.ready && m.startSeat >= 0f).Select(m => m.startSeat).ToList();
                 float seat = SeatNear(_fp.transform.position, others);
                 if (_game.LocalPlayer != null) _startSeats[_game.LocalPlayer.Id] = seat;
-                _net.SetReady(true, seat);
+                _net.SetReady(true, seat, team);
+                if (team >= 0) Toast($"You joined {_net.Lobby.TeamName(team)}!", new Color(0.5f, 1f, 0.5f), 3f);
                 return;
             }
+
+            if (team >= 0) AssignOfflineTeams(team);
 
             // the player starts the match from the spot where Ready was pressed; bots go to the free table spot nearest to them
             var taken = new List<float>();
@@ -401,12 +424,107 @@ namespace PocketHex.Gameplay
 
             foreach (var b in _bots)
             {
-                float seat = SeatNear(b.avatar.transform.position, taken);
+                // team mode: the bots go to their team's end of the table
+                var from = b.player.Team >= 0 ? TeamEnd(b.player.Team) : b.avatar.transform.position;
+                float seat = SeatNear(from, taken);
                 taken.Add(seat);
                 _startSeats[b.player.Id] = seat;
                 var (feet, look) = SeatSpot(seat);
                 b.walker.GoToTable(feet, look);
             }
+        }
+
+        // ------------------------------------------------------------------ team mode
+
+        /// <summary>Team mode is on (offline — Z by the player; online — the host's Z, kept in the lobby).</summary>
+        private bool TeamModeOn => Online ? _net.Lobby.teamMode : _teamMode;
+
+        private bool IsHost => !Online || _net.IsHost;
+
+        /// <summary>Closer than a meter to the table rails (where Z works and the hint shows).</summary>
+        private bool CloseToTable()
+        {
+            var p = _fp.transform.position;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x) - _tableHalf.x), dz = Mathf.Max(0f, Mathf.Abs(p.z) - _tableHalf.y);
+            return dx * dx + dz * dz < 1f;
+        }
+
+        /// <summary>Is the player at a short end of the table (beyond the table's length)? team — 0 at the −X end, 1 at the +X end.</summary>
+        private bool AtShortEnd(out int team)
+        {
+            var p = _fp.transform.position;
+            team = p.x < 0f ? 0 : 1;
+            return Mathf.Abs(p.x) > _tableHalf.x - 0.05f && Mathf.Abs(p.x) - _tableHalf.x >= Mathf.Abs(p.z) - _tableHalf.y;
+        }
+
+        /// <summary>A point by the team's short end of the table (where its players start).</summary>
+        private Vector3 TeamEnd(int team) => new Vector3((team == 0 ? -1f : 1f) * (_tableHalf.x + 0.6f), HubLayout.FloorY, 0f);
+
+        private string TeamLabel(int team) => Online ? _net.Lobby.TeamName(team) : _game.Roster.TeamNames[team];
+
+        /// <summary>Offline team mode: the player's side, one bot joins them, the other two make the other team.</summary>
+        private void AssignOfflineTeams(int team)
+        {
+            var roster = _game.Roster;
+            var me = _game.LocalPlayer;
+            if (me == null || roster.Count != 4) return;
+            me.Team = team;
+            roster.TeamNames[team] = $"{me.DisplayName}'s team";
+            var bots = _bots.Select(b => b.player).ToList();
+            for (int i = 0; i < bots.Count; i++) bots[i].Team = i == 0 ? team : 1 - team;
+            var other = bots.FirstOrDefault(b => b.Team == 1 - team);
+            roster.TeamNames[1 - team] = other != null ? $"{other.DisplayName}'s team" : $"Team {2 - team}";
+            Toast($"You joined {roster.TeamNames[team]}! {bots[0].DisplayName} plays with you.", new Color(0.5f, 1f, 0.5f), 4f);
+        }
+
+        /// <summary>The host presses Z by the table: team mode on / off (needs exactly 4 players).</summary>
+        private void ToggleTeamMode()
+        {
+            if (!IsHost || _ready) return;
+            if (Online)
+            {
+                bool on = !_net.Lobby.teamMode;
+                _net.SetTeamMode(on);
+                Toast(on ? "Team mode! Pick a side: E at a short end of the table" : "Everyone plays for themselves", new Color(1f, 0.85f, 0.35f), 3f);
+                return;
+            }
+
+            if (!_teamMode && _game.Roster.Count != 4)
+            {
+                Toast("Team mode needs 4 players: you and 3 bots", new Color(1f, 0.5f, 0.4f), 3f);
+                return;
+            }
+
+            _teamMode = !_teamMode;
+            if (!_teamMode) _game.Roster.ClearTeams();
+            Sfx.Play(SoundId.UiClick);
+            Toast(_teamMode ? "Team mode! Pick a side: E at a short end of the table" : "Everyone plays for themselves", new Color(1f, 0.85f, 0.35f), 3f);
+        }
+
+        /// <summary>Ready is taken back (the player walked away from the table): E at the table makes them ready again.</summary>
+        private void CancelReady()
+        {
+            _ready = false;
+            if (_game.LocalPlayer != null) _startSeats.Remove(_game.LocalPlayer.Id);
+            if (Online) _net.SetReady(false, -1f);
+            Sfx.Play(SoundId.UiClick);
+            Toast("Not ready — you walked away from the table", new Color(1f, 0.75f, 0.4f), 2.5f);
+        }
+
+        /// <summary>Online: the host switched team mode — readiness is picked again (and teams with it).</summary>
+        private void WatchLobbyTeamMode()
+        {
+            if (!Online || _net.Lobby.teamMode == _lastLobbyTeamMode) return;
+            _lastLobbyTeamMode = _net.Lobby.teamMode;
+            if (_ready && !_starting)
+            {
+                _ready = false;
+                _net.SetReady(false, -1f);
+            }
+
+            if (!_net.IsHost)
+                Toast(_lastLobbyTeamMode ? "The host turned on team mode: E at a short end of the table to pick a side" : "Everyone plays for themselves",
+                    new Color(1f, 0.85f, 0.35f), 4f);
         }
 
         /// <summary>The table position nearest to a point (fractional, as in SeatLayout), no closer than 1.5 spots to taken ones.</summary>
@@ -545,7 +663,7 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             // the music stops while the pause is open (it plays in the settings window — to hear the volume sliders)
-            Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && !_settingsOpen && (_panel == null || !_panel.IsOpen);
+            Music.Paused = Active && Cursor.lockState != CursorLockMode.Locked && (_panel == null || !_panel.IsOpen); // quieter in the pause and the settings
             if (!Active) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
@@ -601,6 +719,12 @@ namespace PocketHex.Gameplay
                 return;
             }
 
+            WatchLobbyTeamMode();
+            if (_mySeat < 0 && CloseToTable() && Controls.Pressed(Control.TeamMode)) ToggleTeamMode();
+            if (_tableJoin != null)
+                _tableJoin.Prompt = !TeamModeOn ? "Join the game"
+                    : AtShortEnd(out int side) ? $"Join {TeamLabel(side)}" : "Pick a team at a short end of the table";
+
             bool use = Controls.Pressed(Control.Interact) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
             if (_mySeat >= 0)
             {
@@ -618,6 +742,9 @@ namespace PocketHex.Gameplay
                 SetHover(FindTarget()); // the table — only when you look at it (and stand close)
                 if (use && _hover != null) _hover.OnUse?.Invoke();
             }
+
+            // walked more than a meter away from the rails — no longer ready (the match doesn't start without you)
+            if (_ready && !_starting && !AutoPilot.Enabled && !CloseToTable()) CancelReady();
 
             // everyone is at the table — start (online the host starts the match — the next step)
             if (!Online && _ready && !_starting && (_bots.All(b => b.walker.ArrivedAtTable) || Time.time - _readyTime > 25f))
@@ -662,6 +789,7 @@ namespace PocketHex.Gameplay
         private IEnumerator StartMatch()
         {
             _starting = true;
+            if (!Online && !_game.Roster.TeamMode) _game.Roster.ClearTeams(); // team mode needs 4 players, 2 vs 2
             Toast("Let's play!", new Color(1f, 0.85f, 0.35f), 1.5f);
             yield return new WaitForSeconds(1f);
             Active = false;
@@ -702,6 +830,9 @@ namespace PocketHex.Gameplay
 
             // crosshair and hint
             var c = new Vector2(Gui.Width / 2f, Gui.Height / 2f);
+            bool paused = Cursor.lockState != CursorLockMode.Locked || _settingsOpen || SettingsPanel.IsOpen; // pause / settings: no crosshair
+            if (!paused)
+            {
             Gui.Round(new Rect(c.x - 4, c.y - 4, 8, 8), new Color(0f, 0f, 0f, 0.5f), 4f);
             Gui.Round(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), _hover != null ? new Color(1f, 0.85f, 0.3f) : Color.white, 2.5f);
             if (_hover != null) Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), $"E — {_hover.Prompt}", 20, Color.white);
@@ -711,13 +842,16 @@ namespace PocketHex.Gameplay
                 if (action != SeatedAction.None)
                     Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 30), action == SeatedAction.Drink ? "E — Drink beer" : "E — Eat crab", 20, Color.white);
             }
+            }
 
             if (Time.unscaledTime < _toastUntil) Gui.OutlinedLabel(new Rect(0, 110, Gui.Width, 44), _toast, 26, _toastColor);
+            DrawModeHint();
             if (_ready)
             {
                 Gui.OutlinedLabel(new Rect(0, c.y + 22, Gui.Width, 34), "Ready", 26, new Color(0.5f, 1f, 0.5f));
                 string atTable = Online
                     ? $"Players ready: {_net.Lobby.ReadyCount}/{_net.Lobby.Players.Count()}" + (_net.Lobby.Players.Count() < 2 ? " — need at least 2 players" : "")
+                      + (_net.Lobby.teamMode && !_net.Lobby.TeamsReady ? " — team mode needs 4 players, 2 on each side" : "")
                     : $"Players at the table: {_bots.Count(b => b.walker.ArrivedAtTable) + 1}/{_bots.Count + 1}";
                 Gui.OutlinedLabel(new Rect(0, 160, Gui.Width, 30), atTable, 18, Color.white);
             }
@@ -738,20 +872,22 @@ namespace PocketHex.Gameplay
                 if (_settingsOpen) return; // the settings window (uGUI) is open
 
                 bool showCode = Online && !string.IsNullOrEmpty(_net.Code);
-                var r = Gui.Centered(320, showCode ? 290 : 220);
+                var r = Gui.Centered(320, showCode ? 340 : 270);
                 Gui.Card(r, Gui.Panel, 18f);
                 Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) LockCursor(true);
                 if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f)))
                 {
                     _settingsOpen = true;
-                    SettingsPanel.Open(() =>
-                    {
-                        _settingsOpen = false;
-                        _settingsClosedFrame = Time.frameCount;
-                    });
+                    SettingsPanel.Open(OnPanelClosed);
                 }
-                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Main menu", new Color(0.3f, 0.5f, 0.8f)))
+                // the rules and all the cards — to read them while waiting in the room
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Game rules", new Color(0.62f, 0.45f, 0.8f)))
+                {
+                    _settingsOpen = true;
+                    RulesPanel.Open(OnPanelClosed);
+                }
+                if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 214, r.width - 60, 40), "Main menu", new Color(0.3f, 0.5f, 0.8f)))
                 {
                     if (Online) GameSession.Instance.LeaveOnline();
                     else GameSession.GoToMenu();
@@ -760,10 +896,35 @@ namespace PocketHex.Gameplay
                 // the room code — under the button: for friends to join (C or the button — copy)
                 if (showCode)
                 {
-                    Gui.Text(new Rect(r.x, r.y + 214, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
-                    if (Gui.CartoonButton(new Rect(r.x + 90, r.y + 246, r.width - 180, 30), "Copy", new Color(0.55f, 0.55f, 0.6f))) CopyCode();
+                    Gui.Text(new Rect(r.x, r.y + 264, r.width, 30), $"Room code: {_net.Code}", 20, Gui.Ink, TextAnchor.MiddleCenter);
+                    if (Gui.CartoonButton(new Rect(r.x + 90, r.y + 296, r.width - 180, 30), "Copy", new Color(0.55f, 0.55f, 0.6f))) CopyCode();
                 }
             }
+        }
+
+        /// <summary>The settings or the rules window (opened from the pause) closed — back to the pause.</summary>
+        private void OnPanelClosed()
+        {
+            _settingsOpen = false;
+            _settingsClosedFrame = Time.frameCount;
+        }
+
+        /// <summary>By the table: which mode the next match is in, and how to switch it (Z — only the host).</summary>
+        private void DrawModeHint()
+        {
+            if (_ready || _mySeat >= 0 || !CloseToTable()) return;
+            int players = Online ? _net.Lobby.Players.Count() : _game.Roster.Count;
+            if (players != 4 && !TeamModeOn) return; // teams need exactly 4 players — no hint with fewer or more
+            string z = Controls.Name(Control.TeamMode);
+            string text;
+            if (!TeamModeOn) text = "Everyone plays for themselves" + (IsHost ? $"  •  press {z} for team mode" : "");
+            else
+            {
+                text = "Team mode: press E at a short end of the table to pick a team" + (IsHost ? $"  •  {z} — everyone for themselves" : "");
+                if (players != 4) text += "  (needs 4 players)";
+            }
+
+            Gui.OutlinedLabel(new Rect(0, 200, Gui.Width, 30), text, 18, new Color(1f, 0.92f, 0.65f));
         }
 
         private void CopyCode()
@@ -780,7 +941,7 @@ namespace PocketHex.Gameplay
             var lobby = _net.Lobby;
             var members = lobby.members;
             bool match = lobby.matchRunning;
-            var r = new Rect(16, 16, 320, 16 + members.Count * 30 + (match ? 28 : 0));
+            var r = new Rect(16, 16, 400, 16 + members.Count * 30 + (match ? 28 : 0));
             Gui.Card(r, Gui.Panel, 12f, 2f);
             float y = r.y + 8;
             if (match)
@@ -793,8 +954,11 @@ namespace PocketHex.Gameplay
             {
                 Gui.Round(new Rect(r.x + 14, y + 6, 10, 18), _game.ColorOfSlot(m.slot), 5f);
                 string who = m.name + (IsHostMember(m) ? " (host)" : "");
-                Gui.Text(new Rect(r.x + 32, y, r.width - 110, 30), who, 17, Gui.Ink);
-                string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score : m.ready ? "ready" : "";
+                Gui.Text(new Rect(r.x + 32, y, 190, 30), who, 17, Gui.Ink);
+                if (m.money >= 0) // everyone's money, next to the nickname
+                    Gui.Text(new Rect(r.x + 222, y, 96, 30), $"${m.money:N0}", 15, new Color(0.25f, 0.55f, 0.25f));
+                string state = m.spectator ? "watching" : match ? (m.slot == lobby.currentSlot ? "→ " : "") + m.score
+                    : m.ready ? (lobby.teamMode && m.team >= 0 ? lobby.TeamName(m.team) : "ready") : "";
                 Gui.Text(new Rect(r.x, y, r.width - 14, 30), state, 15, m.ready && !match ? new Color(0.25f, 0.6f, 0.3f) : Gui.Ink, TextAnchor.MiddleRight);
                 y += 30;
             }

@@ -97,4 +97,22 @@ namespace PocketHex.Core
 
         public override string ToString() => $"PickCard({Issuer}, offer={OfferIndex})";
     }
+
+    /// <summary>Ball in Hand: put the cue ball at a table point (table coordinates, meters) before the shot.</summary>
+    [Serializable]
+    public sealed class PlaceCueBallCommand : IGameCommand
+    {
+        public PlayerId Issuer { get; }
+        public float X { get; }
+        public float Y { get; }
+
+        public PlaceCueBallCommand(PlayerId issuer, float x, float y)
+        {
+            Issuer = issuer;
+            X = x;
+            Y = y;
+        }
+
+        public override string ToString() => $"PlaceCueBall({Issuer}, {X:0.###}, {Y:0.###})";
+    }
 }

@@ -273,31 +273,31 @@ namespace PocketHex.App
         public static string DebugHost()
         {
             GameSession.GetOrCreate().HostOnline();
-            return "создаём комнату";
+            return "creating room";
         }
 
         /// <summary>Singleplayer with n bots.</summary>
         public static string DebugSingle(string bots)
         {
             GameSession.GetOrCreate().StartSingleMatch(int.Parse(bots), PlayerRoster.AbsoluteMaxPlayers);
-            return "одиночная игра, ботов: " + bots;
+            return "singleplayer, bots: " + bots;
         }
 
         /// <summary>Open a menu screen: Main, Single, Multi, Settings, Rules.</summary>
         public static string DebugScreen(string screen)
         {
             var menu = FindAnyObjectByType<MainMenu>();
-            if (menu == null) return "нет меню";
+            if (menu == null) return "no menu";
             foreach (var p in FindObjectsByType<SettingsPanel>()) p.Close();
             foreach (var p in FindObjectsByType<RulesPanel>()) p.Close();
             menu.Show((Screen)System.Enum.Parse(typeof(Screen), screen));
-            return "экран " + menu._screen;
+            return "screen " + menu._screen;
         }
 
         public static string DebugJoin(string code)
         {
             GameSession.GetOrCreate().JoinOnline(code);
-            return "входим " + code;
+            return "joining " + code;
         }
     }
 }

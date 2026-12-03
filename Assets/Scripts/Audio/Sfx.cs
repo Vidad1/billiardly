@@ -101,10 +101,10 @@ namespace PocketHex.Audio
         /// <summary>How many times each sound has played since the game started.</summary>
         public static string DebugStats()
         {
-            if (_instance == null) return "звуков не было";
+            if (_instance == null) return "no sounds yet";
             var parts = new List<string>();
             foreach (var kv in _instance._counts) parts.Add($"{kv.Key}={kv.Value}");
-            return $"громкость {AudioListener.volume:0.00}; " + string.Join(", ", parts);
+            return $"volume {AudioListener.volume:0.00}; " + string.Join(", ", parts);
         }
 
         /// <summary>Stop a sound (e.g. the roulette, if you left the room).</summary>

@@ -104,7 +104,7 @@ namespace PocketHex.Net
 
             Instance = this;
             _trace = Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-trace") >= 0;
-            if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Сеть-трасса] действие: место {slot} {act} стул {seat}");
+            if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Net-trace] act: slot {slot} {act} seat {seat}");
         }
 
         // -bl-trace: a copy of the game logs what it sees on the network every 2 s (for testing without a screen)
@@ -129,6 +129,7 @@ namespace PocketHex.Net
             _myReady = false;
             _myStartSeat = -1f;
             _poses.Clear();
+            NetGuard.Reset();
             Lobby = new OnlineLobby();
             try
             {
@@ -156,11 +157,11 @@ namespace PocketHex.Net
                     LobbyUpdated();
                 }
                 else if (_nm.IsConnectedClient) SendState();
-                Debug.Log($"[Сеть] {(IsHost ? "комната создана" : "вход в комнату")} {Code}");
+                Debug.Log($"[Net] {(IsHost ? "room created" : "joining room")} {Code}");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Сеть] не удалось {(code == null ? "создать комнату" : "войти")}: {e}");
+                Debug.LogWarning($"[Net] failed to {(code == null ? "create room" : "join")}: {e}");
                 LastError = Friendly(e, code != null);
                 await Shutdown();
             }
@@ -183,7 +184,7 @@ namespace PocketHex.Net
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Сеть] выход: {e.Message}");
+                Debug.LogWarning($"[Net] leave: {e.Message}");
             }
 
             await Shutdown();
@@ -284,9 +285,27 @@ namespace PocketHex.Net
         private void RegisterCustom(string name) =>
             _nm.CustomMessagingManager.RegisterNamedMessageHandler(name, (sender, reader) =>
             {
-                reader.ReadValueSafe(out byte[] data);
-                if (_custom.TryGetValue(name, out var handler)) handler(sender, data);
+                if (!FromTrusted(sender, name, 40f, 80f)) return;
+                try
+                {
+                    reader.ReadValueSafe(out byte[] data);
+                    if (data == null || (_nm.IsServer && data.Length > NetGuard.MaxClientMessage)) return;
+                    if (_custom.TryGetValue(name, out var handler)) handler(sender, data);
+                }
+                catch (Exception e)
+                {
+                    NetGuard.Warn(sender, $"broken '{name}' message ({e.GetType().Name})"); // a malformed packet is dropped, the room goes on
+                }
             });
+
+        /// <summary>
+        /// Who may send this: a client listens only to the host; the host takes a client's messages within a rate limit.
+        /// </summary>
+        private bool FromTrusted(ulong sender, string kind, float perSecond, float burst)
+        {
+            if (!_nm.IsServer) return sender == NetworkManager.ServerClientId;
+            return sender == _nm.LocalClientId || NetGuard.Allow(sender, kind, perSecond, burst);
+        }
 
         /// <summary>Client → host. Reliable — in order (in fragments if large).</summary>
         public void SendToHost(string name, byte[] data, bool reliable = true)
@@ -331,6 +350,7 @@ namespace PocketHex.Net
             else Lobby.EndMatch();
             _myReady = false;
             _myStartSeat = -1f;
+            _myTeam = -1;
             LobbyUpdated();
         }
 
@@ -348,8 +368,11 @@ namespace PocketHex.Net
             {
                 _poses.Remove(m.slot);
                 // dropped (didn't leave by themselves) — the room service still holds their slot; free it so they can come back
-                if (!string.IsNullOrEmpty(m.authId) && _session != null) _ = FreeServiceSeat(m.authId);
+                // (only an id no one else in the room holds: a client can't make the host kick somebody else by sending their id)
+                if (!string.IsNullOrEmpty(m.authId) && _session != null && !Lobby.members.Any(o => o != m && o.authId == m.authId))
+                    _ = FreeServiceSeat(m.authId);
             }
+            NetGuard.Forget(clientId);
             if (Lobby.Leave(clientId)) LobbyUpdated();
         }
 
@@ -361,7 +384,7 @@ namespace PocketHex.Net
             }
             catch (Exception e)
             {
-                Debug.Log($"[Сеть] место в сервисе не освобождено: {e.Message}");
+                Debug.Log($"[Net] service slot not released: {e.Message}");
             }
         }
 
@@ -373,7 +396,7 @@ namespace PocketHex.Net
 
         private void LostConnection(string reason)
         {
-            Debug.LogWarning($"[Сеть] {reason}");
+            Debug.LogWarning($"[Net] {reason}");
             _ = Shutdown();
             LastError = reason;
             Disconnected?.Invoke(reason);
@@ -388,13 +411,29 @@ namespace PocketHex.Net
             PushState();
         }
 
-        /// <summary>Pressed Ready at the table (startSeat — the table spot where they stand).</summary>
-        public void SetReady(bool ready, float startSeat)
+        /// <summary>Pressed Ready at the table (startSeat — the table spot where they stand; team — the side in team mode).</summary>
+        public void SetReady(bool ready, float startSeat, int team = -1)
         {
-            if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat)) return;
+            if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat) && _myTeam == team) return;
             _myReady = ready;
             _myStartSeat = startSeat;
+            _myTeam = team;
             PushState();
+        }
+
+        private int _myTeam = -1;
+        private int _sentMoney = int.MinValue;
+
+        /// <summary>Host: team mode on / off (Z at the table). Everyone's readiness is reset — the teams are picked again.</summary>
+        public void SetTeamMode(bool on)
+        {
+            if (!IsHost || State != Status.Online || Lobby.matchRunning) return;
+            Lobby.SetTeamMode(on);
+            foreach (var m in Lobby.members) { m.ready = false; m.startSeat = -1f; }
+            _myReady = false;
+            _myStartSeat = -1f;
+            _myTeam = -1;
+            LobbyUpdated();
         }
 
         public void SetLocalPose(Vector3 feet, float yaw, float walk, int seat)
@@ -438,12 +477,15 @@ namespace PocketHex.Net
             public Appearance look;
             public bool ready;
             public float startSeat;
+            public int team = -1;
             public string authId;
+            public int money = -1;
         }
 
         private MemberState CurrentState() => new MemberState
         {
-            name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat,
+            name = _myName, look = _myLook, ready = _myReady, startSeat = _myStartSeat, team = _myTeam,
+            money = PocketHex.App.ProfileStore.Current != null ? PocketHex.App.ProfileStore.Current.money : -1,
             authId = AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "",
         };
 
@@ -456,30 +498,72 @@ namespace PocketHex.Net
 
         private void ApplyState(ulong clientId, MemberState s)
         {
-            var m = Lobby.Join(clientId, s.name, s.look);
+            var m = Lobby.Join(clientId, s.name, SafeLook(s.look));
             if (m == null) return; // no free slots (the session lets in at most 4 anyway)
-            m.authId = s.authId ?? "";
-            Lobby.SetReady(clientId, s.ready, s.startSeat);
+            // the service id is taken once and must be the client's own: not the host's, not another member's
+            string auth = s.authId ?? "";
+            if (string.IsNullOrEmpty(m.authId) && auth.Length <= 64 && auth != MyAuthId && !Lobby.members.Any(o => o != m && o.authId == auth))
+                m.authId = auth;
+            m.money = Mathf.Max(-1, s.money); // display only: the host never pays or charges by it
+            float seat = NetGuard.Finite(s.startSeat) ? Mathf.Clamp(s.startSeat, -1f, 64f) : -1f;
+            int team = s.team == 0 || s.team == 1 ? s.team : -1;
+            Lobby.SetReady(clientId, s.ready, seat, team);
         }
 
         // ------------------------------------------------------------------ message handling
 
         private void OnState(ulong sender, FastBufferReader r)
         {
-            if (!_nm.IsServer) return;
-            r.ReadValueSafe(out string json);
-            var s = JsonUtility.FromJson<MemberState>(json);
+            if (!_nm.IsServer || !FromTrusted(sender, MsgState, 4f, 8f)) return;
+            MemberState s;
+            try
+            {
+                r.ReadValueSafe(out string json);
+                if (json == null || json.Length > NetGuard.MaxClientMessage) return;
+                s = JsonUtility.FromJson<MemberState>(json);
+            }
+            catch (Exception)
+            {
+                NetGuard.Warn(sender, "broken state");
+                return;
+            }
+
             if (s == null) return;
             ApplyState(sender, s);
             LobbyUpdated();
         }
 
+        private static string MyAuthId => AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "";
+
+        /// <summary>Only known items in the right slots; anything else — the default one (a fake id can't break the avatar).</summary>
+        private static Appearance SafeLook(Appearance look)
+        {
+            var safe = new Appearance();
+            if (look == null) return safe;
+            foreach (CosmeticSlot slot in Enum.GetValues(typeof(CosmeticSlot)))
+            {
+                var item = CosmeticCatalog.Get(look.Get(slot));
+                if (item != null && item.Slot == slot) safe.Set(slot, item.Id);
+            }
+
+            return safe;
+        }
+
         private void OnLobby(ulong sender, FastBufferReader r)
         {
-            if (_nm.IsServer) return;
-            r.ReadValueSafe(out string json);
-            var lobby = JsonUtility.FromJson<OnlineLobby>(json);
-            if (lobby == null) return;
+            if (_nm.IsServer || sender != NetworkManager.ServerClientId) return;
+            OnlineLobby lobby;
+            try
+            {
+                r.ReadValueSafe(out string json);
+                lobby = JsonUtility.FromJson<OnlineLobby>(json);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (lobby?.members == null) return;
             Lobby = lobby;
             foreach (int slot in new List<int>(_poses.Keys))
                 if (Lobby.FindSlot(slot) == null) _poses.Remove(slot);
@@ -489,43 +573,89 @@ namespace PocketHex.Net
 
         private void OnPose(ulong sender, FastBufferReader r)
         {
-            if (!_nm.IsServer) return;
+            if (!_nm.IsServer || !FromTrusted(sender, MsgPose, 30f, 45f)) return;
             var m = Lobby.Find(sender);
             if (m == null) return;
-            _poses[m.slot] = ReadPose(ref r);
+            try
+            {
+                if (SafePose(ReadPose(ref r), out var pose)) _poses[m.slot] = pose;
+                else NetGuard.Warn(sender, "impossible position");
+            }
+            catch (Exception)
+            {
+                NetGuard.Warn(sender, "broken position");
+            }
         }
+
+        /// <summary>A position inside the room with finite numbers; the chair index — an existing chair or −1.</summary>
+        private static bool SafePose(HubPose p, out HubPose safe)
+        {
+            safe = p;
+            if (!NetGuard.Finite(p.X) || !NetGuard.Finite(p.Z) || !NetGuard.Finite(p.Yaw) || !NetGuard.Finite(p.Walk)) return false;
+            safe.X = Mathf.Clamp(p.X, -RoomHalf, RoomHalf);
+            safe.Z = Mathf.Clamp(p.Z, -RoomHalf, RoomHalf);
+            safe.Walk = Mathf.Clamp(p.Walk, 0f, 20f);
+            safe.Yaw = Mathf.Repeat(p.Yaw, 360f);
+            if (safe.Seat < -1 || safe.Seat >= PocketHex.Gameplay.HubLayout.Seats.Length) safe.Seat = -1;
+            return true;
+        }
+
+        private const float RoomHalf = 8f; // the room is 12 × 9.2 m around the origin
 
         private void OnPoses(ulong sender, FastBufferReader r)
         {
-            if (_nm.IsServer) return;
-            r.ReadValueSafe(out byte count);
-            int mine = Me?.slot ?? -1;
-            for (int i = 0; i < count; i++)
+            if (_nm.IsServer || sender != NetworkManager.ServerClientId) return;
+            try
             {
-                r.ReadValueSafe(out byte slot);
-                var pose = ReadPose(ref r);
-                if (slot != mine) _poses[slot] = pose;
+                r.ReadValueSafe(out byte count);
+                int mine = Me?.slot ?? -1;
+                for (int i = 0; i < count && i < OnlineLobby.MaxMembers; i++)
+                {
+                    r.ReadValueSafe(out byte slot);
+                    if (SafePose(ReadPose(ref r), out var pose) && slot != mine && slot < OnlineLobby.MaxMembers) _poses[slot] = pose;
+                }
+            }
+            catch (Exception)
+            {
+                // a cut packet: keep the poses we have
             }
         }
 
         private void OnAct(ulong sender, FastBufferReader r)
         {
-            if (_nm.IsServer)
+            if (!FromTrusted(sender, MsgAct, 2f, 4f)) return;
+            try
             {
-                r.ReadValueSafe(out byte act);
-                r.ReadValueSafe(out int seat);
-                var m = Lobby.Find(sender);
-                if (m == null) return;
-                ActReceived?.Invoke(m.slot, (HubAct)act, seat);
-                BroadcastAct(m.slot, (HubAct)act, seat, except: sender);
+                if (_nm.IsServer)
+                {
+                    r.ReadValueSafe(out byte act);
+                    r.ReadValueSafe(out int seat);
+                    var m = Lobby.Find(sender);
+                    if (m == null || !SafeAct((HubAct)act, seat)) return;
+                    ActReceived?.Invoke(m.slot, (HubAct)act, seat);
+                    BroadcastAct(m.slot, (HubAct)act, seat, except: sender);
+                }
+                else
+                {
+                    r.ReadValueSafe(out byte slot);
+                    r.ReadValueSafe(out byte act);
+                    r.ReadValueSafe(out int seat);
+                    if (SafeAct((HubAct)act, seat)) ActReceived?.Invoke(slot, (HubAct)act, seat);
+                }
             }
-            else
+            catch (Exception)
             {
-                r.ReadValueSafe(out byte slot);
-                r.ReadValueSafe(out byte act);
-                r.ReadValueSafe(out int seat);
-                ActReceived?.Invoke(slot, (HubAct)act, seat);
+                NetGuard.Warn(sender, "broken action");
             }
+        }
+
+        /// <summary>A known action; for the roulette — a real wheel number (0..36) and color.</summary>
+        private static bool SafeAct(HubAct act, int seat)
+        {
+            if (!Enum.IsDefined(typeof(HubAct), act)) return false;
+            if (act != HubAct.Roulette) return true;
+            var (color, number, _) = PocketHex.Gameplay.RouletteMachine.UnpackSpin(seat);
+            return Enum.IsDefined(typeof(RouletteColor), color) && number <= 36;
         }
 
         private void BroadcastAct(int slot, HubAct act, int seat, ulong except) =>
@@ -617,6 +747,14 @@ namespace PocketHex.Net
                 return;
             }
 
+            // money changed (roulette, a won match) — the others see the new amount next to the nickname
+            int money = PocketHex.App.ProfileStore.Current != null ? PocketHex.App.ProfileStore.Current.money : -1;
+            if (money != _sentMoney)
+            {
+                _sentMoney = money;
+                PushState();
+            }
+
             float now = Time.unscaledTime;
             if (now >= _nextPose)
             {
@@ -644,7 +782,7 @@ namespace PocketHex.Net
             if (_trace && now >= _nextTrace)
             {
                 _nextTrace = now + 2f;
-                Debug.Log("[Сеть-трасса] " + DebugState());
+                Debug.Log("[Net-trace] " + DebugState());
             }
         }
 
@@ -662,10 +800,10 @@ namespace PocketHex.Net
         public static string DebugState()
         {
             var s = Instance;
-            if (s == null) return "сети нет";
-            string members = string.Join(", ", s.Lobby.members.ConvertAll(m => $"{m.slot}:{m.name}{(m.ready ? $" ready@{m.startSeat:0.0}" : "")}{(m.clientId == s.LocalClientId ? " (я)" : "")}"));
+            if (s == null) return "no network";
+            string members = string.Join(", ", s.Lobby.members.ConvertAll(m => $"{m.slot}:{m.name}{(m.ready ? $" ready@{m.startSeat:0.0}" : "")}{(m.clientId == s.LocalClientId ? " (me)" : "")}"));
             string poses = string.Join(" ", System.Linq.Enumerable.Select(s._poses, kv => $"{kv.Key}:({kv.Value.X:0.0},{kv.Value.Z:0.0}{(kv.Value.Seat >= 0 ? " sit" + kv.Value.Seat : "")})"));
-            return $"{s.State} {(s.IsHost ? "хост" : "клиент")} код={s.Code} [{members}] позы=[{poses}] ошибка={s.LastError}";
+            return $"{s.State} {(s.IsHost ? "host" : "client")} code={s.Code} [{members}] poses=[{poses}] error={s.LastError}";
         }
     }
 }

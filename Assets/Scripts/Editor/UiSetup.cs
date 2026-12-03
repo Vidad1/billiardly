@@ -17,25 +17,25 @@ namespace PocketHex.EditorTools
         public const string TmpFontPath = "Assets/Fonts/ZeroCool SDF.asset";
         private const string ThemePath = "Assets/Resources/UiTheme.asset";
 
-        [MenuItem("Billiardly/Настроить интерфейс и шрифт", priority = 12)]
+        [MenuItem("Billiardly/Set Up UI and Font", priority = 12)]
         public static void SetupMenu() => Debug.Log("[Billiardly] " + Setup());
 
         /// <summary>Step 1: TextMeshPro resources (shaders, settings) — once per project.</summary>
         public static string ImportTmpEssentials()
         {
-            if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset")) return "ресурсы TextMeshPro уже есть";
+            if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset")) return "TextMeshPro resources already exist";
             var pkg = Directory.GetDirectories("Library/PackageCache", "com.unity.ugui@*").FirstOrDefault();
-            if (pkg == null) return "нет пакета uGUI";
+            if (pkg == null) return "no uGUI package";
             string path = Path.Combine(pkg, "Package Resources", "TMP Essential Resources.unitypackage");
             AssetDatabase.ImportPackage(path, false);
-            return "импорт ресурсов TextMeshPro запущен";
+            return "TextMeshPro resources import started";
         }
 
         /// <summary>Step 2: the TextMeshPro font asset and the UI theme.</summary>
         public static string Setup()
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
-            if (font == null) return $"нет шрифта {FontPath}";
+            if (font == null) return $"no font {FontPath}";
 
             var tmp = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontPath);
             if (tmp == null)
@@ -84,7 +84,7 @@ namespace PocketHex.EditorTools
 
             AssetDatabase.SaveAssets();
             var missing = new string(" •—–←→×…".Where(c => !font.HasCharacter(c)).ToArray());
-            return $"тема готова: {ThemePath}, шрифт TMP {TmpFontPath}, нет в шрифте: «{missing}», TMP Settings={(settings != null)}";
+            return $"theme ready: {ThemePath}, TMP font {TmpFontPath}, missing in font: '{missing}', TMP Settings={(settings != null)}";
         }
     }
 }

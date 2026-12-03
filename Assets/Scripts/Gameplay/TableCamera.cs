@@ -89,18 +89,45 @@ namespace PocketHex.Gameplay
             _mode = mode;
         }
 
+        /// <summary>Bad Angle on this player: no top view (the camera stays at the player's spot).</summary>
+        public bool OverviewLocked
+        {
+            get => _overviewLocked;
+            set
+            {
+                _overviewLocked = value;
+                if (value && _mode == Mode.Overview) SetMode(Mode.Seat);
+            }
+        }
+
+        private bool _overviewLocked;
+
+        /// <summary>Player view: how much higher / lower than seatHeight the camera is (the camera arrows, only at the pool table).</summary>
+        public static float HeightOffset { get; private set; }
+
+        public const float MinHeightOffset = -0.3f, MaxHeightOffset = 0.6f;
+
+        /// <summary>The camera arrows (CameraUp / CameraDown) move the player view up and down. keysFree — the arrows aren't busy (cards, chat).</summary>
+        public void UpdateHeight(bool keysFree)
+        {
+            if (!keysFree || _mode != Mode.Seat) return;
+            int k = (PocketHex.App.Controls.Held(PocketHex.App.Control.CameraUp) ? 1 : 0) - (PocketHex.App.Controls.Held(PocketHex.App.Control.CameraDown) ? 1 : 0);
+            if (k != 0) HeightOffset = Mathf.Clamp(HeightOffset + k * 0.6f * Time.unscaledDeltaTime, MinHeightOffset, MaxHeightOffset);
+        }
+
         /// <summary>Top view of the whole table right now.</summary>
         public bool IsOverview => _mode == Mode.Overview;
 
         /// <summary>Camera view key: switch the view and remember the player's choice (a new turn doesn't reset it).</summary>
         public void ToggleOverview()
         {
+            if (_overviewLocked && _mode != Mode.Overview) return; // Bad Angle
             SetMode(_mode == Mode.Overview ? Mode.Seat : Mode.Overview);
             PocketHex.App.GameSettings.TopView = _mode == Mode.Overview;
         }
 
         /// <summary>The view the player chose with the camera view key (top or player view).</summary>
-        public void ApplyPreferred() => SetMode(PocketHex.App.GameSettings.TopView ? Mode.Overview : Mode.Seat);
+        public void ApplyPreferred() => SetMode(PocketHex.App.GameSettings.TopView && !_overviewLocked ? Mode.Overview : Mode.Seat);
 
         /// <summary>Debug (DevBridge): like the view key — top view of the table or back.</summary>
         public static string DebugToggleOverview()
@@ -159,7 +186,7 @@ namespace PocketHex.Gameplay
         {
             var facing = new Vector2(Mathf.Cos(_seatFacing), Mathf.Sin(_seatFacing));
             var flat = _seatPosition - facing * seatBack;
-            position = center + new Vector3(flat.x, seatHeight, flat.y);
+            position = center + new Vector3(flat.x, seatHeight + (Application.isPlaying ? HeightOffset : 0f), flat.y);
 
             // Look at the cue ball (slightly shifted toward the table center so the context is visible).
             var lookAt = _focus.HasValue ? Vector3.Lerp(center, _focus.Value, cueBallFocus) : center;

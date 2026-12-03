@@ -292,6 +292,7 @@ namespace PocketHex.Core
             return true;
         }
 
-        public void Add(int amount) => money = Math.Max(0, money + amount);
+        /// <summary>Add (or take) money: never below 0, never past int.MaxValue (no overflow into a negative balance).</summary>
+        public void Add(int amount) => money = (int)Math.Max(0L, Math.Min(int.MaxValue, (long)money + amount));
     }
 }

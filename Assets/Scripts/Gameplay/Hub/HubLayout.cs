@@ -23,14 +23,17 @@ namespace PocketHex.Gameplay
         // ---------------------------------------------------------------- interaction points
 
         /// <summary>Center of the round mirror (Blender: left wall x = −6, y = −2.9); faces the room (−X in Unity).</summary>
+        /// <summary>Top of the candle on the dresser by the mirror (build_room.py, dresser: x0 + 0.22, cy + 0.33, top + 0.15).</summary>
+        public static readonly Vector3 CandleTop = B(-5.76f, -2.57f, 0.19f);
+
         public static readonly Vector3 Mirror = B(-5.99f, -2.9f, FloorY + 1.55f);
         public static readonly Vector3 MirrorFacing = Vector3.left;
 
         /// <summary>Roulette (Blender: table (3.9, 3.2), wheel (3.55, 3.2), betting fields x 3.95…4.6).</summary>
         public static readonly Vector3 RouletteTable = B(3.9f, 3.2f, 0.128f);
-        public static readonly Vector3 BetRed = B(4.275f, 3.45f, 0.132f);
-        public static readonly Vector3 BetBlack = B(4.275f, 3.19f, 0.132f);
-        public static readonly Vector3 BetGreen = B(4.275f, 2.94f, 0.132f);
+        public static readonly Vector3 BetRed = B(4.2f, 3.45f, 0.132f);
+        public static readonly Vector3 BetBlack = B(4.2f, 3.19f, 0.132f);
+        public static readonly Vector3 BetGreen = B(4.2f, 2.94f, 0.132f);
 
         /// <summary>Bet console (screen, «−», «+») on the far edge of the roulette table (behind the betting fields), facing the player (+Z).</summary>
         public static readonly Vector3 RouletteConsole = B(4.275f, 3.635f, 0.205f);

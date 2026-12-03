@@ -116,6 +116,7 @@ namespace PocketHex.App
             if (!_net.IsHost) return;
             int slot = _net.SlotOf(sender);
             if (slot < 0) return;
+            if (sender != _net.LocalClientId && !PocketHex.Net.NetGuard.Allow(sender, "chat", 0.5f, 4f)) return; // anti-spam: 4 at once, then one per 2 s
             string text;
             using (var r = new BinaryReader(new MemoryStream(data))) text = Clean(r.ReadString());
             if (text.Length == 0) return;
@@ -166,7 +167,7 @@ namespace PocketHex.App
         {
             _lines.Add((who, color, text, Time.unscaledTime));
             Sfx.Play(SoundId.ChatPop);
-            if (Trace) Debug.Log($"[Чат] {who ?? "*"}: {text}");
+            if (Trace) Debug.Log($"[Chat] {who ?? "*"}: {text}");
             if (_lines.Count > 30) _lines.RemoveAt(0);
         }
 
@@ -178,6 +179,7 @@ namespace PocketHex.App
             {
                 if (sb.Length >= MaxLength) break;
                 if (char.IsControl(c)) continue;
+                if (c == '<' || c == '>') continue; // no rich-text tags: <size=500> or <color> in a message would take over everyone's screen
                 if (c == ' ' && (sb.Length == 0 || sb[sb.Length - 1] == ' ')) continue;
                 sb.Append(c);
             }
@@ -305,15 +307,15 @@ namespace PocketHex.App
         public static string DebugSay(string text)
         {
             var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
-            if (chat == null || !NetSession.IsOnline) return "нет сети";
+            if (chat == null || !NetSession.IsOnline) return "no network";
             chat.Send(text);
-            return "отправлено";
+            return "sent";
         }
 
         public static string DebugLines()
         {
             var chat = NetSession.Instance != null ? NetSession.Instance.GetComponent<ChatBox>() : null;
-            if (chat == null) return "нет чата";
+            if (chat == null) return "no chat";
             return string.Join(" | ", chat._lines.ConvertAll(l => $"{l.who ?? "*"}: {l.text}"));
         }
     }

@@ -62,7 +62,8 @@ namespace PocketHex.Gameplay
             _rng = rng;
             _draftRng = new System.Random(seed);
             _fx = fx;
-            _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id));
+            _cards = new MatchCards(rules, game.Roster.Players.Select(p => p.Id)) { StealSeed = seed };
+            _hostClosedTurn = -1; // a new match counts turns from the start again
             game.Commands.Register<PickCardCommand>(HandlePick);
             game.Commands.Register<PlayCardCommand>(HandlePlay);
             game.Commands.Register<EndCardsCommand>(HandleEndCards);
@@ -130,14 +131,24 @@ namespace PocketHex.Gameplay
         private bool HandlePlay(PlayCardCommand cmd)
         {
             if (!_windowOpen || _shooter == null) return false;
-            if (!_cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket)) return false;
+            var kind = _cards.WindowKind;
+            if (_game.Replica) _cards.WindowKind = null; // the host already checked it (its window may be a step ahead)
+            bool played = _cards.Play(cmd.Issuer, cmd.Card, _shooter.Id, cmd.Pocket);
+            _cards.WindowKind = kind;
+            if (!played) return false;
 
             var player = _game.Roster.Find(cmd.Issuer);
             var card = CardCatalog.Get(cmd.Card);
             Sfx.Play(cmd.Card == CardId.BrickWall ? SoundId.BrickWall : card.Kind == CardKind.Buff ? SoundId.CardBuff : SoundId.CardDebuff);
-            string text = card.Kind == CardKind.Buff
-                ? $"{player.DisplayName}: {card.Name}!"
-                : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
+            string text;
+            if (cmd.Card == CardId.Steal)
+            {
+                var victim = _game.Roster.Find(_cards.LastPlayed.Target);
+                text = $"{player.DisplayName} stole {CardCatalog.Get(_cards.LastStolen).Name} from {victim?.DisplayName}!";
+            }
+            else if (card.Kind == CardKind.Buff)
+                text = cmd.Issuer == _shooter.Id ? $"{player.DisplayName}: {card.Name}!" : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
+            else text = $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
             _game.ShowToast(text, Color.white);
             _game.RefreshEffects(_shooter);
 
@@ -189,26 +200,54 @@ namespace PocketHex.Gameplay
             CardId.HurryUp => 2.5f,
             CardId.ShakyHands => 2f,
             CardId.BlindAim => 1.5f,
+            CardId.BallInHand => 4.5f,
+            CardId.Steal => 3.5f,
+            CardId.BigPockets => 3.5f,
+            CardId.TinyPockets => 3f,
+            CardId.BadAngle => 3f,
+            CardId.SteadyHands => 2f,
+            CardId.Fog => 1.5f,
+            CardId.MouseInverse => 1.5f,
+            CardId.Trajectory => 0.5f,
             _ => 0.5f, // the bot hardly needs Long Sight
         };
 
         // ------------------------------------------------------------------ card window
 
         /// <summary>
-        /// The window at the start of a turn: the shooter plays buffs, the opponents — debuffs. If nobody has a suitable card, there's no window.
-        /// It closes on time or when everyone is done (Enter; bots decide by themselves).
+        /// The window at the start of a turn, in two steps: first the opponents play debuffs, then the shooter (and teammates)
+        /// answer with buffs — knowing what was played on them. A step nobody has a card for is skipped.
+        /// Each step closes on time or when everyone is done (Enter; bots decide by themselves).
         /// </summary>
         public IEnumerator RunWindow(PlayerInfo shooter, float seconds)
         {
             _shooter = shooter;
-            _hurryBots = false;
             // New turn: everyone may play one card again. Reset BEFORE checking "is there anything to play" —
             // otherwise last turn's mark kept the window from opening, and a card could be played only once per game.
             _cards.StartTurn();
             _cards.BreakShot = _game.IsBreakShot; // no magnet on the break
-            if (seconds <= 0f || !Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
+            if (seconds > 0f)
+            {
+                yield return RunStep(shooter, seconds, CardKind.Debuff, 0);
+                yield return RunStep(shooter, seconds, CardKind.Buff, 1);
+            }
 
-            _windowTurn = _game.Match.TurnNumber;
+            _cards.WindowKind = null;
+            _fx.Preview(-1);
+            if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
+        }
+
+        /// <summary>The kind of cards the window takes now (null — the window is closed).</summary>
+        public CardKind? WindowStep => _windowOpen ? _cards.WindowKind : null;
+
+        private IEnumerator RunStep(PlayerInfo shooter, float seconds, CardKind kind, int step)
+        {
+            _cards.WindowKind = kind;
+            _hurryBots = false;
+            if (_cards.SkipPending(shooter.Id) && kind == CardKind.Buff) yield break; // the turn is skipped anyway
+            if (!Players.Any(p => _cards.HasPlayable(p.Id, shooter.Id))) yield break;
+
+            _windowTurn = _game.Match.TurnNumber * 2 + step; // online: the host closes each step by this number
             _windowOpen = true;
             _windowLeft = seconds;
             _done.Clear();
@@ -224,7 +263,7 @@ namespace PocketHex.Gameplay
                 // online client: the host closes the window (it has the exact time and all the decisions)
                 if (_game.Replica)
                 {
-                    if (_hostClosedTurn == _windowTurn) break;
+                    if (_hostClosedTurn >= _windowTurn) break;
                 }
                 else if (!(_windowLeft > 0f && (_hold || !Players.All(p => _done.Contains(p.Id))))) break;
 
@@ -238,7 +277,6 @@ namespace PocketHex.Gameplay
             _windowOpen = false;
             if (_game.Online && !_game.Replica) _game.Net.SendWindowClosed(_windowTurn);
             _fx.Preview(-1);
-            if (_cards.EffectsOn(shooter.Id).Any() || _cards.SkipPending(shooter.Id)) yield return new WaitForSeconds(0.4f);
         }
 
         /// <summary>End the window early (debug).</summary>
@@ -258,12 +296,17 @@ namespace PocketHex.Gameplay
         private IEnumerator BotWindow(PlayerInfo bot, float delay)
         {
             for (float t = 0f; t < delay && !_hurryBots; t += Time.deltaTime) yield return null;
-            int played = 0;
-            foreach (var card in BotChooseCards(bot))
+            for (int round = 0; round < 2; round++) // a second look only after Steal (it doesn't use up the turn's card)
             {
-                if (!_windowOpen || played >= 1) break; // at most one card per turn
-                int pocket = card == CardId.BrickWall ? BestPocketForShooter() : -1;
-                if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) played++;
+                CardId? played = null;
+                foreach (var card in BotChooseCards(bot))
+                {
+                    if (!_windowOpen) break;
+                    int pocket = card == CardId.BrickWall ? BestPocketForShooter() : card == CardId.BadAngle ? _game.ShooterSide() : -1;
+                    if (_game.Commands.Submit(new PlayCardCommand(bot.Id, card, pocket))) { played = card; break; } // at most one card per turn
+                }
+
+                if (played != CardId.Steal) break;
             }
 
             _done.Add(bot.Id);
@@ -291,6 +334,15 @@ namespace PocketHex.Gameplay
                     CardId.BlindAim => !_shooter.IsBot && Roll(p),         // bots don't need the line — useless against a bot
                     CardId.SkipTurn => threat || shotQuality > 0.8f || Roll(p * 0.4f),
                     CardId.BrickWall => shotQuality > 0.6f || threat ? Roll(0.8f) : Roll(p * 0.3f),
+                    CardId.Trajectory => Roll(0.1f),                      // the bot doesn't need lines
+                    CardId.BigPockets => shotQuality > 0.2f ? Roll(p + 0.2f) : Roll(p * 0.5f),
+                    CardId.BallInHand => shotQuality < 0.4f ? Roll(0.9f) : Roll(p * 0.3f), // a bad position — put the cue ball where it's easy
+                    CardId.Steal => Roll(p),
+                    CardId.SteadyHands => _cards.EffectsOn(_shooter.Id).Any(e => ShotModifiers.Steadied(e.Card)) ? Roll(0.9f) : Roll(p * 0.15f),
+                    CardId.Fog => !_shooter.IsBot && Roll(p),               // fog and the mouse don't bother a bot
+                    CardId.MouseInverse => !_shooter.IsBot && Roll(p),
+                    CardId.TinyPockets => shotQuality > 0.5f || threat ? Roll(0.7f) : Roll(p * 0.5f),
+                    CardId.BadAngle => shotQuality > 0.6f || threat ? Roll(0.7f) : Roll(p * 0.4f),
                     _ => threat ? Roll(0.9f) : Roll(p),
                 };
                 if (play) result.Add(card);
@@ -313,7 +365,7 @@ namespace PocketHex.Gameplay
         private PlayerInfo WindowFocus()
         {
             if (!_windowOpen || _shooter == null) return null;
-            var order = LocalHumans.OrderBy(h => h == _shooter ? 0 : 1);
+            var order = LocalHumans.OrderBy(h => h == _shooter ? 0 : _cards.IsTeammate(h.Id, _shooter.Id) ? 1 : 2);
             return order.FirstOrDefault(h => !_done.Contains(h.Id) && _cards.HasPlayable(h.Id, _shooter.Id));
         }
 
@@ -449,7 +501,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            _game.Submit(new PlayCardCommand(player.Id, card));
+            _game.Submit(new PlayCardCommand(player.Id, card, card == CardId.BadAngle ? _game.ShooterSide() : -1));
         }
 
         private void ConfirmPocket()
@@ -500,14 +552,16 @@ namespace PocketHex.Gameplay
 
             // right: what is active on me — between the Round plate and the cards in hand
             var round = GameManager.RoundRect;
-            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, "Active on you", Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
+            bool teams = _game.Roster.TeamMode; // team mode: next to the nickname — how many points they brought the team
+            string Title(PlayerInfo p, string name) => teams ? $"{name}  +{p.Score} pts" : name;
+            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, Title(me, "Active on you"), Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
 
             // left: opponents (1–3) — under the scoreboard, one below another
-            float y = 16f + _game.Roster.Count * 42f + 8f + InfoDrop;
+            float y = 16f + _game.ScoreboardRows * 42f + 8f + InfoDrop;
             foreach (var p in _game.Roster.Players)
             {
                 if (p == me) continue;
-                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, p.DisplayName, Gui.Height - 50f) + 10f;
+                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, Title(p, p.DisplayName + (teams && p.Team == me.Team ? " (ally)" : "")), Gui.Height - 50f) + 10f;
             }
         }
 
@@ -626,12 +680,14 @@ namespace PocketHex.Gameplay
         {
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.1f, 0.1f, 0.12f, 0.9f), 0f);
             var all = CardCatalog.All;
-            const float w = 150, h = 205, gap = 18;
+            const int perRow = 7;
+            const float w = 120, h = 164, gap = 14;
             for (int i = 0; i < all.Count; i++)
             {
-                int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
-                float rowW = (row == 0 ? 6 : all.Count - 6) * (w + gap) - gap;
-                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 60 + row * (h + 70), w, h), all[i], selected: i == 1, dim: i == 3);
+                int row = i / perRow, col = i % perRow;
+                int inRow = Mathf.Min(perRow, all.Count - row * perRow);
+                float rowW = inRow * (w + gap) - gap;
+                CardView.Draw(new Rect((Gui.Width - rowW) / 2f + col * (w + gap), 30 + row * (h + 24), w, h), all[i]);
             }
         }
 
@@ -661,7 +717,7 @@ namespace PocketHex.Gameplay
 
                 if (focused)
                 {
-                    bool buff = player == _shooter;
+                    bool buff = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
                     float c = 40f * z;
                     var circle = new Rect(x, y - c - 12 * z, c, c);
                     Gui.Round(new Rect(circle.x - 3, circle.y - 3, c + 6, c + 6), Gui.Ink, c / 2 + 3);
@@ -674,7 +730,16 @@ namespace PocketHex.Gameplay
                 else
                 {
                     string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
-                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, Color.white, TextAnchor.MiddleLeft);
+                    var color = Color.white;
+                    if (_windowOpen && _shooter != null)
+                    {
+                        bool mySide = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
+                        // two steps: debuffs first, then the shooter's buffs — say who is choosing now
+                        if (WindowStep == CardKind.Debuff && mySide) { caption = "Opponents are choosing debuffs…"; color = CardView.DebuffFill; }
+                        else if (WindowStep == CardKind.Buff && !mySide) { caption = $"{_shooter.DisplayName} is choosing a buff…"; color = CardView.BuffFill; }
+                    }
+
+                    Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, color, TextAnchor.MiddleLeft);
                 }
 
                 var hand = _cards.Hand(player.Id);

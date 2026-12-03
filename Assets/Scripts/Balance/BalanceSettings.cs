@@ -13,18 +13,12 @@ namespace PocketHex.Balance
     public static class BalanceSettings
     {
         public const string Folder = "Balance"; // Resources/Balance
-        public const string DevCode = "299";
-        private const string DevModeKey = "BL_DevMode";
 
-        /// <summary>Developer mode is on (Settings → GAME, code <see cref="DevCode"/>): it only lets you add money.</summary>
+        /// <summary>Developer mode is on (Settings → GAME, unlocked with a code — see <see cref="DevAccess"/>): it only lets you add money.</summary>
         public static bool DevMode
         {
-            get => PlayerPrefs.GetInt(DevModeKey, 0) == 1;
-            set
-            {
-                PlayerPrefs.SetInt(DevModeKey, value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
+            get => DevAccess.On;
+            set => DevAccess.On = value;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

@@ -5,7 +5,7 @@ namespace PocketHex.UI
 {
     /// <summary>
     /// UI look: the game font (Assets/Fonts) for old screens (IMGUI) and for uGUI (TextMeshPro).
-    /// Lives in Resources/UiTheme — created by the menu «Billiardly → Настроить интерфейс и шрифт».
+    /// Lives in Resources/UiTheme — created by the menu 'Billiardly → Set Up UI and Font'.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/UI Theme", fileName = "UiTheme")]
     public sealed class UiTheme : ScriptableObject

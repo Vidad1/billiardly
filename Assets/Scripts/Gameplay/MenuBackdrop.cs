@@ -134,7 +134,7 @@ namespace PocketHex.Gameplay
             var tex = CaptureIcon(new Vector3(v[0], v[1], v[2]), new Vector3(v[3], v[4], v[5]), v[6], 1024, v.Length > 7 ? v[7] : 1.25f);
             System.IO.File.WriteAllBytes(parts[1], tex.EncodeToPNG());
             Destroy(tex);
-            return "иконка: " + parts[1];
+            return "icon: " + parts[1];
         }
 
         // ------------------------------------------------------------------ debug (DevBridge)
@@ -143,7 +143,7 @@ namespace PocketHex.Gameplay
         public static string DebugPlace(string args)
         {
             var b = FindAnyObjectByType<MenuBackdrop>();
-            if (b == null || b._avatar == null) return "нет фона меню";
+            if (b == null || b._avatar == null) return "no menu backdrop";
             var v = System.Array.ConvertAll(args.Split(','), s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture));
             b.legsForward = v[2];
             b.legsSwing = v[3];
@@ -154,7 +154,7 @@ namespace PocketHex.Gameplay
             b._avatar.transform.SetPositionAndRotation(root, Quaternion.LookRotation(toCam.normalized));
             b._avatar.Sit(v[2]);
             b._avatar.SeatedSwing = v[3];
-            return $"персонаж {root}";
+            return $"character {root}";
         }
     }
 }

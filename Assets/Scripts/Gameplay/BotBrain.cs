@@ -23,7 +23,7 @@ namespace PocketHex.Gameplay
         public float Score;
 
         public override string ToString() =>
-            $"шар #{TargetBall} → луза {Pocket}, угол {Angle * Mathf.Rad2Deg:0.0}°, сила {Power:0.00}, оценка {Score:0.00}";
+            $"ball #{TargetBall} → pocket {Pocket}, angle {Angle * Mathf.Rad2Deg:0.0}°, power {Power:0.00}, score {Score:0.00}";
     }
 
     /// <summary>
@@ -42,6 +42,9 @@ namespace PocketHex.Gameplay
             public float PowerError; // fraction of the power
             public int TopChoices;   // how many of the best to pick from at random
         }
+
+        /// <summary>Bad Angle on the bot: the table side it has to stay on (−1 — any). The cue still turns freely.</summary>
+        public static int AllowedSide = -1;
 
         // level numbers come from the bot balance (Resources/Balance/BotBalance, defaults as before)
         private static Profile For(BotLevel level)
@@ -75,9 +78,13 @@ namespace PocketHex.Gameplay
                 for (int p = 0; p < mouths.Length; p++)
                 {
                     var target = mouths[p].Target;
-                    // the ball must pass between the pocket jaws without touching them
-                    if (SegmentDistance(b, target, mouths[p].JawA) < r * 1.05f ||
-                        SegmentDistance(b, target, mouths[p].JawB) < r * 1.05f) continue;
+                    // the ball must pass between the pocket jaws without touching them (Tiny Pockets — the jaws are closer)
+                    var mid = (mouths[p].JawA + mouths[p].JawB) / 2f;
+                    float jaw = Mathf.Min(1f, table.PocketScale);
+                    var jawA = mid + (mouths[p].JawA - mid) * jaw;
+                    var jawB = mid + (mouths[p].JawB - mid) * jaw;
+                    if (SegmentDistance(b, target, jawA) < r * 1.05f ||
+                        SegmentDistance(b, target, jawB) < r * 1.05f) continue;
                     var toPocket = target - b;
                     float distBP = toPocket.magnitude;
                     if (distBP < 1e-4f) continue;

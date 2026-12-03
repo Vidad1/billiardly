@@ -22,7 +22,7 @@ namespace PocketHex.Tests
         public void PackSpin_HugeBet_Clamped()
         {
             var (_, _, a) = RouletteMachine.UnpackSpin(RouletteMachine.PackSpin(RouletteColor.Red, 5, 50_000_000));
-            Assert.AreEqual(16_777_215, a, "ставка больше 16.7 млн показывается как максимум");
+            Assert.AreEqual(16_777_215, a, "a bet above 16.7 million shows as the maximum");
         }
     }
 }

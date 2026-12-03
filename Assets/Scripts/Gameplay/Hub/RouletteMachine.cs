@@ -92,7 +92,7 @@ namespace PocketHex.Gameplay
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
             // red dome button on the table, right of the console (for the player — −X): reset the bet to the minimum ($10)
-            DomeButton(baseConsole + new Vector3(-0.39f, -0.065f, 0.06f));
+            DomeButton(HubLayout.BetRed + new Vector3(-0.36f, 0.004f, 0f)); // in the free felt strip next to the red field
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
@@ -104,13 +104,43 @@ namespace PocketHex.Gameplay
             UpdateScreen();
         }
 
-        /// <summary>A round red dome on a dark base, lying on the table: resets the bet to the minimum.</summary>
+        /// <summary>A big round red dome with a white cross on a dark base, lying on the table: resets the bet to the minimum.</summary>
         private void DomeButton(Vector3 tableSpot)
         {
-            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.006f, 0f), new Vector3(0.09f, 0.006f, 0.09f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
-            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.012f, 0f), new Vector3(0.075f, 0.05f, 0.075f), new Color(0.88f, 0.16f, 0.14f),
+            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.007f, 0f), new Vector3(0.125f, 0.007f, 0.125f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
+            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.014f, 0f), new Vector3(0.105f, 0.07f, 0.105f), new Color(0.88f, 0.16f, 0.14f),
                 $"Reset bet to ${RouletteRules.MinBet}", PrimitiveType.Sphere);
             dome.OnUse = ResetBet;
+            // the white cross is painted on the dome: the sphere's UVs are projected from above, the texture has a red field with a white X
+            var filter = dome.GetComponent<MeshFilter>();
+            var mesh = Instantiate(filter.sharedMesh);
+            var verts = mesh.vertices;
+            var uv = new Vector2[verts.Length];
+            for (int i = 0; i < verts.Length; i++) uv[i] = new Vector2(verts[i].x + 0.5f, verts[i].z + 0.5f);
+            mesh.uv = uv;
+            filter.sharedMesh = mesh;
+            var mat = dome.GetComponent<MeshRenderer>().material;
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetTexture("_BaseMap", CrossTexture(new Color(0.88f, 0.16f, 0.14f)));
+        }
+
+        /// <summary>Red with a white X in the middle (seen from above the dome), soft edges.</summary>
+        private static Texture2D CrossTexture(Color red)
+        {
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "ResetCross" };
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n - 0.5f, v = (y + 0.5f) / n - 0.5f;
+                float d = Mathf.Min(Mathf.Abs(u - v), Mathf.Abs(u + v)) / 1.41421f; // distance to the diagonals
+                float len = Mathf.Max(Mathf.Abs(u), Mathf.Abs(v));
+                float k = Mathf.Clamp01((0.05f - d) / 0.01f) * Mathf.Clamp01((0.27f - len) / 0.015f);
+                tex.SetPixel(x, y, Color.Lerp(red, Color.white, k));
+            }
+
+            tex.Apply();
+            return tex;
         }
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
@@ -166,14 +196,33 @@ namespace PocketHex.Gameplay
             tm.alignment = TextAlignment.Center;
             tm.fontStyle = FontStyle.Bold;
             tm.color = color;
-            go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            go.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(tm.font);
+            go.AddComponent<FogTint>(); // the text shader has no fog: without this the digits glowed through the Fog card
             return tm;
         }
+
+        private static Material _labelMat;
+
+        /// <summary>
+        /// The font's own material draws on top of everything (the GUI text shader ignores depth) — the digits showed through objects.
+        /// A copy with a normal depth test is hidden behind things like any other object.
+        /// </summary>
+        private static Material LabelMaterial(Font font)
+        {
+            if (_labelMat != null) return _labelMat;
+            _labelMat = new Material(font.material) { name = "RouletteLabel" };
+            _labelMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+            return _labelMat;
+        }
+
+        /// <summary>Any bet button: the result on the screen gives way to the bet at once.</summary>
+        private void ClearMessage() => _messageUntil = 0f;
 
         private void ChangeBet(int dir)
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.StepBet(_bet, dir, ProfileStore.Current.money);
             UpdateScreen();
         }
@@ -182,6 +231,7 @@ namespace PocketHex.Gameplay
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.MinBet;
             UpdateScreen();
         }
@@ -190,6 +240,7 @@ namespace PocketHex.Gameplay
         {
             Sfx.Play(SoundId.UiTick);
             if (_spinning) return;
+            ClearMessage();
             _bet = RouletteRules.AddBet(_bet, amount, ProfileStore.Current.money);
             UpdateScreen();
         }
@@ -327,7 +378,7 @@ namespace PocketHex.Gameplay
             }
 
             _message = screen;
-            _messageUntil = Time.time + 3f;
+            _messageUntil = Time.time + 2f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
             _spinning = false;
             UpdateScreen();
@@ -338,29 +389,29 @@ namespace PocketHex.Gameplay
         public static string DebugSpin(string color)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
-            if (!Enum.TryParse<RouletteColor>(color, true, out var c)) return "цвет: Red / Black / Green";
+            if (m == null) return "no roulette";
+            if (!Enum.TryParse<RouletteColor>(color, true, out var c)) return "color: Red / Black / Green";
             int before = ProfileStore.Current.money;
             m.Spin(c);
-            return $"ставка ${m._bet} на {c}, было ${before}, стало ${ProfileStore.Current.money}";
+            return $"bet ${m._bet} on {c}, was ${before}, now ${ProfileStore.Current.money}";
         }
 
         /// <summary>Debug: the next spin will land on this number.</summary>
         public static string DebugForce(string number)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
+            if (m == null) return "no roulette";
             m._forced = int.Parse(number);
-            return $"следующий номер {m._forced}";
+            return $"next number {m._forced}";
         }
 
         public static string DebugBet(string dir)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
-            if (m == null) return "нет рулетки";
+            if (m == null) return "no roulette";
             if (dir == "c") m.ResetBet(); // red «C» button
             else m.ChangeBet(dir == "-" ? -1 : 1);
-            return $"ставка ${m._bet}";
+            return $"bet ${m._bet}";
         }
     }
 }

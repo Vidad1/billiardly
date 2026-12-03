@@ -244,14 +244,14 @@ namespace PocketHex.Gameplay
         public static string DebugState()
         {
             var p = FindAnyObjectByType<CustomizationPanel>();
-            if (p == null) return "нет окна";
-            return $"открыто={p.IsOpen} категория={Slots[p._slot].title} примерка={JsonUtility.ToJson(p._tryOn)} деньги=${ProfileStore.Current.money}";
+            if (p == null) return "no window";
+            return $"open={p.IsOpen} category={Slots[p._slot].title} tryOn={JsonUtility.ToJson(p._tryOn)} money=${ProfileStore.Current.money}";
         }
 
         public static string DebugPixel()
         {
             var p = FindAnyObjectByType<CustomizationPanel>();
-            if (p == null) return "нет";
+            if (p == null) return "none";
             var prev = RenderTexture.active;
             RenderTexture.active = p._rt;
             var t = new Texture2D(1, 1, TextureFormat.RGBA32, false, false);
@@ -263,7 +263,7 @@ namespace PocketHex.Gameplay
         public static string DebugKey(string key)
         {
             var p = FindAnyObjectByType<CustomizationPanel>();
-            if (p == null || !p.IsOpen) return "окно закрыто";
+            if (p == null || !p.IsOpen) return "window closed";
             switch (key)
             {
                 case "up": p._slot = (p._slot + Slots.Length - 1) % Slots.Length; break;

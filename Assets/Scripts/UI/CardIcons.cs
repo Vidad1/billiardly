@@ -155,9 +155,110 @@ namespace PocketHex.UI
                     l.Add(new Layer(bricks, Brick));
                     break;
                 }
+
+                case CardId.Trajectory:
+                {
+                    // a ball and a dashed path to the upper right ending in an arrow head
+                    l.Add(new Layer(Circle(0.27f, 0.27f, 0.14f), White));
+                    Sdf dashes = null;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float t0 = 0.42f + i * 0.11f;
+                        var seg = Capsule(t0, t0, t0 + 0.06f, t0 + 0.06f, 0.07f);
+                        dashes = dashes == null ? seg : Union(dashes, seg);
+                    }
+
+                    l.Add(new Layer(Union(dashes, Polygon(0.92f, 0.92f, 0.66f, 0.86f, 0.86f, 0.66f)), Blue));
+                    break;
+                }
+
+                case CardId.BigPockets:
+                    l.Add(new Layer(Circle(0.5f, 0.5f, 0.2f), new Color(0.16f, 0.15f, 0.18f)));
+                    Arrows(l, 0.3f, 0.44f, outward: true, Green);
+                    break;
+
+                case CardId.TinyPockets:
+                    l.Add(new Layer(Circle(0.5f, 0.5f, 0.12f), new Color(0.16f, 0.15f, 0.18f)));
+                    Arrows(l, 0.22f, 0.42f, outward: false, Red);
+                    break;
+
+                case CardId.SteadyHands:
+                    // calm straight lines (Shaky Hands has waves) and a check mark
+                    for (int row = 0; row < 3; row++)
+                    {
+                        float y = 0.28f + row * 0.18f;
+                        l.Add(new Layer(Capsule(0.12f, y, 0.62f, y, 0.075f), White));
+                    }
+
+                    l.Add(new Layer(Union(Capsule(0.62f, 0.62f, 0.72f, 0.5f, 0.1f), Capsule(0.72f, 0.5f, 0.9f, 0.82f, 0.1f)), Green));
+                    break;
+
+                case CardId.BallInHand:
+                {
+                    // a cupped palm (the lower half of a ring) holding the cue ball
+                    var skin = new Color(1f, 0.82f, 0.62f);
+                    Sdf cup = p => Mathf.Max(Ring(0.5f, 0.52f, 0.33f, 0.13f)(p), p.y - 0.48f);
+                    l.Add(new Layer(Union(cup, Circle(0.18f, 0.5f, 0.075f), Circle(0.82f, 0.5f, 0.075f)), skin));
+                    l.Add(new Layer(Circle(0.5f, 0.55f, 0.17f), White));
+                    break;
+                }
+
+                case CardId.Steal:
+                    // a card pulled away by an arrow
+                    l.Add(new Layer(Box(0.34f, 0.5f, 0.17f, 0.25f, 0.04f), White));
+                    l.Add(new Layer(Box(0.34f, 0.5f, 0.09f, 0.15f, 0.03f), Red));
+                    l.Add(new Layer(Union(Capsule(0.5f, 0.5f, 0.8f, 0.5f, 0.1f), Polygon(0.95f, 0.5f, 0.76f, 0.66f, 0.76f, 0.34f)), Yellow));
+                    break;
+
+                case CardId.Fog:
+                {
+                    var grey = new Color(0.78f, 0.8f, 0.85f);
+                    l.Add(new Layer(Union(Circle(0.34f, 0.58f, 0.15f), Circle(0.54f, 0.66f, 0.19f), Circle(0.72f, 0.55f, 0.13f),
+                        Box(0.53f, 0.49f, 0.25f, 0.07f, 0.06f)), White));
+                    l.Add(new Layer(Union(Capsule(0.18f, 0.3f, 0.7f, 0.3f, 0.07f), Capsule(0.34f, 0.16f, 0.86f, 0.16f, 0.07f)), grey));
+                    break;
+                }
+
+                case CardId.MouseInverse:
+                {
+                    // a computer mouse and a "back" arrow under it
+                    l.Add(new Layer(Box(0.5f, 0.6f, 0.17f, 0.25f, 0.16f), White));
+                    l.Add(new Layer(Capsule(0.5f, 0.66f, 0.5f, 0.78f, 0.05f), Gui.Ink));
+                    Sdf arc = p => Mathf.Max(Ring(0.5f, 0.3f, 0.3f, 0.09f)(p), p.y - 0.22f);
+                    l.Add(new Layer(Union(arc, Polygon(0.12f, 0.36f, 0.08f, 0.14f, 0.3f, 0.22f)), Red));
+                    break;
+                }
+
+                case CardId.BadAngle:
+                    // the table from above and two walls across its upper corners
+                    l.Add(new Layer(Box(0.5f, 0.45f, 0.36f, 0.22f, 0.05f), new Color(0.35f, 0.7f, 0.45f)));
+                    l.Add(new Layer(Union(Capsule(0.05f, 0.62f, 0.25f, 0.88f, 0.1f), Capsule(0.95f, 0.62f, 0.75f, 0.88f, 0.1f)), Brick));
+                    break;
             }
 
             return l;
+        }
+
+        /// <summary>Four diagonal arrows around the center: outward (grow) or inward (shrink).</summary>
+        private static void Arrows(List<Layer> l, float near, float far, bool outward, Color c)
+        {
+            Sdf all = null;
+            foreach (var (dx, dy) in new[] { (1f, 1f), (-1f, 1f), (1f, -1f), (-1f, -1f) })
+            {
+                var d = new Vector2(dx, dy).normalized;
+                var a = new Vector2(0.5f, 0.5f) + d * near;
+                var b = new Vector2(0.5f, 0.5f) + d * far;
+                var tip = outward ? b : a;
+                var back = tip - (outward ? d : -d) * 0.11f;
+                var side = new Vector2(-d.y, d.x) * 0.08f;
+                var shaft = Capsule(a.x, a.y, b.x, b.y, 0.075f);
+                var head = Polygon(tip.x + (outward ? d.x : -d.x) * 0.03f, tip.y + (outward ? d.y : -d.y) * 0.03f,
+                    back.x + side.x, back.y + side.y, back.x - side.x, back.y - side.y);
+                var arrow = Union(shaft, head);
+                all = all == null ? arrow : Union(all, arrow);
+            }
+
+            l.Add(new Layer(all, c));
         }
 
         private static void Crosshair(List<Layer> l, Color c)

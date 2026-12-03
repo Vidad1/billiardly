@@ -21,8 +21,11 @@ namespace PocketHex.Simulation
         /// <summary>Pockets blocked by a wall ("Brick Wall"): bits 0..5 in the order of TableColliders.PocketCenters.</summary>
         public int WallMask;
 
-        public static TableEffects None => new TableEffects { RollingScale = 1f, PocketPull = 0f, PowerScale = 1f, WallMask = 0 };
+        /// <summary>Pocket mouth width multiplier: above 1 — Big Pockets, below 1 — Tiny Pockets (0 is treated as 1).</summary>
+        public float PocketScale;
 
-        public override string ToString() => $"rolling×{RollingScale:0.##}, pull {PocketPull:0.##}, power×{PowerScale:0.##}, walls {WallMask}";
+        public static TableEffects None => new TableEffects { RollingScale = 1f, PocketPull = 0f, PowerScale = 1f, WallMask = 0, PocketScale = 1f };
+
+        public override string ToString() => $"rolling×{RollingScale:0.##}, pull {PocketPull:0.##}, power×{PowerScale:0.##}, walls {WallMask}, pockets×{PocketScale:0.##}";
     }
 }

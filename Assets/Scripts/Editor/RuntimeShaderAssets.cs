@@ -15,7 +15,7 @@ namespace PocketHex.EditorTools
     {
         private const string Dir = "Assets/Resources/RuntimeShaders";
 
-        [MenuItem("Billiardly/Обновить шейдеры для сборки", priority = 41)]
+        [MenuItem("Billiardly/Update Shaders for Build", priority = 41)]
         public static void EnsureMenu() => Debug.Log("[Billiardly] " + Ensure());
 
         public static string Ensure()
@@ -38,7 +38,7 @@ namespace PocketHex.EditorTools
             made += Make("UnlitTexture", "Unlit/Texture", null);
             made += Make("PreviewBlit", "Hidden/Billiardly/PreviewBlit", null); // preview in the customization window
             AssetDatabase.SaveAssets();
-            return $"материалы-образцы для сборки: {Dir} (новых {made})";
+            return $"sample materials for the build: {Dir} (new {made})";
         }
 
         private static int Make(string name, string shaderName, System.Action<Material> setup)
@@ -48,7 +48,7 @@ namespace PocketHex.EditorTools
             var shader = Shader.Find(shaderName);
             if (shader == null)
             {
-                Debug.LogError($"[Billiardly] нет шейдера {shaderName}");
+                Debug.LogError($"[Billiardly] no shader {shaderName}");
                 return 0;
             }
 

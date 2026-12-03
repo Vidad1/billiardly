@@ -29,6 +29,8 @@ namespace PocketHex.Gameplay
         private TableCamera _camera3D;
         private Camera _camera;
         private LineRenderer _aimLine, _aimEdge;
+        private LineRenderer _pathLine, _pathEdge; // Trajectory: where the object ball goes
+        private LineRenderer _ghostRing;           // Trajectory: the cue ball at the moment of contact
 
         private PlayerInfo _player;
         private PlayerCue _cue;
@@ -59,6 +61,84 @@ namespace PocketHex.Gameplay
         {
             _aimLineScale = aimLineScale;
             _wobbleDegrees = wobbleDegrees;
+        }
+
+        private bool _trajectory, _invertAim;
+        private int _allowedSide = -1;
+
+        /// <summary>Card effects: Trajectory (object ball path), Mouse Inverse, Bad Angle (the only side to shoot from; −1 — any).</summary>
+        public void SetCardEffects(bool trajectory, bool invertAim, int allowedSide)
+        {
+            _trajectory = trajectory;
+            _invertAim = invertAim;
+            _allowedSide = allowedSide; // Bad Angle: the shooter can't walk off this side (the cue still turns freely)
+        }
+
+        private float Margin => _game.Config.seatMargin;
+
+        /// <summary>Ball in Hand: the human at this computer is placing the cue ball now.</summary>
+        public bool PlacingCueBall => _active && _humanControl && _game.BallInHandPending;
+
+        private Vector2? _placeSpot;
+
+        /// <summary>The cue ball was put down (Ball in Hand) — aim from the new spot.</summary>
+        public void AfterCuePlaced()
+        {
+            _placeSpot = null;
+            _waitRelease = Mouse.current != null && Mouse.current.leftButton.isPressed; // the click that put the ball down doesn't charge
+            if (_placingView) { _placingView = false; _camera3D?.ApplyPreferred(); }
+        }
+
+        private bool _placingView;
+
+        /// <summary>
+        /// Ball in Hand: the cue ball follows the cursor over the table (from above), walk keys / arrows nudge it;
+        /// LMB or the card play key puts it down (the host checks the spot is free).
+        /// </summary>
+        private void HandlePlacing(Keyboard kb, Mouse mouse)
+        {
+            var cue = _table.CueBall;
+            if (cue == null) return;
+            if (!_placingView) { _placingView = true; _camera3D?.SetMode(TableCamera.Mode.Overview); }
+            var spec = _table.Table;
+            var spot = _placeSpot ?? _table.ToTable(cue.transform.position);
+            if (mouse != null && mouse.delta.ReadValue().sqrMagnitude > 0.01f && TryGetTablePoint(mouse.position.ReadValue(), out var p)) spot = p;
+            if (kb != null)
+            {
+                var nudge = new Vector2(
+                    (Controls.Held(Control.WalkRight) || Controls.Held(Control.AimRight) ? 1 : 0) - (Controls.Held(Control.WalkLeft) || Controls.Held(Control.AimLeft) ? 1 : 0),
+                    (Controls.Held(Control.CameraUp) ? 1 : 0) - (Controls.Held(Control.CameraDown) ? 1 : 0));
+                spot += nudge * (0.5f * Time.unscaledDeltaTime);
+            }
+
+            float r = spec.ballRadius;
+            spot.x = Mathf.Clamp(spot.x, -spec.HalfLength + r, spec.HalfLength - r);
+            spot.y = Mathf.Clamp(spot.y, -spec.HalfWidth + r, spec.HalfWidth - r);
+            _placeSpot = spot;
+            bool free = _table.IsSpotFree(spot, cue);
+            // the preview: the ball itself moves (nothing rolls while aiming); a red ring — the spot is taken
+            if (free) cue.ResetTo(_table.ToWorld(spot, r));
+            DrawRing(_ghostRing, free ? spot : spot, r * 1.25f, free ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.35f, 0.3f));
+
+            if (_waitRelease)
+            {
+                if (mouse == null || !mouse.leftButton.isPressed) _waitRelease = false;
+                return;
+            }
+
+            bool confirm = (mouse != null && mouse.leftButton.wasPressedThisFrame) || (kb != null && Controls.Pressed(Control.CardPlay));
+            if (confirm && free) _game.Submit(new PlaceCueBallCommand(_player.Id, spot.x, spot.y));
+        }
+
+        private void DrawRing(LineRenderer ring, Vector2 center, float radius, Color color)
+        {
+            ring.enabled = true;
+            ring.sharedMaterial.color = color;
+            for (int i = 0; i < ring.positionCount; i++)
+            {
+                float a = i * Mathf.PI * 2f / ring.positionCount;
+                ring.SetPosition(i, _table.ToWorld(center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius, _table.Table.ballRadius * 0.15f));
+            }
         }
 
         /// <summary>The angle including hand wobble (Shaky Hands card): the aim drifts smoothly.</summary>
@@ -97,6 +177,26 @@ namespace PocketHex.Gameplay
             _aimEdge.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _aimEdge.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(0.12f, 0.1f, 0.14f) };
             _aimEdge.enabled = false;
+
+            _pathLine = MakeLine("TrajectoryLine", 0.006f, new Color(0.55f, 0.95f, 1f));
+            _pathEdge = MakeLine("TrajectoryLineEdge", 0.011f, new Color(0.08f, 0.16f, 0.22f));
+            _ghostRing = MakeLine("GhostBall", 0.004f, new Color(0.55f, 0.95f, 1f));
+            _ghostRing.positionCount = 32;
+            _ghostRing.loop = true;
+            _ghostRing.numCapVertices = 0;
+        }
+
+        private LineRenderer MakeLine(string name, float width, Color color)
+        {
+            var line = new GameObject(name).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.positionCount = 2;
+            line.widthMultiplier = width;
+            line.numCapVertices = 4;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = color };
+            line.enabled = false;
+            return line;
         }
 
         /// <summary>Hand the shot to a player: their cue, their table spot; human = false — a bot shoots.</summary>
@@ -120,6 +220,8 @@ namespace PocketHex.Gameplay
         /// <summary>The shot is made or the turn is over: control is turned off, the table spot is remembered.</summary>
         public void EndTurn()
         {
+            if (_placingView) { _placingView = false; _camera3D?.ApplyPreferred(); }
+            _placeSpot = null;
             _active = false;
             _charging = false;
             _power = 0f;
@@ -161,6 +263,7 @@ namespace PocketHex.Gameplay
             bool human = _active && _humanControl;
             if (_active && !_humanControl && _hasRemoteAim) FollowRemoteAim();
             bool cardsBusy = _game.Cards != null && _game.Cards.KeyboardBusy; // the walk keys are choosing a card now
+            if (_camera3D != null) _camera3D.UpdateHeight(kb != null && !cardsBusy && !PlacingCueBall); // camera arrows: higher / lower
             if (human && !cardsBusy) HandleSeatSliding(kb);
             if (human && _player == _viewer) _viewSeat = _seatPos;
             if (Watching && !cardsBusy) SlideView(kb);
@@ -168,8 +271,17 @@ namespace PocketHex.Gameplay
 
             var cueBall = _table.CueBall;
             bool canAim = _active && !_table.ShotInProgress && cueBall != null && !cueBall.Pocketed;
-            _aimLine.enabled = canAim && human && _aimLineScale > 0f; // Blind Aim — no line
+            bool placing = canAim && human && _game.BallInHandPending;
+            _aimLine.enabled = canAim && human && _aimLineScale > 0f && !placing; // Blind Aim — no line
             _aimEdge.enabled = _aimLine.enabled;
+            _pathLine.enabled = _pathEdge.enabled = false;
+            _ghostRing.enabled = false;
+            if (placing)
+            {
+                if (_cue != null) _cue.SetVisible(false);
+                HandlePlacing(kb, mouse);
+                return;
+            }
             if (_cue != null) _cue.SetVisible(canAim);
             // While aiming the camera looks at the cue ball, while the balls roll — at the table center.
             _camera3D?.SetFocus(canAim ? cueBall.transform.position : (Vector3?)null);
@@ -224,7 +336,10 @@ namespace PocketHex.Gameplay
 
             if (dir == 0) return;
             float speed = SlideMetersPerSecond / SeatSpacing * (Controls.Held(Control.PreciseAim) ? 0.3f : 1f);
-            _seatPos = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
+            float next = Mathf.Repeat(_seatPos + dir * speed * Time.unscaledDeltaTime, SeatCount);
+            // Bad Angle: the barriers at the corners don't let the shooter walk off their side
+            if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, Margin, SeatLayout.Evaluate(_table.Table, SeatCount, Margin, next).Position, _allowedSide)) return;
+            _seatPos = next;
             int nearest = Mathf.RoundToInt(_seatPos) % SeatCount;
             if (nearest != _seatTarget && _game.Submit(new ChangeSeatCommand(_player.Id, nearest))) _seatTarget = nearest;
         }
@@ -293,6 +408,7 @@ namespace PocketHex.Gameplay
         private void StepSeat(int dir)
         {
             int next = ((Mathf.RoundToInt(_seatPos) + dir) % SeatCount + SeatCount) % SeatCount;
+            if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, Margin, SeatLayout.Evaluate(_table.Table, SeatCount, Margin, next).Position, _allowedSide)) return; // Bad Angle
             if (_game.Submit(new ChangeSeatCommand(_player.Id, next)))
             {
                 _seatTarget = next;
@@ -367,6 +483,14 @@ namespace PocketHex.Gameplay
                 var back = -new Vector2(Mathf.Cos(targetAngle), Mathf.Sin(targetAngle));
                 float margin = _game.Config.seatMargin;
                 var spot = SeatLayout.RayToPerimeter(_table.Table, margin, cuePos, back);
+                if (_allowedSide >= 0 && !SeatLayout.OnSide(_table.Table, margin, spot, _allowedSide))
+                {
+                    // Bad Angle: the bot stays on its side — at the nearest spot of it (the cue still turns to the shot)
+                    var (a, b) = SeatLayout.SideCorners(_table.Table, margin, _allowedSide);
+                    var ab = b - a;
+                    spot = a + ab * Mathf.Clamp(Vector2.Dot(spot - a, ab) / ab.sqrMagnitude, 0.03f, 0.97f);
+                }
+
                 float target = SeatLayout.SeatAt(_table.Table, SeatCount, margin, spot);
                 float walk = Mathf.DeltaAngle(_seatPos / SeatCount * 360f, target / SeatCount * 360f) / 360f * SeatCount;
                 float seatsPerSecond = SlideMetersPerSecond * 1.2f / SeatSpacing;
@@ -420,6 +544,7 @@ namespace PocketHex.Gameplay
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             // the line is no longer than the distance to the cushion (the ball center doesn't pass the cushion nose): a long Long Sight stays on the table
             var end = cuePos + dir * Mathf.Min(AimLineLength * _aimLineScale, DistanceToRail(cuePos, dir));
+            if (_trajectory && _aimLine.enabled) DrawTrajectory(cuePos, dir, ref end);
             _aimLine.SetPosition(0, _table.ToWorld(cuePos, r));
             _aimLine.SetPosition(1, _table.ToWorld(end, r));
             _aimEdge.SetPosition(0, _table.ToWorld(cuePos, r - 0.002f)); // edge — slightly lower and wider
@@ -430,6 +555,51 @@ namespace PocketHex.Gameplay
             var tip = _table.ToWorld(cuePos - dir * (r + pull), r);
             _cue.PlaceAt(tip, Quaternion.Euler(0f, 90f - angle * Mathf.Rad2Deg, 0f));
             _cue.SetElevation(ElevationFor(cuePos, dir, pull));
+        }
+
+        /// <summary>
+        /// Trajectory: find the first ball the cue ball would hit along the aim line; the main line stops at the contact
+        /// (a ring shows the cue ball there), a second line shows where the object ball rolls (along the line of centers).
+        /// </summary>
+        private void DrawTrajectory(Vector2 cuePos, Vector2 dir, ref Vector2 end)
+        {
+            float r = _table.Table.ballRadius;
+            float best = DistanceToRail(cuePos, dir);
+            Ball hit = null;
+            foreach (var b in _table.Balls)
+            {
+                if (b.IsCueBall || b.Pocketed) continue;
+                var c = _table.ToTable(b.transform.position) - cuePos;
+                float along = Vector2.Dot(c, dir);
+                if (along <= 0f) continue;
+                float side2 = c.sqrMagnitude - along * along;
+                float reach2 = 4f * r * r;
+                if (side2 >= reach2) continue;
+                float t = along - Mathf.Sqrt(reach2 - side2); // the cue ball center at contact
+                if (t < best) { best = t; hit = b; }
+            }
+
+            if (hit == null)
+            {
+                end = cuePos + dir * best; // nothing in the way: the line goes all the way to the cushion
+                return;
+            }
+
+            var contact = cuePos + dir * best;
+            var ballPos = _table.ToTable(hit.transform.position);
+            // the line goes on until it touches the object ball (or to the ghost ball's center, if the aim line passes beside it)
+            var toBall = ballPos - cuePos;
+            float alongBall = Vector2.Dot(toBall, dir), sideBall2 = toBall.sqrMagnitude - alongBall * alongBall;
+            end = sideBall2 < r * r ? cuePos + dir * (alongBall - Mathf.Sqrt(r * r - sideBall2)) : contact;
+            var push = (ballPos - contact).normalized;
+            float len = Mathf.Min(AimLineLength * 1.4f, DistanceToRail(ballPos, push));
+            var to = ballPos + push * len;
+            _pathLine.enabled = _pathEdge.enabled = true;
+            _pathLine.SetPosition(0, _table.ToWorld(ballPos, r));
+            _pathLine.SetPosition(1, _table.ToWorld(to, r));
+            _pathEdge.SetPosition(0, _table.ToWorld(ballPos, r - 0.002f));
+            _pathEdge.SetPosition(1, _table.ToWorld(to, r - 0.002f));
+            DrawRing(_ghostRing, contact, r, new Color(0.55f, 0.95f, 1f));
         }
 
         /// <summary>How far a ball center can roll from point in direction dir before the cushion (accounting for the ball radius).</summary>
@@ -469,6 +639,7 @@ namespace PocketHex.Gameplay
             if (Mathf.Abs(dx) < 0.01f || _camera == null) return;
             float speed = AimRadiansPerPixel * (GameSettings.MouseSensitivity / GameSettings.DefaultSensitivity);
             if (kb != null && Controls.Held(Control.PreciseAim)) speed *= 0.25f;
+            if (_invertAim) speed = -speed; // Mouse Inverse
             _angle = Mathf.Repeat(_angle + AimSide(cuePos) * dx * speed + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
         }
 
@@ -477,7 +648,7 @@ namespace PocketHex.Gameplay
         {
             int key = (Controls.Held(Control.AimRight) ? 1 : 0) - (Controls.Held(Control.AimLeft) ? 1 : 0);
             if (key == 0 || _camera == null) return;
-            float speed = KeyboardAimRadiansPerSecond * (Controls.Held(Control.PreciseAim) ? 0.2f : 1f);
+            float speed = KeyboardAimRadiansPerSecond * (Controls.Held(Control.PreciseAim) ? 0.2f : 1f) * (_invertAim ? -1f : 1f);
             _angle = Mathf.Repeat(_angle + AimSide(cuePos) * key * speed * Time.unscaledDeltaTime + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
         }
 
@@ -526,42 +697,42 @@ namespace PocketHex.Gameplay
         public static string DebugBreakShot()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null || input._player == null) return "нет ShotInput (не в режиме игры?)";
+            if (input == null || input._player == null) return "no ShotInput (not in Play mode?)";
             bool ok = input._game.Commands.Submit(new ShotCommand(input._player.Id, 0.0, 1.0));
-            return ok ? "разбой" : "удар отклонён";
+            return ok ? "break" : "shot rejected";
         }
 
         public static string DebugLastOutcome()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
-            return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "нет удара";
+            if (input == null) return "no ShotInput";
+            return input._table.ShotInProgress ? "moving" : input._lastOutcome?.ToString() ?? "no shot";
         }
 
         public static string DebugCharge()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input._charging = true;
             input._power = 0.2f;
             input._waitRelease = false;
-            return "набор с 20%";
+            return "charging from 20%";
         }
 
         public static string DebugNudge()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input._seatPos = Mathf.Repeat(input._seatPos + 0.5f, input.SeatCount);
-            return $"позиция {input._seatPos:0.00}";
+            return $"position {input._seatPos:0.00}";
         }
 
         public static string DebugSlide()
         {
             var input = FindAnyObjectByType<ShotInput>();
-            if (input == null) return "нет ShotInput";
+            if (input == null) return "no ShotInput";
             input.StepSeat(1);
-            return $"точка {input._seatTarget}";
+            return $"spot {input._seatTarget}";
         }
 
         // ------------------------------------------------------------------ power indicator

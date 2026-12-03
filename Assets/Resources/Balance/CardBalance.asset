@@ -112,6 +112,87 @@ MonoBehaviour:
     maxPerGame: 0
     stacks: 0
     value: 0
+  - card: 6
+    rating: 7
+    enabled: 1
+    draftWeight: 0.625
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 7
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0.3
+  - card: 8
+    rating: 8
+    enabled: 1
+    draftWeight: 0.5
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 9
+    rating: 7
+    enabled: 1
+    draftWeight: 0.625
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 10
+    rating: 6
+    enabled: 1
+    draftWeight: 0.75
+    turns: 0
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 107
+    rating: 7
+    enabled: 1
+    draftWeight: 0.625
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 108
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 109
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 0.2
+  - card: 110
+    rating: 6
+    enabled: 1
+    draftWeight: 0.75
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
   variety:
     repeatPenalty: 0.35
     recovery: 1.6

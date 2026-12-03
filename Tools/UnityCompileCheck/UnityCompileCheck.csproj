@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Быстрая проверка компиляции всего C#-кода проекта против DLL Unity, без открытия редактора.
-    Это не заменяет компиляцию в Unity, но ловит ошибки до неё. Запуск: ./Tools/check-unity-compile.sh
+    Quick compile check of all project C# code against the Unity DLLs, without opening the editor.
+    It doesn't replace compiling in Unity, but catches errors before it. Run: ./Tools/check-unity-compile.sh
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>

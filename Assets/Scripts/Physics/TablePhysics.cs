@@ -21,7 +21,7 @@ namespace PocketHex.Simulation
         [SerializeField] private TableSettings table;
         [SerializeField] private BallPhysicsSettings physics;
 
-        [Tooltip("Шагать физику автоматически в FixedUpdate (выключается в тестах)")]
+        [Tooltip("Step physics automatically in FixedUpdate (off in tests)")]
         [SerializeField] private bool autoStep = true;
 
         private readonly List<Ball> _balls = new List<Ball>();
@@ -58,8 +58,12 @@ namespace PocketHex.Simulation
             {
                 _effects = value;
                 ApplyWalls(value.WallMask);
+                ApplyJaws(PocketScale);
             }
         }
+
+        /// <summary>Current pocket width multiplier (1 — normal).</summary>
+        public float PocketScale => _effects.PocketScale > 0f ? _effects.PocketScale : 1f;
 
         /// <summary>Don't raise events (the bot's sandbox table).</summary>
         public bool Silent { get; set; }
@@ -93,7 +97,7 @@ namespace PocketHex.Simulation
             if (_initialized) return;
             if (table == null || physics == null)
             {
-                Debug.LogError("TablePhysics: не назначены TableSettings или BallPhysicsSettings", this);
+                Debug.LogError("TablePhysics: TableSettings or BallPhysicsSettings not assigned", this);
                 return;
             }
 
@@ -247,6 +251,23 @@ namespace PocketHex.Simulation
             }
         }
 
+        // ------------------------------------------------------------------ pocket size (Big Pockets / Tiny Pockets)
+
+        private float _jawScale = 1f;
+
+        /// <summary>
+        /// Tiny / Big Pockets: the cushion ends grow into the mouths or pull back (TableColliders.Cushions) —
+        /// the table model's cushions move the same way (PocketFx).
+        /// </summary>
+        private void ApplyJaws(float scale)
+        {
+            if (Mathf.Abs(scale - 1f) < 1e-3f) scale = 1f;
+            if (Mathf.Abs(scale - _jawScale) < 1e-4f) return;
+            _jawScale = scale;
+            TableColliders.Resize(transform.Find(TableColliders.RootName), table, scale);
+            UnityEngine.Physics.SyncTransforms();
+        }
+
         // ------------------------------------------------------------------ walls in front of pockets (Brick Wall)
 
         public const string WallsRootName = "PocketWalls";
@@ -256,9 +277,9 @@ namespace PocketHex.Simulation
         /// Wall in front of a pocket (table coordinates): stands in the pocket mouth between the jaws, slightly inside the table —
         /// so it doesn't go into the cushions or the pocket rim. width — the mouth width (jaw to jaw).
         /// </summary>
-        public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket)
+        public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket, float scale = 1f)
         {
-            var mouth = TableColliders.PocketMouths(spec)[pocket];
+            var mouth = TableColliders.PocketMouths(spec, Mathf.Max(1f, scale))[pocket]; // Big Pockets: between the pulled-back jaws
             var along = (mouth.JawB - mouth.JawA).normalized;
             var outward = new Vector2(-along.y, along.x);
             var mid = (mouth.JawA + mouth.JawB) / 2f;
@@ -273,6 +294,16 @@ namespace PocketHex.Simulation
                 bool on = (mask & (1 << i)) != 0;
                 var wall = FindWall(i, create: on);
                 if (wall != null && wall.gameObject.activeSelf != on) wall.gameObject.SetActive(on);
+                if (wall != null && on)
+                {
+                    // Big Pockets pulls the cushion ends back — the wall stands between the new jaws
+                    var (center, along, width) = WallGeometry(table, i, PocketScale);
+                    wall.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);
+                    wall.transform.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg, 0f);
+                    var size = wall.size;
+                    size.x = width + 0.02f;
+                    wall.size = size;
+                }
             }
         }
 
@@ -441,6 +472,9 @@ namespace PocketHex.Simulation
 
             return preferred;
         }
+
+        /// <summary>Can a ball stand at point p (inside the cushions, not on another ball)? self — the ball being placed.</summary>
+        public bool IsSpotFree(Vector2 p, Ball self) => IsFree(p, self);
 
         private bool IsFree(Vector2 p, Ball self)
         {

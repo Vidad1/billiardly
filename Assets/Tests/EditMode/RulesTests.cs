@@ -46,7 +46,7 @@ namespace PocketHex.Tests
                 {
                     bool outside = Mathf.Abs(s.Position.x) > _table.HalfLength + _table.railWidth ||
                                    Mathf.Abs(s.Position.y) > _table.HalfWidth + _table.railWidth;
-                    Assert.IsTrue(outside, $"Точка {s.Index} внутри стола");
+                    Assert.IsTrue(outside, $"Spot {s.Index} is inside the table");
                     var facing = new Vector2(Mathf.Cos(s.FacingAngle), Mathf.Sin(s.FacingAngle));
                     Assert.AreEqual(1f, Vector2.Dot(facing, (-s.Position).normalized), 1e-4f);
                 }

@@ -81,8 +81,18 @@ namespace PocketHex.App
                     $"Pot balls to score points. The first player to reach {r.TargetScore} points wins at once. " +
                     "If every ball is pocketed before that, the player with the most points wins (equal points — a draw)."),
                 ("PLAYERS",
-                    $"{r.MinPlayers} to {r.MaxPlayers} players, every player for themselves. " +
+                    $"{r.MinPlayers} to {r.MaxPlayers} players, every player for themselves — or two teams of two (see TEAM MODE). " +
                     "Singleplayer: you against 1–3 bots. Multiplayer: up to 4 friends in one room, joined by a room code."),
+                ("TURN ORDER",
+                    "When the match starts the turn order is drawn at random and shown on screen; then everyone shoots in that order. " +
+                    "In team mode the teams take turns: a player of one team, then a player of the other."),
+                ("TEAM MODE",
+                    "With exactly 4 players (or you and 3 bots) the host can walk up to the pool table and press Z to switch between " +
+                    "everyone-for-themselves and team mode. To pick a team, press E at one of the two short ends of the table — " +
+                    "each end is a team, 2 players each; the team is named after whoever joined it first (e.g. \"Bob's team\"). " +
+                    "With fewer than 4 players, or not 2 against 2, team mode doesn't start. " +
+                    "Team points are the sum of both players' points; the first team to reach the target wins together. " +
+                    "The top left shows only the team names and scores; hold Tab to see how many points each player brought."),
                 ("THE TABLE",
                     "15 colored balls are racked in a triangle, the white cue ball is the one you hit. " +
                     "There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids."),
@@ -96,7 +106,9 @@ namespace PocketHex.App
                     $"If the cue ball drops into a pocket, it is a foul: you lose {r.FoulPenalty} point (your score never goes below 0), " +
                     "balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes."),
                 ("WINNING",
-                    "The winner earns $30. Spend money on new looks at the mirror or try your luck at the roulette in the room."),
+                    $"The winner (in team mode — both players of the winning team) earns money: ${EconomyRules.WinRewardAgainst(BotLevel.Easy)} against an easy bot, " +
+                    $"${EconomyRules.WinRewardAgainst(BotLevel.Medium)} against a medium one, ${EconomyRules.WinRewardAgainst(BotLevel.Hard)} against a hard one, ${PlayerProfile.WinReward} online. " +
+                    "Spend money on new looks at the mirror or try your luck at the roulette in the room."),
             };
         }
 
@@ -109,11 +121,26 @@ namespace PocketHex.App
                     $"You hold up to {r.HandSize} cards. Before the match you pick a card {r.HandSize} times — every time one of {r.CardsOffered}: always one buff and one debuff. " +
                     $"Every {r.DraftEveryRounds} rounds the empty slots are filled the same way. Online you have {r.DraftPickSeconds:0} seconds for each pick."),
                 ("CARD TIME",
-                    $"At the start of every turn there are {r.CardWindowSeconds:0} seconds to play cards. The shooter may play a BUFF on themselves, " +
-                    "the other players may play a DEBUFF on the shooter. Every player can play only one card per turn."),
+                    $"At the start of every turn cards are played in two steps, {r.CardWindowSeconds:0} seconds each. First the other players may play a DEBUFF " +
+                    "on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. " +
+                    "Every player can play only one card per turn (Steal doesn't count), and a card is used up when played — " +
+                    "one card works on one player only."),
+                ("CARDS IN TEAMS",
+                    "Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — " +
+                    "but then it's gone and you can't use it yourself later. Steal takes cards only from the other team."),
+                ("RARITY",
+                    "Every card has a strength rating: the stronger the card, the rarer it is in drafts. A card that was just offered to you " +
+                    "also comes up less often in your next few drafts, so drafts stay varied."),
                 ("STACKING",
                     "The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. " +
-                    "Cards with a limit stop appearing once they were dealt that many times in a match."),
+                    "Cards with a limit stop appearing once they were dealt that many times in a match. " +
+                    "Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim and Shaky Hands and blocks them for the turn; " +
+                    "Big and Tiny Pockets cancel each other out a little."),
+                ("SPECIAL CARDS",
+                    "BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. " +
+                    "BAD ANGLE — walls rise at the corners of the side where you stand: you can't walk past them and can only shoot with the cue on your side. " +
+                    "FOG — the fog is thicker the farther you look, so from the top view it's even harder to see. " +
+                    "MAGNET POCKETS — can't be played on the break."),
             };
 
             foreach (var kind in new[] { CardKind.Buff, CardKind.Debuff })
@@ -124,10 +151,11 @@ namespace PocketHex.App
                     if (c.Kind != kind) continue;
                     string limit = c.MaxPerGame > 0 ? $", up to {c.MaxPerGame} per match" : "";
                     string stacks = c.Stacks ? ", stacks" : "";
-                    sb.AppendLine($"<color=#B85C1E>{c.Name.ToUpperInvariant()}</color> — {c.Description} <color=#7A7480>({c.DurationText.ToLowerInvariant()}{limit}{stacks})</color>");
+                    string rarity = c.DraftWeight >= 1f ? "common" : c.DraftWeight >= 0.75f ? "uncommon" : "rare";
+                    sb.AppendLine($"<color=#B85C1E>{c.Name.ToUpperInvariant()}</color> — {c.Description} <color=#7A7480>({c.DurationText.ToLowerInvariant()}{limit}{stacks}, {rarity})</color>");
                 }
 
-                list.Add((kind == CardKind.Buff ? "BUFFS — PLAY ON YOURSELF" : "DEBUFFS — PLAY ON THE SHOOTER", sb.ToString().TrimEnd()));
+                list.Add((kind == CardKind.Buff ? "BUFFS — PLAY ON YOURSELF (OR YOUR ALLY)" : "DEBUFFS — PLAY ON THE SHOOTER", sb.ToString().TrimEnd()));
             }
 
             return list;
@@ -137,9 +165,9 @@ namespace PocketHex.App
         public static string DebugTab(string tab)
         {
             var p = FindAnyObjectByType<RulesPanel>();
-            if (p == null) return "окно закрыто";
+            if (p == null) return "window closed";
             p.Show((Tab)Enum.Parse(typeof(Tab), tab));
-            return "вкладка " + tab;
+            return "tab " + tab;
         }
 
         private void Update()

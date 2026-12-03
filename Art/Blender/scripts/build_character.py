@@ -238,7 +238,7 @@ def group(name, pivot):
 
 
 def shirt_uv(ob, z0=0.78, z1=1.46):
-    """UVs for shirt patterns: U — the angle around the body axis (front — 0.25), V — height."""
+    """UVs for shirt patterns: U — the angle around the body axis (front, −Y — 0.75), V — height."""
     me = ob.data
     if not me.uv_layers:
         me.uv_layers.new(name="UV")
