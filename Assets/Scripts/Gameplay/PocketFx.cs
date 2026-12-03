@@ -386,7 +386,7 @@ namespace PocketHex.Gameplay
         private FogMode _roomFogMode;
         private bool _roomFog;
 
-        private const float CardFogStart = 0f, CardFogEnd = 2.6f; // thick: the far end of the table is lost in it, from above — the whole table
+        private const float CardFogStart = 0f, CardFogEnd = 2.34f; // thick: the far end of the table is lost in it, from above — the whole table
         private static readonly Color CardFogColor = new Color(0.78f, 0.79f, 0.82f);
 
         public void SetFog(bool on) => _fogOn = on;

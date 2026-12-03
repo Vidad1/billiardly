@@ -260,6 +260,8 @@ namespace PocketHex.Gameplay
             CueHead.PinTo = cue => BadAngleSpot(cue);
         }
 
+        private const float IdleCueBack = 0.55f;
+
         /// <summary>Cues of those waiting stand upright at their spots (butt up — head on top).</summary>
         private void PlaceIdleCues(PlayerInfo current)
         {
@@ -274,7 +276,8 @@ namespace PocketHex.Gameplay
                 }
 
                 var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _seatPositions[p.Id]);
-                var flat = seat.Position + seat.Position.normalized * 0.2f;
+                // half a metre back from the table edge: the waiting cue and head don't block the shooter's view
+                var flat = seat.Position + seat.Position.normalized * IdleCueBack;
                 var tip = table.ToWorld(flat, -0.76f);
                 cue.SetVisible(true);
                 cue.SetElevation(0f);

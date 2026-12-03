@@ -472,10 +472,10 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             if (_cards == null) return;
-            bool canInfo = _game.Match != null && !_game.Match.IsOver && _drafting == null && !GameManager.Paused
+            bool canInfo = _game.Match != null && !_game.Match.IsOver && !GameManager.Paused // also during the draft
                            && (Tutorial.Active == null || Tutorial.Active.AllowCardsInfo) && !ChatBox.Captures && !SettingsPanel.IsOpen;
             // a toggle, not a hold: holding Tab while moving the mouse was tiring, and a dropped key closed the card under the cursor;
-            // it closes by itself when it can't be shown (pause, the draft, the end of the match)
+            // it closes by itself when it can't be shown (pause, the end of the match)
             if (!canInfo) _infoToggled = false;
             else if (Controls.Pressed(Control.CardsInfo)) _infoToggled = !_infoToggled;
             InfoOpen = canInfo && _infoToggled;
@@ -541,6 +541,17 @@ namespace PocketHex.Gameplay
 
             if (Controls.Pressed(Control.CardsDone)) _game.Submit(new EndCardsCommand(focus.Id));
             else if (space && playable.Contains(_sel)) Use(focus, _cards.Hand(focus.Id)[_sel]);
+        }
+
+        /// <summary>In an open window — playable now; otherwise — playable at some step of this turn's window.</summary>
+        private bool PlayableThisTurn(PlayerId player, CardId card)
+        {
+            if (_windowOpen) return _cards.CanPlay(player, card, _shooter.Id);
+            var kind = _cards.WindowKind;
+            _cards.WindowKind = null;
+            bool ok = _cards.CanPlay(player, card, _shooter.Id);
+            _cards.WindowKind = kind;
+            return ok;
         }
 
         private List<int> PlayableIndices(PlayerInfo player)
@@ -825,9 +836,11 @@ namespace PocketHex.Gameplay
                         continue;
                     }
 
-                    bool playable = _windowOpen && _shooter != null && _cards.CanPlay(player.Id, hand[i], _shooter.Id);
+                    // grey whenever it can't be played on this turn — also when no window opens (nobody has a playable card,
+                    // e.g. a Steal with nothing to take): then the hand used to look as if it could be played
+                    bool playable = _shooter != null && PlayableThisTurn(player.Id, hand[i]);
                     bool selected = focused && !_choosingPocket && i == _sel;
-                    CardView.Draw(r, CardCatalog.Get(hand[i]), selected, dim: _windowOpen && !playable);
+                    CardView.Draw(r, CardCatalog.Get(hand[i]), selected, dim: _shooter != null && !playable);
                 }
 
             }

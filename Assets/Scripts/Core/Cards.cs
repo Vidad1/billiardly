@@ -666,7 +666,11 @@ namespace PocketHex.Core
             }
 
             _lastPlayed = new CardEffect { Card = card, Target = shooter, By = player, TurnsLeft = def.Turns, Pocket = pocket };
-            _effects.Add(_lastPlayed);
+            // Hurry Up on someone with Extra Time (or the other way round) cancels one of those instead of adding a second icon
+            var opposite = card == CardId.HurryUp ? CardId.ExtraTime : card == CardId.ExtraTime ? CardId.HurryUp : (CardId?)null;
+            int cancel = opposite.HasValue ? _effects.FindIndex(e => e.Target == shooter && e.Card == opposite.Value) : -1;
+            if (cancel >= 0) _effects.RemoveAt(cancel);
+            else _effects.Add(_lastPlayed);
             return true;
         }
 

@@ -11,7 +11,7 @@ namespace PocketHex.Gameplay
     /// </summary>
     public sealed class CueHead : MonoBehaviour
     {
-        public const float Scale = 0.62f;
+        public const float Scale = 0.8f;
         private const float HideDistance = 1.2f;
 
         private Transform _anchor;
