@@ -8,11 +8,11 @@ using UnityEngine.UI;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Окно настроек (uGUI) с вкладками:
-    ///  • GAME — мышь, обзор, экран;
-    ///  • SOUND — громкость игры (один ползунок; отдельные звуки — в Unity, Resources/SoundLibrary);
-    ///  • CONTROLS — все кнопки управления (комната, стол, карты, чат).
-    /// Открывается из главного меню и из паузы в комнате; Back или Esc — закрыть.
+    /// Settings window (uGUI) with tabs:
+    ///  • GAME — mouse, view, screen;
+    ///  • SOUND — game volume (one slider; individual sounds — in Unity, Resources/SoundLibrary);
+    ///  • CONTROLS — all control keys; keys can be rebound (Controls).
+    /// Opened from the main menu and from the pause in the room; Back or Esc — close.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
@@ -25,7 +25,7 @@ namespace PocketHex.App
 
         public static bool IsOpen { get; private set; }
 
-        /// <summary>Открыть поверх всего (свой холст).</summary>
+        /// <summary>Open on top of everything (its own canvas).</summary>
         public static SettingsPanel Open(Action onClose)
         {
             var canvas = UiKit.CreateCanvas("SettingsCanvas", 50);
@@ -56,14 +56,26 @@ namespace PocketHex.App
             }
 
             _content = UiKit.Rect(box, "TabContent").Fill(40, 146, 40, 86);
-            var back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
-            ((RectTransform)back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
+            _back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
+            ((RectTransform)_back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
+            // CONTROLS tab only: RESET KEYS to the right of BACK (BACK moves a bit to the left)
+            _resetKeys = UiKit.Button(box, "RESET KEYS", UiKit.Red, () =>
+            {
+                Controls.ResetAll();
+                Show(Tab.Controls);
+            }, 22f);
+            ((RectTransform)_resetKeys.transform).At(new Vector2(0.5f, 0f), new Vector2(125, 18), new Vector2(220, 54));
             Show(Tab.Game);
         }
+
+        private Button _back, _resetKeys;
 
         private void Show(Tab tab)
         {
             _tab = tab;
+            bool controls = tab == Tab.Controls;
+            _resetKeys.gameObject.SetActive(controls);
+            ((RectTransform)_back.transform).anchoredPosition = new Vector2(controls ? -125f : 0f, 18f);
             foreach (var kv in _tabs)
             {
                 var fill = kv.Value.targetGraphic as Image;
@@ -79,7 +91,7 @@ namespace PocketHex.App
             }
         }
 
-        // ------------------------------------------------------------------ вкладки
+        // ------------------------------------------------------------------ tabs
 
         private void BuildGame()
         {
@@ -90,8 +102,105 @@ namespace PocketHex.App
             SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, GameSettings.FieldOfView,
                 v => GameSettings.FieldOfView = Mathf.Round(v), v => $"{Mathf.Round(v):0}°");
             UiKit.Toggle(col, "INVERT MOUSE Y", GameSettings.InvertY, v => GameSettings.InvertY = v).Size(38f);
-            UiKit.Toggle(col, "FULLSCREEN", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v).Size(38f);
-            UiKit.Toggle(col, "VSYNC (SMOOTHER, LESS TEARING)", GameSettings.VSync, v => GameSettings.VSync = v).Size(38f);
+            // screen — two checkboxes in one row (otherwise Developer mode doesn't fit above the Back button)
+            var screen = UiKit.Rect(col, "Screen");
+            screen.Row(24f);
+            screen.Size(38f);
+            UiKit.Toggle(screen, "FULLSCREEN", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v).Size(38f, 260f);
+            UiKit.Toggle(screen, "VSYNC (SMOOTHER, LESS TEARING)", GameSettings.VSync, v => GameSettings.VSync = v).Size(38f).flexibleWidth = 1f;
+            DeveloperRow(col);
+        }
+
+        /// <summary>
+        /// Developer mode: unlocked with a code (BalanceSettings.DevCode) and gives only one thing —
+        /// adding money to the local player's profile (the balance itself is edited in the Resources/Balance assets).
+        /// </summary>
+        private void DeveloperRow(RectTransform col)
+        {
+            var row = UiKit.Rect(col, "Developer");
+            row.Row(14f);
+            row.Size(44f);
+            if (PocketHex.Balance.BalanceSettings.DevMode)
+            {
+                var t = UiKit.Toggle(row, "DEVELOPER MODE", true, v =>
+                {
+                    if (v) return;
+                    PocketHex.Balance.BalanceSettings.DevMode = false;
+                    Show(Tab.Game);
+                });
+                t.Size(40f, 300f);
+                UiKit.Button(row, "ADD MONEY", UiKit.Orange, OpenAddMoney, 20f).Size(42f, 220f);
+                return;
+            }
+
+            var label = UiKit.Text(row, "DEVELOPER MODE", 20, UiKit.Ink, TextAlignmentOptions.Left);
+            label.Size(40f, 230f);
+            string code = "";
+            var input = UiKit.Input(row, "CODE", "", 8, v => code = v, 20f);
+            input.contentType = TMP_InputField.ContentType.Pin;
+            input.Size(42f, 140f);
+            TextMeshProUGUI wrong = null;
+            UiKit.Button(row, "UNLOCK", UiKit.Grey, () =>
+            {
+                if (code.Trim() == PocketHex.Balance.BalanceSettings.DevCode)
+                {
+                    PocketHex.Balance.BalanceSettings.DevMode = true;
+                    Show(Tab.Game);
+                }
+                else if (wrong != null) wrong.text = "WRONG CODE";
+            }, 20f).Size(42f, 160f);
+            wrong = UiKit.Text(row, "", 16, UiKit.Red, TextAlignmentOptions.Left);
+            wrong.Size(40f).flexibleWidth = 1f;
+        }
+
+        // ------------------------------------------------------------------ Developer mode: add money
+
+        private GameObject _moneyDialog;
+
+        /// <summary>A small window over the settings: amount, Accept / Cancel. Accept adds the amount to the player's money.</summary>
+        private void OpenAddMoney()
+        {
+            if (_moneyDialog != null) return;
+            var host = _content.parent;
+            var dim = UiKit.Image(UiKit.Rect(host, "MoneyDim").Fill(), new Color(0.05f, 0.04f, 0.08f, 0.45f), 16f);
+            dim.raycastTarget = true;
+            _moneyDialog = dim.gameObject;
+            var box = UiKit.Panel(dim.transform, "AddMoney", UiKit.Cream);
+            ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 250));
+            UiKit.Text(box, "ADD MONEY", 30, UiKit.Gold, TextAlignmentOptions.Center, 0.2f).rectTransform
+                .At(new Vector2(0.5f, 1f), new Vector2(0, -14), new Vector2(400, 40));
+            UiKit.Text(box, $"YOU HAVE ${ProfileStore.Current.money:N0}", 16, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Center).rectTransform
+                .At(new Vector2(0.5f, 1f), new Vector2(0, -56), new Vector2(400, 24));
+            string amount = "";
+            var input = UiKit.Input(box, "AMOUNT", "", 9, v => amount = v, 22f);
+            input.contentType = TMP_InputField.ContentType.IntegerNumber;
+            ((RectTransform)input.transform).At(new Vector2(0.5f, 1f), new Vector2(0, -90), new Vector2(260, 46));
+            var error = UiKit.Text(box, "", 15, UiKit.Red, TextAlignmentOptions.Center);
+            error.rectTransform.At(new Vector2(0.5f, 1f), new Vector2(0, -140), new Vector2(400, 22));
+
+            var buttons = UiKit.Rect(box, "Buttons").At(new Vector2(0.5f, 0f), new Vector2(0, 16), new Vector2(380, 50));
+            buttons.Row(16f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
+            UiKit.Button(buttons, "ACCEPT", UiKit.Green, () =>
+            {
+                if (!int.TryParse(amount.Trim(), out int add) || add <= 0)
+                {
+                    error.text = "ENTER A POSITIVE AMOUNT";
+                    return;
+                }
+                var profile = ProfileStore.Current;
+                profile.money = (int)System.Math.Min(int.MaxValue, (long)profile.money + add);
+                ProfileStore.Save();
+                PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Coins);
+                CloseAddMoney();
+            }, 20f);
+            UiKit.Button(buttons, "CANCEL", UiKit.Red, CloseAddMoney, 20f);
+            input.Select();
+        }
+
+        private void CloseAddMoney()
+        {
+            if (_moneyDialog != null) Destroy(_moneyDialog);
+            _moneyDialog = null;
         }
 
         private void BuildSound()
@@ -106,16 +215,16 @@ namespace PocketHex.App
             SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => PocketHex.Audio.Music.MenuVolume = v, Percent);
             SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => PocketHex.Audio.Music.RoomVolume = v, Percent);
 
-            // благодарности: музыка (как требует лицензия), звуки, шрифт
+            // credits: music (as the license requires), sounds, font
             UiKit.Text(col, "CREDITS", 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
             var credits = UiKit.Text(col, CreditsText(), 13, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
             credits.Size(90f).flexibleHeight = 1f;
         }
 
-        /// <summary>Благодарности: имена авторов музыки из MusicLibrary.</summary>
+        /// <summary>Credits: names of the music authors from MusicLibrary.</summary>
         public static string CreditsText()
         {
-            // только имена авторов музыки (без названий треков и лицензий)
+            // only the music authors' names (no track titles or licenses)
             var lib = PocketHex.Audio.MusicLibrary.Current;
             if (lib == null) return "";
             var artists = new List<string>();
@@ -128,7 +237,7 @@ namespace PocketHex.App
 
         private float _nextPreview;
 
-        /// <summary>Пока двигают ползунок — короткий звук, чтобы слышать громкость (не чаще раза в 0.15 с).</summary>
+        /// <summary>While a slider moves — a short sound to hear the volume (at most once per 0.15 s).</summary>
         private void PreviewSound()
         {
             if (Time.unscaledTime < _nextPreview) return;
@@ -136,66 +245,108 @@ namespace PocketHex.App
             PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.BallClack, 0.8f);
         }
 
-        /// <summary>Все кнопки управления по разделам.</summary>
-        public static readonly (string section, (string keys, string action)[] rows)[] Controls =
+        /// <summary>What can't be rebound (mouse, Esc, sending in chat) — shown as plain text.</summary>
+        private static readonly (string section, string keys, string action)[] FixedRows =
         {
-            ("IN THE ROOM", new[]
-            {
-                ("W A S D", "move"),
-                ("SHIFT", "run"),
-                ("MOUSE", "look around"),
-                ("E / LEFT CLICK", "use: table, mirror, roulette, chair"),
-                ("SPACE", "stand up from a chair"),
-                ("ESC", "pause (and the room code online)"),
-                ("C", "copy the room code (online)"),
-            }),
-            ("AT THE TABLE", new[]
-            {
-                ("A / D", "walk around the table (hold SHIFT — slowly)"),
-                ("MOUSE", "turn the cue (hold SHIFT — slowly)"),
-                ("HOLD LEFT CLICK", "charge the shot, release to shoot"),
-                ("E", "cancel the shot"),
-                ("TAB", "view the whole table"),
-                ("SPACE", "speed up rolling balls (singleplayer)"),
-                ("ESC", "leave the match"),
-            }),
-            ("CARDS", new[]
-            {
-                ("A / D OR ARROWS", "choose a card or a pocket"),
-                ("SPACE", "take or play the card"),
-                ("ENTER", "skip: done with cards this turn"),
-                ("BACKSPACE", "cancel choosing a pocket (Brick Wall)"),
-            }),
-            ("CHAT (ONLINE)", new[]
-            {
-                ("T", "write a message"),
-                ("ENTER", "send"),
-                ("ESC", "cancel"),
-            }),
+            ("IN THE ROOM", "MOUSE", "look around"),
+            ("IN THE ROOM", "MOUSE WHEEL", "camera higher / lower (two fingers on a touchpad)"),
+            ("IN THE ROOM", "ESC", "pause (and the room code online)"),
+            ("AT THE TABLE", "MOUSE", "turn the cue"),
+            ("AT THE TABLE", "HOLD LEFT CLICK", "charge the shot, release to shoot"),
+            ("AT THE TABLE", "ESC", "pause / leave the match"),
+            ("CHAT (ONLINE)", "ENTER", "send"),
+            ("CHAT (ONLINE)", "ESC", "cancel"),
         };
+
+        // rebinding: which action is waiting for a new key, and its button
+        private Control? _waiting;
+        private Button _waitingButton;
+        private int _waitStartFrame;
 
         private void BuildControls()
         {
             var list = UiKit.Scroll(_content, out _);
             ((RectTransform)list.parent.parent).Fill();
-            foreach (var (section, rows) in Controls)
+            UiKit.Text(list, "CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)", 15, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left).Size(26f);
+
+            string section = null;
+            foreach (var d in Controls.All)
             {
-                UiKit.Text(list, section, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
-                foreach (var (keys, action) in rows)
+                if (d.Section != section)
                 {
-                    var row = UiKit.Rect(list, "Row");
-                    row.Row(16f);
-                    row.Size(30f);
-                    var k = UiKit.Text(row, keys, 18, UiKit.Ink, TextAlignmentOptions.Right);
-                    k.Size(30f, 230f);
-                    k.textWrappingMode = TextWrappingModes.NoWrap;
-                    var a = UiKit.Text(row, action.ToUpperInvariant(), 18, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
-                    a.Size(30f).flexibleWidth = 1f;
+                    if (section != null) AddFixedRows(list, section);
+                    section = d.Section;
+                    UiKit.Text(list, section, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
                 }
+
+                var row = UiKit.Rect(list, "Row");
+                row.Row(16f);
+                row.Size(38f);
+                var def = d;
+                Button key = null;
+                key = UiKit.Button(row, Controls.Name(d.Id), UiKit.Grey, () => StartRebind(def.Id, key), 17f);
+                key.Size(34f, 160f);
+                var a = UiKit.Text(row, d.Label.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                a.Size(34f).flexibleWidth = 1f;
+            }
+            if (section != null) AddFixedRows(list, section);
+            foreach (var group in new[] { "CHAT (ONLINE)" })
+            {
+                UiKit.Text(list, group, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
+                AddFixedRows(list, group);
+            }
+
+        }
+
+        private static void AddFixedRows(RectTransform list, string section)
+        {
+            foreach (var (s, keys, action) in FixedRows)
+            {
+                if (s != section) continue;
+                var row = UiKit.Rect(list, "Row");
+                row.Row(16f);
+                row.Size(30f);
+                var k = UiKit.Text(row, keys, 17, UiKit.Ink, TextAlignmentOptions.Center);
+                k.Size(30f, 160f);
+                k.textWrappingMode = TextWrappingModes.NoWrap;
+                var a = UiKit.Text(row, action.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                a.Size(30f).flexibleWidth = 1f;
             }
         }
 
-        // ------------------------------------------------------------------ детали
+        private void StartRebind(Control c, Button button)
+        {
+            if (_waitingButton != null && _waiting.HasValue) _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+            _waiting = c;
+            _waitingButton = button;
+            _waitStartFrame = Time.frameCount;
+            button.SetLabel("PRESS A KEY");
+        }
+
+        /// <summary>Waiting for a new key: Esc — cancel, any other — the action's new key.</summary>
+        private bool UpdateRebind()
+        {
+            if (!_waiting.HasValue) return false;
+            if (Time.frameCount <= _waitStartFrame) return true; // a mouse click on the button is not a key
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return true;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+                _waiting = null;
+                return true;
+            }
+
+            var key = Controls.PressedKeyThisFrame();
+            if (key == UnityEngine.InputSystem.Key.None) return true;
+            Controls.Set(_waiting.Value, key);
+            _waitingButton.SetLabel(Controls.Name(_waiting.Value));
+            _waiting = null;
+            PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.UiTick);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ details
 
         private static void SliderRow(RectTransform parent, string label, float min, float max, float value, Action<float> set, Func<float, string> format)
         {
@@ -213,7 +364,7 @@ namespace PocketHex.App
             slider.Size(30f);
         }
 
-        /// <summary>Отладка (DevBridge): открыть вкладку.</summary>
+        /// <summary>Debug (DevBridge): open a tab.</summary>
         public static string DebugTab(string tab)
         {
             var p = FindAnyObjectByType<SettingsPanel>();
@@ -224,6 +375,13 @@ namespace PocketHex.App
 
         private void Update()
         {
+            if (_moneyDialog != null)
+            {
+                var k = UnityEngine.InputSystem.Keyboard.current;
+                if (k != null && k.escapeKey.wasPressedThisFrame) CloseAddMoney(); // Esc closes the dialog, not the settings
+                return;
+            }
+            if (UpdateRebind()) return; // while waiting for a new key, Esc cancels the rebind instead of closing the window
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
         }

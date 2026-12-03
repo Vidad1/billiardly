@@ -4,15 +4,15 @@ using System.Linq;
 
 namespace PocketHex.Core
 {
-    /// <summary>Причина фола.</summary>
+    /// <summary>Foul reason.</summary>
     public enum FoulKind
     {
         None,
-        CueBallPocketed, // биток упал в лузу
-        TimeOut,         // время хода вышло (без штрафа, ход просто переходит)
+        CueBallPocketed, // the cue ball fell into a pocket
+        TimeOut,         // the turn time ran out (no penalty, the turn just passes)
     }
 
-    /// <summary>Итог хода по правилам: очки, фол, кто бьёт дальше.</summary>
+    /// <summary>Turn result by the rules: points, foul, who shoots next.</summary>
     public sealed class TurnResult
     {
         public PlayerId Player;
@@ -22,21 +22,21 @@ namespace PocketHex.Core
         public bool ExtraTurn;
         public bool RespotCueBall;
         public bool MatchOver;
-        /// <summary>Матч окончен, потому что игрок набрал нужное число очков (ставит MatchState.Apply).</summary>
+        /// <summary>The match is over because a player reached the target score (set by MatchState.Apply).</summary>
         public bool ReachedTarget;
         public int TargetScore;
 
-        /// <summary>Ход пропущен (карта Skip Turn).</summary>
+        /// <summary>The turn was skipped (Skip Turn card).</summary>
         public bool Skipped;
 
-        /// <summary>Фол без штрафа (карта Safety Net).</summary>
+        /// <summary>A foul without a penalty (Safety Net card).</summary>
         public bool Shielded;
 
-        /// <summary>Очки удвоены картой.</summary>
+        /// <summary>Points multiplied by a card.</summary>
         public int PointsMultiplier = 1;
         public int[] Pocketed = Array.Empty<int>();
 
-        /// <summary>Короткое сообщение для игрока.</summary>
+        /// <summary>A short message for the player.</summary>
         public string Describe()
         {
             switch (Foul)
@@ -63,18 +63,18 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Правила «каждый сам за себя»:
-    ///  • любой забитый прицельный шар — очки бьющему, и он бьёт ещё раз;
-    ///  • не забил (в том числе не задел ни одного шара) — ход просто переходит, без штрафа;
-    ///  • фол — только биток в лузе: штраф, очков за удар нет, ход переходит,
-    ///    следующий игрок ставит биток на «дом»;
-    ///  • время вышло — ход переходит без штрафа;
-    ///  • матч заканчивается, когда кто-то набрал TargetScore очков (по умолчанию 8)
-    ///    или забиты все прицельные шары.
+    /// "Every player for themselves" rules:
+    ///  • any potted object ball — points to the shooter, and they shoot again;
+    ///  • nothing potted (including not touching any ball) — the turn just passes, no penalty;
+    ///  • a foul is only the cue ball in a pocket: penalty, no points for the shot, the turn passes,
+    ///    the next player places the cue ball on the head spot;
+    ///  • time ran out — the turn passes without a penalty;
+    ///  • the match ends when someone reaches TargetScore points (10 by default)
+    ///    or all object balls are potted.
     /// </summary>
     public static class MatchRules
     {
-        /// <param name="mods">Эффекты карт на этот ход (удвоение очков, страховка от фола).</param>
+        /// <param name="mods">Card effects for this turn (double points, foul protection).</param>
         public static TurnResult EvaluateShot(GameRules rules, PlayerId player,
             IReadOnlyList<int> pocketedObjectBalls, bool cueBallPocketed, int objectBallsLeft, ShotModifiers mods = null)
         {
@@ -89,7 +89,7 @@ namespace PocketHex.Core
 
             if (cueBallPocketed && mods.FoulShield)
             {
-                // Safety Net: биток в лузе — не фол: без штрафа, забитые шары засчитываются, ход не переходит
+                // Safety Net: the cue ball in a pocket is not a foul: no penalty, potted balls count, the turn doesn't pass
                 result.Foul = FoulKind.CueBallPocketed;
                 result.Shielded = true;
                 result.RespotCueBall = true;
@@ -115,11 +115,11 @@ namespace PocketHex.Core
 
         public static TurnResult TimeOut(PlayerId player) => new TurnResult { Player = player, Foul = FoulKind.TimeOut };
 
-        /// <summary>Ход пропущен картой Skip Turn — без штрафа, ход переходит.</summary>
+        /// <summary>Turn skipped by the Skip Turn card — no penalty, the turn passes.</summary>
         public static TurnResult SkipTurn(PlayerId player) => new TurnResult { Player = player, Skipped = true };
     }
 
-    /// <summary>Состояние матча: чей ход, очки, история ходов.</summary>
+    /// <summary>Match state: whose turn, points, turn history.</summary>
     public sealed class MatchState
     {
         private readonly PlayerRoster _roster;
@@ -141,16 +141,16 @@ namespace PocketHex.Core
         public int CurrentIndex => _current;
         public int TurnNumber { get; private set; } = 1;
 
-        /// <summary>Номер круга: растёт, когда очередь возвращается к первому игроку (перед кругом — выбор карт).</summary>
+        /// <summary>Round number: grows when the order comes back to the first player (a card draft comes before a round).</summary>
         public int RoundNumber { get; private set; } = 1;
         public bool IsOver { get; private set; }
         public IReadOnlyList<TurnResult> History => _history;
 
-        /// <summary>Игроки по очкам (при равенстве — в порядке очереди).</summary>
+        /// <summary>Players by points (on a tie — in turn order).</summary>
         public IReadOnlyList<PlayerInfo> Standings =>
             _roster.Players.Select((p, i) => (p, i)).OrderByDescending(t => t.p.Score).ThenBy(t => t.i).Select(t => t.p).ToList();
 
-        /// <summary>Победители (несколько — если ничья по очкам). Вышедшие из матча не побеждают, если остался кто-то ещё.</summary>
+        /// <summary>Winners (several on a tie). Players who left can't win if someone else stayed.</summary>
         public IReadOnlyList<PlayerInfo> Winners
         {
             get
@@ -162,10 +162,10 @@ namespace PocketHex.Core
             }
         }
 
-        /// <summary>Закончить матч досрочно (в сети за столом остался один игрок).</summary>
+        /// <summary>End the match early (online, only one player is left at the table).</summary>
         public void End() => IsOver = true;
 
-        /// <summary>Применить итог хода: очки (не ниже нуля), конец матча, переход хода.</summary>
+        /// <summary>Apply a turn result: points (not below zero), match end, next turn.</summary>
         public void Apply(TurnResult result)
         {
             if (IsOver) throw new InvalidOperationException("Матч уже окончен");

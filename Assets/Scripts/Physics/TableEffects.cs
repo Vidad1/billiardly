@@ -3,22 +3,22 @@ using System;
 namespace PocketHex.Simulation
 {
     /// <summary>
-    /// Временные изменения физики стола на один удар (их включают карты).
-    /// Значения по умолчанию — обычный стол.
+    /// Temporary changes to the table physics for one shot (turned on by cards).
+    /// Default values are a normal table.
     /// </summary>
     [Serializable]
     public struct TableEffects
     {
-        /// <summary>Множитель сопротивления качению: меньше 1 — «лёд», больше 1 — «липкое сукно».</summary>
+        /// <summary>Rolling resistance multiplier: below 1 — "ice", above 1 — "sticky cloth".</summary>
         public float RollingScale;
 
-        /// <summary>Сила притяжения луз, м/с² (0 — выключено).</summary>
+        /// <summary>Pocket pull strength, m/s² (0 — off).</summary>
         public float PocketPull;
 
-        /// <summary>Множитель скорости удара («Weak Arm»).</summary>
+        /// <summary>Shot speed multiplier ("Weak Arm").</summary>
         public float PowerScale;
 
-        /// <summary>Лузы, закрытые стенкой («Brick Wall»): биты 0..5 в порядке TableColliders.PocketCenters.</summary>
+        /// <summary>Pockets blocked by a wall ("Brick Wall"): bits 0..5 in the order of TableColliders.PocketCenters.</summary>
         public int WallMask;
 
         public static TableEffects None => new TableEffects { RollingScale = 1f, PocketPull = 0f, PowerScale = 1f, WallMask = 0 };

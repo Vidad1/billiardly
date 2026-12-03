@@ -13,31 +13,33 @@ using UnityEngine;
 
 namespace PocketHex.Net
 {
-    /// <summary>Положение игрока в комнате (рассылается ~15 раз в секунду).</summary>
+    /// <summary>Player position in the room (broadcast ~15 times per second).</summary>
     public struct HubPose
     {
         public float X, Z, Yaw, Walk;
-        public int Seat;     // стул или табурет, на котором сидит (-1 — стоит)
-        public float Time;   // когда получено (для сглаживания)
+        public int Seat;     // the chair or stool they sit on (-1 — standing)
+        public float Time;   // when it was received (for smoothing)
     }
 
-    /// <summary>Что игрок сделал в комнате (видно остальным).</summary>
+    /// <summary>What a player did in the room (visible to the others).</summary>
     public enum HubAct : byte
     {
         Drink = 1,
         Eat = 2,
+        /// <summary>Spun the roulette: the number is RouletteMachine.PackSpin (color, number, bet).</summary>
+        Roulette = 3,
     }
 
     /// <summary>
-    /// Сетевая комната: вход в Unity Services, создание комнаты с кодом (Relay) или вход по коду, обмен сообщениями.
+    /// Online room: Unity Services sign-in, creating a room with a code (Relay) or joining by code, messaging.
     ///
-    /// Устроено «звездой»: клиенты шлют свои данные хосту, хост ведёт состав комнаты (<see cref="OnlineLobby"/>)
-    /// и рассылает его всем. Сетевых объектов Netcode нет — только именованные сообщения:
-    ///  • bl.state  клиент → хост: ник, внешний вид, готовность (надёжно);
-    ///  • bl.lobby  хост → все: состав комнаты целиком (надёжно, при изменении и раз в 3 с);
-    ///  • bl.pose   клиент → хост: своё положение; bl.poses хост → все: положения всех (ненадёжно, 15 Гц);
-    ///  • bl.act    действие в комнате (выпил пива, съел краба) — через хост всем.
-    /// Живёт между сценами (DontDestroyOnLoad).
+    /// Built as a "star": clients send their data to the host, the host runs the room roster (<see cref="OnlineLobby"/>)
+    /// and broadcasts it to everyone. There are no Netcode network objects — only named messages:
+    ///  • bl.state  client → host: nickname, appearance, readiness (reliable);
+    ///  • bl.lobby  host → all: the whole room roster (reliable, on change and every 3 s);
+    ///  • bl.pose   client → host: own position; bl.poses host → all: everyone's positions (unreliable, 15 Hz);
+    ///  • bl.act    an action in the room (drank beer, ate a crab, spun the roulette) — via the host to everyone.
+    /// Lives between scenes (DontDestroyOnLoad).
     /// </summary>
     public sealed class NetSession : MonoBehaviour
     {
@@ -48,10 +50,10 @@ namespace PocketHex.Net
 
         public static NetSession Instance { get; private set; }
 
-        /// <summary>Что ещё повесить на объект сети при создании (чат).</summary>
+        /// <summary>What else to attach to the network object on creation (chat).</summary>
         public static Action<GameObject> ChatFactory;
 
-        /// <summary>Сейчас идёт сетевая игра (комната создана или вход выполнен).</summary>
+        /// <summary>An online game is running now (a room was created or joined).</summary>
         public static bool IsOnline => Instance != null && Instance.State == Status.Online;
 
         public Status State { get; private set; } = Status.Offline;
@@ -63,11 +65,11 @@ namespace PocketHex.Net
         public ulong LocalClientId => _nm != null ? _nm.LocalClientId : 0;
         public LobbyMember Me => State == Status.Online ? Lobby.Find(LocalClientId) : null;
 
-        /// <summary>Вошли в комнату и получили своё место — можно загружать комнату-хаб.</summary>
+        /// <summary>Joined the room and got a slot — the hub room can be loaded.</summary>
         public event Action Joined;
         public event Action LobbyChanged;
-        public event Action<int, HubAct, int> ActReceived;   // место игрока, действие, стул
-        /// <summary>Связь потеряна (не по нашей воле) — причина для экрана меню.</summary>
+        public event Action<int, HubAct, int> ActReceived;   // player slot, action, chair
+        /// <summary>Connection lost (not by our choice) — the reason for the menu screen.</summary>
         public event Action<string> Disconnected;
 
         private NetworkManager _nm;
@@ -88,7 +90,7 @@ namespace PocketHex.Net
             var go = new GameObject("[NetSession]");
             DontDestroyOnLoad(go);
             Instance = go.AddComponent<NetSession>();
-            ChatFactory?.Invoke(go); // чат (слой App) вешается сюда же
+            ChatFactory?.Invoke(go); // the chat (App layer) is attached here too
             return Instance;
         }
 
@@ -105,11 +107,11 @@ namespace PocketHex.Net
             if (_trace) ActReceived += (slot, act, seat) => Debug.Log($"[Сеть-трасса] действие: место {slot} {act} стул {seat}");
         }
 
-        // -bl-trace: копия игры раз в 2 с пишет в лог, что видит в сети (для проверки без экрана)
+        // -bl-trace: a copy of the game logs what it sees on the network every 2 s (for testing without a screen)
         private bool _trace;
         private float _nextTrace;
 
-        // ------------------------------------------------------------------ вход и выход
+        // ------------------------------------------------------------------ joining and leaving
 
         public void Host(string name, Appearance look) => _ = Connect(null, name, look);
 
@@ -144,7 +146,7 @@ namespace PocketHex.Net
                     IsHost = false;
                 }
 
-                if (_leaving) return; // нажали Back, пока подключались
+                if (_leaving) return; // Back was pressed while connecting
                 Code = _session.Code;
                 State = Status.Online;
                 _joinDeadline = Time.unscaledTime + JoinTimeout;
@@ -164,7 +166,7 @@ namespace PocketHex.Net
             }
         }
 
-        /// <summary>Выйти из комнаты (хост — закрыть её для всех).</summary>
+        /// <summary>Leave the room (host — close it for everyone).</summary>
         public void Leave() => _ = LeaveAsync();
 
         private async Task LeaveAsync()
@@ -203,8 +205,8 @@ namespace PocketHex.Net
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
-                // у каждой запущенной копии игры свой анонимный игрок — иначе две копии на одном компьютере
-                // считались бы одним человеком и вторая не смогла бы войти в комнату
+                // each running copy of the game has its own anonymous player — otherwise two copies on one computer
+                // would count as one person and the second couldn't join the room
                 var options = new InitializationOptions();
                 options.SetProfile("p" + Guid.NewGuid().ToString("N").Substring(0, 12));
                 await UnityServices.InitializeAsync(options);
@@ -222,12 +224,12 @@ namespace PocketHex.Net
                 var go = new GameObject("[NetworkManager]");
                 go.SetActive(false);
                 var transport = go.AddComponent<UnityTransport>();
-                transport.DisconnectTimeoutMS = 10000; // пропавшего (вылет, обрыв) убираем через 10 с, а не через 30
+                transport.DisconnectTimeoutMS = 10000; // a vanished player (crash, dropout) is removed after 10 s instead of 30
                 _nm = go.AddComponent<NetworkManager>();
                 _nm.NetworkConfig = new NetworkConfig
                 {
                     NetworkTransport = transport,
-                    EnableSceneManagement = false, // сцены каждый загружает сам
+                    EnableSceneManagement = false, // everyone loads scenes themselves
                     ConnectionApproval = false,
                     TickRate = 30,
                 };
@@ -249,7 +251,7 @@ namespace PocketHex.Net
             return joining ? "Couldn't join the room." : "Couldn't create a room.";
         }
 
-        // ------------------------------------------------------------------ события Netcode
+        // ------------------------------------------------------------------ Netcode events
 
         private void RegisterHandlers()
         {
@@ -262,11 +264,11 @@ namespace PocketHex.Net
             foreach (var kv in _custom) RegisterCustom(kv.Key);
         }
 
-        // ------------------------------------------------------------------ сообщения матча (байты; разбирает NetMatch)
+        // ------------------------------------------------------------------ match messages (bytes; parsed by NetMatch)
 
         private readonly Dictionary<string, Action<ulong, byte[]>> _custom = new Dictionary<string, Action<ulong, byte[]>>();
 
-        /// <summary>Подписаться на сообщение (обработчик получает отправителя и байты).</summary>
+        /// <summary>Subscribe to a message (the handler gets the sender and the bytes).</summary>
         public void RegisterMessage(string name, Action<ulong, byte[]> handler)
         {
             _custom[name] = handler;
@@ -286,7 +288,7 @@ namespace PocketHex.Net
                 if (_custom.TryGetValue(name, out var handler)) handler(sender, data);
             });
 
-        /// <summary>Клиент → хост. Надёжно — по порядку (фрагментами, если большое).</summary>
+        /// <summary>Client → host. Reliable — in order (in fragments if large).</summary>
         public void SendToHost(string name, byte[] data, bool reliable = true)
         {
             if (State != Status.Online || IsHost || _nm == null || !_nm.IsConnectedClient) return;
@@ -294,7 +296,7 @@ namespace PocketHex.Net
                 reliable ? NetworkDelivery.ReliableFragmentedSequenced : NetworkDelivery.UnreliableSequenced);
         }
 
-        /// <summary>Хост → все клиенты (кроме except). Все надёжные сообщения матча идут одним каналом — порядок сохраняется.</summary>
+        /// <summary>Host → all clients (except except). All reliable match messages go through one channel — the order is kept.</summary>
         public void SendToClients(string name, byte[] data, bool reliable = true, ulong except = ulong.MaxValue)
         {
             if (State != Status.Online || !IsHost) return;
@@ -303,7 +305,7 @@ namespace PocketHex.Net
                 except == ulong.MaxValue ? _nm.LocalClientId : except);
         }
 
-        /// <summary>Хост: счёт идущего матча — чтобы его видели те, кто в комнате (зашёл во время матча).</summary>
+        /// <summary>Host: score of the running match — so people in the room (who joined during the match) can see it.</summary>
         public void SetMatchInfo(IEnumerable<(int slot, int score)> scores, int round, int currentSlot)
         {
             if (!IsHost || State != Status.Online) return;
@@ -318,10 +320,10 @@ namespace PocketHex.Net
             LobbyUpdated();
         }
 
-        /// <summary>Номер места отправителя (или -1).</summary>
+        /// <summary>The sender's slot number (or -1).</summary>
         public int SlotOf(ulong clientId) => Lobby.Find(clientId)?.slot ?? -1;
 
-        /// <summary>Хост: матч начался (новые входящие — зрители) или закончился (все снова в комнате, Ready сброшен).</summary>
+        /// <summary>Host: the match started (new arrivals are spectators) or ended (everyone back in the room, Ready reset).</summary>
         public void SetMatchRunning(bool running)
         {
             if (!IsHost || State != Status.Online) return;
@@ -334,7 +336,7 @@ namespace PocketHex.Net
 
         private void OnClientConnected(ulong clientId)
         {
-            // клиент: соединение с хостом есть — представиться
+            // client: connected to the host — introduce ourselves
             if (!_nm.IsServer && clientId == _nm.LocalClientId) SendState();
         }
 
@@ -345,7 +347,7 @@ namespace PocketHex.Net
             if (m != null)
             {
                 _poses.Remove(m.slot);
-                // вылетел (не вышел сам) — сервис комнат ещё держит его место; освобождаем, чтобы он мог вернуться
+                // dropped (didn't leave by themselves) — the room service still holds their slot; free it so they can come back
                 if (!string.IsNullOrEmpty(m.authId) && _session != null) _ = FreeServiceSeat(m.authId);
             }
             if (Lobby.Leave(clientId)) LobbyUpdated();
@@ -377,16 +379,16 @@ namespace PocketHex.Net
             Disconnected?.Invoke(reason);
         }
 
-        // ------------------------------------------------------------------ своё состояние
+        // ------------------------------------------------------------------ own state
 
-        /// <summary>Сменился ник или внешний вид (кастомизация у зеркала).</summary>
+        /// <summary>Nickname or appearance changed (customization at the mirror).</summary>
         public void SetLook(Appearance look)
         {
             _myLook = look?.Clone() ?? new Appearance();
             PushState();
         }
 
-        /// <summary>Нажал Ready у стола (startSeat — точка у стола, где стоит).</summary>
+        /// <summary>Pressed Ready at the table (startSeat — the table spot where they stand).</summary>
         public void SetReady(bool ready, float startSeat)
         {
             if (_myReady == ready && Mathf.Approximately(_myStartSeat, startSeat)) return;
@@ -455,12 +457,12 @@ namespace PocketHex.Net
         private void ApplyState(ulong clientId, MemberState s)
         {
             var m = Lobby.Join(clientId, s.name, s.look);
-            if (m == null) return; // мест нет (сессия и так пускает не больше 4)
+            if (m == null) return; // no free slots (the session lets in at most 4 anyway)
             m.authId = s.authId ?? "";
             Lobby.SetReady(clientId, s.ready, s.startSeat);
         }
 
-        // ------------------------------------------------------------------ обработка сообщений
+        // ------------------------------------------------------------------ message handling
 
         private void OnState(ulong sender, FastBufferReader r)
         {
@@ -553,7 +555,7 @@ namespace PocketHex.Net
             w.WriteValueSafe((sbyte)p.Seat);
         }
 
-        /// <summary>Хост: состав изменился — разослать всем и сообщить своей игре.</summary>
+        /// <summary>Host: the roster changed — broadcast it and tell our own game.</summary>
         private void LobbyUpdated()
         {
             if (!IsHost || State != Status.Online) return;
@@ -576,7 +578,7 @@ namespace PocketHex.Net
             Joined?.Invoke();
         }
 
-        // ------------------------------------------------------------------ отправка
+        // ------------------------------------------------------------------ sending
 
         private delegate void Writer(ref FastBufferWriter w);
 
@@ -595,7 +597,7 @@ namespace PocketHex.Net
             }
         }
 
-        /// <summary>Хост: всем подключённым клиентам, кроме except.</summary>
+        /// <summary>Host: to all connected clients except except.</summary>
         private void SendToClients(string msg, Writer write, NetworkDelivery delivery, ulong except)
         {
             if (_nm == null || !_nm.IsServer) return;
@@ -608,7 +610,7 @@ namespace PocketHex.Net
             if (State == Status.Connecting || _nm == null) return;
             if (State != Status.Online) return;
 
-            // клиент так и не получил место в комнате
+            // the client never got a slot in the room
             if (!IsHost && Me == null && Time.unscaledTime > _joinDeadline)
             {
                 LostConnection("Couldn't join the room.");
@@ -650,12 +652,12 @@ namespace PocketHex.Net
         {
             if (State == Status.Offline) return;
             _leaving = true;
-            // закрыли игру — сразу сообщить: хост закрывает комнату, гость выходит из неё
+            // the game was closed — report at once: the host closes the room, a guest leaves it
             if (_session != null) _ = IsHost ? _session.AsHost().DeleteAsync() : _session.LeaveAsync();
             if (_nm != null && _nm.IsListening) _nm.Shutdown();
         }
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
         public static string DebugState()
         {

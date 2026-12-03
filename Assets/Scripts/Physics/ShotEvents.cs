@@ -9,7 +9,7 @@ namespace PocketHex.Simulation
         Pocketed,
     }
 
-    /// <summary>Событие удара: для правил (первое касание, забитые шары), звуков и эффектов.</summary>
+    /// <summary>A shot event: for the rules (first contact, pocketed balls), sounds and effects.</summary>
     public readonly struct ShotEvent
     {
         public readonly ShotEventType Type;
@@ -37,10 +37,10 @@ namespace PocketHex.Simulation
         };
     }
 
-    /// <summary>Итог удара — то, что нужно правилам.</summary>
+    /// <summary>Shot result — what the rules need.</summary>
     public sealed class ShotOutcome
     {
-        /// <summary>Первый шар, которого коснулся биток (−1 — ни одного: фол).</summary>
+        /// <summary>First ball the cue ball touched (−1 — none: foul).</summary>
         public int FirstContactBall = -1;
 
         public readonly List<int> PocketedBalls = new List<int>();

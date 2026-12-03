@@ -4,9 +4,9 @@ using UnityEngine;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Рисует карту в мультяшном стиле (временный IMGUI): зелёная — бафф, красная — дебафф.
-    /// Сверху «BUFF» / «DEBUFF», в центре иконка в круге, ниже название, описание и длительность.
-    /// Стандартный размер — 120×164, масштаб задаётся шириной прямоугольника.
+    /// Draws a card in a cartoon style (temporary IMGUI): green — buff, red — debuff.
+    /// «BUFF» / «DEBUFF» on top, an icon in a circle in the middle, below — the name, description and duration.
+    /// Standard size is 120×164; the scale comes from the rectangle width.
     /// </summary>
     public static class CardView
     {
@@ -20,8 +20,8 @@ namespace PocketHex.UI
         private static Color DarkColor(CardKind kind) => kind == CardKind.Buff ? BuffDark : DebuffDark;
 
         /// <summary>
-        /// Нарисовать карту. selected — выбранная стрелками (чуть больше и с жёлтой рамкой),
-        /// dim — недоступная сейчас (серая). Возвращает true при клике мышью (если clickable).
+        /// Draw a card. selected — chosen with the arrows (a bit bigger with a yellow frame),
+        /// dim — not available now (grey). Returns true on a mouse click (if clickable).
         /// </summary>
         public static bool Draw(Rect r, CardDefinition card, bool selected = false, bool dim = false, bool clickable = false)
         {
@@ -40,11 +40,11 @@ namespace PocketHex.UI
             if (dim) fill = Color.Lerp(fill, new Color(0.55f, 0.55f, 0.58f), 0.8f);
             Gui.Card(rect, fill, 12f * s, Mathf.Max(2f, 3f * s));
 
-            // тип карты
+            // card type
             Gui.OutlinedLabel(new Rect(rect.x, rect.y + 3 * s, rect.width, 20 * s), card.Kind == CardKind.Buff ? "BUFF" : "DEBUFF",
                 Mathf.RoundToInt(12 * s), Color.white);
 
-            // иконка
+            // icon
             float d = 54 * s;
             var circle = new Rect(rect.center.x - d / 2, rect.y + 24 * s, d, d);
             Gui.Round(new Rect(circle.x - 3 * s, circle.y - 3 * s, d + 6 * s, d + 6 * s), Gui.Ink, (d + 6 * s) / 2);
@@ -54,10 +54,10 @@ namespace PocketHex.UI
             var iconColor = dim ? new Color(1f, 1f, 1f, 0.55f) : Color.white;
             GUI.DrawTexture(new Rect(circle.center.x - id / 2, circle.center.y - id / 2, id, id), icon, ScaleMode.ScaleToFit, true, 0f, iconColor, 0f, 0f);
 
-            // название
+            // name
             Gui.OutlinedLabel(new Rect(rect.x + 2 * s, rect.y + 82 * s, rect.width - 4 * s, 20 * s), card.Name, Mathf.RoundToInt(14 * s), Color.white);
 
-            // описание на светлой плашке + длительность
+            // description on a light plate + duration
             var paper = new Rect(rect.x + 7 * s, rect.y + 104 * s, rect.width - 14 * s, rect.height - 111 * s);
             Gui.Round(paper, dim ? new Color(0.85f, 0.85f, 0.85f) : Paper, 8 * s);
             Gui.Paragraph(new Rect(paper.x + 3 * s, paper.y + 2 * s, paper.width - 6 * s, paper.height - 16 * s), card.Description,
@@ -68,8 +68,8 @@ namespace PocketHex.UI
             return clickable && GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
 
-        /// <summary>Маленькая плашка действующего эффекта: иконка, название, сколько осталось.</summary>
-        /// <summary>Плашка действующего эффекта; count &gt; 1 — одинаковые карты сложились («×2» вместо двух плашек).</summary>
+        /// <summary>A small plate for an active effect: icon, name, how much is left.</summary>
+        /// <summary>Active effect plate; count &gt; 1 — identical cards stacked («×2» instead of two plates).</summary>
         public static void Badge(Rect r, CardEffect effect, Color playerColor, int count = 1)
         {
             var card = effect.Definition;
@@ -84,7 +84,7 @@ namespace PocketHex.UI
             Gui.OutlinedLabel(new Rect(r.xMax - 30, r.y, 24, r.height), left, 14, Color.white);
         }
 
-        /// <summary>Компактная плашка — только значок (когда эффектов много); внизу справа — «×2», вверху — сколько ходов.</summary>
+        /// <summary>Compact plate — icon only (when there are many effects); bottom right — «×2», top — turns left.</summary>
         public static void BadgeIcon(Rect r, CardEffect effect, Color playerColor, int count = 1)
         {
             var card = effect.Definition;
@@ -92,7 +92,6 @@ namespace PocketHex.UI
             Gui.Round(r, DarkColor(card.Kind), r.width / 2);
             Gui.Round(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), KindColor(card.Kind), (r.width - 6) / 2);
             GUI.DrawTexture(new Rect(r.x + 5, r.y + 5, r.width - 10, r.height - 10), CardIcons.Get(card.Id));
-            Gui.Round(new Rect(r.center.x - 8, r.yMax + 2, 16, 4), playerColor, 2f);
             if (count > 1) Gui.OutlinedLabel(new Rect(r.xMax - 18, r.yMax - 18, 26, 20), $"×{count}", 15, Color.white);
             if (!effect.Permanent) Gui.OutlinedLabel(new Rect(r.xMax - 12, r.y - 7, 20, 18), effect.TurnsLeft.ToString(), 13, Color.white);
         }

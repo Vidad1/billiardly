@@ -1,9 +1,9 @@
 """
-Pocket Hex — картина для стены: четыре друга поднимают кружки пива у бильярдного стола.
+Pocket Hex — a painting for the wall: four friends raise beer mugs by the pool table.
 
-Запуск в Blender:  exec(open("/Users/vidadi/Pool/Art/Blender/scripts/build_painting.py").read())
-Нужны сцены PH_Table и PH_Room (их объекты используются как фон).
-Результат: Assets/Textures/Painting_Friends.png.
+Run in Blender:  exec(open("/Users/vidadi/Pool/Art/Blender/scripts/build_painting.py").read())
+Needs the PH_Table and PH_Room scenes (their objects are used as the background).
+Result: Assets/Textures/Painting_Friends.png.
 """
 import bpy, bmesh, math
 from mathutils import Vector
@@ -35,7 +35,7 @@ for o in list(sc.objects):
 for c in list(sc.collection.children):
     sc.collection.children.unlink(c)
 
-# фон: комната и стол (те же объекты, без копирования)
+# background: the room and the table (the same objects, without copying)
 for src in ("PH_Room", "PH_Table"):
     coll = bpy.data.collections.get(src + "_Link") or bpy.data.collections.new(src + "_Link")
     for o in bpy.data.scenes[src].collection.objects:
@@ -101,7 +101,7 @@ GLASS, BEER, FOAM = mat("PP_Glass", "F1E6C8", 0.25), mat("PP_Beer", "E39A2D", 0.
 
 
 def mug(c):
-    """Кружка с пивом: янтарное стекло, шапка пены и ручка."""
+    """A beer mug: amber glass, a head of foam and a handle."""
     x, y, z = c
     lathe([(0.0, z), (0.058, z), (0.062, z + 0.15), (0.0, z + 0.15)], x, y, BEER, "Mug")
     lathe([(0.061, z + 0.02), (0.064, z + 0.02), (0.064, z + 0.035), (0.061, z + 0.035)], x, y, GLASS, "MugRing")
@@ -112,13 +112,13 @@ def mug(c):
 
 def person(x, y, shirt_hex, skin, hat=None, mustache=False, beard=False, raise_left=False):
     shirt = mat("PP_Shirt_" + shirt_hex, shirt_hex)
-    # ноги и ботинки
+    # legs and boots
     for s in (-1, 1):
         rod((x + s * 0.09, y, FZ + 0.06), (x + s * 0.09, y, FZ + 0.82), 0.075, PANTS, "Leg", 8, 0.085)
         ell((x + s * 0.09, y - 0.04, FZ + 0.05), (0.08, 0.13, 0.06), BOOT, "Boot", 10, 6)
-    # туловище
+    # body
     lathe([(0.18, FZ + 0.8), (0.21, FZ + 1.0), (0.2, FZ + 1.3), (0.15, FZ + 1.42), (0.0, FZ + 1.44)], x, y, shirt, "Torso", 12)
-    # голова
+    # head
     hz = FZ + 1.62
     ell((x, y, hz), (0.14, 0.13, 0.16), skin, "Head")
     ell((x, y - 0.13, hz - 0.01), (0.03, 0.03, 0.035), skin, "Nose", 8, 6)
@@ -142,13 +142,13 @@ def person(x, y, shirt_hex, skin, hat=None, mustache=False, beard=False, raise_l
         ell((x, y, hz + 0.08), (0.15, 0.14, 0.09), mat("PP_Bandana", "F2C230"), "Bandana", 12, 6)
     else:
         ell((x, y + 0.01, hz + 0.08), (0.14, 0.13, 0.09), mat("PP_Hair2", "2E2420"), "Hair", 12, 6)
-    # руки: одна поднята с кружкой к центру, вторая опущена
+    # arms: one raised with a mug toward the center, the other lowered
     sh = FZ + 1.36
     for s in (-1, 1):
         raised = (s < 0) == raise_left
         shoulder = (x + s * 0.2, y, sh)
         if raised:
-            # внутренние двое чокаются над центром, крайние поднимают кружки над плечом
+            # the two in the middle clink over the center, the outer ones raise mugs above the shoulder
             hand = (x * 0.3, y - 0.3, sh + 0.36) if abs(x) < 0.5 else (x * 0.72, y - 0.22, sh + 0.5)
             rod(shoulder, hand, 0.055, shirt, "Arm", 8, 0.045)
             ell(hand, (0.05, 0.05, 0.05), skin, "Hand", 8, 6)
@@ -159,13 +159,13 @@ def person(x, y, shirt_hex, skin, hat=None, mustache=False, beard=False, raise_l
             ell(hand, (0.05, 0.05, 0.05), skin, "Hand", 8, 6)
 
 
-# четверо друзей перед столом (стол в центре, камера смотрит в сторону +Y)
+# four friends in front of the table (table in the center, the camera looks toward +Y)
 person(-0.9, -1.2, "E8743A", SKIN[0], hat="cap", mustache=True, raise_left=False)
 person(-0.3, -1.35, "3E6FB8", SKIN[1], hat="beanie", raise_left=False)
 person(0.3, -1.35, "3F8C5A", SKIN[2], beard=True, raise_left=True)
 person(0.9, -1.2, "E3B23C", SKIN[3], hat="bandana", raise_left=True)
 
-# камера и свет
+# camera and light
 cam = bpy.data.objects.get("PP_Cam") or bpy.data.objects.new("PP_Cam", bpy.data.cameras.new("PP_Cam"))
 if cam.name not in sc.collection.objects:
     sc.collection.objects.link(cam)

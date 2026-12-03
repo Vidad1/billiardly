@@ -3,15 +3,15 @@ using UnityEngine;
 namespace PocketHex.Simulation
 {
     /// <summary>
-    /// Бильярдный шар: Rigidbody + SphereCollider (столкновения считает PhysX) и наши поправки для сукна.
+    /// A pool ball: Rigidbody + SphereCollider (PhysX computes collisions) plus our cloth corrections.
     ///
-    /// Поправки нужны, потому что PhysX не знает про сукно: в нём шар либо скользит без конца, либо катится вечно.
-    /// Здесь каждый шаг физики:
-    ///  • скольжение — трение в точке касания со столом гасит проскальзывание и раскручивает шар
-    ///    (так появляются накат, оттяжка и «стоп» битка после лобового удара);
-    ///  • качение — сопротивление качению плавно тормозит шар;
-    ///  • вращение вокруг вертикали затухает; совсем медленный шар останавливается.
-    /// Шар не прыгает: позиция по высоте заморожена (это убирает вылеты со стола).
+    /// The corrections are needed because PhysX knows nothing about cloth: a ball either slides forever or rolls forever.
+    /// Here, every physics step:
+    ///  • sliding — friction at the contact with the table removes slip and spins the ball up
+    ///    (this is how follow, draw and the cue ball "stop" after a head-on hit appear);
+    ///  • rolling — rolling resistance slows the ball down smoothly;
+    ///  • spin around the vertical decays; a very slow ball stops.
+    /// The ball doesn't jump: its height is frozen (this removes balls flying off the table).
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     [DisallowMultipleComponent]
@@ -57,21 +57,21 @@ namespace PocketHex.Simulation
             _renderers = GetComponentsInChildren<Renderer>(true);
         }
 
-        /// <summary>Применить настройки физики (вызывается столом при старте и в тестах).</summary>
+        /// <summary>Apply the physics settings (called by the table on start and in tests).</summary>
         public void Configure(BallPhysicsSettings settings, float radius, PhysicsMaterial material)
         {
             Cache();
             Radius = radius;
             _collider.radius = radius;
 
-            // Модель шара — единичного диаметра: размер берётся из TableSettings.ballRadius,
-            // поэтому шары можно увеличить одной настройкой без пересборки префабов.
+            // The ball model has unit diameter: the size comes from TableSettings.ballRadius,
+            // so the balls can be resized with one setting without rebuilding the prefabs.
             var mesh = transform.Find("Mesh");
             if (mesh != null) mesh.localScale = Vector3.one * (radius * 2f);
             _collider.center = Vector3.zero;
             _collider.sharedMaterial = material;
-            // Контакты создаются заранее (на расстоянии ~0.6 радиуса): на полной силе шар проходит ~3 см за шаг,
-            // и без этого PhysX замечает касание слишком поздно — шары успевают «войти» друг в друга.
+            // Contacts are created early (at ~0.6 radius): at full power a ball travels ~3 cm per step,
+            // and without this PhysX notices the contact too late — the balls manage to "enter" each other.
             _collider.contactOffset = radius * 0.6f;
 
             _body.mass = settings.ballMass;
@@ -88,7 +88,7 @@ namespace PocketHex.Simulation
             _body.solverVelocityIterations = settings.solverVelocityIterations;
         }
 
-        /// <summary>Скорость по плоскости стола (x, z).</summary>
+        /// <summary>Velocity on the table plane (x, z).</summary>
         public Vector2 PlanarVelocity
         {
             get
@@ -98,7 +98,7 @@ namespace PocketHex.Simulation
             }
         }
 
-        /// <summary>Проскальзывание точки касания с сукном (x, z). Ноль — чистое качение.</summary>
+        /// <summary>Slip of the contact point with the cloth (x, z). Zero — pure rolling.</summary>
         public Vector2 Slip
         {
             get
@@ -113,8 +113,8 @@ namespace PocketHex.Simulation
             !Pocketed && (PlanarVelocity.sqrMagnitude > stopSpeed * stopSpeed || Slip.sqrMagnitude > stopSpeed * stopSpeed);
 
         /// <summary>
-        /// Задать движение: скорость по столу и «вращение» — скорость поверхности шара от вращения
-        /// (при чистом качении равна скорости). Используется для удара кием.
+        /// Set the motion: velocity on the table and "spin" — the ball surface speed from rotation
+        /// (equal to the velocity for pure rolling). Used for the cue strike.
         /// </summary>
         public void SetMotion(Vector2 velocity, Vector2 spinSurface)
         {
@@ -122,7 +122,7 @@ namespace PocketHex.Simulation
             Body.angularVelocity = new Vector3(spinSurface.y / Radius, 0f, -spinSurface.x / Radius);
         }
 
-        /// <summary>Снимок шара (относительно стола) — чтобы перенести расстановку в «песочницу» бота.</summary>
+        /// <summary>A ball snapshot (relative to the table) — to copy the layout into the bot's "sandbox".</summary>
         public struct State
         {
             public Vector3 LocalPosition;
@@ -148,7 +148,7 @@ namespace PocketHex.Simulation
             };
         }
 
-        /// <summary>Применить снимок (используется для стола-песочницы, без анимации падения).</summary>
+        /// <summary>Apply a snapshot (used for the sandbox table, without the falling animation).</summary>
         public void ApplyState(State state, Vector3 tableOrigin)
         {
             Cache();
@@ -174,7 +174,7 @@ namespace PocketHex.Simulation
             Body.angularVelocity = state.AngularVelocity;
         }
 
-        /// <summary>Добавить скорость по столу (притяжение лузы от карты «Magnet Pockets»).</summary>
+        /// <summary>Add velocity on the table (pocket pull from the "Magnet Pockets" card).</summary>
         public void AddPlanarVelocity(Vector2 dv)
         {
             if (Pocketed || Body.isKinematic) return;
@@ -188,8 +188,8 @@ namespace PocketHex.Simulation
             Body.angularVelocity = Vector3.zero;
         }
 
-        /// <summary>Трение о сукно за время dt (вызывается перед каждым шагом PhysX).</summary>
-        /// <param name="rollingScale">Множитель сопротивления качению (карты «лёд» / «липкое сукно»).</param>
+        /// <summary>Cloth friction over time dt (called before every PhysX step).</summary>
+        /// <param name="rollingScale">Rolling resistance multiplier ("ice" / "sticky cloth" cards).</param>
         public void ApplyCloth(float dt, BallPhysicsSettings s, float rollingScale = 1f)
         {
             if (Pocketed || Body.isKinematic) return;
@@ -205,7 +205,7 @@ namespace PocketHex.Simulation
             float slipLen = slip.magnitude;
             if (slipLen > 1e-5f)
             {
-                // Проскальзывание уменьшается со скоростью 3.5·μ·g (1 от торможения + 2.5 от раскрутки шара).
+                // Slip decreases at a rate of 3.5·μ·g (1 from braking + 2.5 from spinning the ball up).
                 float t = Mathf.Min(left, slipLen / (3.5f * slideDecel));
                 var dv = -slip / slipLen * (slideDecel * t);
                 v += dv;
@@ -216,7 +216,7 @@ namespace PocketHex.Simulation
 
             if (left > 0f)
             {
-                // Чистое качение: тормозим сопротивлением качению, вращение согласовано со скоростью.
+                // Pure rolling: slow down with rolling resistance, the spin matches the velocity.
                 float speed = v.magnitude;
                 float dec = s.rollingFriction * rollingScale * Gravity * left;
                 v = speed <= dec ? Vector2.zero : v * ((speed - dec) / speed);
@@ -237,7 +237,7 @@ namespace PocketHex.Simulation
             Body.angularVelocity = w;
         }
 
-        /// <summary>Шар упал в лузу: убрать из физики и проиграть падение.</summary>
+        /// <summary>The ball fell into a pocket: remove it from physics and play the fall.</summary>
         public void SendToPocket(int pocketIndex, Vector3 dropPoint)
         {
             Stop();
@@ -250,7 +250,7 @@ namespace PocketHex.Simulation
             if (!_dropping) SetVisible(false);
         }
 
-        /// <summary>Вернуть шар на стол в точку (мировые координаты центра шара).</summary>
+        /// <summary>Put the ball back on the table at a point (world coordinates of the ball center).</summary>
         public void ResetTo(Vector3 worldPosition)
         {
             Cache();

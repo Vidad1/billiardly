@@ -7,13 +7,13 @@ using UnityEngine;
 namespace PocketHex.Simulation
 {
     /// <summary>
-    /// Физика стола (компонент на объекте Table).
+    /// Table physics (component on the Table object).
     ///
-    /// Физика Unity переведена в ручной режим (Physics.simulationMode = Script): каждый FixedUpdate
-    /// мы сначала применяем поправки сукна к шарам, затем делаем шаг PhysX, затем проверяем лузы и события.
-    /// Тот же метод Step() используют тесты и (позже) бот, чтобы «проиграть» удар мгновенно.
+    /// Unity physics is switched to manual mode (Physics.simulationMode = Script): every FixedUpdate
+    /// we first apply the cloth corrections to the balls, then step PhysX, then check pockets and events.
+    /// The same Step() method is used by the tests and the bot to "play out" a shot instantly.
     ///
-    /// Стол можно двигать, но не вращать и не масштабировать: расчёты ведутся в осях мира со смещением стола.
+    /// The table can be moved, but not rotated or scaled: computations use world axes with the table offset.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TablePhysics : MonoBehaviour
@@ -39,18 +39,18 @@ namespace PocketHex.Simulation
         public IReadOnlyList<ShotEvent> ShotEvents => _shotEvents;
         public bool ShotInProgress { get; private set; }
 
-        /// <summary>Итог последнего законченного удара (для песочницы бота — без события ShotFinished).</summary>
+        /// <summary>Result of the last finished shot (for the bot sandbox — without the ShotFinished event).</summary>
         public ShotOutcome LastOutcome { get; private set; }
 
-        /// <summary>Притяжение лузы (Magnet Pockets), м/с².</summary>
+        /// <summary>Default pocket pull (Magnet Pockets), m/s²; in the game the value comes from the card balance.</summary>
         public const float MagnetPull = 4f;
 
-        /// <summary>Радиус притяжения от «рта» лузы — два диаметра шара.</summary>
+        /// <summary>Pull radius from the pocket mouth — two ball diameters.</summary>
         public float MagnetRadius => table.ballRadius * 4f;
 
         private TableEffects _effects = TableEffects.None;
 
-        /// <summary>Временные эффекты стола на текущий ход (карты). Стенки перед лузами включаются сразу.</summary>
+        /// <summary>Temporary table effects for the current turn (cards). Walls in front of pockets turn on at once.</summary>
         public TableEffects Effects
         {
             get => _effects;
@@ -61,7 +61,7 @@ namespace PocketHex.Simulation
             }
         }
 
-        /// <summary>Не вызывать события (стол-песочница бота).</summary>
+        /// <summary>Don't raise events (the bot's sandbox table).</summary>
         public bool Silent { get; set; }
         public float SimulationTime => _time;
 
@@ -71,13 +71,13 @@ namespace PocketHex.Simulation
             set => autoStep = value;
         }
 
-        /// <summary>Все шары остановились после удара.</summary>
+        /// <summary>All balls stopped after a shot.</summary>
         public event Action<ShotOutcome> ShotFinished;
 
-        /// <summary>Событие физики (касание шаров, борт, луза) — для звуков и эффектов.</summary>
+        /// <summary>A physics event (ball contact, cushion, pocket) — for sounds and effects.</summary>
         public event Action<ShotEvent> EventRaised;
 
-        /// <summary>Назначить настройки из кода (тесты, сборщик сцены).</summary>
+        /// <summary>Assign settings from code (tests, scene builder).</summary>
         public void Setup(TableSettings tableSettings, BallPhysicsSettings physicsSettings)
         {
             table = tableSettings;
@@ -87,7 +87,7 @@ namespace PocketHex.Simulation
 
         private void Awake() => Initialize();
 
-        /// <summary>Настроить физику Unity, найти шары и коллайдеры бортов. Безопасно вызывать повторно.</summary>
+        /// <summary>Set up Unity physics, find the balls and cushion colliders. Safe to call again.</summary>
         public void Initialize()
         {
             if (_initialized) return;
@@ -112,14 +112,14 @@ namespace PocketHex.Simulation
             _initialized = true;
         }
 
-        /// <summary>Глобальные настройки PhysX под бильярд.</summary>
+        /// <summary>Global PhysX settings for billiards.</summary>
         public static void ApplyGlobalPhysics(BallPhysicsSettings s)
         {
             UnityEngine.Physics.simulationMode = SimulationMode.Script;
             Time.fixedDeltaTime = s.FixedStep;
             UnityEngine.Physics.defaultSolverIterations = s.solverIterations;
             UnityEngine.Physics.defaultSolverVelocityIterations = s.solverVelocityIterations;
-            // По умолчанию PhysX не отражает удары медленнее 2 м/с — для бильярда это убивает мягкие удары.
+            // By default PhysX doesn't bounce impacts slower than 2 m/s — for billiards that kills soft shots.
             UnityEngine.Physics.bounceThreshold = 0.02f;
             UnityEngine.Physics.defaultContactOffset = 0.01f;
             UnityEngine.Physics.defaultMaxAngularSpeed = 1000f;
@@ -136,7 +136,7 @@ namespace PocketHex.Simulation
                 frictionCombine = PhysicsMaterialCombine.Average,
             };
 
-            // У борта приоритетные режимы: упругость берётся бортовая (Minimum), трение — бортовое (Maximum).
+            // At the cushion the priority modes apply: bounciness from the cushion (Minimum), friction from the cushion (Maximum).
             _cushionMaterial = new PhysicsMaterial("Cushion")
             {
                 bounciness = physics.cushionBounciness,
@@ -152,7 +152,7 @@ namespace PocketHex.Simulation
             if (autoStep && _initialized) Step(Time.fixedDeltaTime);
         }
 
-        // ------------------------------------------------------------------ координаты стола
+        // ------------------------------------------------------------------ table coordinates
 
         public Vector2 ToTable(Vector3 world)
         {
@@ -168,9 +168,9 @@ namespace PocketHex.Simulation
 
         public bool AnyMoving => _balls.Any(b => b.IsMoving(physics.stopSpeed));
 
-        // ------------------------------------------------------------------ удар и шаг
+        // ------------------------------------------------------------------ strike and step
 
-        /// <summary>Удар по битку: направление (радианы, от оси X к оси Z), сила 0..1, вращение −1..1.</summary>
+        /// <summary>Strike the cue ball: direction (radians, from the X axis toward Z), power 0..1, spin −1..1.</summary>
         public bool Strike(float angle, float power, float topSpin = 0f)
         {
             Initialize();
@@ -188,7 +188,7 @@ namespace PocketHex.Simulation
             return true;
         }
 
-        /// <summary>Один шаг: сукно → контакты (предсказание) → PhysX → лузы → конец удара.</summary>
+        /// <summary>One step: cloth → contacts (prediction) → PhysX → pockets → end of the shot.</summary>
         public void Step(float dt)
         {
             Initialize();
@@ -222,8 +222,8 @@ namespace PocketHex.Simulation
         }
 
         /// <summary>
-        /// Притяжение луз (Magnet Pockets): катящийся прицельный шар в пределах двух диаметров от «рта» лузы
-        /// подтягивается к ней. Биток и закрытые стенкой лузы — не тянут.
+        /// Pocket pull (Magnet Pockets): a rolling object ball within two diameters of a pocket mouth
+        /// is pulled toward it. The cue ball and pockets blocked by a wall are not pulled.
         /// </summary>
         private void PullTowardPockets(float dt)
         {
@@ -232,7 +232,7 @@ namespace PocketHex.Simulation
             var mouths = TableColliders.PocketMouths(table);
             foreach (var b in _balls)
             {
-                // Биток магнит не тянет: иначе он сам падает в лузу — фол, и забитые шары не засчитываются.
+                // The magnet doesn't pull the cue ball: otherwise it drops in by itself — a foul, and potted balls don't count.
                 if (b.IsCueBall || b.Pocketed || !b.IsMoving(physics.stopSpeed)) continue;
                 var p = ToTable(b.transform.position);
                 for (int i = 0; i < pockets.Length; i++)
@@ -247,14 +247,14 @@ namespace PocketHex.Simulation
             }
         }
 
-        // ------------------------------------------------------------------ стенки перед лузами (Brick Wall)
+        // ------------------------------------------------------------------ walls in front of pockets (Brick Wall)
 
         public const string WallsRootName = "PocketWalls";
         public const float WallThickness = 0.03f;
 
         /// <summary>
-        /// Стенка перед лузой (координаты стола): стоит во «рту» лузы между губками, чуть внутрь стола —
-        /// так она не заходит ни в борта, ни в обод лузы. width — ширина «рта» (от губки до губки).
+        /// Wall in front of a pocket (table coordinates): stands in the pocket mouth between the jaws, slightly inside the table —
+        /// so it doesn't go into the cushions or the pocket rim. width — the mouth width (jaw to jaw).
         /// </summary>
         public static (Vector2 center, Vector2 along, float width) WallGeometry(TableSettings spec, int pocket)
         {
@@ -262,7 +262,7 @@ namespace PocketHex.Simulation
             var along = (mouth.JawB - mouth.JawA).normalized;
             var outward = new Vector2(-along.y, along.x);
             var mid = (mouth.JawA + mouth.JawB) / 2f;
-            if (Vector2.Dot(outward, mid) < 0f) outward = -outward; // наружу от центра стола
+            if (Vector2.Dot(outward, mid) < 0f) outward = -outward; // outward from the table center
             return (mid - outward * (WallThickness / 2f), along, Vector2.Distance(mouth.JawA, mouth.JawB));
         }
 
@@ -289,7 +289,7 @@ namespace PocketHex.Simulation
             }
 
             var (center, along, width) = WallGeometry(table, pocket);
-            float length = width + 0.02f; // коллайдер чуть заходит в коллайдеры бортов — щелей нет (его не видно)
+            float length = width + 0.02f; // the collider goes slightly into the cushion colliders — no gaps (it isn't visible)
             var go = new GameObject($"Wall_{pocket}");
             go.transform.SetParent(root, false);
             go.transform.localPosition = new Vector3(center.x, table.ballRadius, center.y);
@@ -302,7 +302,7 @@ namespace PocketHex.Simulation
             return box;
         }
 
-        /// <summary>Скопировать расстановку и эффекты с другого стола (песочница бота).</summary>
+        /// <summary>Copy the layout and effects from another table (the bot sandbox).</summary>
         public void CopyStateFrom(TablePhysics source)
         {
             Initialize();
@@ -321,7 +321,7 @@ namespace PocketHex.Simulation
             UnityEngine.Physics.SyncTransforms();
         }
 
-        /// <summary>Досчитать удар до остановки шаров мгновенно (тесты, бот, сервер).</summary>
+        /// <summary>Run the shot until the balls stop, instantly (tests, bot, server).</summary>
         public ShotOutcome RunToRest()
         {
             if (!ShotInProgress) return ShotOutcome.FromEvents(Array.Empty<ShotEvent>(), 0f, false);
@@ -330,11 +330,11 @@ namespace PocketHex.Simulation
             return LastOutcome;
         }
 
-        // ------------------------------------------------------------------ события
+        // ------------------------------------------------------------------ events
 
         /// <summary>
-        /// Касания шаров предсказываем до шага PhysX по скоростям (время касания внутри шага):
-        /// после шага быстрые шары уже разлетаются, и по позициям касание не поймать.
+        /// Ball contacts are predicted before the PhysX step from the velocities (contact time within the step):
+        /// after the step fast balls are already flying apart, and the contact can't be caught from positions.
         /// </summary>
         private void DetectBallContacts(float dt)
         {
@@ -380,7 +380,7 @@ namespace PocketHex.Simulation
             }
         }
 
-        /// <summary>Шар ушёл центром за линию борта (это возможно только в «рту» лузы) — он забит.</summary>
+        /// <summary>The ball's center went past the cushion line (only possible in a pocket mouth) — it is pocketed.</summary>
         private void CheckPockets()
         {
             float depth = table.ballRadius * table.pocketCaptureDepth;
@@ -400,9 +400,9 @@ namespace PocketHex.Simulation
             }
         }
 
-        // ------------------------------------------------------------------ расстановка
+        // ------------------------------------------------------------------ rack
 
-        /// <summary>Новая игра: все шары в стартовую позицию.</summary>
+        /// <summary>New game: all balls to the starting position.</summary>
         public void Rack()
         {
             Initialize();
@@ -411,7 +411,7 @@ namespace PocketHex.Simulation
                 var ball = Find(placement.Number);
                 if (ball == null) continue;
                 ball.ResetTo(ToWorld(placement.Position, table.ballRadius));
-                // Случайный поворот — только вид (полоски и номера смотрят в разные стороны, как на настоящем столе).
+                // A random rotation is only for looks (stripes and numbers face different ways, like on a real table).
                 ball.transform.rotation = UnityEngine.Random.rotation;
             }
 
@@ -419,7 +419,7 @@ namespace PocketHex.Simulation
             UnityEngine.Physics.SyncTransforms();
         }
 
-        /// <summary>Вернуть шар на стол (биток после фола) в свободную точку рядом с желаемой.</summary>
+        /// <summary>Put a ball back on the table (the cue ball after a foul) at a free point near the desired one.</summary>
         public void Respot(int number, Vector2 preferred)
         {
             var ball = Find(number);

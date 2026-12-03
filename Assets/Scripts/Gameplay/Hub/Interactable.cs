@@ -4,9 +4,9 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// То, с чем можно взаимодействовать в комнате: навести прицел (центр экрана) и нажать E (или ЛКМ).
-    /// Коллайдер — триггер (через него можно пройти, но луч из глаз его находит).
-    /// Подсветка — лёгкое свечение рендереров из Highlight.
+    /// Something you can interact with in the room: point the crosshair (screen center) at it and press E (or LMB).
+    /// The collider is a trigger (you can walk through it, but the ray from the eyes finds it).
+    /// Highlight — a soft glow on the renderers in Highlight.
     /// </summary>
     public sealed class Interactable : MonoBehaviour
     {

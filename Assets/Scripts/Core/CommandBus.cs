@@ -3,25 +3,25 @@ using System.Collections.Generic;
 
 namespace PocketHex.Core
 {
-    /// <summary>Куда отправляются команды игрока. Локально — сразу в CommandBus, в сети — на хост.</summary>
+    /// <summary>Where player commands go. Locally — straight to the CommandBus, online — to the host.</summary>
     public interface ICommandSink
     {
-        /// <summary>Отправить команду. Возвращает false, если команда отклонена (не твой ход и т.п.).</summary>
+        /// <summary>Send a command. Returns false if the command was rejected (not your turn, etc.).</summary>
         bool Submit(IGameCommand command);
     }
 
     /// <summary>
-    /// Исполнитель команд на стороне, которая «владеет» матчем (локальная игра или хост).
-    /// Для каждого типа команды регистрируется обработчик; обработчик может отклонить команду.
+    /// Command executor on the side that "owns" the match (local game or host).
+    /// A handler is registered for each command type; the handler can reject the command.
     /// </summary>
     public sealed class CommandBus : ICommandSink
     {
         private readonly Dictionary<Type, Func<IGameCommand, bool>> _handlers = new Dictionary<Type, Func<IGameCommand, bool>>();
 
-        /// <summary>Вызывается после успешного исполнения любой команды (для логов, сети, повторов).</summary>
+        /// <summary>Raised after any command is executed successfully (for logs, network, replays).</summary>
         public event Action<IGameCommand> Executed;
 
-        /// <summary>Вызывается, если команда отклонена или для неё нет обработчика.</summary>
+        /// <summary>Raised if a command was rejected or has no handler.</summary>
         public event Action<IGameCommand, string> Rejected;
 
         public void Register<T>(Func<T, bool> handler) where T : class, IGameCommand

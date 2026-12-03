@@ -4,17 +4,17 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Фон главного меню: та же комната и стол, камера, которую поставил автор (Cameraformainmenu),
-    /// и персонаж игрока (в его раскраске из профиля) — сидит на борту бильярдного стола лицом к камере и болтает ногами.
+    /// Main menu background: the same room and table, the camera placed by the author (Cameraformainmenu),
+    /// and the player's character (in its profile colors) — sitting on the pool table rail facing the camera, swinging its legs.
     /// </summary>
     public sealed class MenuBackdrop : MonoBehaviour
     {
-        // камера меню — её поставил автор (объект newcamerapoint в сцене MainMenu)
+        // menu camera — placed by the author (object newcamerapoint in the MainMenu scene)
         public static readonly Vector3 CameraPosition = new Vector3(1.132f, 0.922f, 3.020f);
         public static readonly Vector3 CameraEuler = new Vector3(15.85f, 169.65f, 0f);
         public const float CameraFov = 60f;
 
-        /// <summary>Где сидит персонаж: край ближнего к камере длинного борта, лицом к камере, ноги свисают и болтаются.</summary>
+        /// <summary>Where the character sits: the edge of the long rail nearest the camera, facing the camera, legs hanging and swinging.</summary>
         public static readonly Vector3 SeatPoint = new Vector3(0.2f, 0.046f, 0.62f);
 
         [SerializeField] private CharacterAvatar characterPrefab;
@@ -46,7 +46,7 @@ namespace PocketHex.Gameplay
             Place();
         }
 
-        /// <summary>Сесть на борт: таз на верхе борта, лицом к камере, ноги свисают наружу и болтаются.</summary>
+        /// <summary>Sit on the rail: hips on top of the rail, facing the camera, legs hanging outside and swinging.</summary>
         private void Place()
         {
             float seatAboveFloor = SeatPoint.y - HubLayout.FloorY;
@@ -61,24 +61,24 @@ namespace PocketHex.Gameplay
         private void Update()
         {
             if (menuCamera == null) return;
-            // едва заметное «дыхание» камеры
+            // a barely visible "breathing" of the camera
             float t = Time.time;
             menuCamera.transform.SetPositionAndRotation(
                 _camPos + new Vector3(Mathf.Sin(t * 0.31f) * 0.012f, Mathf.Sin(t * 0.43f) * 0.008f, 0f),
                 _camRot * Quaternion.Euler(Mathf.Sin(t * 0.27f) * 0.25f, Mathf.Sin(t * 0.22f) * 0.35f, 0f));
         }
 
-        /// <summary>Внешний вид поменялся (купил или надел вещь) — переодеть персонажа меню.</summary>
+        /// <summary>The appearance changed (bought or put on an item) — redress the menu character.</summary>
         public void RefreshLook()
         {
             if (_avatar != null) _avatar.Apply(ProfileStore.Current.look);
         }
 
-        // ------------------------------------------------------------------ иконка игры
+        // ------------------------------------------------------------------ game icon
 
         /// <summary>
-        /// Снять кадр для иконки (квадрат, без интерфейса): камера в точке pos смотрит на look.
-        /// Свет на время кадра чуть ярче обычного (лампы и окружение ×brighten), потом возвращается как был.
+        /// Capture a frame for the icon (square, no UI): the camera at pos looks at look.
+        /// The light is a bit brighter during the frame (lamps and ambient ×brighten), then restored.
         /// </summary>
         public static Texture2D CaptureIcon(Vector3 pos, Vector3 look, float fov, int size, float brighten)
         {
@@ -126,7 +126,7 @@ namespace PocketHex.Gameplay
             return tex;
         }
 
-        /// <summary>Отладка (DevBridge): «x,y,z,lookX,lookY,lookZ,fov,яркость|путь.png» — кадр иконки в файл.</summary>
+        /// <summary>Debug (DevBridge): «x,y,z,lookX,lookY,lookZ,fov,brightness|path.png» — icon frame to a file.</summary>
         public static string DebugIcon(string args)
         {
             var parts = args.Split('|');
@@ -137,9 +137,9 @@ namespace PocketHex.Gameplay
             return "иконка: " + parts[1];
         }
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
-        /// <summary>Подвинуть персонажа: «x,z,ноги вперёд,размах».</summary>
+        /// <summary>Move the character: «x,z,legs forward,swing».</summary>
         public static string DebugPlace(string args)
         {
             var b = FindAnyObjectByType<MenuBackdrop>();

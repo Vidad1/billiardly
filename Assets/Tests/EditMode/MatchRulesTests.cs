@@ -3,7 +3,7 @@ using PocketHex.Core;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Правила и очередь ходов (блок 6).</summary>
+    /// <summary>Rules and turn order (block 6).</summary>
     public class MatchRulesTests
     {
         private static readonly GameRules Rules = new GameRules();

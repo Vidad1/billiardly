@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace PocketHex.Tests
 {
     /// <summary>
-    /// Тесты физики на настоящем PhysX: стол со шарами создаётся далеко от сцены (x = 1000),
-    /// удары «проигрываются» мгновенно через TablePhysics.Step.
+    /// Physics tests on real PhysX: a table with balls is created far from the scene (x = 1000),
+    /// shots are "played out" instantly via TablePhysics.Step.
     /// </summary>
     public class BallPhysicsTests
     {
@@ -32,7 +32,7 @@ namespace PocketHex.Tests
             float v0 = s.SpeedForPower(0.3f), vRoll = v0 * 5f / 7f, g = 9.81f;
             float expected = (v0 * v0 - vRoll * vRoll) / (2 * s.slidingFriction * g) + vRoll * vRoll / (2 * s.rollingFriction * g);
             float travelled = rig.Pos(cue).x + 15f;
-            Assert.AreEqual(expected, travelled, expected * 0.03f, $"ожидалось {expected:0.000} м, прошёл {travelled:0.000} м");
+            Assert.AreEqual(expected, travelled, expected * 0.03f, $"expected {expected:0.000} m, travelled {travelled:0.000} m");
             Assert.AreEqual(0f, rig.Pos(cue).y, 1e-3f);
             Assert.IsFalse(outcome.TimedOut);
         }
@@ -47,8 +47,8 @@ namespace PocketHex.Tests
             rig.Table.Strike(0f, 0.6f);
             var outcome = rig.Table.RunToRest();
             Assert.AreEqual(1, outcome.FirstContactBall);
-            Assert.Less(rig.Pos(cue).x, 0.1f, "биток после лобового удара без вращения почти стоит");
-            Assert.Greater(rig.Pos(obj).x, 1f, "прицельный шар уехал вперёд");
+            Assert.Less(rig.Pos(cue).x, 0.1f, "after a head-on hit without spin the cue ball almost stops");
+            Assert.Greater(rig.Pos(obj).x, 1f, "the object ball moved forward");
         }
 
         [Test]
@@ -60,7 +60,7 @@ namespace PocketHex.Tests
             rig.Init();
             rig.Table.Strike(0f, 0.35f);
             rig.Table.RunToRest();
-            Assert.Greater(rig.Pos(cue).x, 0.1f, "накат: биток катится за прицельным");
+            Assert.Greater(rig.Pos(cue).x, 0.1f, "follow: the cue ball rolls after the object ball");
             Assert.Greater(rig.Pos(obj).x, rig.Pos(cue).x);
         }
 
@@ -73,7 +73,7 @@ namespace PocketHex.Tests
             rig.Init();
             rig.Table.Strike(0f, 0.6f, -1f);
             rig.Table.RunToRest();
-            Assert.Less(rig.Pos(cue).x, -0.4f, "оттяжка: биток вернулся назад");
+            Assert.Less(rig.Pos(cue).x, -0.4f, "draw: the cue ball came back");
         }
 
         [Test]
@@ -92,8 +92,8 @@ namespace PocketHex.Tests
                 if (cue.PlanarVelocity.x < 0f) bounced = true;
             }
 
-            Assert.IsTrue(bounced, "шар отскочил от короткого борта");
-            Assert.LessOrEqual(maxX, rig.Spec.HalfLength - rig.Spec.ballRadius + 0.003f, "шар не должен заметно заходить в борт");
+            Assert.IsTrue(bounced, "the ball bounced off the short cushion");
+            Assert.LessOrEqual(maxX, rig.Spec.HalfLength - rig.Spec.ballRadius + 0.003f, "the ball must not noticeably go into the cushion");
             Assert.IsFalse(cue.Pocketed);
         }
 
@@ -104,7 +104,7 @@ namespace PocketHex.Tests
         public void CornerPocket_StraightIn(int corner)
         {
             using var rig = new TableRig();
-            // Удар по биссектрисе угла (45°), как реально забивают в угловую лузу.
+            // Shot along the corner bisector (45°), the way corner pockets are actually played.
             var target = TableColliders.PocketCenters(rig.Spec)[corner];
             var diagonal = new Vector2(Mathf.Sign(target.x), Mathf.Sign(target.y)).normalized;
             var start = target - diagonal * 0.6f;
@@ -113,7 +113,7 @@ namespace PocketHex.Tests
             var d = target - start;
             rig.Table.Strike(Mathf.Atan2(d.y, d.x), 0.5f);
             var outcome = rig.Table.RunToRest();
-            Assert.IsTrue(cue.Pocketed, $"биток у {rig.Pos(cue)}");
+            Assert.IsTrue(cue.Pocketed, $"cue ball at {rig.Pos(cue)}");
             Assert.AreEqual(corner, cue.PocketIndex);
             Assert.IsTrue(outcome.CueBallPocketed);
         }
@@ -130,7 +130,7 @@ namespace PocketHex.Tests
             rig.Table.Strike(dir * Mathf.PI / 2f, 0.45f);
             var outcome = rig.Table.RunToRest();
             Assert.AreEqual(7, outcome.FirstContactBall);
-            Assert.IsTrue(ball.Pocketed, $"шар у {rig.Pos(ball)}");
+            Assert.IsTrue(ball.Pocketed, $"ball at {rig.Pos(ball)}");
             Assert.AreEqual(pocket, ball.PocketIndex);
             CollectionAssert.AreEqual(new[] { 7 }, outcome.PocketedBalls);
         }
@@ -156,8 +156,8 @@ namespace PocketHex.Tests
                 foreach (var b in onTable)
                 {
                     var p = rig.Pos(b);
-                    Assert.Less(Mathf.Abs(p.x), rig.Spec.HalfLength + r, $"шаг {steps}: шар {b.Number} за бортом");
-                    Assert.Less(Mathf.Abs(p.y), rig.Spec.HalfWidth + r, $"шаг {steps}: шар {b.Number} за бортом");
+                    Assert.Less(Mathf.Abs(p.x), rig.Spec.HalfLength + r, $"step {steps}: ball {b.Number} past the cushion");
+                    Assert.Less(Mathf.Abs(p.y), rig.Spec.HalfWidth + r, $"step {steps}: ball {b.Number} past the cushion");
                 }
 
                 for (int i = 0; i < onTable.Count; i++)
@@ -165,11 +165,11 @@ namespace PocketHex.Tests
                     worstOverlap = Mathf.Max(worstOverlap, 2 * r - Vector2.Distance(rig.Pos(onTable[i]), rig.Pos(onTable[j])));
             }
 
-            UnityEngine.Debug.Log($"Разбой: {steps} шагов, {steps * rig.Settings.FixedStep:0.0} с игры, {sw.ElapsedMilliseconds} мс расчёта, макс. перекрытие {worstOverlap * 1000:0.00} мм");
-            Assert.Less(worstOverlap, 0.003f, "шары не должны заметно проникать друг в друга");
+            UnityEngine.Debug.Log($"Break: {steps} steps, {steps * rig.Settings.FixedStep:0.0} s of play, {sw.ElapsedMilliseconds} ms of computing, max overlap {worstOverlap * 1000:0.00} mm");
+            Assert.Less(worstOverlap, 0.003f, "balls must not noticeably overlap");
             Assert.Less(steps * rig.Settings.FixedStep, rig.Settings.maxShotSeconds);
             int moved = rig.Table.Balls.Count(b => b.Number != 0 && (b.Pocketed || Vector2.Distance(start[b.Number], rig.Pos(b)) > 0.05f));
-            Assert.GreaterOrEqual(moved, 8, "разбой разбил пирамиду");
+            Assert.GreaterOrEqual(moved, 8, "the break broke the rack");
         }
 
         [Test]

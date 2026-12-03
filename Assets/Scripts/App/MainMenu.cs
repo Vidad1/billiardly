@@ -8,12 +8,12 @@ using UnityEngine.UI;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Главное меню (uGUI) поверх комнаты: слева большое название BILLIARDLY и кнопки
-    /// MULTIPLAYER, SINGLEPLAYER, SETTINGS, GAME RULES, QUIT THE GAME; справа на бильярдном столе сидит персонаж игрока.
-    ///  • Singleplayer — игрок и 1–3 бота, уровень ботов;
-    ///  • Multiplayer — ник, «Host game» (комната с кодом) или вход по коду (до 4 человек, без ботов);
-    ///  • Settings и Game rules — отдельные окна.
-    /// Для проверки сети копию игры можно запустить с ключами: -bl-host, -bl-join КОД, -bl-name НИК.
+    /// Main menu (uGUI) over the room: on the left the big BILLIARDLY title and the buttons
+    /// MULTIPLAYER, SINGLEPLAYER, SETTINGS, GAME RULES, QUIT THE GAME; on the right the player's character sits on the pool table.
+    ///  • Singleplayer — the player and 1–3 bots, bot level;
+    ///  • Multiplayer — nickname, «Host game» (a room with a code) or join by code (up to 4 people, no bots);
+    ///  • Settings and Game rules — separate windows.
+    /// To test the network, a copy of the game can be started with: -bl-host, -bl-join CODE, -bl-name NICK.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
@@ -39,13 +39,13 @@ namespace PocketHex.App
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             Build();
-            // вернулись в меню из-за обрыва связи — показать причину на экране сетевой игры
+            // back in the menu because the connection dropped — show the reason on the multiplayer screen
             if (NetSession.Instance != null && !string.IsNullOrEmpty(NetSession.Instance.LastError)) Show(Screen.Multi);
             else Show(Screen.Main);
             HandleCommandLine();
         }
 
-        // ------------------------------------------------------------------ сборка интерфейса
+        // ------------------------------------------------------------------ building the UI
 
         private void Build()
         {
@@ -92,7 +92,7 @@ namespace PocketHex.App
             _levelText.text = $"BOT LEVEL: {_botLevel.ToString().ToUpperInvariant()}";
         }
 
-        /// <summary>Строка «‹  текст  ›».</summary>
+        /// <summary>A «‹  text  ›» row.</summary>
         private static TextMeshProUGUI Stepper(RectTransform parent, string text, System.Action minus, System.Action plus)
         {
             var row = UiKit.Rect(parent, "Stepper");
@@ -118,7 +118,7 @@ namespace PocketHex.App
             _nameInput = UiKit.Input(box, "PLAYER", _name, PlayerProfile.MaxNameLength, v => _name = v);
             _nameInput.Size(44f);
 
-            // две секции рядом: создать комнату / войти по коду
+            // two sections side by side: create a room / join by code
             var sections = UiKit.Rect(box, "Sections");
             var sectionsRow = sections.Row(14f, TextAnchor.UpperCenter);
             sectionsRow.childControlHeight = true;
@@ -144,7 +144,7 @@ namespace PocketHex.App
             _backButton.Size(48f);
         }
 
-        /// <summary>Секция окна: заголовок, пояснение и место под кнопки (возвращает, куда их класть).</summary>
+        /// <summary>A window section: title, hint and room for buttons (returns where to put them).</summary>
         private static RectTransform Section(RectTransform parent, string title, string hint, Color fill)
         {
             var content = UiKit.Panel(parent, title, fill, 3f, 14f);
@@ -156,7 +156,7 @@ namespace PocketHex.App
             return content;
         }
 
-        // ------------------------------------------------------------------ экраны
+        // ------------------------------------------------------------------ screens
 
         private void Show(Screen screen)
         {
@@ -230,7 +230,7 @@ namespace PocketHex.App
             else _status.text = " ";
         }
 
-        // ------------------------------------------------------------------ ник и командная строка
+        // ------------------------------------------------------------------ nickname and command line
 
         private void SaveName()
         {
@@ -241,7 +241,7 @@ namespace PocketHex.App
             ProfileStore.Save();
         }
 
-        private static bool _commandLineHandled; // ключи срабатывают один раз за запуск, а не при каждом возврате в меню
+        private static bool _commandLineHandled; // the flags fire once per launch, not on every return to the menu
 
         private void HandleCommandLine()
         {
@@ -264,11 +264,11 @@ namespace PocketHex.App
             else GameSession.GetOrCreate().JoinOnline(join);
         }
 
-        // в редакторе статические поля живут между запусками Play — ключи командной строки снова «новые»
+        // in the Editor static fields survive between Play runs — command-line flags are "new" again
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay() => _commandLineHandled = false;
 
-        // ------------------------------------------------------------------ отладка (DevBridge)
+        // ------------------------------------------------------------------ debug (DevBridge)
 
         public static string DebugHost()
         {
@@ -276,14 +276,14 @@ namespace PocketHex.App
             return "создаём комнату";
         }
 
-        /// <summary>Одиночная игра с n ботами.</summary>
+        /// <summary>Singleplayer with n bots.</summary>
         public static string DebugSingle(string bots)
         {
             GameSession.GetOrCreate().StartSingleMatch(int.Parse(bots), PlayerRoster.AbsoluteMaxPlayers);
             return "одиночная игра, ботов: " + bots;
         }
 
-        /// <summary>Открыть экран меню: Main, Single, Multi, Settings, Rules.</summary>
+        /// <summary>Open a menu screen: Main, Single, Multi, Settings, Rules.</summary>
         public static string DebugScreen(string screen)
         {
             var menu = FindAnyObjectByType<MainMenu>();

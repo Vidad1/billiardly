@@ -5,9 +5,9 @@ using UnityEngine;
 namespace PocketHex.Audio
 {
     /// <summary>
-    /// Музыка игры (Resources/MusicLibrary): треки по очереди, у каждого — громкость, название, автор и текст
-    /// благодарности (его требует лицензия — он показывается в настройках, вкладка SOUND, раздел CREDITS).
-    /// Файлы — в Assets/Audio/Music; меню Billiardly → «Подключить музыку» добавляет новые и настраивает импорт.
+    /// Game music (Resources/MusicLibrary): tracks in turn, each with a volume, title, author and an attribution
+    /// text (required by the license — shown in Settings, SOUND tab, CREDITS section).
+    /// Files live in Assets/Audio/Music; the menu Billiardly → «Подключить музыку» adds new ones and sets up the import.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Music Library", fileName = "MusicLibrary")]
     public sealed class MusicLibrary : ScriptableObject

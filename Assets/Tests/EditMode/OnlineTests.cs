@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Сетевая комната (блок 10): места, ники, готовность, зрители, пересылка состава.</summary>
+    /// <summary>Online room (block 10): slots, nicknames, readiness, spectators, roster broadcast.</summary>
     public class OnlineTests
     {
         [Test]
@@ -26,10 +26,10 @@ namespace PocketHex.Tests
             Assert.AreEqual(1, lobby.Join(5, "B", null).slot);
             Assert.AreEqual(2, lobby.Join(7, "C", null).slot);
             Assert.IsTrue(lobby.Leave(5));
-            Assert.AreEqual(1, lobby.Join(9, "D", null).slot, "освободившееся место занимает новый игрок");
+            Assert.AreEqual(1, lobby.Join(9, "D", null).slot, "a freed slot goes to a new player");
             Assert.AreEqual(3, lobby.Join(11, "E", null).slot);
-            Assert.IsNull(lobby.Join(12, "F", null), "больше 4 нельзя");
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, lobby.members.Select(m => m.slot).ToArray(), "список по местам");
+            Assert.IsNull(lobby.Join(12, "F", null), "not more than 4");
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, lobby.members.Select(m => m.slot).ToArray(), "the list is in slot order");
         }
 
         [Test]
@@ -41,11 +41,11 @@ namespace PocketHex.Tests
             Assert.AreEqual("Alex 2", b.name);
             var look = new Appearance { hat = "hat_cap" };
             var again = lobby.Join(3, "Sam", look);
-            Assert.AreSame(b, again, "тот же игрок — то же место");
+            Assert.AreSame(b, again, "same player — same slot");
             Assert.AreEqual("Sam", again.name);
             Assert.AreEqual("hat_cap", again.look.hat);
             look.hat = "hat_none";
-            Assert.AreEqual("hat_cap", again.look.hat, "вид копируется");
+            Assert.AreEqual("hat_cap", again.look.hat, "the look is copied");
         }
 
         [Test]
@@ -54,7 +54,7 @@ namespace PocketHex.Tests
             var lobby = new OnlineLobby();
             lobby.Join(0, "A", null);
             lobby.SetReady(0, true, 1f);
-            Assert.IsFalse(lobby.AllReady, "один игрок — не матч");
+            Assert.IsFalse(lobby.AllReady, "one player is not a match");
 
             lobby.Join(1, "B", null);
             Assert.IsFalse(lobby.AllReady);
@@ -64,14 +64,14 @@ namespace PocketHex.Tests
 
             lobby.matchRunning = true;
             var late = lobby.Join(2, "Late", null);
-            Assert.IsTrue(late.spectator, "вошёл во время матча — смотрит");
+            Assert.IsTrue(late.spectator, "joined during a match — watches");
             lobby.SetReady(2, true, 0f);
-            Assert.IsFalse(late.ready, "зритель не может нажать Ready");
+            Assert.IsFalse(late.ready, "a spectator can't press Ready");
             Assert.AreEqual(2, lobby.Players.Count());
 
             lobby.EndMatch();
-            Assert.IsFalse(late.spectator, "после матча играет со всеми");
-            Assert.IsTrue(lobby.members.All(m => !m.ready && m.startSeat < 0f), "готовность сброшена");
+            Assert.IsFalse(late.spectator, "after the match plays with everyone");
+            Assert.IsTrue(lobby.members.All(m => !m.ready && m.startSeat < 0f), "readiness is reset");
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace PocketHex.Tests
             var roster = new PlayerRoster();
             var p = roster.AddAt(new PlayerId(2), "Me");
             Assert.AreEqual(2, p.Id.Value);
-            Assert.AreEqual(2, p.ColorIndex, "цвет по месту в комнате");
+            Assert.AreEqual(2, p.ColorIndex, "color by room slot");
             Assert.Throws<System.ArgumentException>(() => roster.AddAt(new PlayerId(2), "Again"));
         }
     }

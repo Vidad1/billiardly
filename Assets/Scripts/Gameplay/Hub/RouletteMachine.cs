@@ -8,14 +8,14 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Рулетка в комнате. На ближнем крае стола — пульт: экран со ставкой, слева «−», справа «+» (шаг $10).
-    /// На полях ставок — кнопки красного, чёрного и зелёного: нажал — ставка списана, колесо крутится,
-    /// шарик бежит по кругу и падает в сектор. Выплата: красное/чёрное ×2, зелёное ×36.
-    /// Колесо и шарик — объекты RouletteWheel / RouletteBall из модели комнаты.
+    /// Roulette in the room. On the near edge of the table — a console: a screen with the bet, «−» on the left, «+» on the right (step $10).
+    /// On the betting fields — red, black and green buttons: press one — the bet is taken, the wheel spins,
+    /// the ball runs around and drops into a sector. Payout: red/black ×2, green ×36.
+    /// The wheel and the ball are the RouletteWheel / RouletteBall objects from the room model.
     /// </summary>
     public sealed class RouletteMachine : MonoBehaviour
     {
-        // шарик всё время над цветными секторами (кольцо секторов — радиус 0.17…0.26 от оси колеса)
+        // the ball always stays above the colored sectors (the sector ring is at radius 0.17…0.26 from the wheel axis)
         private const float TrackRadius = 0.245f, PocketRadius = 0.215f;
         private const float TrackHeight = 0.042f, PocketHeight = 0.037f;
 
@@ -28,8 +28,37 @@ namespace PocketHex.Gameplay
         private readonly System.Random _rng = new System.Random();
         private int _forced = -1;
 
-        /// <summary>Сообщение для игрока (результат вращения).</summary>
+        /// <summary>A message for the player (the spin result).</summary>
         public event Action<string, Color> Announce;
+
+        /// <summary>The player at this computer spun the wheel: color, bet, number drawn (online — broadcast to the others).</summary>
+        public event Action<RouletteColor, int, int> Spun;
+
+        /// <summary>The wheel is spinning now (our own or someone else's spin).</summary>
+        public bool Busy => _spinning;
+
+        /// <summary>Pack a spin into one number for the network: 2 bits of color, 6 bits of number, the bet (up to 16 777 215).</summary>
+        public static int PackSpin(RouletteColor color, int number, int amount) =>
+            ((int)color & 3) | ((number & 63) << 2) | (Mathf.Clamp(amount, 0, 0xFFFFFF) << 8);
+
+        public static (RouletteColor color, int number, int amount) UnpackSpin(int packed) =>
+            ((RouletteColor)(packed & 3), (packed >> 2) & 63, (packed >> 8) & 0xFFFFFF);
+
+        /// <summary>
+        /// Someone else's spin (online room): the wheel and ball spin the same way and land on the same number,
+        /// money doesn't change — only a "who won how much" message. If the wheel is busy with our own spin — only the message.
+        /// </summary>
+        public void PlayRemote(string who, RouletteColor color, int amount, int number)
+        {
+            int win = RouletteRules.Payout(color, amount, number);
+            string text = win > 0 ? $"{who} won ${win:N0} on {color.ToString().ToUpperInvariant()}!" : $"{who} lost ${amount:N0} on {color.ToString().ToUpperInvariant()}";
+            if (_spinning || _wheel == null)
+            {
+                Announce?.Invoke(text, Color.white);
+                return;
+            }
+            StartCoroutine(SpinRoutine(color, amount, number, remoteText: text));
+        }
 
         public bool Spinning => _spinning;
         public int Bet => _bet;
@@ -41,17 +70,16 @@ namespace PocketHex.Gameplay
             foreach (var c in new Component[] { wheel != null ? wheel.GetComponent<Collider>() : null, ball != null ? ball.GetComponent<Collider>() : null })
                 if (c != null) Destroy(c);
 
-            // пульт: корпус, сверху экран, «−», «+»; под экраном — быстрые +$100 / +$300 / +$500
+            // console: body, a screen on top, «−», «+»; under the screen — quick +$100 / +$300 / +$500
             var baseConsole = HubLayout.RouletteConsole;
-            // корпус чуть шире слева (для игрока — +X): там красная кнопка сброса ставки
-            Box("RouletteConsole", baseConsole + new Vector3(0.045f, 0.045f, 0f), new Vector3(0.71f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
-            var console = baseConsole + new Vector3(0f, 0.09f, 0f); // верхний ряд
+            Box("RouletteConsole", baseConsole + new Vector3(0f, 0.045f, 0f), new Vector3(0.62f, 0.22f, 0.06f), new Color(0.23f, 0.15f, 0.11f), null);
+            var console = baseConsole + new Vector3(0f, 0.09f, 0f); // top row
             var quickRow = baseConsole + new Vector3(0f, -0.015f, 0f);
             for (int i = 0; i < RouletteRules.QuickAdds.Count; i++)
             {
                 int add = RouletteRules.QuickAdds[i];
-                float x = 0.19f - i * 0.19f; // слева направо для игрока (он смотрит в −Z): +X — слева
-                // те же светлые клавиши, что «−» и «+»
+                float x = 0.19f - i * 0.19f; // left to right for the player (who looks toward −Z): +X is on the left
+                // the same light keys as «−» and «+»
                 var quick = Box($"RouletteAdd{add}", quickRow + new Vector3(x, 0f, 0.035f), new Vector3(0.15f, 0.07f, 0.03f), new Color(0.8f, 0.78f, 0.72f), $"Bet +${add}");
                 Label(quickRow + new Vector3(x, 0.003f, 0.052f), add.ToString(), 0.0105f, new Color(0.15f, 0.12f, 0.12f));
                 quick.OnUse = () => AddToBet(add);
@@ -59,23 +87,30 @@ namespace PocketHex.Gameplay
             Box("RouletteScreen", console + new Vector3(0f, 0.005f, 0.031f), new Vector3(0.26f, 0.085f, 0.004f), new Color(0.06f, 0.08f, 0.07f), null);
             _screen = Label(console + new Vector3(0f, 0.005f, 0.035f), "$10", 0.011f, new Color(0.45f, 1f, 0.55f));
 
-            // игрок смотрит в −Z, поэтому «слева» для него — это +X
+            // the player looks toward −Z, so "left" for them is +X
             var minus = Box("RouletteMinus", console + new Vector3(0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet −$10");
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
-            // красная «C» левее «−»: сбросить ставку до минимальной ($10)
-            var reset = Box("RouletteReset", console + new Vector3(0.335f, 0.005f, 0.035f), new Vector3(0.08f, 0.08f, 0.03f), new Color(0.85f, 0.2f, 0.18f), $"Reset bet to ${RouletteRules.MinBet}");
-            Label(console + new Vector3(0.335f, 0.006f, 0.052f), "C", 0.0125f, Color.white);
-            reset.OnUse = ResetBet;
+            // red dome button on the table, right of the console (for the player — −X): reset the bet to the minimum ($10)
+            DomeButton(baseConsole + new Vector3(-0.39f, -0.065f, 0.06f));
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), "Bet +$10");
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
 
-            // кнопки цветов на полях ставок
+            // color buttons on the betting fields
             ColorButton(HubLayout.BetRed, new Color(0.85f, 0.2f, 0.18f), RouletteColor.Red);
             ColorButton(HubLayout.BetBlack, new Color(0.16f, 0.15f, 0.18f), RouletteColor.Black);
             ColorButton(HubLayout.BetGreen, new Color(0.2f, 0.62f, 0.36f), RouletteColor.Green);
             UpdateScreen();
+        }
+
+        /// <summary>A round red dome on a dark base, lying on the table: resets the bet to the minimum.</summary>
+        private void DomeButton(Vector3 tableSpot)
+        {
+            Box("RouletteResetBase", tableSpot + new Vector3(0f, 0.006f, 0f), new Vector3(0.09f, 0.006f, 0.09f), new Color(0.12f, 0.1f, 0.1f), null, PrimitiveType.Cylinder);
+            var dome = Box("RouletteReset", tableSpot + new Vector3(0f, 0.012f, 0f), new Vector3(0.075f, 0.05f, 0.075f), new Color(0.88f, 0.16f, 0.14f),
+                $"Reset bet to ${RouletteRules.MinBet}", PrimitiveType.Sphere);
+            dome.OnUse = ResetBet;
         }
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
@@ -86,9 +121,9 @@ namespace PocketHex.Gameplay
             b.Enabled = () => !_spinning;
         }
 
-        private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt)
+        private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt, PrimitiveType shape = PrimitiveType.Cube)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var go = GameObject.CreatePrimitive(shape);
             go.name = name;
             go.transform.SetParent(transform, false);
             go.transform.position = center;
@@ -103,10 +138,11 @@ namespace PocketHex.Gameplay
                 return null;
             }
 
-            // кнопка: триггер чуть больше самой кнопки — легче навести прицел
-            var col = go.GetComponent<BoxCollider>();
+            // button: the trigger is a bit bigger than the button itself — easier to aim at
+            var col = go.GetComponent<Collider>();
             col.isTrigger = true;
-            col.size = Vector3.one * 1.3f;
+            if (col is BoxCollider box) box.size = Vector3.one * 1.3f;
+            else if (col is SphereCollider sphere) sphere.radius = 0.65f;
             var it = go.AddComponent<Interactable>();
             it.Prompt = prompt;
             it.MaxDistance = 2.2f;
@@ -114,7 +150,7 @@ namespace PocketHex.Gameplay
             return it;
         }
 
-        /// <summary>Надпись на пульте (TextMesh), повёрнута к игроку (+Z).</summary>
+        /// <summary>A label on the console (TextMesh), turned toward the player (+Z).</summary>
         private TextMesh Label(Vector3 pos, string text, float size, Color color)
         {
             var go = new GameObject("Label");
@@ -166,7 +202,7 @@ namespace PocketHex.Gameplay
             _screen.color = result && _message.StartsWith("-") ? new Color(1f, 0.45f, 0.4f) : new Color(0.45f, 1f, 0.55f);
         }
 
-        /// <summary>Текст на экране пульта: длинный — мельче, чтобы влез.</summary>
+        /// <summary>Text on the console screen: a long one is smaller so it fits.</summary>
         private void SetScreen(string text)
         {
             if (_screen.text == text) return;
@@ -193,10 +229,12 @@ namespace PocketHex.Gameplay
             ProfileStore.Save();
             int number = _forced >= 0 ? _forced : RouletteRules.Spin(_rng);
             _forced = -1;
+            Spun?.Invoke(bet, _bet, number); // online — the others will see the same spin
             StartCoroutine(SpinRoutine(bet, _bet, number));
         }
 
-        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number)
+        /// <param name="remoteText">Someone else's spin: don't touch money, show this message at the end.</param>
+        private IEnumerator SpinRoutine(RouletteColor bet, int amount, int number, string remoteText = null)
         {
             _spinning = true;
             SetScreen("...");
@@ -205,14 +243,14 @@ namespace PocketHex.Gameplay
             const float total = 6.5f, freeTime = 3.2f, dropTime = 1.8f;
             Sfx.Play(SoundId.RouletteRoll, _wheel != null ? _wheel.position : (Vector3?)null);
             bool settleSound = false;
-            float wheelSpeed = 260f + (float)_rng.NextDouble() * 100f;  // град/с, колесо — по часовой (вид сверху)
-            float ballSpeed = 520f + (float)_rng.NextDouble() * 100f;   // град/с, шарик — против
-            float wheel = 0f;                                          // сколько колесо повернулось
-            float ball = (float)_rng.NextDouble() * 360f;               // угол шарика (как у Quaternion.Euler(0, угол, 0))
+            float wheelSpeed = 260f + (float)_rng.NextDouble() * 100f;  // deg/s, the wheel turns clockwise (top view)
+            float ballSpeed = 520f + (float)_rng.NextDouble() * 100f;   // deg/s, the ball turns the other way
+            float wheel = 0f;                                          // how far the wheel has turned
+            float ball = (float)_rng.NextDouble() * 360f;               // ball angle (as in Quaternion.Euler(0, angle, 0))
             float rel0 = 0f, relTarget = 0f;
             bool dropping = false;
 
-            // угол сектора в осях колеса (в Blender сектор i — угол 2π(i+½)/37 от оси X; при импорте x → −x, y → −z)
+            // sector angle in wheel axes (in Blender sector i is at angle 2π(i+½)/37 from the X axis; on import x → −x, y → −z)
             float a = 2f * Mathf.PI * (sector + 0.5f) / RouletteRules.WheelOrder.Count;
             var sectorLocal = new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a));
 
@@ -227,7 +265,7 @@ namespace PocketHex.Gameplay
                 float radius, height;
                 if (t < freeTime)
                 {
-                    // шарик бежит по кругу над секторами, постепенно замедляясь
+                    // the ball runs around above the sectors, slowing down gradually
                     ball -= ballSpeed * (1f - 0.55f * t / freeTime) * Time.deltaTime;
                     radius = TrackRadius;
                     height = TrackHeight;
@@ -235,20 +273,20 @@ namespace PocketHex.Gameplay
                 else
                 {
                     var targetWorld = _wheel.TransformDirection(sectorLocal);
-                    float targetAngle = Mathf.Atan2(targetWorld.x, targetWorld.z) * Mathf.Rad2Deg; // где сейчас нужный сектор
+                    float targetAngle = Mathf.Atan2(targetWorld.x, targetWorld.z) * Mathf.Rad2Deg; // where the target sector is now
                     if (!dropping)
                     {
-                        // дальше считаем угол шарика относительно колеса: цель неподвижна, шарик догоняет её «назад»
+                        // from here the ball angle is relative to the wheel: the target is fixed, the ball catches up with it "backwards"
                         dropping = true;
                         rel0 = ball - wheel;
                         float relSector = targetAngle - wheel;
                         relTarget = rel0 - Mathf.Repeat(rel0 - relSector, 360f);
-                        if (rel0 - relTarget < 120f) relTarget -= 360f; // ещё круг, если сектор совсем рядом
+                        if (rel0 - relTarget < 120f) relTarget -= 360f; // one more lap if the sector is very close
                     }
 
                     if (!settleSound)
                     {
-                        settleSound = true; // шарик сходит с дорожки и скачет по ячейкам
+                        settleSound = true; // the ball leaves the track and bounces over the pockets
                         Sfx.Play(SoundId.RouletteSettle, _wheel != null ? _wheel.position : (Vector3?)null);
                     }
 
@@ -265,9 +303,15 @@ namespace PocketHex.Gameplay
             }
 
             int win = RouletteRules.Payout(bet, amount, number);
-            // без номера ячейки: только сколько выиграл или проиграл (на экране пульта — «+$сумма»)
+            // no pocket number: only how much was won or lost (on the console screen — «+$amount»)
             string screen;
-            if (win > 0)
+            if (remoteText != null)
+            {
+                Announce?.Invoke(remoteText, Color.white);
+                Sfx.Play(win > 0 ? SoundId.Coins : SoundId.Lose, _wheel != null ? _wheel.position : (Vector3?)null);
+                screen = win > 0 ? $"+${win:N0}" : $"-${amount:N0}";
+            }
+            else if (win > 0)
             {
                 ProfileStore.Current.Add(win);
                 ProfileStore.Save();
@@ -289,7 +333,7 @@ namespace PocketHex.Gameplay
             UpdateScreen();
         }
 
-        // ------------------------------------------------------------------ отладка
+        // ------------------------------------------------------------------ debug
 
         public static string DebugSpin(string color)
         {
@@ -301,7 +345,7 @@ namespace PocketHex.Gameplay
             return $"ставка ${m._bet} на {c}, было ${before}, стало ${ProfileStore.Current.money}";
         }
 
-        /// <summary>Отладка: следующий бросок выпадет на этот номер.</summary>
+        /// <summary>Debug: the next spin will land on this number.</summary>
         public static string DebugForce(string number)
         {
             var m = FindAnyObjectByType<RouletteMachine>();
@@ -314,7 +358,7 @@ namespace PocketHex.Gameplay
         {
             var m = FindAnyObjectByType<RouletteMachine>();
             if (m == null) return "нет рулетки";
-            if (dir == "c") m.ResetBet(); // красная кнопка «C»
+            if (dir == "c") m.ResetBet(); // red «C» button
             else m.ChangeBet(dir == "-" ? -1 : 1);
             return $"ставка ${m._bet}";
         }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PocketHex.Core
 {
-    /// <summary>Состояние конечного автомата.</summary>
+    /// <summary>A state of the finite state machine.</summary>
     public interface IState
     {
         void Enter();
@@ -11,7 +11,7 @@ namespace PocketHex.Core
         void Exit();
     }
 
-    /// <summary>Пустая реализация, чтобы переопределять только нужное.</summary>
+    /// <summary>Empty implementation, so only what is needed is overridden.</summary>
     public abstract class StateBase : IState
     {
         public virtual void Enter() { }
@@ -20,8 +20,8 @@ namespace PocketHex.Core
     }
 
     /// <summary>
-    /// Простой конечный автомат. Используется для фаз матча
-    /// (выбор карт → окно карт → прицел → качение шаров → итог хода) и экранов приложения.
+    /// A simple finite state machine. Used for match phases
+    /// (card draft → card window → aiming → balls rolling → turn result) and app screens.
     /// </summary>
     public sealed class StateMachine<TId> where TId : struct, Enum
     {
@@ -31,10 +31,10 @@ namespace PocketHex.Core
         public TId CurrentId { get; private set; }
         public bool HasState => _current != null;
 
-        /// <summary>Время в текущем состоянии, секунды.</summary>
+        /// <summary>Time in the current state, seconds.</summary>
         public double TimeInState { get; private set; }
 
-        /// <summary>(было, стало)</summary>
+        /// <summary>(from, to)</summary>
         public event Action<TId, TId> Changed;
 
         public StateMachine<TId> Add(TId id, IState state)

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PocketHex.Tests
 {
-    /// <summary>Карты: каталог, раздача 1 из 2, розыгрыш, длительность в ходах, сложение эффектов, правила, физика.</summary>
+    /// <summary>Cards: catalog, 1-of-2 draft, playing, duration in turns, stacking effects, rules, physics.</summary>
     public class CardTests
     {
         private static readonly GameRules Rules = new GameRules();
@@ -23,7 +23,7 @@ namespace PocketHex.Tests
             Assert.AreEqual(CardCatalog.All.Count, CardCatalog.All.Select(c => c.Id).Distinct().Count());
             foreach (var c in CardCatalog.All)
             {
-                Assert.IsTrue((c.Name + c.Description + c.DurationText).All(ch => ch < 128), $"надписи карт — на английском: {c.Name}");
+                Assert.IsTrue((c.Name + c.Description + c.DurationText).All(ch => ch < 128), $"card labels are in English: {c.Name}");
                 Assert.AreSame(c, CardCatalog.Get(c.Id));
             }
         }
@@ -35,12 +35,13 @@ namespace PocketHex.Tests
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.ExtraTime).Turns);
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.SafetyNet).Turns);
             Assert.AreEqual(CardDefinition.WholeGame, CardCatalog.Get(CardId.HurryUp).Turns);
-            Assert.IsTrue(CardCatalog.Get(CardId.MagnetPockets).OneShot, "магнит — на один удар");
+            Assert.IsTrue(CardCatalog.Get(CardId.MagnetPockets).OneShot, "magnet lasts one shot");
             Assert.AreEqual("1 SHOT", CardCatalog.Get(CardId.MagnetPockets).DurationText);
-            Assert.IsTrue(CardCatalog.Get(CardId.DoublePoints).OneShot, "x2 — на один удар");
+            Assert.IsTrue(CardCatalog.Get(CardId.DoublePoints).OneShot, "x2 lasts one shot");
             Assert.AreEqual(1, CardCatalog.Get(CardId.BlindAim).Turns);
             Assert.AreEqual(1, CardCatalog.Get(CardId.BrickWall).Turns);
-            Assert.AreEqual(2, CardCatalog.Get(CardId.WeakArm).Turns);
+            Assert.AreEqual(1, CardCatalog.Get(CardId.WeakArm).Turns);
+            Assert.IsTrue(CardCatalog.Get(CardId.ShakyHands).OneShot, "Shaky Hands lasts one shot");
             Assert.AreEqual(0, CardCatalog.Get(CardId.SkipTurn).Turns);
         }
 
@@ -53,13 +54,13 @@ namespace PocketHex.Tests
             {
                 var offer = CardDraft.Offer(rng, 2);
                 Assert.AreEqual(2, offer.Count);
-                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Buff), "один бафф");
-                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Debuff), "один дебафф");
+                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Buff), "one buff");
+                Assert.AreEqual(1, offer.Count(c => CardCatalog.Get(c).Kind == CardKind.Debuff), "one debuff");
                 if (CardCatalog.Get(offer[0]).Kind == CardKind.Buff) buffLeft = true;
                 else debuffLeft = true;
             }
 
-            Assert.IsTrue(buffLeft && debuffLeft, "бафф бывает и слева, и справа");
+            Assert.IsTrue(buffLeft && debuffLeft, "the buff can be on the left or the right");
         }
 
         [Test]
@@ -70,14 +71,14 @@ namespace PocketHex.Tests
             Assert.AreEqual(3, cards.PicksLeft(A));
             for (int i = 0; i < 3; i++)
             {
-                Assert.AreEqual(2, cards.Offer(A).Count, "каждый раз — 2 карты на выбор");
+                Assert.AreEqual(2, cards.Offer(A).Count, "2 cards to choose from every time");
                 Assert.IsTrue(cards.Pick(A, i % 2));
             }
 
             Assert.AreEqual(3, cards.Hand(A).Count);
             Assert.IsFalse(cards.PendingDraft.Contains(A));
-            Assert.IsFalse(cards.Pick(A, 0), "рука полна — выборов больше нет");
-            Assert.IsTrue(cards.DraftInProgress, "B и C ещё выбирают");
+            Assert.IsFalse(cards.Pick(A, 0), "full hand — no more picks");
+            Assert.IsTrue(cards.DraftInProgress, "B and C are still picking");
         }
 
         [Test]
@@ -86,10 +87,10 @@ namespace PocketHex.Tests
             var cards = ThreePlayers();
             cards.Give(A, CardId.ExtraTime);
             cards.Give(A, CardId.WeakArm);
-            cards.Give(A, CardId.BlindAim); // A ничего не потратил
-            cards.Give(B, CardId.ExtraTime); // у B два пустых слота
+            cards.Give(A, CardId.BlindAim); // A spent nothing
+            cards.Give(B, CardId.ExtraTime); // B has two empty slots
             cards.StartDraft(new System.Random(2));
-            Assert.IsFalse(cards.PendingDraft.Contains(A), "не потратил карты — пропускает раздачу");
+            Assert.IsFalse(cards.PendingDraft.Contains(A), "spent no cards — skips the draft");
             Assert.AreEqual(2, cards.PicksLeft(B));
             Assert.AreEqual(3, cards.PicksLeft(C));
         }
@@ -112,18 +113,18 @@ namespace PocketHex.Tests
             cards.Give(A, CardId.WeakArm);
 
             Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, shooter: A));
-            Assert.IsFalse(cards.CanPlay(B, CardId.DoublePoints, shooter: A), "бафф — только себе");
+            Assert.IsFalse(cards.CanPlay(B, CardId.DoublePoints, shooter: A), "a buff — only on yourself");
             Assert.IsTrue(cards.CanPlay(B, CardId.WeakArm, shooter: A));
-            Assert.IsFalse(cards.CanPlay(A, CardId.WeakArm, shooter: A), "дебафф — только сопернику");
-            Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, shooter: A), "карты нет в руке");
+            Assert.IsFalse(cards.CanPlay(A, CardId.WeakArm, shooter: A), "a debuff — only on an opponent");
+            Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, shooter: A), "the card is not in the hand");
 
             Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
             Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
-            Assert.IsFalse(cards.Play(B, CardId.WeakArm, A), "карта уже сыграна");
+            Assert.IsFalse(cards.Play(B, CardId.WeakArm, A), "the card was already played");
             var m = cards.ModifiersFor(A);
             Assert.AreEqual(2, m.PointsMultiplier);
             Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f);
-            Assert.AreEqual(1f, cards.ModifiersFor(B).PowerScale, "эффекты — только на того, чей ход");
+            Assert.AreEqual(1f, cards.ModifiersFor(B).PowerScale, "effects only on the shooter");
         }
 
         [Test]
@@ -138,14 +139,14 @@ namespace PocketHex.Tests
             cards.StartTurn();
 
             Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
-            Assert.IsFalse(cards.Play(A, CardId.ExtraTime, A), "второй бафф за ход нельзя");
+            Assert.IsFalse(cards.Play(A, CardId.ExtraTime, A), "no second buff per turn");
             Assert.IsFalse(cards.HasPlayable(A, A));
             Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
-            Assert.IsFalse(cards.Play(B, CardId.ShakyHands, A), "второй дебафф за ход нельзя");
-            Assert.IsTrue(cards.Play(C, CardId.HurryUp, A), "у каждого соперника — своя одна карта");
+            Assert.IsFalse(cards.Play(B, CardId.ShakyHands, A), "no second debuff per turn");
+            Assert.IsTrue(cards.Play(C, CardId.HurryUp, A), "each opponent has their own one card");
 
             cards.StartTurn();
-            Assert.IsTrue(cards.CanPlay(B, CardId.ShakyHands, A), "в следующем ходе — снова можно");
+            Assert.IsTrue(cards.CanPlay(B, CardId.ShakyHands, A), "allowed again next turn");
         }
 
         [Test]
@@ -156,27 +157,23 @@ namespace PocketHex.Tests
             cards.Give(A, CardId.LongSight);
             cards.Give(B, CardId.WeakArm);
             cards.Play(A, CardId.DoublePoints, A);
-            cards.StartTurn(); // для проверки длительностей — как будто это разные ходы
+            cards.StartTurn(); // to check durations — as if these were different turns
             cards.Play(A, CardId.LongSight, A);
             cards.Play(B, CardId.WeakArm, A);
 
-            cards.EndTurn(B); // чужой ход ничего не меняет
+            cards.EndTurn(B); // someone else's turn changes nothing
             Assert.AreEqual(3, cards.EffectsOn(A).Count());
 
-            cards.EndShot(A); // удар сыгран — x2 закончился, остальное держится
-            Assert.AreEqual(1, cards.ModifiersFor(A).PointsMultiplier, "Double Points — на один удар");
+            cards.EndShot(A); // the shot is played — x2 is over, the rest stays
+            Assert.AreEqual(1, cards.ModifiersFor(A).PointsMultiplier, "Double Points lasts one shot");
             Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f);
 
-            cards.EndTurn(A); // 1-й ход A прошёл
+            cards.EndTurn(A); // A's turn is over
             var m = cards.ModifiersFor(A);
-            Assert.AreEqual(ShotModifiers.WeakArmScale, m.PowerScale, 1e-4f, "Weak Arm — ещё один ход");
+            Assert.AreEqual(1f, m.PowerScale, 1e-4f, "Weak Arm ended after one turn");
             Assert.AreEqual(ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
-
-            cards.EndTurn(A); // 2-й ход A прошёл
-            m = cards.ModifiersFor(A);
-            Assert.AreEqual(1f, m.PowerScale, 1e-4f, "Weak Arm закончился после двух ходов");
             for (int i = 0; i < 10; i++) cards.EndTurn(A);
-            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight — всю игру");
+            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight — whole game");
         }
 
         [Test]
@@ -188,13 +185,13 @@ namespace PocketHex.Tests
             Assert.AreEqual(2, CardCatalog.Get(CardId.HurryUp).MaxPerGame);
             foreach (var id in new[] { CardId.MagnetPockets, CardId.DoublePoints, CardId.BlindAim, CardId.WeakArm,
                          CardId.ShakyHands, CardId.SkipTurn, CardId.BrickWall })
-                Assert.AreEqual(0, CardCatalog.Get(id).MaxPerGame, $"{id} — без ограничений");
+                Assert.AreEqual(0, CardCatalog.Get(id).MaxPerGame, $"{id} — unlimited");
         }
 
         [Test]
         public void LimitedCards_StopAppearingAfterLimit()
         {
-            // много раздач: игрок берёт ограниченную карту всякий раз, когда она выпадает, и сразу её «тратит»
+            // many drafts: the player takes the limited card whenever it comes up and "spends" it at once
             var cards = new MatchCards(Rules, new[] { A });
             var rng = new System.Random(4);
             var limited = new[] { CardId.LongSight, CardId.ExtraTime, CardId.SafetyNet, CardId.HurryUp };
@@ -205,7 +202,7 @@ namespace PocketHex.Tests
                 {
                     var offer = cards.Offer(A);
                     foreach (var c in offer)
-                        if (!cards.CanReceive(A, c)) Assert.Fail($"{c} выпала сверх лимита");
+                        if (!cards.CanReceive(A, c)) Assert.Fail($"{c} offered beyond the limit");
                     int pick = offer.ToList().FindIndex(c => limited.Contains(c));
                     cards.Pick(A, pick >= 0 ? pick : 0);
                 }
@@ -221,7 +218,7 @@ namespace PocketHex.Tests
             }
 
             foreach (var c in limited)
-                Assert.AreEqual(CardCatalog.Get(c).MaxPerGame, cards.TimesReceived(A, c), $"{c} получена ровно столько раз, сколько разрешено");
+                Assert.AreEqual(CardCatalog.Get(c).MaxPerGame, cards.TimesReceived(A, c), $"{c} received exactly as many times as allowed");
             Assert.Greater(cards.TimesReceived(A, CardId.DoublePoints) + cards.TimesReceived(A, CardId.MagnetPockets), 0);
         }
 
@@ -240,7 +237,7 @@ namespace PocketHex.Tests
             cards.Play(B, CardId.HurryUp, A);
             cards.Play(C, CardId.HurryUp, A);
             cards.StartTurn();
-            Assert.IsTrue(cards.Play(A, CardId.LongSight, A), "второй Long Sight — можно, складывается");
+            Assert.IsTrue(cards.Play(A, CardId.LongSight, A), "a second Long Sight is allowed, it stacks");
             cards.StartTurn();
             cards.Play(A, CardId.ExtraTime, A);
 
@@ -274,29 +271,28 @@ namespace PocketHex.Tests
 
             Assert.IsTrue(cards.Play(A, CardId.DoublePoints, A));
             Assert.IsTrue(cards.Play(B, CardId.WeakArm, A));
-            Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, A), "второй Weak Arm на того же игрока нельзя");
+            Assert.IsFalse(cards.CanPlay(C, CardId.WeakArm, A), "no second Weak Arm on the same player");
             cards.StartTurn();
-            Assert.IsFalse(cards.CanPlay(A, CardId.DoublePoints, A), "пока действует x2, второй x2 нельзя");
+            Assert.IsFalse(cards.CanPlay(A, CardId.DoublePoints, A), "no second x2 while x2 is active");
             Assert.AreEqual(2, cards.ModifiersFor(A).PointsMultiplier);
-            Assert.IsTrue(cards.CanPlay(A, CardId.ExtraTime, A), "другую карту — можно");
+            Assert.IsTrue(cards.CanPlay(A, CardId.ExtraTime, A), "another card is allowed");
 
-            cards.EndShot(A); // x2 закончился после удара
+            cards.EndShot(A); // x2 is over after the shot
             cards.StartTurn();
-            Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, A), "после окончания — снова можно");
-            Assert.IsTrue(cards.CanPlay(C, CardId.WeakArm, B), "на другого игрока — можно");
+            Assert.IsTrue(cards.CanPlay(A, CardId.DoublePoints, A), "allowed again after it ends");
+            Assert.IsTrue(cards.CanPlay(C, CardId.WeakArm, B), "allowed on another player");
         }
 
         [Test]
-        public void BlindAim_HidesLine_EvenWithLongSight()
+        public void LongSight_CancelsBlindAim()
         {
             var cards = ThreePlayers();
-            cards.Give(A, CardId.LongSight);
             cards.Give(B, CardId.BlindAim);
-            cards.Play(A, CardId.LongSight, A);
+            cards.Give(A, CardId.LongSight);
             cards.Play(B, CardId.BlindAim, A);
-            Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale);
-            cards.EndTurn(A);
-            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "через ход линия вернулась");
+            Assert.AreEqual(0f, cards.ModifiersFor(A).AimLineScale, "Blind Aim alone hides the line");
+            cards.Play(A, CardId.LongSight, A);
+            Assert.AreEqual(ShotModifiers.LongSightScale, cards.ModifiersFor(A).AimLineScale, 1e-4f, "Long Sight cancels Blind Aim");
         }
 
         [Test]
@@ -309,9 +305,9 @@ namespace PocketHex.Tests
             cards.Play(B, CardId.WeakArm, A);
             Assert.IsTrue(cards.ModifiersFor(A).MagnetPockets);
 
-            cards.EndShot(A); // забил — ход продолжается, но магнит уже кончился
+            cards.EndShot(A); // potted — the turn goes on, but the magnet is already over
             Assert.IsFalse(cards.ModifiersFor(A).MagnetPockets);
-            Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f, "эффекты на ход остаются");
+            Assert.AreEqual(ShotModifiers.WeakArmScale, cards.ModifiersFor(A).PowerScale, 1e-4f, "turn effects stay");
         }
 
         [Test]
@@ -331,11 +327,11 @@ namespace PocketHex.Tests
         {
             var cards = ThreePlayers();
             cards.Give(B, CardId.BrickWall);
-            Assert.IsFalse(cards.Play(B, CardId.BrickWall, A), "без лузы нельзя");
+            Assert.IsFalse(cards.Play(B, CardId.BrickWall, A), "not without a pocket");
             Assert.IsTrue(cards.Play(B, CardId.BrickWall, A, pocket: 4));
             Assert.AreEqual(1 << 4, cards.ModifiersFor(A).WallMask);
             cards.EndTurn(A);
-            Assert.AreEqual(0, cards.ModifiersFor(A).WallMask, "стенка — на один ход");
+            Assert.AreEqual(0, cards.ModifiersFor(A).WallMask, "the wall lasts one turn");
         }
 
         private static (PlayerRoster roster, MatchState state) Match3()
@@ -371,10 +367,10 @@ namespace PocketHex.Tests
             Assert.IsTrue(r.ExtraTurn);
             state.Apply(r);
             Assert.AreEqual(3, roster.Players[0].Score);
-            Assert.AreEqual(roster.Players[0], state.Current, "с Safety Net ход не переходит");
+            Assert.AreEqual(roster.Players[0], state.Current, "with Safety Net the turn doesn't pass");
             Assert.AreEqual("Cue ball pocketed — Safety Net! Shoot again", r.Describe());
 
-            // забил шар и биток вместе — шар засчитан
+            // potted a ball and the cue ball together — the ball counts
             var r2 = MatchRules.EvaluateShot(Rules, A, new[] { 7 }, true, 14, mods);
             state.Apply(r2);
             Assert.AreEqual(4, roster.Players[0].Score);
@@ -396,17 +392,17 @@ namespace PocketHex.Tests
         {
             var (_, state) = Match3();
             Assert.AreEqual(1, state.RoundNumber);
-            state.Apply(MatchRules.EvaluateShot(Rules, A, new[] { 1 }, false, 14)); // забил — ход продолжается
+            state.Apply(MatchRules.EvaluateShot(Rules, A, new[] { 1 }, false, 14)); // potted — the turn goes on
             state.Apply(MatchRules.EvaluateShot(Rules, A, new int[0], false, 14));
             state.Apply(MatchRules.EvaluateShot(Rules, B, new int[0], false, 14));
             Assert.AreEqual(1, state.RoundNumber);
             state.Apply(MatchRules.EvaluateShot(Rules, C, new int[0], false, 14));
-            Assert.AreEqual(2, state.RoundNumber, "очередь вернулась к первому — новый круг");
+            Assert.AreEqual(2, state.RoundNumber, "back to the first player — a new round");
         }
 
-        // ------------------------------------------------------------------ физика
+        // ------------------------------------------------------------------ physics
 
-        /// <summary>Удар: биток гонит шар №5 в угловую лузу. Возвращает итог удара и сколько шару не хватило до «рта» лузы.</summary>
+        /// <summary>A shot: the cue ball drives ball 5 into a corner pocket. Returns the shot result and how far the ball fell short of the pocket mouth.</summary>
         private static (ShotOutcome outcome, float left) MagnetShot(float power, float pull)
         {
             var spec = ScriptableObject.CreateInstance<TableSettings>();
@@ -428,7 +424,7 @@ namespace PocketHex.Tests
         [Test]
         public void MagnetPockets_PullsBallIn_AndItCounts()
         {
-            // подобрать силу: без магнита шар №5 останавливается в 3–6 см до «рта» лузы
+            // pick the power: without the magnet ball 5 stops 3–6 cm short of the pocket mouth
             float lo = 0f, hi = 0.4f, power = 0f;
             for (int i = 0; i < 30; i++)
             {
@@ -440,26 +436,26 @@ namespace PocketHex.Tests
             }
 
             var without = MagnetShot(power, 0f);
-            Assert.IsEmpty(without.outcome.PocketedBalls, $"без магнита шар не доходит (осталось {without.left:0.000} м)");
+            Assert.IsEmpty(without.outcome.PocketedBalls, $"without the magnet the ball falls short (left {without.left:0.000} m)");
             var with = MagnetShot(power, TablePhysics.MagnetPull);
-            CollectionAssert.Contains(with.outcome.PocketedBalls, 5, $"с магнитом шар падает (осталось {with.left:0.000} м)");
+            CollectionAssert.Contains(with.outcome.PocketedBalls, 5, $"with the magnet the ball drops (left {with.left:0.000} m)");
             Assert.IsFalse(with.outcome.CueBallPocketed);
 
-            // по правилам: очки засчитаны, ход продолжается, магнит снимается после удара
+            // by the rules: points count, the turn goes on, the magnet is removed after the shot
             var cards = ThreePlayers();
             cards.Give(A, CardId.MagnetPockets);
             cards.Play(A, CardId.MagnetPockets, A);
             var r = MatchRules.EvaluateShot(Rules, A, with.outcome.PocketedBalls, with.outcome.CueBallPocketed, 14, cards.ModifiersFor(A));
             Assert.AreEqual(1, r.PointsGained);
-            Assert.IsTrue(r.ExtraTurn, "забил с магнитом — бьёт ещё раз");
+            Assert.IsTrue(r.ExtraTurn, "potted with the magnet — shoots again");
             cards.EndShot(A);
-            Assert.IsFalse(cards.ModifiersFor(A).MagnetPockets, "следующий удар — без магнита");
+            Assert.IsFalse(cards.ModifiersFor(A).MagnetPockets, "the next shot has no magnet");
         }
 
         [Test]
         public void MagnetPockets_DoesNotPullCueBall()
         {
-            // Биток катится к лузе и останавливается чуть не дойдя — с магнитом всё равно не падает (иначе фол).
+            // The cue ball rolls toward a pocket and stops just short — with the magnet it still doesn't drop (otherwise a foul).
             var spec = ScriptableObject.CreateInstance<TableSettings>();
             var mouth = TableColliders.PocketMouths(spec)[2].Target;
             Object.DestroyImmediate(spec);
@@ -490,14 +486,14 @@ namespace PocketHex.Tests
 
             var without = Run(power, 0f);
             var with = Run(power, TablePhysics.MagnetPull);
-            Assert.IsFalse(with.pocketed, "магнит не тянет биток");
+            Assert.IsFalse(with.pocketed, "the magnet doesn't pull the cue ball");
             Assert.AreEqual(without.left, with.left, 1e-4f);
         }
 
         [Test]
         public void MagnetPockets_DoesNotReachFar()
         {
-            // Шар катится мимо, далеко от луз (центр стола) — магнит его не трогает.
+            // The ball rolls past, far from the pockets (table center) — the magnet doesn't touch it.
             float Run(float pull)
             {
                 using var rig = new TableRig(x: 50f);
@@ -517,7 +513,7 @@ namespace PocketHex.Tests
         [Test]
         public void BrickWall_BlocksPocket()
         {
-            // Прямой удар в угловую лузу: без стенки — шар в лузе, со стенкой — отскакивает.
+            // A straight shot into a corner pocket: without a wall — the ball drops, with a wall — it bounces back.
             var spec = ScriptableObject.CreateInstance<TableSettings>();
             var mouth = TableColliders.PocketMouths(spec)[1].Target;
             Object.DestroyImmediate(spec);
@@ -536,9 +532,9 @@ namespace PocketHex.Tests
                 return rig.Table.RunToRest().CueBallPocketed;
             }
 
-            Assert.IsTrue(Run(0), "без стенки шар падает");
-            Assert.IsFalse(Run(1 << 1), "стенка закрывает лузу");
-            Assert.IsTrue(Run(1 << 3), "стенка у другой лузы не мешает");
+            Assert.IsTrue(Run(0), "without a wall the ball drops");
+            Assert.IsFalse(Run(1 << 1), "the wall blocks the pocket");
+            Assert.IsTrue(Run(1 << 3), "a wall at another pocket doesn't matter");
         }
 
         [Test]

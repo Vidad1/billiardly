@@ -6,10 +6,10 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Обеденный стол с крабами: на тарелке три краба (DiningCrab_0..2), у каждого стула своя кружка пива (DiningMug_k).
-    ///  • съесть краба — краб летит ко рту и исчезает, через полминуты на тарелке появляется новый;
-    ///  • выпить пива — кружка поднимается ко рту, наклоняется и возвращается на стол.
-    /// Это умеют и игрок (сидя, E), и боты.
+    /// Dining table with crabs: three crabs on the plate (DiningCrab_0..2), each chair has its own beer mug (DiningMug_k).
+    ///  • eat a crab — the crab flies to the mouth and disappears, a new one appears on the plate after half a minute;
+    ///  • drink beer — the mug rises to the mouth, tilts and goes back on the table.
+    /// Both the player (seated, E) and the bots can do this.
     /// </summary>
     public sealed class DiningTable : MonoBehaviour
     {
@@ -29,14 +29,14 @@ namespace PocketHex.Gameplay
                 if (c != null) _crabs.Add((c, c.position, c.rotation, c.localScale));
             }
 
-            // кружка у каждого сиденья: за обеденным столом — DiningMug_k, у барной стойки — BarMug_k
+            // a mug at each seat: at the dining table — DiningMug_k, at the bar — BarMug_k
             for (int seat = 0; seat < HubLayout.Seats.Length; seat++)
             {
                 var m = find(seat < HubLayout.DiningSeats ? $"DiningMug_{seat}" : $"BarMug_{seat - HubLayout.DiningSeats}");
                 if (m != null) _mugs[seat] = (m, m.position, m.rotation);
             }
 
-            // у отдельных предметов не должно быть коллайдеров (их поставил импорт модели) — иначе они мешают лучу прицела
+            // individual props must not have colliders (the model import added them) — otherwise they block the crosshair ray
             foreach (var c in _crabs) RemoveColliders(c.t);
             foreach (var m in _mugs.Values) RemoveColliders(m.t);
             PlateCenter = HubLayout.DiningTable + Vector3.up * 0.03f;
@@ -63,7 +63,7 @@ namespace PocketHex.Gameplay
 
         public Vector3 MugPosition(int seat) => _mugs.TryGetValue(seat, out var m) ? m.pos : HubLayout.DiningTable;
 
-        /// <summary>Съесть краба: mouth() — где рот в каждый момент (камера игрока или голова бота).</summary>
+        /// <summary>Eat a crab: mouth() — where the mouth is at each moment (the player's camera or the bot's head).</summary>
         public IEnumerator Eat(System.Func<Vector3> mouth, System.Action onEaten = null)
         {
             int index = -1;
@@ -82,7 +82,7 @@ namespace PocketHex.Gameplay
                 yield return null;
             }
 
-            // «ням» — краб уменьшается во рту
+            // "nom" — the crab shrinks in the mouth
             Sfx.Play(SoundId.Eat, mouth());
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.35f)
             {
@@ -112,7 +112,7 @@ namespace PocketHex.Gameplay
             crab.t.localScale = crab.scale;
         }
 
-        /// <summary>Выпить пива из кружки у стула seat.</summary>
+        /// <summary>Drink beer from the mug at chair seat.</summary>
         public IEnumerator Drink(int seat, System.Func<Vector3> mouth, Vector3 faceDirection)
         {
             if (!_mugs.TryGetValue(seat, out var mug) || _busy.Contains(mug.t)) yield break;

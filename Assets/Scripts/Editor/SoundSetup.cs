@@ -9,49 +9,49 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Звуки (блок 12): собрать Resources/SoundLibrary из файлов Assets/Audio/Sfx.
-    /// Файлы называются по звуку: cue_hit_1.wav, cue_hit_2.wav … → SoundId.CueHit (варианты выбираются случайно).
-    /// Уже настроенные ползунки громкости при пересборке не сбрасываются — обновляются только клипы.
+    /// Sounds (block 12): build Resources/SoundLibrary from the files in Assets/Audio/Sfx.
+    /// Files are named after the sound: cue_hit_1.wav, cue_hit_2.wav … → SoundId.CueHit (variants are picked at random).
+    /// Volume sliders already set up are not reset on rebuild — only the clips are updated.
     /// </summary>
     public static class SoundSetup
     {
         private const string SfxDir = "Assets/Audio/Sfx";
         private const string LibraryPath = "Assets/Resources/SoundLibrary.asset";
 
-        // громкость, разброс тона, 3D, не чаще (с), копий одновременно, где звучит
+        // volume, pitch spread, 3D, not more often than (s), copies at once, where it plays
         private static (float vol, float jitter, bool spatial, float interval, int voices, string note) Defaults(SoundId id) => id switch
         {
-            SoundId.CueHit => (1f, 0.04f, true, 0.05f, 2, "удар кия по битку, громкость от силы"),
-            SoundId.BallClack => (0.9f, 0.06f, true, 0.025f, 4, "шар о шар, громкость от скорости"),
-            SoundId.Cushion => (0.75f, 0.06f, true, 0.03f, 3, "шар о борт"),
-            SoundId.Pocket => (1f, 0.04f, true, 0.05f, 3, "шар в лузе"),
-            SoundId.UiClick => (0.8f, 0.03f, false, 0.03f, 2, "любая кнопка интерфейса"),
-            SoundId.UiTick => (0.6f, 0.04f, false, 0.03f, 2, "выбор стрелками: карты, лузы, ставка"),
-            SoundId.Denied => (0.8f, 0f, false, 0.2f, 1, "нельзя: мало денег, ошибка"),
-            SoundId.ChatPop => (0.7f, 0.03f, false, 0.1f, 2, "сообщение в чате, вход и выход игроков"),
-            SoundId.Ready => (0.85f, 0f, false, 0.2f, 1, "Ready у стола"),
-            SoundId.CardFlip => (0.8f, 0.06f, false, 0.05f, 2, "взял карту при раздаче"),
-            SoundId.CardBuff => (0.9f, 0f, false, 0.1f, 2, "сыграл бафф, Safety Net"),
-            SoundId.CardDebuff => (0.9f, 0f, false, 0.1f, 2, "сыграл дебафф, Skip Turn"),
-            SoundId.BrickWall => (0.9f, 0.03f, false, 0.1f, 1, "Brick Wall — стенка у лузы"),
-            SoundId.YourTurn => (0.8f, 0f, false, 0.3f, 1, "начался твой ход"),
-            SoundId.TimerTick => (0.65f, 0f, false, 0.3f, 1, "последние 5 секунд хода"),
-            SoundId.Score => (0.85f, 0.02f, false, 0.1f, 2, "забил — очко"),
-            SoundId.Foul => (0.75f, 0f, false, 0.3f, 1, "биток в лузе (фол)"),
-            SoundId.Win => (0.9f, 0f, false, 1f, 1, "победа в матче"),
-            SoundId.MatchOver => (0.85f, 0f, false, 1f, 1, "матч окончен — не победа"),
-            SoundId.Footstep => (0.45f, 0.08f, true, 0.12f, 4, "шаги в комнате (свои и чужие)"),
-            SoundId.Chair => (0.7f, 0.05f, true, 0.2f, 2, "сел на стул или встал"),
-            SoundId.Eat => (0.85f, 0.04f, true, 0.3f, 2, "съел краба"),
-            SoundId.Drink => (0.85f, 0.04f, true, 0.3f, 2, "выпил пива"),
-            SoundId.RouletteRoll => (0.7f, 0f, true, 0.5f, 1, "рулетка: шарик бежит по кругу"),
-            SoundId.RouletteSettle => (0.8f, 0f, true, 0.5f, 1, "рулетка: шарик скачет и встаёт"),
-            SoundId.Coins => (0.85f, 0f, false, 0.2f, 1, "выигрыш в рулетке, покупка"),
-            SoundId.Lose => (0.75f, 0f, false, 0.3f, 1, "проигрыш в рулетке"),
+            SoundId.CueHit => (1f, 0.04f, true, 0.05f, 2, "cue hits the cue ball, volume follows power"),
+            SoundId.BallClack => (0.9f, 0.06f, true, 0.025f, 4, "ball on ball, volume follows speed"),
+            SoundId.Cushion => (0.75f, 0.06f, true, 0.03f, 3, "ball on cushion"),
+            SoundId.Pocket => (1f, 0.04f, true, 0.05f, 3, "ball in a pocket"),
+            SoundId.UiClick => (0.8f, 0.03f, false, 0.03f, 2, "any UI button"),
+            SoundId.UiTick => (0.6f, 0.04f, false, 0.03f, 2, "arrow selection: cards, pockets, bet"),
+            SoundId.Denied => (0.8f, 0f, false, 0.2f, 1, "not allowed: not enough money, error"),
+            SoundId.ChatPop => (0.7f, 0.03f, false, 0.1f, 2, "chat message, players joining and leaving"),
+            SoundId.Ready => (0.85f, 0f, false, 0.2f, 1, "Ready at the table"),
+            SoundId.CardFlip => (0.8f, 0.06f, false, 0.05f, 2, "took a card in the draft"),
+            SoundId.CardBuff => (0.9f, 0f, false, 0.1f, 2, "played a buff, Safety Net"),
+            SoundId.CardDebuff => (0.9f, 0f, false, 0.1f, 2, "played a debuff, Skip Turn"),
+            SoundId.BrickWall => (0.9f, 0.03f, false, 0.1f, 1, "Brick Wall — a wall at a pocket"),
+            SoundId.YourTurn => (0.8f, 0f, false, 0.3f, 1, "your turn started"),
+            SoundId.TimerTick => (0.65f, 0f, false, 0.3f, 1, "last 5 seconds of the turn"),
+            SoundId.Score => (0.85f, 0.02f, false, 0.1f, 2, "potted — a point"),
+            SoundId.Foul => (0.75f, 0f, false, 0.3f, 1, "cue ball in a pocket (foul)"),
+            SoundId.Win => (0.9f, 0f, false, 1f, 1, "match won"),
+            SoundId.MatchOver => (0.85f, 0f, false, 1f, 1, "match over — not a win"),
+            SoundId.Footstep => (0.45f, 0.08f, true, 0.12f, 4, "footsteps in the room (yours and others')"),
+            SoundId.Chair => (0.7f, 0.05f, true, 0.2f, 2, "sat down or stood up"),
+            SoundId.Eat => (0.85f, 0.04f, true, 0.3f, 2, "ate a crab"),
+            SoundId.Drink => (0.85f, 0.04f, true, 0.3f, 2, "drank beer"),
+            SoundId.RouletteRoll => (0.7f, 0f, true, 0.5f, 1, "roulette: the ball runs around"),
+            SoundId.RouletteSettle => (0.8f, 0f, true, 0.5f, 1, "roulette: the ball bounces and settles"),
+            SoundId.Coins => (0.85f, 0f, false, 0.2f, 1, "roulette win, purchase"),
+            SoundId.Lose => (0.75f, 0f, false, 0.3f, 1, "roulette loss"),
             _ => (1f, 0f, false, 0.02f, 3, ""),
         };
 
-        [MenuItem("Billiardly/Собрать библиотеку звуков", priority = 13)]
+        [MenuItem("Billiardly/Build sound library", priority = 13)]
         public static void BuildMenu() => Debug.Log("[Billiardly] " + Build());
 
         public static string Build()
@@ -98,13 +98,13 @@ namespace PocketHex.EditorTools
             lib.sounds = lib.sounds.OrderBy(s => (int)s.id).ToList();
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
-            return $"библиотека звуков: {LibraryPath}, звуков {lib.sounds.Count}, клипов {clips}" + (missing.Count > 0 ? $", без файлов: {string.Join(", ", missing)}" : "");
+            return $"sound library: {LibraryPath}, sounds {lib.sounds.Count}, clips {clips}" + (missing.Count > 0 ? $", missing files: {string.Join(", ", missing)}" : "");
         }
 
         /// <summary>CueHit → cue_hit.</summary>
         public static string Snake(string pascal) => Regex.Replace(pascal, "(?<!^)([A-Z])", "_$1").ToLowerInvariant();
 
-        /// <summary>Импорт: моно, распаковка при загрузке (короткие звуки — без задержки), сжатие Vorbis.</summary>
+        /// <summary>Import: mono, decompress on load (short sounds — no delay), Vorbis compression.</summary>
         private static void ConfigureImport()
         {
             foreach (var path in Directory.GetFiles(SfxDir, "*.wav"))

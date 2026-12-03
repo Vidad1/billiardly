@@ -6,8 +6,8 @@ using UnityEngine;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Иконки карт, нарисованные кодом (без файлов): простые фигуры с тёмной обводкой в мультяшном стиле.
-    /// Каждая фигура задаётся «полем расстояний» (отрицательное — внутри), из них собирается текстура 128×128.
+    /// Card icons drawn by code (no files): simple shapes with a dark outline in a cartoon style.
+    /// Each shape is a "distance field" (negative — inside); they are combined into a 128×128 texture.
     /// </summary>
     public static class CardIcons
     {
@@ -47,7 +47,7 @@ namespace PocketHex.UI
             return tex;
         }
 
-        // ------------------------------------------------------------------ рисунки
+        // ------------------------------------------------------------------ drawings
 
         private static List<Layer> Layers(CardId id)
         {
@@ -81,7 +81,7 @@ namespace PocketHex.UI
 
                 case CardId.MagnetPockets:
                 {
-                    // подкова: нижняя половина кольца + две ножки, кончики светлые
+                    // horseshoe: the lower half of a ring + two legs, light tips
                     Sdf arc = p => Mathf.Max(Ring(0.5f, 0.46f, 0.22f, 0.15f)(p), p.y - 0.46f);
                     var body = Union(arc, Box(0.28f, 0.6f, 0.075f, 0.15f), Box(0.72f, 0.6f, 0.075f, 0.15f));
                     l.Add(new Layer(body, Red));
@@ -93,7 +93,7 @@ namespace PocketHex.UI
                 {
                     var x = Union(Capsule(0.12f, 0.34f, 0.4f, 0.66f, 0.1f), Capsule(0.12f, 0.66f, 0.4f, 0.34f, 0.1f));
                     var ring2 = Ring(0.67f, 0.6f, 0.13f, 0.1f);
-                    // верхняя дуга «2»: кольцо без нижней левой четверти и без низа
+                    // upper arc of the "2": a ring without the lower-left quarter and without the bottom
                     Sdf top = p => Mathf.Max(ring2(p), Mathf.Max(-Mathf.Max(p.x - 0.67f, p.y - 0.6f), 0.54f - p.y));
                     var two = Union(top, Capsule(0.79f, 0.56f, 0.55f, 0.3f, 0.1f), Capsule(0.55f, 0.3f, 0.85f, 0.3f, 0.1f));
                     l.Add(new Layer(Union(x, two), Yellow));
@@ -102,7 +102,7 @@ namespace PocketHex.UI
 
                 case CardId.WeakArm:
                 {
-                    // рука «показывает бицепс», а бицепса почти нет: тонкое плечо, крошечная мышца, кулачок; капля пота
+                    // an arm "showing off a bicep", but there's barely any bicep: a thin arm, a tiny muscle, a fist; a drop of sweat
                     var arm = Union(Circle(0.14f, 0.36f, 0.08f), Capsule(0.14f, 0.36f, 0.5f, 0.36f, 0.11f),
                         Capsule(0.5f, 0.36f, 0.6f, 0.66f, 0.1f), Circle(0.62f, 0.74f, 0.095f), Circle(0.33f, 0.43f, 0.045f));
                     l.Add(new Layer(arm, White));
@@ -176,7 +176,7 @@ namespace PocketHex.UI
                 Gui.Ink));
         }
 
-        // ------------------------------------------------------------------ поля расстояний (координаты 0..1, y вверх)
+        // ------------------------------------------------------------------ distance fields (coordinates 0..1, y up)
 
         private static Sdf Circle(float cx, float cy, float r) => p => Vector2.Distance(p, new Vector2(cx, cy)) - r;
 
@@ -200,7 +200,7 @@ namespace PocketHex.UI
             return new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
         };
 
-        /// <summary>Многоугольник по точкам (x0, y0, x1, y1, …).</summary>
+        /// <summary>Polygon from points (x0, y0, x1, y1, …).</summary>
         private static Sdf Polygon(params float[] xy)
         {
             int n = xy.Length / 2;
@@ -230,7 +230,7 @@ namespace PocketHex.UI
             return d;
         };
 
-        // ------------------------------------------------------------------ сборка текстуры
+        // ------------------------------------------------------------------ building the texture
 
         private static Texture2D Render(List<Layer> layers)
         {
@@ -248,7 +248,7 @@ namespace PocketHex.UI
                     union = Mathf.Min(union, ds[i]);
                 }
 
-                // обводка — общая для всех фигур, затем фигуры по порядку
+                // the outline is shared by all shapes, then the shapes in order
                 float a = Coverage(union - Outline, px);
                 var c = new Color(Gui.Ink.r, Gui.Ink.g, Gui.Ink.b, a);
                 for (int i = 0; i < layers.Count; i++)

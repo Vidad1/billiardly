@@ -6,10 +6,10 @@ using UnityEngine.Rendering;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Код создаёт часть материалов во время игры через Shader.Find (линия прицела, зеркало, свечение у луз, кирпичи…).
-    /// Шейдер, на который не ссылается ни один ассет, в сборку не попадает, и Shader.Find там вернёт null.
-    /// Поэтому в Resources лежат материалы-«образцы» с теми же шейдерами и режимами (непрозрачный, прозрачный) —
-    /// Unity включает в сборку ровно эти варианты, а не все тысячи вариантов URP.
+    /// Some materials are created at runtime via Shader.Find (aim line, mirror, pocket glow, bricks…).
+    /// A shader that no asset references is not included in the build, and Shader.Find returns null there.
+    /// So Resources holds "sample" materials with the same shaders and modes (opaque, transparent) —
+    /// Unity includes exactly these variants in the build, not all the thousands of URP variants.
     /// </summary>
     public static class RuntimeShaderAssets
     {
@@ -36,7 +36,7 @@ namespace PocketHex.EditorTools
                 m.renderQueue = (int)RenderQueue.Transparent;
             });
             made += Make("UnlitTexture", "Unlit/Texture", null);
-            made += Make("PreviewBlit", "Hidden/Billiardly/PreviewBlit", null); // превью в окне кастомизации
+            made += Make("PreviewBlit", "Hidden/Billiardly/PreviewBlit", null); // preview in the customization window
             AssetDatabase.SaveAssets();
             return $"материалы-образцы для сборки: {Dir} (новых {made})";
         }

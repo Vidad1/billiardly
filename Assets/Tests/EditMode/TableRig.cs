@@ -7,8 +7,8 @@ using Object = UnityEngine.Object;
 namespace PocketHex.Tests
 {
     /// <summary>
-    /// Тестовый стол на настоящем PhysX: коллайдеры бортов и шары без моделей, далеко от сцены (по умолчанию x = 1000).
-    /// Удары «проигрываются» мгновенно через TablePhysics.Step / RunToRest.
+    /// Test table on real PhysX: cushion colliders and balls without models, far from the scene (x = 1000 by default).
+    /// Shots are "played out" instantly via TablePhysics.Step / RunToRest.
     /// </summary>
     internal sealed class TableRig : IDisposable
     {

@@ -9,10 +9,10 @@ using UnityEngine.UI;
 namespace PocketHex.UI
 {
     /// <summary>
-    /// Детали интерфейса на uGUI в мультяшном стиле игры (как старый IMGUI): скруглённые панели с тёмной обводкой,
-    /// цветные кнопки с «тенью» снизу, текст шрифтом игры (UiTheme) с обводкой.
-    /// Интерфейс собирается кодом — без префабов, поэтому одинаково работает в любой сцене.
-    /// Размеры — в пикселях экрана высотой 720 (CanvasScaler подгоняет под реальный экран).
+    /// uGUI building blocks in the game's cartoon style (like the old IMGUI): rounded panels with a dark outline,
+    /// colored buttons with a "shadow" underneath, text in the game font (UiTheme) with an outline.
+    /// The UI is built by code — no prefabs — so it works the same in any scene.
+    /// Sizes are in pixels of a 720-high screen (CanvasScaler fits them to the real screen).
     /// </summary>
     public static class UiKit
     {
@@ -27,7 +27,7 @@ namespace PocketHex.UI
 
         private static Sprite _round;
 
-        /// <summary>Скруглённый прямоугольник для 9-slice (углы не растягиваются).</summary>
+        /// <summary>A rounded rectangle for 9-slice (corners don't stretch).</summary>
         public static Sprite Round
         {
             get
@@ -50,9 +50,9 @@ namespace PocketHex.UI
             }
         }
 
-        // ------------------------------------------------------------------ холст
+        // ------------------------------------------------------------------ canvas
 
-        /// <summary>Холст поверх экрана (масштаб — по высоте 720) и EventSystem для мыши и клавиатуры.</summary>
+        /// <summary>A canvas over the screen (scaled by a height of 720) and an EventSystem for mouse and keyboard.</summary>
         public static Canvas CreateCanvas(string name, int order)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -75,7 +75,7 @@ namespace PocketHex.UI
             UnityEngine.Object.DontDestroyOnLoad(es);
         }
 
-        // ------------------------------------------------------------------ разметка
+        // ------------------------------------------------------------------ layout
 
         public static RectTransform Rect(Transform parent, string name)
         {
@@ -84,7 +84,7 @@ namespace PocketHex.UI
             return (RectTransform)go.transform;
         }
 
-        /// <summary>Растянуть на весь родитель с отступами.</summary>
+        /// <summary>Stretch over the whole parent with margins.</summary>
         public static RectTransform Fill(this RectTransform rt, float left = 0, float top = 0, float right = 0, float bottom = 0)
         {
             rt.anchorMin = Vector2.zero;
@@ -94,7 +94,7 @@ namespace PocketHex.UI
             return rt;
         }
 
-        /// <summary>Поставить: якорь (0..1 по родителю), сдвиг от якоря и размер.</summary>
+        /// <summary>Place: anchor (0..1 of the parent), offset from the anchor and size.</summary>
         public static RectTransform At(this RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size, Vector2? pivot = null)
         {
             rt.anchorMin = rt.anchorMax = anchor;
@@ -136,9 +136,9 @@ namespace PocketHex.UI
             return h;
         }
 
-        // ------------------------------------------------------------------ панели и текст
+        // ------------------------------------------------------------------ panels and text
 
-        /// <summary>Скруглённая панель с тёмной обводкой и тенью; возвращает внутреннюю часть (куда класть содержимое).</summary>
+        /// <summary>A rounded panel with a dark outline and shadow; returns the inner part (where content goes).</summary>
         public static RectTransform Panel(Transform parent, string name, Color fill, float outline = 4f, float radius = 18f)
         {
             var root = Rect(parent, name);
@@ -158,13 +158,13 @@ namespace PocketHex.UI
             {
                 img.sprite = Round;
                 img.type = UnityEngine.UI.Image.Type.Sliced;
-                img.pixelsPerUnitMultiplier = 24f / radius; // радиус углов в пикселях холста
+                img.pixelsPerUnitMultiplier = 24f / radius; // corner radius in canvas pixels
             }
 
             return img;
         }
 
-        /// <summary>Текст шрифтом игры; outline — тёмная обводка (для светлого текста на картинке).</summary>
+        /// <summary>Text in the game font; outline — a dark outline (for light text on a picture).</summary>
         public static TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Left, float outline = 0f)
         {
@@ -179,7 +179,7 @@ namespace PocketHex.UI
             t.raycastTarget = false;
             if (outline > 0f)
             {
-                // обводка мягче и тоньше, чем задано раньше: не «выпирает» над текстом
+                // the outline is softer and thinner than before: it doesn't "stick out" over the text
                 t.outlineWidth = outline * 0.7f;
                 t.outlineColor = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
             }
@@ -187,10 +187,10 @@ namespace PocketHex.UI
             return t;
         }
 
-        /// <summary>Тёмная тень под текстом (крупные заголовки).</summary>
+        /// <summary>A dark shadow under the text (big titles).</summary>
         public static void Shadow(TextMeshProUGUI t, Vector2 offset, float softness = 0.15f)
         {
-            var m = t.fontMaterial; // свой экземпляр материала
+            var m = t.fontMaterial; // its own material instance
             m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
             m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(Ink.r, Ink.g, Ink.b, 0.5f));
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, offset.x);
@@ -199,9 +199,9 @@ namespace PocketHex.UI
             t.UpdateMeshPadding();
         }
 
-        // ------------------------------------------------------------------ элементы управления
+        // ------------------------------------------------------------------ controls
 
-        /// <summary>Мультяшная кнопка: цветная, обводка, тень снизу; при наведении светлеет, при нажатии «проседает».</summary>
+        /// <summary>A cartoon button: colored, outlined, shadow underneath; lightens on hover, "sinks" when pressed.</summary>
         public static Button Button(Transform parent, string label, Color color, Action onClick, float fontSize = 26f)
         {
             var root = Rect(parent, "Button " + label);
@@ -240,7 +240,7 @@ namespace PocketHex.UI
             if (t != null) t.text = label;
         }
 
-        /// <summary>Ползунок: жёлоб, заполнение цветом и круглая ручка.</summary>
+        /// <summary>A slider: a groove, a color fill and a round handle.</summary>
         public static Slider Slider(Transform parent, float min, float max, float value, Action<float> onChange, Color? color = null)
         {
             var root = Rect(parent, "Slider");
@@ -268,7 +268,7 @@ namespace PocketHex.UI
             return slider;
         }
 
-        /// <summary>Галочка с подписью справа.</summary>
+        /// <summary>A checkbox with a label on the right.</summary>
         public static Toggle Toggle(Transform parent, string label, bool value, Action<bool> onChange, float fontSize = 20f)
         {
             var root = Rect(parent, "Toggle " + label);
@@ -276,7 +276,7 @@ namespace PocketHex.UI
             var box = Rect(root, "Box");
             box.Size(32f, 32f);
             var bg = Image(box, Ink, 8f);
-            var empty = Image(Rect(box, "Empty").Fill(3, 3, 3, 3), Color.white, 6f); // выключено — светлая клетка
+            var empty = Image(Rect(box, "Empty").Fill(3, 3, 3, 3), Color.white, 6f); // off — a light cell
             empty.raycastTarget = false;
             var mark = Image(Rect(box, "Check").Fill(5, 5, 5, 5), Green, 5f);
             var t = Text(root, label, fontSize, Ink, TextAlignmentOptions.Left);
@@ -290,7 +290,7 @@ namespace PocketHex.UI
             return toggle;
         }
 
-        /// <summary>Поле ввода (ник, код комнаты).</summary>
+        /// <summary>An input field (nickname, room code).</summary>
         public static TMP_InputField Input(Transform parent, string placeholder, string value, int limit, Action<string> onChange, float fontSize = 22f)
         {
             var root = Rect(parent, "Input");
@@ -321,7 +321,7 @@ namespace PocketHex.UI
             return input;
         }
 
-        /// <summary>Прокручиваемая область: возвращает содержимое (столбец, растёт по высоте текста).</summary>
+        /// <summary>A scrollable area: returns the content (a column that grows with the text height).</summary>
         public static RectTransform Scroll(Transform parent, out ScrollRect scroll)
         {
             var root = Rect(parent, "Scroll");
@@ -359,7 +359,7 @@ namespace PocketHex.UI
             return content;
         }
 
-        /// <summary>Кнопка при нажатии чуть «проседает» вниз (как в старом мультяшном IMGUI).</summary>
+        /// <summary>The button "sinks" slightly when pressed (like in the old cartoon IMGUI).</summary>
         private sealed class PressDip : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
         {
             private RectTransform _body, _label;

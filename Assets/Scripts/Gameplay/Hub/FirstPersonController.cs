@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Вид от первого лица в комнате: WASD — ходить (Shift — быстрее), мышь — смотреть.
-    /// Камера — главная камера сцены (на время хаба её ведёт этот компонент, а не TableCamera).
+    /// First-person view in the room: WASD — walk (Shift — faster), mouse — look.
+    /// The camera is the scene's main camera (during the hub this component drives it, not TableCamera).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class FirstPersonController : MonoBehaviour
@@ -23,22 +23,22 @@ namespace PocketHex.Gameplay
         private bool _seated;
         private Vector3 _seatEye;
 
-        /// <summary>Поворот головы по горизонтали, градусы.</summary>
+        /// <summary>Horizontal head rotation, degrees.</summary>
         public float Yaw => _yaw;
 
-        /// <summary>Скорость по полу, м/с (для анимации тела в зеркале).</summary>
+        /// <summary>Speed over the floor, m/s (for the body animation in the mirror).</summary>
         public float PlanarSpeed { get; private set; }
 
         public bool Seated => _seated;
 
-        /// <summary>Можно ли сейчас ходить и смотреть (выключается, пока открыто окно).</summary>
+        /// <summary>Whether walking and looking are allowed now (off while a window is open).</summary>
         public bool ControlEnabled { get; set; } = true;
 
         public Camera Camera => _camera;
         public Vector3 EyePosition => transform.position + Vector3.up * (EyeHeight + _eyeOffset);
 
-        // Колёсико мыши (на тачпаде — два пальца вверх/вниз): камера выше или ниже, плавно, в пределах роста
-        private const float EyeOffsetMin = -0.55f, EyeOffsetMax = 0.3f, EyeOffsetPerNotch = 0.06f, EyeOffsetSpeed = 1.6f;
+        // Mouse wheel (two fingers up/down on a touchpad): camera higher or lower, smoothly, within body height
+        private const float EyeOffsetMin = -0.55f, EyeOffsetMax = 0.3f, EyeOffsetPerNotch = 0.06f, EyeOffsetSpeed = 1.6f, EyeOffsetKeySpeed = 0.8f;
         private float _eyeOffset, _eyeOffsetTarget;
         public Vector3 LookDirection => _camera != null ? _camera.transform.forward : transform.forward;
 
@@ -65,7 +65,7 @@ namespace PocketHex.Gameplay
             bool locked = Cursor.lockState == CursorLockMode.Locked;
 
             _camera.fieldOfView = GameSettings.FieldOfView;
-            bool control = ControlEnabled && !ChatBox.Typing; // пока пишут в чат — стоим
+            bool control = ControlEnabled && !ChatBox.Typing; // while typing in chat — stand still
             if (control && locked && mouse != null)
             {
                 var d = mouse.delta.ReadValue();
@@ -73,10 +73,16 @@ namespace PocketHex.Gameplay
                 _yaw += d.x * sens;
                 _pitch = Mathf.Clamp(_pitch - d.y * sens * (GameSettings.InvertY ? -1f : 1f), -75f, 80f);
 
-                // Input System приводит прокрутку к одному масштабу: щелчок колеса ≈ 1, тачпад — дробные значения
+                // the Input System brings scrolling to one scale: a wheel notch ≈ 1, a touchpad gives fractional values
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.001f)
                     _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + scroll * EyeOffsetPerNotch, EyeOffsetMin, EyeOffsetMax);
+            }
+            // arrow keys (CameraUp / CameraDown): the same height change as the wheel, works on any laptop
+            if (control)
+            {
+                int k = (Controls.Held(Control.CameraUp) ? 1 : 0) - (Controls.Held(Control.CameraDown) ? 1 : 0);
+                if (k != 0) _eyeOffsetTarget = Mathf.Clamp(_eyeOffsetTarget + k * EyeOffsetKeySpeed * Time.deltaTime, EyeOffsetMin, EyeOffsetMax);
             }
             _eyeOffset = Mathf.MoveTowards(_eyeOffset, _eyeOffsetTarget, EyeOffsetSpeed * Time.deltaTime);
 
@@ -90,13 +96,13 @@ namespace PocketHex.Gameplay
             var move = Vector3.zero;
             if (control && kb != null)
             {
-                if (kb.wKey.isPressed) move.z += 1;
-                if (kb.sKey.isPressed) move.z -= 1;
-                if (kb.dKey.isPressed) move.x += 1;
-                if (kb.aKey.isPressed) move.x -= 1;
+                if (Controls.Held(Control.MoveForward)) move.z += 1;
+                if (Controls.Held(Control.MoveBack)) move.z -= 1;
+                if (Controls.Held(Control.MoveRight)) move.x += 1;
+                if (Controls.Held(Control.MoveLeft)) move.x -= 1;
             }
 
-            float speed = kb != null && kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+            float speed = Controls.Held(Control.Run) ? runSpeed : walkSpeed;
             var world = Quaternion.Euler(0f, _yaw, 0f) * Vector3.ClampMagnitude(move, 1f) * speed;
             _fall = _cc.isGrounded ? -1f : _fall - 9.81f * Time.deltaTime;
             world.y = _fall;
@@ -107,7 +113,7 @@ namespace PocketHex.Gameplay
             PlaceCamera();
         }
 
-        /// <summary>Сесть: ноги игрока — в точку сиденья, глаза — на высоте сидящего, лицом в yaw.</summary>
+        /// <summary>Sit down: the player's feet at the seat point, eyes at seated height, facing yaw.</summary>
         public void SitAt(Vector3 seatFeet, float eyeHeight, float yaw)
         {
             _seated = true;
@@ -119,7 +125,7 @@ namespace PocketHex.Gameplay
             PlaceCamera();
         }
 
-        /// <summary>Встать и выйти в точку feet.</summary>
+        /// <summary>Stand up and step out to point feet.</summary>
         public void StandUp(Vector3 feet)
         {
             _seated = false;
@@ -149,7 +155,7 @@ namespace PocketHex.Gameplay
             PlaceCamera();
         }
 
-        /// <summary>Переставить игрока (например, к двери).</summary>
+        /// <summary>Move the player somewhere (e.g. to the door).</summary>
         public void Teleport(Vector3 feet, float yaw)
         {
             _cc.enabled = false;

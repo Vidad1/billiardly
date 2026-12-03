@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PocketHex.Core
 {
-    /// <summary>Список участников матча (2–4 игрока, люди и боты).</summary>
+    /// <summary>Match participants (2–4 players, humans and bots).</summary>
     public sealed class PlayerRoster
     {
         public const int AbsoluteMaxPlayers = 4;
@@ -26,7 +26,7 @@ namespace PocketHex.Core
         public event Action<PlayerInfo> PlayerAdded;
         public event Action<PlayerInfo> PlayerRemoved;
 
-        /// <summary>Добавляет игрока с первым свободным идентификатором.</summary>
+        /// <summary>Adds a player with the first free id.</summary>
         public PlayerInfo Add(string displayName, bool isBot = false)
         {
             if (IsFull) throw new InvalidOperationException("Все места заняты");
@@ -37,7 +37,7 @@ namespace PocketHex.Core
             return player;
         }
 
-        /// <summary>Добавляет игрока с заданным идентификатором (в сети — номер места в комнате).</summary>
+        /// <summary>Adds a player with the given id (online — the room slot number).</summary>
         public PlayerInfo AddAt(PlayerId id, string displayName, bool isBot = false)
         {
             if (IsFull) throw new InvalidOperationException("Все места заняты");

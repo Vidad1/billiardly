@@ -4,15 +4,15 @@ using UnityEngine;
 
 namespace PocketHex.Table
 {
-    /// <summary>Точка вокруг стола, с которой игрок может бить.</summary>
+    /// <summary>A spot around the table from which a player can shoot.</summary>
     public readonly struct Seat
     {
         public readonly int Index;
 
-        /// <summary>Позиция на плоскости стола (x, z), снаружи бортов.</summary>
+        /// <summary>Position on the table plane (x, z), outside the cushions.</summary>
         public readonly Vector2 Position;
 
-        /// <summary>Направление «взгляда» на центр стола, радианы (от оси X к оси Z).</summary>
+        /// <summary>Direction "looking" at the table center, radians (from the X axis toward Z).</summary>
         public readonly float FacingAngle;
 
         public Seat(int index, Vector2 position, float facingAngle)
@@ -24,8 +24,8 @@ namespace PocketHex.Table
     }
 
     /// <summary>
-    /// Равномерно расставляет N точек по периметру прямоугольника вокруг стола (N настраивается в GameConfig).
-    /// Точка 0 — по центру левого короткого борта, дальше — против часовой стрелки.
+    /// Evenly places N spots around the perimeter of a rectangle around the table (N is set in GameConfig).
+    /// Spot 0 is at the center of the left short rail, then counter-clockwise.
     /// </summary>
     public static class SeatLayout
     {
@@ -46,8 +46,8 @@ namespace PocketHex.Table
         }
 
         /// <summary>
-        /// Точка на периметре для дробной позиции seat (0..count): 1.5 — середина между точками 1 и 2.
-        /// Нужна для плавного скольжения камеры и кия вокруг стола.
+        /// A point on the perimeter for a fractional seat position (0..count): 1.5 — midway between spots 1 and 2.
+        /// Needed for the camera and cue to slide smoothly around the table.
         /// </summary>
         public static Seat Evaluate(TableSettings table, int count, float margin, float seat)
         {
@@ -60,8 +60,8 @@ namespace PocketHex.Table
         }
 
         /// <summary>
-        /// Обратная к Evaluate: дробная позиция на периметре, ближайшая к точке стола.
-        /// Бот так находит место «за битком», куда ему нужно встать.
+        /// Inverse of Evaluate: the fractional perimeter position nearest to a table point.
+        /// This is how the bot finds the spot "behind the cue ball" it needs to stand at.
         /// </summary>
         public static float SeatAt(TableSettings table, int count, float margin, Vector2 point)
         {
@@ -69,22 +69,22 @@ namespace PocketHex.Table
             float hy = table.HalfWidth + table.railWidth + margin;
             float perimeter = 4 * (hx + hy);
 
-            // ближайшая сторона прямоугольника
+            // nearest side of the rectangle
             float dl = Mathf.Abs(point.x + hx), dr = Mathf.Abs(point.x - hx);
             float db = Mathf.Abs(point.y + hy), dt = Mathf.Abs(point.y - hy);
             float x = Mathf.Clamp(point.x, -hx, hx), y = Mathf.Clamp(point.y, -hy, hy);
             float min = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(db, dt));
 
             float s;
-            if (min == db) s = hy + (x + hx);                         // нижняя сторона: x от −hx к hx
-            else if (min == dr) s = hy + 2 * hx + (y + hy);           // правая: y от −hy к hy
-            else if (min == dt) s = 3 * hy + 2 * hx + (hx - x);       // верхняя: x от hx к −hx
-            else s = y <= 0 ? -y : perimeter - y;                      // левая (точка 0 — её середина)
+            if (min == db) s = hy + (x + hx);                         // bottom side: x from −hx to hx
+            else if (min == dr) s = hy + 2 * hx + (y + hy);           // right: y from −hy to hy
+            else if (min == dt) s = 3 * hy + 2 * hx + (hx - x);       // top: x from hx to −hx
+            else s = y <= 0 ? -y : perimeter - y;                      // left (spot 0 is its middle)
 
             return Mathf.Repeat(s / perimeter * count, count);
         }
 
-        /// <summary>Точка, где луч из точки стола (изнутри) пересекает периметр точек.</summary>
+        /// <summary>The point where a ray from a table point (from inside) crosses the spots' perimeter.</summary>
         public static Vector2 RayToPerimeter(TableSettings table, float margin, Vector2 from, Vector2 dir)
         {
             float hx = table.HalfLength + table.railWidth + margin;

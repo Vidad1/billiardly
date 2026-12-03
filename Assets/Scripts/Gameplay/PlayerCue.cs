@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Как игрок представлен в мире. Сейчас это кий; позже можно добавить персонажа,
-    /// который ходит по комнате и «превращается» в кий у стола — матч работает с этим интерфейсом.
+    /// How a player is represented in the world. For now it's a cue; a character could be added later
+    /// who walks around the room and "turns into" a cue at the table — the match works with this interface.
     /// </summary>
     public interface IPlayerAvatar
     {
@@ -16,8 +16,8 @@ namespace PocketHex.Gameplay
     }
 
     /// <summary>
-    /// Кий игрока (компонент на префабе Cue). Корень — кончик кия, кий уходит назад вдоль −Z.
-    /// Цвет игрока красит рендереры из списка accentRenderers (в модели — вставки на турняке).
+    /// The player's cue (component on the Cue prefab). The root is the cue tip; the cue extends back along −Z.
+    /// The player color tints the renderers in accentRenderers (in the model — the inlays on the butt).
     /// </summary>
     public sealed class PlayerCue : MonoBehaviour, IPlayerAvatar
     {
@@ -38,7 +38,7 @@ namespace PocketHex.Gameplay
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", color);
             block.SetColor("_Color", color);
-            // Красим только материалы-вставки (имя содержит «Accent»), остальные части кия не трогаем.
+            // Only the inlay materials are tinted (name contains "Accent"); other cue parts are left alone.
             foreach (var r in accentRenderers)
             {
                 if (r == null) continue;
@@ -52,7 +52,7 @@ namespace PocketHex.Gameplay
         public float DefaultElevation => elevation;
 
         /// <summary>
-        /// Скин кия (косметика): цвет вставок, золото / неон. Classic — цвет игрока.
+        /// Cue skin (cosmetics): inlay color, gold / neon. Classic — the player color.
         /// </summary>
         public void ApplySkin(CosmeticItem skin, Color playerColor)
         {
@@ -68,7 +68,7 @@ namespace PocketHex.Gameplay
 
         private Transform _headAnchor;
 
-        /// <summary>Точка над турняком (задним концом) кия — там парит голова игрока. Двигается вместе с наклоном кия.</summary>
+        /// <summary>A point above the butt (back end) of the cue — the player's head floats there. Moves with the cue elevation.</summary>
         public Transform HeadAnchor
         {
             get
@@ -96,8 +96,8 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>
-        /// Наклон кия в градусах: задняя часть поднимается (кий уходит назад вдоль −Z,
-        /// поворот на +угол вокруг X поднимает его над столом).
+        /// Cue elevation in degrees: the back end rises (the cue extends back along −Z,
+        /// a +angle rotation around X lifts it above the table).
         /// </summary>
         public void SetElevation(float degrees)
         {

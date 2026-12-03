@@ -11,18 +11,18 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Сетевой матч (добавляется к GameManager, когда игра идёт по сети).
+    /// Online match (added to GameManager when the game runs online).
     ///
-    /// Все копии игры исполняют одни и те же правила (GameManager, CardController) — одинаковые команды
-    /// в одинаковом порядке дают одинаковый матч. Порядок задаёт хост:
-    ///  • клиент не исполняет свои команды сам, а отправляет хосту (bl.c); хост исполняет и рассылает всем (bl.m);
-    ///  • то, что зависит от времени и физики, решает только хост и рассылает событием тем же каналом bl.m:
-    ///    конец окна карт, «время вышло», итог удара (вместе с положением всех шаров), досрочный конец матча;
-    ///  • физику считает только хост: пока шары катятся, он шлёт их положения (bl.balls, 20 раз в секунду),
-    ///    у клиентов стол не считает физику, а показывает присланное;
-    ///  • тот, кто бьёт, шлёт свой прицел (bl.aim) — остальные видят, как он ходит вокруг стола и целится.
-    /// Клиент применяет пришедшее по очереди; если его игра ещё «не дошла» до нужного места
-    /// (например, окно карт у него ещё не открылось), команда ждёт в очереди.
+    /// All copies of the game run the same rules (GameManager, CardController) — the same commands
+    /// in the same order give the same match. The host sets the order:
+    ///  • a client doesn't run its own commands, it sends them to the host (bl.c); the host runs them and broadcasts (bl.m);
+    ///  • whatever depends on time and physics is decided only by the host and sent as an event on the same bl.m channel:
+    ///    end of the card window, "time's up", the shot result (with the positions of all balls), early match end;
+    ///  • only the host computes physics: while balls roll it sends their positions (bl.balls, 20 times per second),
+    ///    clients' tables don't compute physics, they show what was sent;
+    ///  • the shooter sends their aim (bl.aim) — the others see them walk around the table and aim.
+    /// A client applies what arrives in order; if its game hasn't "reached" the right place yet
+    /// (e.g. its card window isn't open yet), the command waits in the queue.
     /// </summary>
     public sealed class NetMatch : MonoBehaviour
     {
@@ -45,13 +45,13 @@ namespace PocketHex.Gameplay
         private TablePhysics _table;
         private readonly Queue<(Func<bool> apply, string what)> _queue = new Queue<(Func<bool>, string)>();
         private float _headSince = -1f;
-        private bool _participant;           // этот игрок участвует в идущем матче (а не зритель)
+        private bool _participant;           // this player takes part in the running match (not a spectator)
         private float _nextBalls, _nextAim, _nextIdleBalls;
         private readonly Dictionary<int, (Vector3 pos, Quaternion rot)> _ballTargets = new Dictionary<int, (Vector3, Quaternion)>();
 
         public bool IsHost => _net != null && _net.IsHost;
 
-        /// <summary>Хост прислал начало матча (HubController запускает матч).</summary>
+        /// <summary>The host sent the match start (HubController starts the match).</summary>
         public event Action<OnlineMatchStart> MatchStarting;
 
         public void Init(GameManager game, NetSession net)
@@ -59,7 +59,7 @@ namespace PocketHex.Gameplay
             _game = game;
             _net = net;
             _table = game.Table;
-            if (!IsHost) _table.AutoStep = false; // у клиента шары двигает хост
+            if (!IsHost) _table.AutoStep = false; // on a client the host moves the balls
             _net.RegisterMessage(MsgMatch, OnMatchMessage);
             _net.RegisterMessage(MsgCommand, OnClientCommand);
             _net.RegisterMessage(MsgBalls, OnBalls);
@@ -68,16 +68,16 @@ namespace PocketHex.Gameplay
             if (IsHost)
             {
                 _game.Commands.Executed += BroadcastCommand;
-                _table.EventRaised += CollectSoundEvent; // удары шаров — гостям вместе с положениями (для звука)
+                _table.EventRaised += CollectSoundEvent; // ball hits — to the guests along with the positions (for sound)
             }
         }
 
-        // хост: удары шаров о шары и борта с прошлой рассылки положений
+        // host: ball-on-ball and cushion hits since the last position broadcast
         private readonly List<(byte type, Vector3 at, float speed)> _soundEvents = new List<(byte, Vector3, float)>();
 
         private void CollectSoundEvent(ShotEvent e)
         {
-            if (e.Type == ShotEventType.Pocketed || _soundEvents.Count >= 24) return; // лузу гость слышит сам по положениям
+            if (e.Type == ShotEventType.Pocketed || _soundEvents.Count >= 24) return; // a guest hears the pocket itself from the positions
             var ball = _table.Find(e.BallA);
             if (ball != null) _soundEvents.Add(((byte)e.Type, ball.transform.position - _table.transform.position, e.ImpactSpeed));
         }
@@ -93,9 +93,9 @@ namespace PocketHex.Gameplay
             _net.LobbyChanged -= OnLobbyChanged;
         }
 
-        // ------------------------------------------------------------------ начало матча
+        // ------------------------------------------------------------------ match start
 
-        /// <summary>Хост: все готовы — разослать состав и зерно, начать у себя.</summary>
+        /// <summary>Host: everyone is ready — broadcast the roster and the seed, start locally.</summary>
         public void HostStartMatch()
         {
             var start = OnlineMatchStart.From(_net.Lobby, new System.Random().Next());
@@ -106,27 +106,27 @@ namespace PocketHex.Gameplay
             MatchStarting?.Invoke(start);
         }
 
-        // ------------------------------------------------------------------ команды
+        // ------------------------------------------------------------------ commands
 
-        /// <summary>Клиент: своя команда уходит хосту (исполнится у всех, когда хост её разошлёт).</summary>
+        /// <summary>Client: our own command goes to the host (runs everywhere once the host broadcasts it).</summary>
         public void SendCommand(IGameCommand cmd)
         {
             var data = Pack(w => WriteCommand(w, cmd));
             _net.SendToHost(MsgCommand, data);
         }
 
-        /// <summary>Хост: команда от клиента — проверить, что он командует собой, и исполнить.</summary>
+        /// <summary>Host: a command from a client — check that it commands itself, and run it.</summary>
         private void OnClientCommand(ulong sender, byte[] data)
         {
             if (!IsHost || _game.Match == null) return;
             var cmd = Unpack(data, ReadCommand);
             if (cmd == null || cmd.Issuer.Value != _net.SlotOf(sender)) return;
-            _game.Commands.Submit(cmd); // принята — разошлётся через Executed
+            _game.Commands.Submit(cmd); // accepted — broadcast via Executed
         }
 
         private void BroadcastCommand(IGameCommand cmd) => SendEvent(Kind.Command, w => WriteCommand(w, cmd));
 
-        // ------------------------------------------------------------------ события хоста
+        // ------------------------------------------------------------------ host events
 
         public void SendWindowClosed(int turn) => SendEvent(Kind.WindowClosed, w => w.Write(turn));
         public void SendTimeOut(int turn) => SendEvent(Kind.TimeOut, w => w.Write(turn));
@@ -149,7 +149,7 @@ namespace PocketHex.Gameplay
             }));
         }
 
-        // ------------------------------------------------------------------ клиент: приём и очередь
+        // ------------------------------------------------------------------ client: receiving and queue
 
         private void OnMatchMessage(ulong sender, byte[] data)
         {
@@ -175,7 +175,7 @@ namespace PocketHex.Gameplay
                 }
             }
 
-            if (!_participant) return; // зритель: матч не наш, видим только шары
+            if (!_participant) return; // spectator: not our match, we only see the balls
             switch (kind)
             {
                 case Kind.Command:
@@ -219,7 +219,7 @@ namespace PocketHex.Gameplay
                 var head = _queue.Peek();
                 if (!head.apply())
                 {
-                    // игра у этого клиента ещё не дошла до нужного места — подождём
+                    // this client's game hasn't reached the right place yet — wait
                     if (_headSince < 0f) _headSince = Time.unscaledTime;
                     if (Time.unscaledTime - _headSince < QueueGiveUp) return;
                     Debug.LogWarning($"[Сеть-матч] не удалось применить «{head.what}» — пропускаем");
@@ -230,7 +230,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ уход игроков (хост)
+        // ------------------------------------------------------------------ players leaving (host)
 
         private void OnLobbyChanged()
         {
@@ -242,7 +242,7 @@ namespace PocketHex.Gameplay
                 _game.MarkLeft(p.Id.Value);
             }
 
-            // за столом остался один — матч окончен
+            // only one player is left at the table — the match is over
             if (_game.Roster.Players.Count(p => !p.Left) < 2 && !_game.Match.IsOver)
             {
                 SendEndMatch();
@@ -250,7 +250,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ шары
+        // ------------------------------------------------------------------ balls
 
         private void OnBalls(ulong sender, byte[] data)
         {
@@ -290,7 +290,7 @@ namespace PocketHex.Gameplay
                 }
 
                 var world = origin + b.local;
-                if (ball.Pocketed) ball.ResetTo(world); // вернули на стол (биток после фола)
+                if (ball.Pocketed) ball.ResetTo(world); // put back on the table (the cue ball after a foul)
                 if (snap)
                 {
                     _ballTargets.Remove(b.number);
@@ -313,7 +313,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ прицел того, кто бьёт
+        // ------------------------------------------------------------------ the shooter's aim
 
         private void OnAim(ulong sender, byte[] data)
         {
@@ -323,7 +323,7 @@ namespace PocketHex.Gameplay
             if (IsHost)
             {
                 if (slot != _net.SlotOf(sender)) return;
-                _net.SendToClients(MsgAim, data, reliable: false, except: sender); // переслать остальным
+                _net.SendToClients(MsgAim, data, reliable: false, except: sender); // forward to the others
             }
 
             _game.RemoteAim(slot, seat, angle, power);
@@ -344,7 +344,7 @@ namespace PocketHex.Gameplay
             else _net.SendToHost(MsgAim, data, reliable: false);
         }
 
-        // ------------------------------------------------------------------ кадр
+        // ------------------------------------------------------------------ frame
 
         private void Update()
         {
@@ -353,7 +353,7 @@ namespace PocketHex.Gameplay
 
             if (IsHost)
             {
-                // шары: пока катятся — 20 раз в секунду, в покое — раз в секунду (для зрителей и опоздавших)
+                // balls: while rolling — 20 times per second, at rest — once per second (for spectators and late joiners)
                 bool moving = _table.ShotInProgress || _soundEvents.Count > 0;
                 if ((moving && now >= _nextBalls) || now >= _nextIdleBalls)
                 {
@@ -386,7 +386,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ упаковка
+        // ------------------------------------------------------------------ packing
 
         private static byte[] Pack(Action<BinaryWriter> write)
         {
@@ -499,7 +499,7 @@ namespace PocketHex.Gameplay
             return list;
         }
 
-        // ------------------------------------------------------------------ отладка
+        // ------------------------------------------------------------------ debug
 
         public string DebugState() => $"{(IsHost ? "хост" : "клиент")} участник={_participant} очередь={_queue.Count}{(_queue.Count > 0 ? $" (ждёт: {_queue.Peek().what})" : "")}";
     }

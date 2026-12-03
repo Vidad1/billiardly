@@ -4,49 +4,49 @@ using UnityEngine;
 
 namespace PocketHex.Audio
 {
-    /// <summary>Все звуки игры. Похожие действия звучат одинаково (например, все кнопки — UiClick).</summary>
+    /// <summary>All game sounds. Similar actions sound the same (e.g. all buttons — UiClick).</summary>
     public enum SoundId
     {
-        // бильярд (в мире, 3D)
-        CueHit,        // удар кия по битку (громкость — от силы удара)
-        BallClack,     // шар о шар (громкость — от скорости)
-        Cushion,       // шар о борт
-        Pocket,        // шар падает в лузу
+        // billiards (in the world, 3D)
+        CueHit,        // cue hitting the cue ball (volume follows shot power)
+        BallClack,     // ball on ball (volume follows speed)
+        Cushion,       // ball on cushion
+        Pocket,        // ball drops into a pocket
 
-        // интерфейс
-        UiClick,       // любая кнопка
-        UiTick,        // перемещение выбора стрелками (карты, лузы, ставка)
-        Denied,        // нельзя: не хватает денег, ошибка подключения
-        ChatPop,       // сообщение в чате, кто-то вошёл или вышел
-        Ready,         // нажал Ready у стола
+        // interface
+        UiClick,       // any button
+        UiTick,        // moving the selection with the arrows (cards, pockets, bet)
+        Denied,        // not allowed: not enough money, connection error
+        ChatPop,       // chat message, someone joined or left
+        Ready,         // pressed Ready at the table
 
-        // карты и матч
-        CardFlip,      // взял карту при раздаче
-        CardBuff,      // сыграл бафф (и Safety Net спас от фола)
-        CardDebuff,    // сыграл дебафф (и Skip Turn)
-        BrickWall,     // стенка перед лузой
-        YourTurn,      // начался твой ход
-        TimerTick,     // последние 5 секунд хода
-        Score,         // забил — очко
-        Foul,          // биток в лузе
-        Win,           // победа
-        MatchOver,     // матч окончен (не победа)
+        // cards and match
+        CardFlip,      // took a card in the draft
+        CardBuff,      // played a buff (and Safety Net saved from a foul)
+        CardDebuff,    // played a debuff (and Skip Turn)
+        BrickWall,     // wall in front of a pocket
+        YourTurn,      // your turn started
+        TimerTick,     // last 5 seconds of the turn
+        Score,         // potted — a point
+        Foul,          // cue ball in a pocket
+        Win,           // victory
+        MatchOver,     // match over (not a win)
 
-        // комната (3D)
+        // room (3D)
         Footstep,
-        Chair,         // сел или встал
-        Eat,           // краб
-        Drink,         // пиво
-        RouletteRoll,  // шарик бежит по кругу
-        RouletteSettle,// шарик скачет по ячейкам и останавливается
-        Coins,         // выигрыш в рулетке, покупка
-        Lose,          // проигрыш в рулетке
+        Chair,         // sat down or stood up
+        Eat,           // crab
+        Drink,         // beer
+        RouletteRoll,  // the ball runs around the wheel
+        RouletteSettle,// the ball bounces over the pockets and stops
+        Coins,         // roulette win, purchase
+        Lose,          // roulette loss
     }
 
     /// <summary>
-    /// Библиотека звуков (Resources/SoundLibrary): у каждого звука — клипы-варианты, громкость (ползунок),
-    /// разброс высоты тона, 3D или нет, как часто может повторяться. Громкость всех файлов уже выровнена,
-    /// ползунками — только тонкая подстройка в Unity. В настройках игры — один общий ползунок.
+    /// Sound library (Resources/SoundLibrary): each sound has clip variants, a volume (slider),
+    /// pitch spread, 3D or not, how often it may repeat. The volume of all files is already leveled;
+    /// the sliders are only for fine-tuning in Unity. The game settings have a single master slider.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Sound Library", fileName = "SoundLibrary")]
     public sealed class SoundLibrary : ScriptableObject
@@ -89,7 +89,7 @@ namespace PocketHex.Audio
 
         private void OnValidate()
         {
-            foreach (var e in sounds) e.name = e.id.ToString(); // заголовок элемента в инспекторе
+            foreach (var e in sounds) e.name = e.id.ToString(); // element title in the Inspector
             _map = null;
         }
 

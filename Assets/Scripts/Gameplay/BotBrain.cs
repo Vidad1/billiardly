@@ -6,11 +6,12 @@ using System.Linq;
 using PocketHex.Core;
 using PocketHex.Simulation;
 using PocketHex.Table;
+using PocketHex.Balance;
 using UnityEngine;
 
 namespace PocketHex.Gameplay
 {
-    /// <summary>Удар, выбранный ботом.</summary>
+    /// <summary>The shot chosen by the bot.</summary>
     public struct BotShot
     {
         public float Angle;
@@ -18,7 +19,7 @@ namespace PocketHex.Gameplay
         public int TargetBall;
         public int Pocket;
 
-        /// <summary>Оценка удара (чем больше, тем лучше). Для простых уровней — «на глаз», для сложного — по физике.</summary>
+        /// <summary>Shot score (higher is better). For the simple levels — "by eye", for the hard one — from physics.</summary>
         public float Score;
 
         public override string ToString() =>
@@ -26,38 +27,41 @@ namespace PocketHex.Gameplay
     }
 
     /// <summary>
-    /// Мозг бота. Три уровня:
-    ///  • Easy — удар «через призрачный шар», но берёт случайный из трёх удобных и заметно ошибается;
-    ///  • Medium — самый удобный удар «на глаз», небольшая ошибка;
-    ///  • Hard — проигрывает до ~30 вариантов на копии стола (ShotSimulator): сколько шаров упадёт,
-    ///    не уйдёт ли биток в лузу, где он остановится и будет ли оттуда следующий удар.
-    ///    Лучшие варианты проверяет ещё раз со сдвигом прицела — выбирает надёжный, а не «везучий».
+    /// The bot's brain. Three levels:
+    ///  • Easy — a "ghost ball" shot, but picks a random one of the three easiest and misses noticeably;
+    ///  • Medium — the easiest shot "by eye", small error;
+    ///  • Hard — plays out up to ~30 options on a copy of the table (ShotSimulator): how many balls drop,
+    ///    whether the cue ball goes in, where it stops and whether there is a next shot from there.
+    ///    The best options are re-checked with a shifted aim — it picks a reliable shot, not a "lucky" one.
     /// </summary>
     public static class BotBrain
     {
         private struct Profile
         {
             public float AimErrorDegrees;
-            public float PowerError; // доля от силы
-            public int TopChoices;   // из скольких лучших выбирать случайно
+            public float PowerError; // fraction of the power
+            public int TopChoices;   // how many of the best to pick from at random
         }
 
-        private static Profile For(BotLevel level) => level switch
+        // level numbers come from the bot balance (Resources/Balance/BotBalance, defaults as before)
+        private static Profile For(BotLevel level)
         {
-            BotLevel.Easy => new Profile { AimErrorDegrees = 3.0f, PowerError = 0.22f, TopChoices = 3 },
-            BotLevel.Hard => new Profile { AimErrorDegrees = 0.35f, PowerError = 0.04f, TopChoices = 1 },
-            _ => new Profile { AimErrorDegrees = 1.2f, PowerError = 0.1f, TopChoices = 1 },
-        };
+            var t = BotTuning.Current;
+            var l = level switch { BotLevel.Easy => t.easy, BotLevel.Hard => t.hard, _ => t.medium };
+            return new Profile { AimErrorDegrees = l.aimErrorDegrees, PowerError = l.powerError, TopChoices = Mathf.Max(1, l.topChoices) };
+        }
 
-        // ------------------------------------------------------------------ удары «на глаз»
+        // ------------------------------------------------------------------ "by eye" shots
 
         /// <summary>
-        /// Все удары в лузу «через призрачный шар»: точку, куда должен прийти биток, чтобы прицельный шар
-        /// покатился в лузу. Без помех на пути, срез не больше ~75°. Отсортированы от лучшего.
+        /// All pocket shots via the "ghost ball": the point the cue ball must reach so the object ball
+        /// rolls into the pocket. Nothing in the way, cut no thinner than ~75°. Sorted best first.
         /// </summary>
-        public static List<BotShot> Candidates(TablePhysics table, float minCut = 0.25f)
+        public static List<BotShot> Candidates(TablePhysics table, float minCut = -1f)
         {
             var list = new List<BotShot>();
+            var tune = BotTuning.Current;
+            if (minCut < 0f) minCut = tune.minCut;
             var cue = table.CueBall;
             if (cue == null || cue.Pocketed) return list;
             var cuePos = table.ToTable(cue.transform.position);
@@ -71,7 +75,7 @@ namespace PocketHex.Gameplay
                 for (int p = 0; p < mouths.Length; p++)
                 {
                     var target = mouths[p].Target;
-                    // шар должен пройти между губками лузы, не задев их
+                    // the ball must pass between the pocket jaws without touching them
                     if (SegmentDistance(b, target, mouths[p].JawA) < r * 1.05f ||
                         SegmentDistance(b, target, mouths[p].JawB) < r * 1.05f) continue;
                     var toPocket = target - b;
@@ -84,7 +88,7 @@ namespace PocketHex.Gameplay
                     if (distCG < 1e-3f) continue;
                     var dirCG = toGhost / distCG;
 
-                    float cut = Vector2.Dot(dirCG, dirBP); // 1 — прямой удар, 0 — срез 90°
+                    float cut = Vector2.Dot(dirCG, dirBP); // 1 — straight shot, 0 — 90° cut
                     if (cut < minCut) continue;
                     if (Blocked(table, cuePos, ghost, r, cue, ball) || Blocked(table, b, target, r, cue, ball)) continue;
 
@@ -95,7 +99,7 @@ namespace PocketHex.Gameplay
                         Power = power,
                         TargetBall = ball.Number,
                         Pocket = p,
-                        Score = cut * 2.2f - (distCG + distBP) * 0.35f,
+                        Score = cut * tune.cutWeight - (distCG + distBP) * tune.distanceWeight,
                     });
                 }
             }
@@ -104,14 +108,14 @@ namespace PocketHex.Gameplay
             return list;
         }
 
-        /// <summary>Насколько удобна позиция для следующего удара: оценка лучшего удара (−1.5 — ударов нет).</summary>
+        /// <summary>How good the position is for the next shot: the score of the best shot (−1.5 — no shots).</summary>
         public static float PositionQuality(TablePhysics table)
         {
             var c = Candidates(table);
             return c.Count > 0 ? c[0].Score : -1.5f;
         }
 
-        /// <summary>Нет удобного удара — бьём по ближайшему шару средне.</summary>
+        /// <summary>No easy shot — hit the nearest ball at medium power.</summary>
         public static BotShot Fallback(TablePhysics table)
         {
             var best = new BotShot { Power = 0.5f, TargetBall = -1, Pocket = -1, Score = -2f };
@@ -132,7 +136,7 @@ namespace PocketHex.Gameplay
             return best;
         }
 
-        /// <summary>Лёгкий и средний уровень: мгновенный выбор без физики (ошибка уже добавлена).</summary>
+        /// <summary>Easy and medium levels: instant choice without physics (the error is already added).</summary>
         public static BotShot ChooseQuick(TablePhysics table, BotLevel level, System.Random rng)
         {
             var profile = For(level);
@@ -143,7 +147,7 @@ namespace PocketHex.Gameplay
             return WithError(shot, level, rng);
         }
 
-        /// <summary>Ошибка «руки»: угол по нормальному закону, сила ± доля.</summary>
+        /// <summary>"Hand" error: angle from a normal distribution, power ± a fraction.</summary>
         public static BotShot WithError(BotShot shot, BotLevel level, System.Random rng)
         {
             var profile = For(level);
@@ -152,32 +156,37 @@ namespace PocketHex.Gameplay
             return shot;
         }
 
-        // ------------------------------------------------------------------ сложный уровень (физика)
+        // ------------------------------------------------------------------ hard level (physics)
 
-        /// <summary>Оценка результата пробного удара. nextQuality — удобство позиции после удара.</summary>
+        /// <summary>Score of a test shot result. nextQuality — how good the position is after the shot.</summary>
         public static float ScoreOutcome(ShotOutcome outcome, float nextQuality)
         {
             if (outcome == null) return -100f;
-            if (outcome.CueBallPocketed) return -14f + outcome.PocketedBalls.Count; // фол: очки не идут, ход уходит
+            var t = BotTuning.Current;
+            if (outcome.CueBallPocketed) return -t.foulPenalty + outcome.PocketedBalls.Count; // foul: no points, the turn passes
             if (outcome.PocketedBalls.Count > 0)
-                return 10f * outcome.PocketedBalls.Count + 1.5f * nextQuality; // забил — бью ещё, важна позиция
-            return -1f * nextQuality; // не забил — удобная позиция достанется сопернику
+                return t.potReward * outcome.PocketedBalls.Count + t.positionWeight * nextQuality; // potted — shoot again, position matters
+            return -1f * nextQuality; // nothing potted — a good position goes to the opponent
         }
 
         /// <summary>
-        /// Сложный бот: проиграть варианты в песочнице по кусочкам (не больше msPerFrame за кадр).
-        /// Результат (уже с небольшой ошибкой руки) отдаётся в done. maxSeconds — предел «раздумий».
+        /// Hard bot: play out options in the sandbox in pieces (no more than msPerFrame per frame).
+        /// The result (already with a small hand error) goes to done. maxSeconds — the "thinking" limit.
         /// </summary>
         public static IEnumerator ChooseHard(TablePhysics table, ShotSimulator sim, System.Random rng, Action<BotShot> done,
-            float maxSeconds = 6f, float msPerFrame = 5f)
+            float maxSeconds = -1f, float msPerFrame = -1f)
         {
+            var tune = BotTuning.Current;
+            if (maxSeconds <= 0f) maxSeconds = tune.hardMaxSeconds;
+            if (msPerFrame <= 0f) msPerFrame = tune.hardMsPerFrame;
             var clock = Stopwatch.StartNew();
             bool OutOfTime() => clock.Elapsed.TotalSeconds > maxSeconds;
 
-            // 1. Варианты: лучшие удары «на глаз» с тремя силами, плюс прямые удары по ближайшим шарам.
+            // 1. Options: the best "by eye" shots at several powers, plus straight shots at the nearest balls.
             var plans = new List<BotShot>();
-            foreach (var c in Candidates(table, 0.2f).Take(6))
-            foreach (float k in new[] { 0.8f, 1f, 1.3f })
+            var steps = tune.hardPowerSteps != null && tune.hardPowerSteps.Length > 0 ? tune.hardPowerSteps : new[] { 1f };
+            foreach (var c in Candidates(table, Mathf.Max(0f, tune.minCut - 0.05f)).Take(tune.hardCandidates))
+            foreach (float k in steps)
             {
                 var s = c;
                 s.Power = Mathf.Clamp(c.Power * k, 0.15f, 1f);
@@ -191,16 +200,16 @@ namespace PocketHex.Gameplay
                 yield break;
             }
 
-            // 2. Проиграть каждый.
+            // 2. Play out each one.
             var scores = new float[plans.Count];
             for (int i = 0; i < scores.Length; i++) scores[i] = float.MinValue;
             yield return sim.RunBatch(table, plans.Select(p => (p.Angle, p.Power)).ToList(),
                 (i, result) => scores[i] = ScoreOutcome(result.Outcome, PositionQuality(sim.Sandbox)),
                 msPerFrame, OutOfTime);
 
-            // 3. Три лучших — проверить со сдвигом прицела ±0.6° (надёжность), взять среднее.
+            // 3. The best ones — re-check with a shifted aim (reliability), take the average.
             var order = Enumerable.Range(0, plans.Count).Where(i => scores[i] > float.MinValue)
-                .OrderByDescending(i => scores[i]).Take(3).ToList();
+                .OrderByDescending(i => scores[i]).Take(Mathf.Max(1, tune.hardRecheck)).ToList();
             if (order.Count == 0)
             {
                 done(WithError(Candidates(table).DefaultIfEmpty(Fallback(table)).First(), BotLevel.Hard, rng));
@@ -210,8 +219,8 @@ namespace PocketHex.Gameplay
             var robust = new List<(float angle, float power)>();
             foreach (int i in order)
             {
-                robust.Add((plans[i].Angle + 0.6f * Mathf.Deg2Rad, plans[i].Power));
-                robust.Add((plans[i].Angle - 0.6f * Mathf.Deg2Rad, plans[i].Power));
+                robust.Add((plans[i].Angle + tune.hardRecheckDegrees * Mathf.Deg2Rad, plans[i].Power));
+                robust.Add((plans[i].Angle - tune.hardRecheckDegrees * Mathf.Deg2Rad, plans[i].Power));
             }
 
             var extra = new float[robust.Count];
@@ -241,7 +250,7 @@ namespace PocketHex.Gameplay
             done(WithError(chosen, BotLevel.Hard, rng));
         }
 
-        /// <summary>Сложный выбор сразу, без раскладки по кадрам (тесты).</summary>
+        /// <summary>Hard choice at once, without spreading over frames (tests).</summary>
         public static BotShot ChooseHardNow(TablePhysics table, ShotSimulator sim, System.Random rng)
         {
             BotShot result = default;
@@ -249,7 +258,7 @@ namespace PocketHex.Gameplay
             return result;
         }
 
-        /// <summary>Прямые удары в центр ближайших шаров двумя силами — на случай, когда удобных ударов в лузу нет.</summary>
+        /// <summary>Straight shots at the center of the nearest balls at two powers — for when there are no easy pocket shots.</summary>
         private static IEnumerable<BotShot> DirectShots(TablePhysics table, int count)
         {
             var cue = table.CueBall;
@@ -266,7 +275,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Выполнить корутину целиком (с вложенными корутинами) за один вызов.</summary>
+        /// <summary>Run a coroutine fully (with nested coroutines) in one call.</summary>
         private static void Drain(IEnumerator routine)
         {
             var stack = new Stack<IEnumerator>();
@@ -279,9 +288,9 @@ namespace PocketHex.Gameplay
             }
         }
 
-        // ------------------------------------------------------------------ служебное
+        // ------------------------------------------------------------------ helpers
 
-        /// <summary>Мешает ли другой шар пути шара радиуса r по отрезку a→b.</summary>
+        /// <summary>Does another ball block the path of a ball of radius r along segment a→b.</summary>
         private static bool Blocked(TablePhysics table, Vector2 a, Vector2 b, float r, Ball skip1, Ball skip2)
         {
             var ab = b - a;

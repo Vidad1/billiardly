@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PocketHex.Gameplay
 {
     /// <summary>
-    /// Персонаж другого человека в сетевой комнате: плавно идёт к последнему полученному положению,
-    /// садится на стул или табурет, на котором сидит его игрок. Пока положение не пришло — не виден.
+    /// Another person's character in the online room: smoothly walks to the last received position,
+    /// sits on the chair or stool their player sits on. Hidden until a position arrives.
     /// </summary>
     public sealed class RemotePlayer : MonoBehaviour
     {
@@ -30,7 +30,7 @@ namespace PocketHex.Gameplay
         {
             _target = pose;
             if (HasPose) return;
-            // первое положение — сразу на место, без «подъезда» через всю комнату
+            // first position — straight to the spot, without "driving" across the whole room
             HasPose = true;
             transform.SetPositionAndRotation(new Vector3(pose.X, HubLayout.FloorY, pose.Z), Quaternion.Euler(0f, pose.Yaw, 0f));
             gameObject.SetActive(true);
@@ -65,7 +65,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            // сглаживание: догоняем последнее положение (приходит ~15 раз в секунду)
+            // smoothing: catch up with the last position (arrives ~15 times per second)
             float k = 1f - Mathf.Exp(-12f * Time.deltaTime);
             var target = new Vector3(_target.X, HubLayout.FloorY, _target.Z);
             transform.position = Vector3.Lerp(transform.position, target, k);
@@ -75,7 +75,7 @@ namespace PocketHex.Gameplay
 
         private Renderer[] _renderers;
 
-        /// <summary>Над самой высокой точкой персонажа (шляпа, кепка) — для таблички с ником.</summary>
+        /// <summary>Above the character's highest point (hat, cap) — for the name tag.</summary>
         public Vector3 TagPosition
         {
             get
@@ -88,7 +88,7 @@ namespace PocketHex.Gameplay
             }
         }
 
-        /// <summary>Внешность сменилась — пересчитать высоту (другая шляпа).</summary>
+        /// <summary>Appearance changed — recompute the height (a different hat).</summary>
         public void ResetBounds() => _renderers = null;
     }
 }

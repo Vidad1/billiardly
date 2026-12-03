@@ -5,9 +5,9 @@ using UnityEngine;
 namespace PocketHex.EditorTools
 {
     /// <summary>
-    /// Генерирует текстуры шаров (развёртка «долгота × широта»): сплошные 1–8, полосатые 9–15,
-    /// белые круги с номером спереди и сзади. Цифры рисуются собственным штриховым шрифтом (DigitStamp).
-    /// Результат — обычные PNG в Assets/Textures/Balls, их можно перерисовать вручную.
+    /// Generates the ball textures ("longitude × latitude" unwrap): solid 1–8, striped 9–15,
+    /// white circles with the number front and back. Digits are drawn with our own stroke font (DigitStamp).
+    /// The result is plain PNGs in Assets/Textures/Balls; they can be repainted by hand.
     /// </summary>
     public static class BallTextures
     {
@@ -43,15 +43,15 @@ namespace PocketHex.EditorTools
             var pixels = new Color[W * H];
             for (int y = 0; y < H; y++)
             {
-                float lat = (y + 0.5f) / H * 180f - 90f; // −90 низ … +90 верх
-                // Полоса шире стандартной: камера смотрит сверху, и узкая полоса делает шар похожим на биток.
+                float lat = (y + 0.5f) / H * 180f - 90f; // −90 bottom … +90 top
+                // The stripe is wider than standard: the camera looks from above, and a narrow stripe makes the ball look like the cue ball.
                 Color c = stripe ? (Mathf.Abs(lat) < 62f ? baseColor : white) : baseColor;
                 for (int x = 0; x < W; x++) pixels[y * W + x] = c;
             }
 
             if (number > 0)
             {
-                // Два круга с номером: спереди и сзади (долготы 90° и 270°).
+                // Two circles with the number: front and back (longitudes 90° and 270°).
                 foreach (float lon in new[] { 90f, 270f })
                     StampCircle(pixels, lon, 0f, 21f, white);
                 var digits = DigitStamp.Render(number.ToString());
@@ -65,7 +65,7 @@ namespace PocketHex.EditorTools
             return tex;
         }
 
-        /// <summary>Круг на сфере (угловой радиус в градусах) — в развёртке это растянутый по долготе круг.</summary>
+        /// <summary>A circle on the sphere (angular radius in degrees) — in the unwrap it's a circle stretched along longitude.</summary>
         private static void StampCircle(Color[] px, float lon0, float lat0, float radiusDeg, Color color)
         {
             var center = Dir3(lon0, lat0);
@@ -85,13 +85,13 @@ namespace PocketHex.EditorTools
             }
         }
 
-        /// <summary>Номер, «натянутый» на сферу вокруг точки: проекция из касательной плоскости.</summary>
+        /// <summary>A number "wrapped" onto the sphere around a point: projection from the tangent plane.</summary>
         private static void StampDigits(Color[] px, DigitStamp.Bitmap digits, float lon0, float lat0, float heightDeg)
         {
             var n = Dir3(lon0, lat0);
             var up = Vector3.up;
             var right = Vector3.Cross(up, n).normalized;
-            float scale = Mathf.Tan(heightDeg * 0.5f * Mathf.Deg2Rad) * 2f; // высота текста в касательной плоскости
+            float scale = Mathf.Tan(heightDeg * 0.5f * Mathf.Deg2Rad) * 2f; // text height in the tangent plane
             float aspect = (float)digits.Width / digits.Height;
 
             for (int y = 0; y < H; y++)
@@ -104,8 +104,8 @@ namespace PocketHex.EditorTools
                     var p = Dir3(lon, lat);
                     float dn = Vector3.Dot(p, n);
                     if (dn < 0.5f) continue;
-                    var q = p / dn; // точка на касательной плоскости
-                    float u = 0.5f - Vector3.Dot(q, right) / (scale * aspect); // без зеркального отражения
+                    var q = p / dn; // point on the tangent plane
+                    float u = 0.5f - Vector3.Dot(q, right) / (scale * aspect); // without mirroring
                     float v = Vector3.Dot(q, up) / scale + 0.5f;
                     if (u < 0f || u > 1f || v < 0f || v > 1f) continue;
                     float a = digits.Sample(u, v);
@@ -114,7 +114,7 @@ namespace PocketHex.EditorTools
             }
         }
 
-        /// <summary>Единичный вектор по долготе/широте в той же развёртке, что у сферы Unity/Blender.</summary>
+        /// <summary>Unit vector by longitude/latitude in the same unwrap as Unity/Blender spheres.</summary>
         private static Vector3 Dir3(float lonDeg, float latDeg)
         {
             float lon = lonDeg * Mathf.Deg2Rad, lat = latDeg * Mathf.Deg2Rad;
@@ -123,8 +123,8 @@ namespace PocketHex.EditorTools
     }
 
     /// <summary>
-    /// Цифры для шаров: собственный «штриховой» шрифт (ломаные с круглыми концами).
-    /// Не зависит от системных шрифтов и всегда рисуется одинаково.
+    /// Digits for the balls: our own "stroke" font (polylines with round ends).
+    /// Doesn't depend on system fonts and always draws the same.
     /// </summary>
     public static class DigitStamp
     {
@@ -145,7 +145,7 @@ namespace PocketHex.EditorTools
             }
         }
 
-        // Цифра в клетке x 0..1, y 0..1.6 (y вверх); каждая цифра — набор ломаных.
+        // A digit in a cell x 0..1, y 0..1.6 (y up); each digit is a set of polylines.
         private static readonly Vector2[][][] Glyphs =
         {
             new[] { P(0.5f, 1.55f, 0.15f, 1.3f, 0.15f, 0.3f, 0.5f, 0.05f, 0.85f, 0.3f, 0.85f, 1.3f, 0.5f, 1.55f) },

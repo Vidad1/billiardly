@@ -3,54 +3,54 @@ using UnityEngine;
 namespace PocketHex.Table
 {
     /// <summary>
-    /// Размеры стола и шаров в метрах. Начало координат — центр сукна (в локальных координатах стола),
-    /// X — вдоль длинной стороны, Z — вдоль короткой. «Нос» бортов проходит по |x| = length/2 и |z| = width/2.
-    /// Ассет: Assets/Settings/Game/TableSettings.asset.
+    /// Table and ball sizes in meters. The origin is the center of the cloth (in table local coordinates),
+    /// X — along the long side, Z — along the short side. The cushion "nose" runs along |x| = length/2 and |z| = width/2.
+    /// Asset: Assets/Settings/Game/TableSettings.asset.
     /// </summary>
     [CreateAssetMenu(menuName = "Billiardly/Table Settings", fileName = "TableSettings")]
     public sealed class TableSettings : ScriptableObject
     {
-        [Header("Игровая поверхность")]
-        [Tooltip("Длина игровой поверхности (8-футовый стол ≈ 2.24 м)")]
+        [Header("Playing surface")]
+        [Tooltip("Playing surface length (an 8-foot table ≈ 2.24 m)")]
         [Min(0.5f)] public float length = 2.24f;
         [Min(0.25f)] public float width = 1.12f;
 
-        [Header("Шары")]
-        [Tooltip("Радиус шара (стандарт: диаметр 57.15 мм)")]
+        [Header("Balls")]
+        [Tooltip("Ball radius (standard: 57.15 mm diameter)")]
         [Min(0.01f)] public float ballRadius = 0.028575f;
 
-        [Header("Лузы")]
-        [Tooltip("На сколько борт не доходит до угла по каждой стороне — ширина «рта» угловой лузы")]
+        [Header("Pockets")]
+        [Tooltip("How far the cushion stops short of the corner on each side — the corner pocket mouth width")]
         [Min(0.02f)] public float cornerPocketCut = 0.075f;
-        [Tooltip("Ширина «рта» средней лузы")]
+        [Tooltip("Side pocket mouth width")]
         [Min(0.02f)] public float sidePocketMouth = 0.125f;
-        [Tooltip("Радиус лузы (для модели и точки падения шара)")]
+        [Tooltip("Pocket radius (for the model and the ball drop point)")]
         [Min(0.02f)] public float pocketRadius = 0.062f;
-        [Tooltip("На сколько радиусов шара центр должен уйти за линию борта в «рту» лузы, чтобы шар считался забитым")]
+        [Tooltip("How many ball radii the center must go past the cushion line in the pocket mouth for the ball to count as pocketed")]
         [Range(0.1f, 1.5f)] public float pocketCaptureDepth = 0.5f;
 
-        [Header("Борта")]
-        [Tooltip("Ширина борта от носа до внешнего края дерева")]
+        [Header("Cushions")]
+        [Tooltip("Cushion width from the nose to the outer edge of the wood")]
         [Min(0.02f)] public float railWidth = 0.12f;
-        [Tooltip("Высота коллайдера борта (шары не подпрыгивают, поэтому важна только для вида)")]
+        [Tooltip("Cushion collider height (balls don't jump, so it matters only for looks)")]
         [Min(0.02f)] public float cushionHeight = 0.045f;
 
         public float HalfLength => length / 2f;
         public float HalfWidth => width / 2f;
 
-        /// <summary>Точка установки битка («дом», четверть длины от левого края).</summary>
+        /// <summary>Cue ball spot (the "head spot", a quarter of the length from the left end).</summary>
         public Vector2 HeadSpot => new Vector2(-length / 4f, 0f);
 
-        /// <summary>Точка вершины пирамиды.</summary>
+        /// <summary>Apex point of the triangle.</summary>
         public Vector2 FootSpot => new Vector2(length / 4f, 0f);
 
-        /// <summary>Проверка параметров. Возвращает текст ошибки или null.</summary>
+        /// <summary>Validate the settings. Returns an error text or null.</summary>
         public string Validate()
         {
-            if (length < width) return "Длина стола должна быть не меньше ширины";
-            if (cornerPocketCut < ballRadius * 2) return "Угловая луза уже шара — шар не пролезет";
-            if (sidePocketMouth < ballRadius * 2) return "Средняя луза уже шара — шар не пролезет";
-            if (cornerPocketCut * 2 + sidePocketMouth >= length) return "Лузы занимают весь борт";
+            if (length < width) return "The table length must be at least its width";
+            if (cornerPocketCut < ballRadius * 2) return "The corner pocket is narrower than a ball — the ball won't fit";
+            if (sidePocketMouth < ballRadius * 2) return "The side pocket is narrower than a ball — the ball won't fit";
+            if (cornerPocketCut * 2 + sidePocketMouth >= length) return "The pockets take up the whole cushion";
             return null;
         }
 

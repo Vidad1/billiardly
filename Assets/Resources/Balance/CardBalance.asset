@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09178277e83eb47e9a531ff18d24e1bf, type: 3}
+  m_Name: CardBalance
+  m_EditorClassIdentifier: PocketHex::PocketHex.Balance.CardBalance
+  cards:
+  - card: 0
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: -1
+    oneShot: 0
+    maxPerGame: 2
+    stacks: 1
+    value: 2
+  - card: 2
+    rating: 3
+    enabled: 1
+    draftWeight: 1.125
+    turns: -1
+    oneShot: 0
+    maxPerGame: 2
+    stacks: 1
+    value: 5
+  - card: 3
+    rating: 7
+    enabled: 1
+    draftWeight: 0.625
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 4
+  - card: 4
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: -1
+    oneShot: 0
+    maxPerGame: 1
+    stacks: 0
+    value: 0
+  - card: 5
+    rating: 6
+    enabled: 1
+    draftWeight: 0.75
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 2
+  - card: 100
+    rating: 5
+    enabled: 1
+    draftWeight: 0.875
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 101
+    rating: 6
+    enabled: 1
+    draftWeight: 0.75
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0.5
+  - card: 102
+    rating: 6
+    enabled: 1
+    draftWeight: 0.75
+    turns: 1
+    oneShot: 1
+    maxPerGame: 0
+    stacks: 0
+    value: 2.5
+  - card: 103
+    rating: 4
+    enabled: 1
+    draftWeight: 1
+    turns: -1
+    oneShot: 0
+    maxPerGame: 2
+    stacks: 1
+    value: 3
+  - card: 105
+    rating: 8
+    enabled: 1
+    draftWeight: 0.5
+    turns: 0
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  - card: 106
+    rating: 3
+    enabled: 1
+    draftWeight: 1.125
+    turns: 1
+    oneShot: 0
+    maxPerGame: 0
+    stacks: 0
+    value: 0
+  variety:
+    repeatPenalty: 0.35
+    recovery: 1.6

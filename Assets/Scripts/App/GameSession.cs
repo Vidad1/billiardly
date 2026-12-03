@@ -12,8 +12,8 @@ namespace PocketHex.App
     }
 
     /// <summary>
-    /// Данные, которые переходят из меню в комнату и матч (состав игроков, сеть). Живёт между сценами.
-    /// Создаётся главным меню; если запустить сразу сцену Game, GameManager соберёт состав по умолчанию.
+    /// Data passed from the menu to the room and the match (player roster, network). Lives between scenes.
+    /// Created by the main menu; if the Game scene is started directly, GameManager builds a default roster.
     /// </summary>
     public sealed class GameSession : MonoBehaviour
     {
@@ -21,7 +21,7 @@ namespace PocketHex.App
 
         public PlayerRoster Roster { get; private set; } = new PlayerRoster();
 
-        /// <summary>Сетевая игра: состав комнаты ведёт <see cref="NetSession"/>, в Roster — только этот игрок.</summary>
+        /// <summary>Online game: the room roster is run by <see cref="NetSession"/>, Roster holds only this player.</summary>
         public bool Online { get; private set; }
 
         public static GameSession GetOrCreate()
@@ -49,10 +49,10 @@ namespace PocketHex.App
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>Ник игрока (из профиля).</summary>
+        /// <summary>Player nickname (from the profile).</summary>
         public static string PlayerName => PlayerProfile.CleanName(ProfileStore.Current.nickname);
 
-        /// <summary>Одиночная игра: игрок и 1–3 бота.</summary>
+        /// <summary>Singleplayer: the player and 1–3 bots.</summary>
         public void StartSingleMatch(int bots, int maxPlayers, BotLevel botLevel = BotLevel.Medium)
         {
             Online = false;
@@ -62,13 +62,13 @@ namespace PocketHex.App
             SceneManager.LoadScene(SceneNames.Game);
         }
 
-        /// <summary>Создать сетевую комнату (код появится в комнате).</summary>
+        /// <summary>Create an online room (the code appears in the room).</summary>
         public void HostOnline() => Net().Host(PlayerName, ProfileStore.Current.look);
 
-        /// <summary>Войти в сетевую комнату по коду.</summary>
+        /// <summary>Join an online room by code.</summary>
         public void JoinOnline(string code) => Net().Join(code, PlayerName, ProfileStore.Current.look);
 
-        /// <summary>Выйти из сетевой комнаты и вернуться в меню.</summary>
+        /// <summary>Leave the online room and return to the menu.</summary>
         public void LeaveOnline()
         {
             if (NetSession.Instance != null) NetSession.Instance.Leave();
@@ -87,7 +87,7 @@ namespace PocketHex.App
             return net;
         }
 
-        /// <summary>Получили место в комнате — загружаем комнату-хаб.</summary>
+        /// <summary>Got a slot in the room — load the hub room.</summary>
         private void OnJoined()
         {
             var me = NetSession.Instance.Me;

@@ -9,8 +9,8 @@ using UnityEngine.UI;
 namespace PocketHex.App
 {
     /// <summary>
-    /// Правила игры (uGUI): вкладка BILLIARDS — бильярд в Billiardly (цель, ход, очки, фолы, победа),
-    /// вкладка CARDS — раздача, розыгрыш и все карты (список собирается из каталога карт — всегда как в игре).
+    /// Game rules (uGUI): BILLIARDS tab — billiards in Billiardly (goal, turn, points, fouls, victory),
+    /// CARDS tab — draft, playing and all cards (the list is built from the card catalog — always matches the game).
     /// </summary>
     public sealed class RulesPanel : MonoBehaviour
     {
@@ -70,7 +70,7 @@ namespace PocketHex.App
             }
         }
 
-        // ------------------------------------------------------------------ тексты правил
+        // ------------------------------------------------------------------ rules texts
 
         public static List<(string head, string body)> Billiards()
         {
@@ -133,7 +133,7 @@ namespace PocketHex.App
             return list;
         }
 
-        /// <summary>Отладка (DevBridge): открыть вкладку.</summary>
+        /// <summary>Debug (DevBridge): open a tab.</summary>
         public static string DebugTab(string tab)
         {
             var p = FindAnyObjectByType<RulesPanel>();

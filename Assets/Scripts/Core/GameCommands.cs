@@ -3,27 +3,27 @@ using System;
 namespace PocketHex.Core
 {
     /// <summary>
-    /// Любое действие игрока — это команда. Состояние матча меняется только через команды:
-    /// локально они исполняются сразу, в сети клиент отправляет их хосту, а хост — исполняет и рассылает итог.
+    /// Every player action is a command. The match state changes only through commands:
+    /// locally they run at once; online the client sends them to the host, and the host runs them and broadcasts the result.
     /// </summary>
     public interface IGameCommand
     {
         PlayerId Issuer { get; }
     }
 
-    /// <summary>Удар кием по битку.</summary>
+    /// <summary>A cue strike on the cue ball.</summary>
     [Serializable]
     public sealed class ShotCommand : IGameCommand
     {
         public PlayerId Issuer { get; }
 
-        /// <summary>Направление удара на плоскости стола, радианы.</summary>
+        /// <summary>Shot direction on the table plane, radians.</summary>
         public double Angle { get; }
 
-        /// <summary>Сила удара 0..1 (переводится в скорость по настройкам физики).</summary>
+        /// <summary>Shot power 0..1 (converted to speed by the physics settings).</summary>
         public double Power { get; }
 
-        /// <summary>Вращение по вертикали: +1 накат, −1 оттяжка, 0 — удар в центр. В версии 1 всегда 0.</summary>
+        /// <summary>Vertical spin: +1 follow, −1 draw, 0 — center hit. Always 0 in version 1.</summary>
         public double TopSpin { get; }
 
         public ShotCommand(PlayerId issuer, double angle, double power, double topSpin = 0)
@@ -37,7 +37,7 @@ namespace PocketHex.Core
         public override string ToString() => $"Shot({Issuer}, angle={Angle:0.###}, power={Power:0.##})";
     }
 
-    /// <summary>Перейти на другую точку вокруг стола.</summary>
+    /// <summary>Move to another spot around the table.</summary>
     [Serializable]
     public sealed class ChangeSeatCommand : IGameCommand
     {
@@ -53,7 +53,7 @@ namespace PocketHex.Core
         public override string ToString() => $"ChangeSeat({Issuer}, seat={SeatIndex})";
     }
 
-    /// <summary>Сыграть карту из руки в начале хода. Pocket — луза для Brick Wall.</summary>
+    /// <summary>Play a card from the hand at the start of a turn. Pocket — the pocket for Brick Wall.</summary>
     [Serializable]
     public sealed class PlayCardCommand : IGameCommand
     {
@@ -71,7 +71,7 @@ namespace PocketHex.Core
         public override string ToString() => $"PlayCard({Issuer}, {Card}{(Pocket >= 0 ? $", pocket {Pocket}" : "")})";
     }
 
-    /// <summary>Игрок закончил с картами в этом окне (Enter) — окно ждёт только остальных.</summary>
+    /// <summary>The player is done with cards in this window (Enter) — the window waits only for the others.</summary>
     [Serializable]
     public sealed class EndCardsCommand : IGameCommand
     {
@@ -82,7 +82,7 @@ namespace PocketHex.Core
         public override string ToString() => $"EndCards({Issuer})";
     }
 
-    /// <summary>Выбор карты при раздаче (1 из предложенных).</summary>
+    /// <summary>Picking a card in the draft (1 of those offered).</summary>
     [Serializable]
     public sealed class PickCardCommand : IGameCommand
     {
