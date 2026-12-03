@@ -2,6 +2,7 @@
     "name": "PocketHex",
     "rootNamespace": "PocketHex",
     "references": [
+        "PocketHex.Core",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",

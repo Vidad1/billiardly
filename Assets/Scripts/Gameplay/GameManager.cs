@@ -59,6 +59,7 @@ namespace PocketHex.Gameplay
         [Min(0f)] [SerializeField] private float pauseBetweenTurns = 1.2f;
 
         private readonly Dictionary<PlayerId, PlayerCue> _cues = new Dictionary<PlayerId, PlayerCue>();
+        private readonly Dictionary<PlayerId, CueHead> _heads = new Dictionary<PlayerId, CueHead>(); // the others' heads above their cues
         private readonly Dictionary<PlayerId, float> _seatPositions = new Dictionary<PlayerId, float>();
         private List<Seat> _seats;
         private PlayerRoster _roster;
@@ -247,18 +248,23 @@ namespace PocketHex.Gameplay
         /// <summary>Cue skin and the player's head above the butt (look — from the profile, or random for bots).</summary>
         private void DressCues()
         {
+            foreach (var h in _heads.Values)
+                if (h != null) Destroy(h.gameObject);
+            _heads.Clear();
             foreach (var p in _roster.Players)
             {
                 var cue = _cues[p.Id];
                 var look = _hub != null ? _hub.AppearanceOf(p) : (p == LocalPlayer ? ProfileStore.Current.look : new Appearance());
                 cue.ApplySkin(look.Item(CosmeticSlot.Cue), ColorOf(p));
                 // players don't see their own head — only the others'
-                if (characterPrefab != null && p != LocalPlayer) CueHead.Create(characterPrefab, cue, look);
+                if (characterPrefab != null && p != LocalPlayer) _heads[p.Id] = CueHead.Create(characterPrefab, cue, look);
             }
 
             // Bad Angle: the shooter's head stays at their spot behind the ropes facing the table (the cue still turns freely)
             CueHead.PinTo = cue => BadAngleSpot(cue);
         }
+
+        private const float IdleCueBack = 0.55f;
 
         /// <summary>Cues of those waiting stand upright at their spots (butt up — head on top).</summary>
         private void PlaceIdleCues(PlayerInfo current)
@@ -274,7 +280,8 @@ namespace PocketHex.Gameplay
                 }
 
                 var seat = SeatLayout.Evaluate(table.Table, _seats.Count, config.seatMargin, _seatPositions[p.Id]);
-                var flat = seat.Position + seat.Position.normalized * 0.2f;
+                // half a metre back from the table edge: the waiting cue and head don't block the shooter's view
+                var flat = seat.Position + seat.Position.normalized * IdleCueBack;
                 var tip = table.ToWorld(flat, -0.76f);
                 cue.SetVisible(true);
                 cue.SetElevation(0f);
@@ -427,12 +434,31 @@ namespace PocketHex.Gameplay
             _fx.SetPocketScale(pockets); // before the walls: a wall is as wide as the (widened) mouth
             _fx.SetWalls(_mods.WallMask);
             _fx.SetMagnet(_mods.MagnetPockets);
-            // fog and the Bad Angle walls: on the shooter's screen; online the others watch the table as usual
-            bool shooterHere = shooter != null && (!Online || shooter == LocalPlayer);
+            // fog and the Bad Angle walls: on the shooter's screen only — the others (and whoever cast them on a bot) watch the table as usual
+            bool shooterHere = shooter != null && (Online ? shooter == LocalPlayer : !shooter.IsBot);
             _fx.SetFog(_mods.Fog && shooterHere);
             _fx.SetSideWalls(_mods.AllowedSide, config.seatMargin, shooterHere);
             if (tableCamera != null) tableCamera.OverviewLocked = _mods.AllowedSide >= 0 && shooterHere && !shooter.IsBot; // Bad Angle: no top view for the shooter
             PocketHex.Gameplay.BotBrain.AllowedSide = _mods.AllowedSide;
+            ShowCardsOnPlayers(shooter);
+        }
+
+        /// <summary>
+        /// The cards on everyone, as the others see them: on the heads (fog, blindfold, sunglasses…), Mouse Inverse turns
+        /// the shooter's cue round, Double Points makes it shine.
+        /// </summary>
+        private void ShowCardsOnPlayers(PlayerInfo shooter)
+        {
+            if (_cards?.Cards == null) return;
+            foreach (var p in _roster.Players)
+            {
+                var on = _cards.Cards.EffectsOn(p.Id).Select(e => e.Card).ToList();
+                if (_heads.TryGetValue(p.Id, out var head) && head != null) head.Cards.Set(on);
+                if (!_cues.TryGetValue(p.Id, out var cue) || cue == null) continue;
+                bool shooting = shooter != null && p.Id == shooter.Id;
+                cue.SetFlipped(shooting && on.Contains(CardId.MouseInverse));
+                cue.SetGoldRays(shooting && on.Contains(CardId.DoublePoints));
+            }
         }
 
         // ------------------------------------------------------------------ Ball in Hand
@@ -497,6 +523,8 @@ namespace PocketHex.Gameplay
             {
                 yield return new WaitForSeconds(0.5f);
                 var spot = BotCueSpot();
+                _input.ShowPlacementGhost(spot); // the others see where the bot moves the ball
+                yield return new WaitForSeconds(1.2f);
                 Commands.Submit(new PlaceCueBallCommand(bot.Id, spot.x, spot.y));
                 yield return new WaitForSeconds(0.5f);
             }
@@ -747,13 +775,17 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>The aim of whoever is shooting now (received over the network).</summary>
-        public void RemoteAim(int slot, float seat, float angle, float power)
+        public void RemoteAim(int slot, float seat, float angle, float power, Vector2? placing = null)
         {
             if (_match == null || _phase == Phase.Over) return;
             var current = _match.Current;
             if (current.Id.Value != slot || current == LocalPlayer) return;
             _input.SetRemoteAim(seat, angle, power);
+            if (placing.HasValue && BallInHandPending) _input.ShowPlacementGhost(placing.Value); // Ball in Hand: where they move the ball
         }
+
+        /// <summary>Our Ball in Hand spot while we move the cue ball (sent with the aim).</summary>
+        public bool TryGetLocalPlacement(out Vector2 spot) => _input.TryGetLocalPlacement(out spot);
 
         /// <summary>Our own aim (if this player is shooting now) — to send to the others.</summary>
         public bool TryGetLocalAim(out float seat, out float angle, out float power)
@@ -1151,6 +1183,22 @@ namespace PocketHex.Gameplay
                 if (int.TryParse(p.Trim(), out int i) && i >= 0 && i < 6) mask |= 1 << i;
             gm._fx.SetWalls(mask);
             return $"walls {mask}";
+        }
+
+        /// <summary>Debug: put cards on the current shooter («Fog,BlindAim»; empty — clear them all) and show them.</summary>
+        public static string DebugEffects(string cards)
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm == null || gm._match == null) return "no match";
+            var shooter = gm._match.Current;
+            var mc = gm._cards.Cards;
+            foreach (var e in mc.EffectsOn(shooter.Id).ToList()) ((List<CardEffect>)typeof(MatchCards)
+                .GetField("_effects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(mc)).Remove(e);
+            foreach (var name in (cards ?? "").Split(','))
+                if (System.Enum.TryParse<CardId>(name.Trim(), out var id))
+                    mc.AddEffect(new CardEffect { Card = id, Target = shooter.Id, TurnsLeft = 3, Pocket = 1 });
+            gm.RefreshEffects(shooter);
+            return $"{shooter.DisplayName}: {string.Join(", ", mc.EffectsOn(shooter.Id).Select(e => e.Card))}";
         }
 
         /// <summary>Debug: «Back to room» on the results screen.</summary>

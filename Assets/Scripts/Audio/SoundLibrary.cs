@@ -44,6 +44,11 @@ namespace PocketHex.Audio
         GlassBreak,    // a thrown bottle breaks
 
         TutorialComplete, // the tutorial's end screen: a short fanfare (with confetti)
+
+        // block 20 (added at the end: the library stores the ids as numbers)
+        WallBreak,     // a Brick Wall falls apart when its card ends (3D)
+        DiceShake,     // the dice on the wall shaken with E (3D)
+        Whoosh,        // a swing through the air: a thrown bottle, Mouse Inverse turning a cue round (3D)
     }
 
     /// <summary>

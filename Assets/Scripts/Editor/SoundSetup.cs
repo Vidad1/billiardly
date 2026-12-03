@@ -50,6 +50,9 @@ namespace PocketHex.EditorTools
             SoundId.RouletteSettle => (0.8f, 0f, true, 0.5f, 1, "roulette: the ball bounces and settles"),
             SoundId.Coins => (0.85f, 0f, false, 0.2f, 1, "roulette win, purchase"),
             SoundId.Lose => (0.75f, 0f, false, 0.3f, 1, "roulette loss"),
+            SoundId.WallBreak => (0.8f, 0.06f, true, 0.1f, 2, "Brick Wall falls apart when its card ends"),
+            SoundId.DiceShake => (0.65f, 0.08f, true, 0.25f, 1, "the dice on the wall shaken (E)"),
+            SoundId.Whoosh => (0.55f, 0.1f, true, 0.1f, 2, "a swing: a thrown bottle, a cue turned round (Mouse Inverse)"),
             _ => (1f, 0f, false, 0.02f, 3, ""),
         };
 

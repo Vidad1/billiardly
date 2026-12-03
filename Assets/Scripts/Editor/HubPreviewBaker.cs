@@ -50,10 +50,10 @@ namespace PocketHex.EditorTools
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 {
                     var mats = r.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++) mats[i] = (Material)Persist(mats[i], saved);
+                    for (int i = 0; i < mats.Length; i++) mats[i] = (Material)RuntimeAssetSaver.Persist(mats[i], Folder, saved);
                     r.sharedMaterials = mats;
                     var mf = r.GetComponent<MeshFilter>();
-                    if (mf != null) mf.sharedMesh = (Mesh)Persist(mf.sharedMesh, saved);
+                    if (mf != null) mf.sharedMesh = (Mesh)RuntimeAssetSaver.Persist(mf.sharedMesh, Folder, saved);
                 }
 
                 // no HubPreview yet: in Play it would switch the copy off at once (it's added out of Play, PlaceInGameScene)
@@ -103,41 +103,6 @@ namespace PocketHex.EditorTools
         {
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             foreach (var b in go.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(b);
-        }
-
-        /// <summary>A run-time object (no asset path) → its copy saved as an asset; assets stay as they are.</summary>
-        private static Object Persist(Object o, Dictionary<Object, Object> saved)
-        {
-            if (o == null || AssetDatabase.Contains(o)) return o;
-            if (saved.TryGetValue(o, out var done)) return done;
-            Object copy;
-            string ext;
-            switch (o)
-            {
-                case Mesh m: copy = Object.Instantiate(m); ext = "asset"; break;
-                case Texture2D t: copy = Object.Instantiate(t); ext = "asset"; break;
-                case Material mat:
-                {
-                    var mc = new Material(mat);
-                    foreach (var prop in mc.GetTexturePropertyNames())
-                    {
-                        var tex = mc.GetTexture(prop);
-                        if (tex != null && !AssetDatabase.Contains(tex)) mc.SetTexture(prop, (Texture)Persist(tex, saved));
-                    }
-                    copy = mc;
-                    ext = "mat";
-                    break;
-                }
-                default: return o;
-            }
-
-            string name = o.name.Replace("(Clone)", "").Replace("(Instance)", "").Trim();
-            if (name.Length == 0) name = o.GetType().Name;
-            foreach (char c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-            var path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{name}.{ext}");
-            AssetDatabase.CreateAsset(copy, path);
-            saved[o] = copy;
-            return copy;
         }
     }
 }

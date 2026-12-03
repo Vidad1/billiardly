@@ -66,14 +66,16 @@ namespace PocketHex.Gameplay
             }
         }
 
-        private Transform _headAnchor;
+        private float _elev, _lift, _flip, _flipTarget;
+        private float? _back;
+        private GameObject _rays;
 
-        /// <summary>A point above the butt (back end) of the cue — the player's head floats there. Moves with the cue elevation.</summary>
-        public Transform HeadAnchor
+        /// <summary>How far the butt reaches back from the tip (local −Z of the model, a negative number).</summary>
+        private float Back
         {
             get
             {
-                if (_headAnchor != null) return _headAnchor;
+                if (_back.HasValue) return _back.Value;
                 var parent = model != null ? model : transform;
                 float back = 0f;
                 foreach (var mf in parent.GetComponentsInChildren<MeshFilter>(true))
@@ -88,12 +90,19 @@ namespace PocketHex.Gameplay
                     }
                 }
 
-                _headAnchor = new GameObject("HeadAnchor").transform;
-                _headAnchor.SetParent(parent, false);
-                _headAnchor.localPosition = new Vector3(0f, 0.13f, back + 0.06f);
-                return _headAnchor;
+                _back = back;
+                return back;
             }
         }
+
+        /// <summary>
+        /// A point above the back end of the cue — the player's head floats there. Moves with the cue elevation; stays at the
+        /// back when Mouse Inverse turns the cue round (the player then strikes with the butt).
+        /// </summary>
+        public Vector3 HeadPoint => transform.TransformPoint(Quaternion.Euler(_elev, 0f, 0f) * new Vector3(0f, 0.13f, Back + 0.06f));
+
+        /// <summary>Where the cue points (from the back end to the ball), with its elevation.</summary>
+        public Vector3 AimForward => transform.TransformDirection(Quaternion.Euler(_elev, 0f, 0f) * Vector3.forward);
 
         /// <summary>
         /// Cue elevation in degrees: the back end rises (the cue extends back along −Z,
@@ -101,14 +110,54 @@ namespace PocketHex.Gameplay
         /// </summary>
         public void SetElevation(float degrees)
         {
-            if (model != null) model.localRotation = Quaternion.Euler(degrees, 0f, 0f);
+            _elev = degrees;
+            ApplyModel();
+        }
+
+        /// <summary>Mouse Inverse: the cue flips over (up and round) and the player strikes with the butt; false — back.</summary>
+        public void SetFlipped(bool flipped)
+        {
+            float target = flipped ? 1f : 0f;
+            if (Mathf.Approximately(target, _flipTarget)) return;
+            _flipTarget = target;
+            if (isActiveAndEnabled) PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Whoosh, transform.position);
+        }
+
+        /// <summary>Double Points: golden rays come off the cue.</summary>
+        public void SetGoldRays(bool on)
+        {
+            if (on && _rays == null) _rays = CardVisuals.CueRays(model != null ? model : transform, Back);
+            if (_rays != null) _rays.SetActive(on);
+        }
+
+        private void Update()
+        {
+            if (Mathf.Approximately(_flip, _flipTarget)) return;
+            _flip = Mathf.MoveTowards(_flip, _flipTarget, Time.deltaTime / FlipSeconds);
+            ApplyModel();
+        }
+
+        private const float FlipSeconds = 0.7f;
+
+        /// <summary>The model's pose: the elevation (around the tip) over the flip (around the cue's middle, lifted so it clears the table).</summary>
+        private void ApplyModel()
+        {
+            if (model == null) return;
+            var e = Quaternion.Euler(_elev, 0f, 0f);
+            float t = Mathf.SmoothStep(0f, 1f, _flip);
+            var center = new Vector3(0f, 0f, Back * 0.5f);
+            var f = Quaternion.Euler(180f * t, 0f, 0f);
+            var raise = Vector3.up * (Mathf.Sin(Mathf.PI * t) * -Back * 0.55f + _lift);
+            model.localRotation = e * f;
+            model.localPosition = e * (center - f * center) + raise;
         }
 
         public void PlaceAt(Vector3 position, Quaternion rotation) => transform.SetPositionAndRotation(position, rotation);
 
         public void SetActiveTurn(bool active)
         {
-            if (model != null) model.localPosition = active ? new Vector3(0f, 0.005f, 0f) : Vector3.zero;
+            _lift = active ? 0.005f : 0f;
+            ApplyModel();
         }
 
         public void SetVisible(bool visible) => gameObject.SetActive(visible);

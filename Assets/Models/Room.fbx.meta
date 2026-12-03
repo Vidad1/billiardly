@@ -292,6 +292,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: WallSeam
+    second: {fileID: 2100000, guid: 100596972945c4ca9be4631f9f26b418, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: WallTrim
     second: {fileID: 2100000, guid: 64672ca43310f4802a3f3a09fb43171d, type: 2}
   - first:

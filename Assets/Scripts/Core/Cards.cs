@@ -666,7 +666,11 @@ namespace PocketHex.Core
             }
 
             _lastPlayed = new CardEffect { Card = card, Target = shooter, By = player, TurnsLeft = def.Turns, Pocket = pocket };
-            _effects.Add(_lastPlayed);
+            // Hurry Up on someone with Extra Time (or the other way round) cancels one of those instead of adding a second icon
+            var opposite = card == CardId.HurryUp ? CardId.ExtraTime : card == CardId.ExtraTime ? CardId.HurryUp : (CardId?)null;
+            int cancel = opposite.HasValue ? _effects.FindIndex(e => e.Target == shooter && e.Card == opposite.Value) : -1;
+            if (cancel >= 0) _effects.RemoveAt(cancel);
+            else _effects.Add(_lastPlayed);
             return true;
         }
 
@@ -705,6 +709,9 @@ namespace PocketHex.Core
 
         /// <summary>Must the player skip the turn (Skip Turn was played). Reset by calling EndTurn.</summary>
         public bool SkipPending(PlayerId player) => _skipPending.Contains(player);
+
+        /// <summary>Put an effect on a player directly (debug and tests — the game plays cards with <see cref="Play"/>).</summary>
+        public void AddEffect(CardEffect effect) => _effects.Add(effect);
 
         /// <summary>Effects active on the player's turn.</summary>
         public IEnumerable<CardEffect> EffectsOn(PlayerId player) => _effects.Where(e => e.Target == player);

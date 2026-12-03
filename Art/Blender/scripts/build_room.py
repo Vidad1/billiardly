@@ -44,7 +44,7 @@ def mat(name, hexc, rough=0.85, metal=0.0, emit=0.0):
 
 PALETTE = {
     "FloorA": "C7A07A", "FloorB": "B88F68", "FloorC": "BE9670",
-    "Wall": "E8D7B9", "WallB": "DCC8A6", "WallC": "E2CFAE", "WallTrim": "A8734E",
+    "Wall": "E8D7B9", "WallB": "DCC8A6", "WallSeam": "C9B391", "WallC": "E2CFAE", "WallTrim": "A8734E",
     "Wood": "8C5A3A", "WoodDark": "5E3A28", "Barrel": "9A6440", "Barrel2": "875536",
     "Rug": "D9774A", "RugTrim": "2F5E6E", "Sea": "4F8FC0", "Sky": "BFDDF2",
     "Metal": "5A5560", "Brass": "D9B45A", "RingRed": "D8402F", "RingWhite": "F4EFE4",
@@ -200,7 +200,7 @@ def wall_x(y_inner, outward, openings=()):
     y0, y1 = (y_inner - t, y_inner) if outward < 0 else (y_inner, y_inner + t)
     x, k = -FX, 0
     while x < FX:
-        xa, xb = x + 0.003, min(x + 0.18, FX) - 0.003
+        xa, xb = x, min(x + 0.18, FX)  # planks touch: a seam caught lamp shadows and ambient occlusion (dark stripes)
         tone = random.choice(["Wall", "WallB", "WallC"])
         # a plank that crosses an opening is cut exactly at the opening's edges (the window frame then fits the hole)
         pieces = [(xa, xb, [(FZ, TOP)])]
@@ -226,10 +226,10 @@ def wall_x(y_inner, outward, openings=()):
         inside = [o for o in openings if abs(o[0] - xa) < 1e-6 and abs(o[1] - xb) < 1e-6]
         if inside:
             o = inside[0]
-            box(xa, xb, by0, by1, FZ - 0.1, o[2], "WoodDark", "WallBack")
-            box(xa, xb, by0, by1, o[3], TOP, "WoodDark", "WallBack")
+            box(xa, xb, by0, by1, FZ - 0.1, o[2], "WallSeam", "WallBack")
+            box(xa, xb, by0, by1, o[3], TOP, "WallSeam", "WallBack")
         else:
-            box(xa, xb, by0, by1, FZ - 0.1, TOP, "WoodDark", "WallBack")
+            box(xa, xb, by0, by1, FZ - 0.1, TOP, "WallSeam", "WallBack")
     # baseboard and top beam
     sy = y_inner if outward < 0 else y_inner - 0.04
     box(-FX, FX, sy, sy + 0.04, FZ, FZ + 0.12, "WallTrim", "Trim")
@@ -242,10 +242,10 @@ def wall_y(x_inner, outward):
     x0, x1 = (x_inner - t, x_inner) if outward < 0 else (x_inner, x_inner + t)
     y = -FY
     while y < FY:
-        box(x0, x1, y + 0.003, min(y + 0.18, FY) - 0.003, FZ, TOP, random.choice(["Wall", "WallB", "WallC"]), "WallSide")
+        box(x0, x1, y, min(y + 0.18, FY), FZ, TOP, random.choice(["Wall", "WallB", "WallC"]), "WallSide")
         y += 0.18
     bx0, bx1 = (x0 - 0.04, x0) if outward < 0 else (x1, x1 + 0.04)
-    box(bx0, bx1, -FY, FY, FZ - 0.1, TOP, "WoodDark", "WallBack")
+    box(bx0, bx1, -FY, FY, FZ - 0.1, TOP, "WallSeam", "WallBack")
     tx = x_inner if outward < 0 else x_inner - 0.04
     box(tx, tx + 0.04, -FY, FY, FZ, FZ + 0.12, "WallTrim", "Trim")
     bx = x_inner if outward < 0 else x_inner - 0.12
@@ -868,16 +868,16 @@ def painting(x_wall, yc, zc, w, h):
     lathe([(0.0, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.155), (0.1, zc + h / 2 + 0.16), (0.0, zc + h / 2 + 0.16)], 10, x_wall + 0.22, yc, "LampGlow", "PicLampGlow")
 
 
-def paddles_x(x, y, z):
-    """Two crossed oars on the right wall (x = +FX), facing into the room (−X); each blade lies along its shaft."""
+def paddles_x(x, y, z, s=1.2):
+    """Two crossed oars on the right wall (x = +FX), facing into the room (−X); each blade lies along its shaft. s scales them."""
     from mathutils import Matrix, Vector
     for k, a in enumerate((-0.5, 0.5)):
         dy, dz = math.sin(a), math.cos(a)
-        xx = x - 0.03 * k  # one oar over the other, not through it
-        rod((xx, y - dy * 0.55, z - dz * 0.55), (xx, y + dy * 0.6, z + dz * 0.6), 0.018, "Wood", "Paddle", 6)
-        rod((xx, y + dy * 0.6, z + dz * 0.6), (xx, y + dy * 0.68, z + dz * 0.68), 0.026, "WoodDark", "PaddleGrip", 6)
-        cy, cz = y - dy * 0.75, z - dz * 0.75
-        blade = ellipsoid(0.0, 0.0, 0.0, 0.014, 0.085, 0.24, "Barrel", "Blade", 10, 5)
+        xx = x - 0.03 * s * k  # one oar over the other, not through it
+        rod((xx, y - dy * 0.55 * s, z - dz * 0.55 * s), (xx, y + dy * 0.6 * s, z + dz * 0.6 * s), 0.018 * s, "Wood", "Paddle", 6)
+        rod((xx, y + dy * 0.6 * s, z + dz * 0.6 * s), (xx, y + dy * 0.68 * s, z + dz * 0.68 * s), 0.026 * s, "WoodDark", "PaddleGrip", 6)
+        cy, cz = y - dy * 0.75 * s, z - dz * 0.75 * s
+        blade = ellipsoid(0.0, 0.0, 0.0, 0.014 * s, 0.085 * s, 0.24 * s, "Barrel", "Blade", 10, 5)
         rot = Matrix.Rotation(-a, 3, 'X')  # the blade's long axis (Z) turned to the shaft direction (0, sin a, cos a)
         for v in blade.data.vertices:
             v.co = rot @ v.co + Vector((xx, cy, cz))
@@ -894,7 +894,8 @@ def wall_dice(cx, y_wall, z_nail, size=0.21):
                6: [(-g, -g), (-g, 0), (-g, g), (g, -g), (g, 0), (g, g)]}
     dice = [(Vector((cx - 0.19, y_wall - 0.17, z_nail - 0.5)), Matrix.Rotation(math.radians(18), 3, 'Y') @ Matrix.Rotation(math.radians(-14), 3, 'Z'), 5, (1, 3)),
             (Vector((cx + 0.19, y_wall - 0.17, z_nail - 0.39)), Matrix.Rotation(math.radians(-24), 3, 'Y') @ Matrix.Rotation(math.radians(12), 3, 'Z'), 6, (2, 3))]
-    for c, rot, top, side in dice:
+    for k, (c, rot, top, side) in enumerate(dice):
+        n0 = len(PARTS)  # each die with its cord is a separate object: the game swings it from the nail (E shakes them)
         xf = Matrix.Translation(c) @ rot.to_4x4()
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=size)
@@ -922,6 +923,8 @@ def wall_dice(cx, y_wall, z_nail, size=0.21):
                 add(bm, "DicePip", "Pip")
         knot = c + rot @ Vector((0, 0, h - 0.004))
         rod(nail + Vector((0, -0.01, 0)), knot, 0.0045, "WoodDark", "DiceCord", 6)
+        SEPARATE.append((f"WallDie_{k}", PARTS[n0:], nail + Vector((0, -0.01, 0))))  # origin at the nail
+        del PARTS[n0:]
     rod(Vector((cx, y_wall + 0.01, z_nail)), Vector((cx, y_wall - 0.03, z_nail)), 0.006, "Brass", "DiceNail", 8)
     rod(Vector((cx, y_wall - 0.03, z_nail)), Vector((cx, y_wall - 0.036, z_nail)), 0.014, "Brass", "DiceNail", 10)
 
@@ -1032,7 +1035,7 @@ wall_y(FX, +1)
 # the door in the front wall
 dz1 = FZ + 2.1
 # the frame and the planks go 1 cm into the wall (they used to stand off it — the wall showed through the gaps);
-# a dark board behind the planks fills the seams between them
+# a board behind the planks, a little darker than them, fills the seams between them
 box(DOOR[0] - 0.09, DOOR[1] + 0.09, FY - 0.045, FY + 0.01, dz1, dz1 + 0.09, "WallTrim", "DoorFrame")
 for sx in (DOOR[0] - 0.09, DOOR[1]):
     box(sx, sx + 0.09, FY - 0.045, FY + 0.01, FZ, dz1, "WallTrim", "DoorFrame")
@@ -1082,7 +1085,7 @@ wx, wy, wz = roulette(*ROULETTE)
 crate(FX - 0.6, 1.2)
 barrel(FX - 0.65, 2.1, 0.8, 0.28)
 # oars on the right wall above the crate and the barrel
-paddles_x(FX - 0.05, 1.65, FZ + 1.7)
+paddles_x(FX - 0.06, 2.15, FZ + 1.75)
 
 # front wall: shelves with balls; the dice right behind the roulette
 ball_shelves(-3.45, -1.25, FY)
@@ -1119,7 +1122,8 @@ room.data.name = "Room"
 wheel, rball = roulette_wheel(wx, wy, wz)
 
 separate = []
-for name, parts in SEPARATE:
+for entry in SEPARATE:
+    name, parts = entry[0], entry[1]
     for o in sc.objects:
         o.select_set(o in parts)
     bpy.context.view_layer.objects.active = parts[0]
@@ -1127,7 +1131,12 @@ for name, parts in SEPARATE:
     ob = bpy.context.view_layer.objects.active
     ob.name = name
     ob.data.name = name
-    bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    if len(entry) > 2:  # a pivot of its own (the dice hang from the nail)
+        sc.cursor.location = entry[2]
+        bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+        sc.cursor.location = (0, 0, 0)
+    else:
+        bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     separate.append(ob)
 
 for o in [room, wheel, rball] + separate:
@@ -1136,7 +1145,7 @@ for o in [room, wheel, rball] + separate:
         tri.quad_method = 'BEAUTY'
         tri.ngon_method = 'BEAUTY'
 for o in sc.objects:
-    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_")))
+    o.select_set(o.name in ("Room", "RouletteWheel", "RouletteBall", "RoomCeiling", "PoolLamp", "RoomLamps") or o.name.startswith(("DiningCrab_", "DiningMug_", "BarMug_", "BarBottle_", "ShelfBottle_", "WallDie_")))
 bpy.context.view_layer.objects.active = room
 bpy.ops.export_scene.fbx(filepath=EXPORT, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, object_types={'MESH'},

@@ -54,7 +54,7 @@ namespace PocketHex.EditorTools
 
             if (AssetDatabase.IsValidFolder(Folder)) AssetDatabase.DeleteAsset(Folder);
             AssetDatabase.CreateFolder("Assets/Models", "PocketPreview");
-            var saved = new Dictionary<Object, string>();
+            var saved = new Dictionary<Object, Object>();
             var note = new Note();
 
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
@@ -156,26 +156,8 @@ namespace PocketHex.EditorTools
             }
         }
 
-        private static string Save(Object asset, Dictionary<Object, string> saved)
-        {
-            if (asset == null) return "";
-            string existing = AssetDatabase.GetAssetPath(asset);
-            if (!string.IsNullOrEmpty(existing)) return existing;
-            if (saved.TryGetValue(asset, out var path)) return path;
-            Object copy = asset is Mesh m ? Object.Instantiate(m) : asset is Material mat ? new Material(mat) : null;
-            if (copy == null) return "";
-            path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{Clean(asset.name)}.{(asset is Mesh ? "asset" : "mat")}");
-            AssetDatabase.CreateAsset(copy, path);
-            saved[asset] = path;
-            return path;
-        }
-
-        private static string Clean(string name)
-        {
-            name = name.Replace("(Clone)", "").Replace("(Instance)", "").Trim();
-            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-            return name.Length > 0 ? name : "Mesh";
-        }
+        private static string Save(Object asset, Dictionary<Object, Object> saved) =>
+            asset == null ? "" : AssetDatabase.GetAssetPath(RuntimeAssetSaver.Persist(asset, Folder, saved));
 
         private static string PathOf(Transform t, Transform root)
         {

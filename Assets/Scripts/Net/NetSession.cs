@@ -30,6 +30,8 @@ namespace PocketHex.Net
         Roulette = 3,
         /// <summary>Changed the roulette bet: the number is the amount (the others see it on the console screen).</summary>
         Bet = 4,
+        /// <summary>Shook the dice on the wall: the number is WallDice.Pack (push direction, strength, seed).</summary>
+        Dice = 5,
     }
 
     /// <summary>
@@ -655,7 +657,7 @@ namespace PocketHex.Net
         private static bool SafeAct(HubAct act, int seat)
         {
             if (!Enum.IsDefined(typeof(HubAct), act)) return false;
-            if (act == HubAct.Bet) return seat >= 0;
+            if (act == HubAct.Bet || act == HubAct.Dice) return seat >= 0;
             if (act != HubAct.Roulette) return true;
             var (color, number, _) = PocketHex.Gameplay.RouletteMachine.UnpackSpin(seat);
             return Enum.IsDefined(typeof(RouletteColor), color) && number <= 36;

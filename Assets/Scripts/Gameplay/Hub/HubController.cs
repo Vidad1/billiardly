@@ -312,6 +312,12 @@ namespace PocketHex.Gameplay
                 return;
             }
 
+            if (act == HubAct.Dice)
+            {
+                _dice?.PlayRemote(seat); // "seat" here is the packed push
+                return;
+            }
+
             if (act == HubAct.Roulette)
             {
                 // "seat" here is the packed spin (color, number, bet)
@@ -444,7 +450,21 @@ namespace PocketHex.Gameplay
                 _roulette.Spun += (color, amount, number, joins) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount, joins));
                 _roulette.BetChanged += amount => { if (Online) _net.SendAct(HubAct.Bet, amount); }; // the others see our bet on their screen
             }
+
+            // the dice on the wall: E shakes them (a push away from you; the others see the same push)
+            _dice = new GameObject("WallDice").AddComponent<WallDice>();
+            _dice.Init(FindByName);
+            _spawned.Add(_dice.gameObject);
+            if (_dice.Ready)
+            {
+                var shake = Interactable.Create("ShakeDice", _dice.Center, new Vector3(0.75f, 0.55f, 0.75f), "Shake the dice", () => _dice.ShakeFrom(_cam.transform.position));
+                shake.MaxDistance = 2.2f;
+                _spawned.Add(shake.gameObject);
+                _dice.Shaken += packed => { if (Online) _net.SendAct(HubAct.Dice, packed); };
+            }
         }
+
+        private WallDice _dice;
 
         private static Transform FindByName(string n)
         {

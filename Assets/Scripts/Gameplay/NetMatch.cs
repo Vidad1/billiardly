@@ -321,6 +321,12 @@ namespace PocketHex.Gameplay
             int slot = r.ReadByte();
             float seat = r.ReadSingle(), angle = r.ReadSingle(), power = r.ReadSingle();
             if (!NetGuard.Finite(seat) || !NetGuard.Finite(angle) || !NetGuard.Finite(power)) return;
+            Vector2? placing = null; // Ball in Hand: where the shooter moves the cue ball (optional tail)
+            if (r.BaseStream.Length - r.BaseStream.Position >= 8)
+            {
+                float px = r.ReadSingle(), py = r.ReadSingle();
+                if (NetGuard.Finite(px) && NetGuard.Finite(py)) placing = new Vector2(Mathf.Clamp(px, -3f, 3f), Mathf.Clamp(py, -3f, 3f));
+            }
             power = Mathf.Clamp01(power);
             if (IsHost)
             {
@@ -328,7 +334,7 @@ namespace PocketHex.Gameplay
                 _net.SendToClients(MsgAim, data, reliable: false, except: sender); // forward to the others
             }
 
-            _game.RemoteAim(slot, seat, angle, power);
+            _game.RemoteAim(slot, seat, angle, power, placing);
         }
 
         private void SendAim()
@@ -341,6 +347,11 @@ namespace PocketHex.Gameplay
                 w.Write(seat);
                 w.Write(angle);
                 w.Write(power);
+                if (_game.TryGetLocalPlacement(out var spot))
+                {
+                    w.Write(spot.x);
+                    w.Write(spot.y);
+                }
             });
             if (IsHost) _net.SendToClients(MsgAim, data, reliable: false);
             else _net.SendToHost(MsgAim, data, reliable: false);

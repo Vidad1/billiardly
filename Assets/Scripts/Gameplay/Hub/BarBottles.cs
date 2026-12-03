@@ -371,6 +371,7 @@ namespace PocketHex.Gameplay
 
         private void Launch(int k, Vector3 pos, Vector3 vel, Vector3 spin, Collider ignore)
         {
+            Sfx.Play(SoundId.Whoosh, pos); // the swing — for the thrower and everyone around
             var s = _spots[k];
             var go = Instantiate(s.T.gameObject, pos, s.Rot);
             go.name = "ThrownBottle";

@@ -52,7 +52,7 @@ namespace PocketHex.EditorTools
                 ["CueButt"] = ("3B2C3E", 0.55f, 0f, 0f), ["CueAccent"] = ("F07A2A", 0.4f, 0f, 0f), ["CueBumper"] = ("1E1B22", 0.1f, 0f, 0f),
                 ["CueInlay"] = ("F2EBDC", 0.7f, 0f, 0f),
                 ["FloorA"] = ("C7A07A", 0.1f, 0f, 0f), ["FloorB"] = ("B88F68", 0.1f, 0f, 0f),
-                ["Wall"] = ("E8D7B9", 0.05f, 0f, 0f), ["WallB"] = ("DCC8A6", 0.05f, 0f, 0f), ["WallTrim"] = ("A8734E", 0.15f, 0f, 0f),
+                ["Wall"] = ("E8D7B9", 0.05f, 0f, 0f), ["WallB"] = ("DCC8A6", 0.05f, 0f, 0f), ["WallSeam"] = ("C9B391", 0.05f, 0f, 0f), ["WallTrim"] = ("A8734E", 0.15f, 0f, 0f),
                 ["Rug"] = ("D9774A", 0.02f, 0f, 0f), ["RugTrim"] = ("2F5E6E", 0.02f, 0f, 0f),
                 ["Sea"] = ("4F8FC0", 0.5f, 0f, 0f), ["Sky"] = ("BFDDF2", 0f, 0f, 0.6f),
                 ["Barrel"] = ("9A6440", 0.15f, 0f, 0f), ["Metal"] = ("5A5560", 0.4f, 0.4f, 0f),
@@ -95,7 +95,7 @@ namespace PocketHex.EditorTools
 
         private static readonly System.Collections.Generic.HashSet<string> Worn = new System.Collections.Generic.HashSet<string>
         {
-            "Wood", "WoodDark", "WallTrim", "Wall", "WallB", "WallC", "FloorA", "FloorB", "FloorC", "Barrel", "Barrel2", "Ceiling", "CeilingB",
+            "Wood", "WoodDark", "WallTrim", "Wall", "WallB", "WallC", "WallSeam", "FloorA", "FloorB", "FloorC", "Barrel", "Barrel2", "Ceiling", "CeilingB",
         };
 
         /// <summary>Material by name from the Named table (or with a fallback color).</summary>

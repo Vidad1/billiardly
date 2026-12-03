@@ -96,6 +96,20 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void HurryUp_CancelsExtraTime_InsteadOfSecondIcon()
+        {
+            var cards = ThreePlayers();
+            cards.Give(A, CardId.ExtraTime);
+            cards.Give(B, CardId.HurryUp);
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(A, CardId.ExtraTime, A));
+            cards.StartTurn();
+            Assert.IsTrue(cards.Play(B, CardId.HurryUp, A));
+            Assert.AreEqual(0, cards.EffectsOn(A).Count(), "the time debuff took the time buff away, no second icon");
+            Assert.AreEqual(0f, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
+        }
+
+        [Test]
         public void DraftRounds_EveryTwoRounds()
         {
             var cards = ThreePlayers();
@@ -243,7 +257,8 @@ namespace PocketHex.Tests
 
             var m = cards.ModifiersFor(A);
             Assert.AreEqual(ShotModifiers.LongSightScale * ShotModifiers.LongSightScale, m.AimLineScale, 1e-4f);
-            Assert.AreEqual(ShotModifiers.ExtraTimeSeconds - 2 * ShotModifiers.HurryUpSeconds, m.TimeBonusSeconds, 1e-4f);
+            // two Hurry Ups stack; then Extra Time cancels one of them (it isn't added on top)
+            Assert.AreEqual(-ShotModifiers.HurryUpSeconds, m.TimeBonusSeconds, 1e-4f);
         }
 
         [Test]
@@ -254,8 +269,11 @@ namespace PocketHex.Tests
             cards.Give(B, CardId.HurryUp);
             cards.Play(A, CardId.ExtraTime, A);
             cards.Play(B, CardId.HurryUp, A);
+            cards.Give(B, CardId.HurryUp);
+            cards.StartTurn();
+            cards.Play(B, CardId.HurryUp, A); // the first Hurry Up only cancelled Extra Time; this one stays
             for (int i = 0; i < 5; i++) cards.EndTurn(A);
-            Assert.AreEqual(ShotModifiers.ExtraTimeSeconds - ShotModifiers.HurryUpSeconds, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
+            Assert.AreEqual(-ShotModifiers.HurryUpSeconds, cards.ModifiersFor(A).TimeBonusSeconds, 1e-4f);
         }
 
         [Test]
