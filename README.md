@@ -105,7 +105,8 @@ Tools/                 development scripts (editor bridge, audio levelling, comp
   and non-finite numbers (NaN shots), clamps positions; chat strips rich-text tags; money and cosmetics in the lobby are
   display-only; the developer mode is protected by a hashed code with a lockout. The player profile is saved atomically.
 - **Balance without code.** Card ratings, durations and values, bot accuracy and the economy live in
-  `Assets/Resources/Balance/*.asset` and can be tuned in the Inspector, also during Play.
+  `Assets/Resources/Balance/*.asset` and can be tuned in the Inspector, also during Play. *Billiardly → Card Tier List*
+  ranks the cards by dragging them into tiers: the tier sets a card's rating and how often it is drafted.
 - **Graphics presets** (Low / Medium / High + custom) change render scale, MSAA, shadows, SSAO and the mirror on runtime
   copies of the URP assets — the project's own assets are never modified.
 
