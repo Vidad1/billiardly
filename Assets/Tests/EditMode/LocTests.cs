@@ -77,6 +77,14 @@ namespace PocketHex.Tests
         }
 
         [Test]
+        public void TurkishIsStoredInTurkishCapitals()
+        {
+            Assert.AreEqual("SIRA KAYBI {0:N0} <color=#B85C1E>İKİ</color>", Loc.TurkishCaps("Sıra kaybı {0:N0} <color=#B85C1E>iki</color>"));
+            Loc.LoadFrom("en\ttr\nSkip Turn\tSıra kaybı\n", "tr");
+            Assert.AreEqual("SIRA KAYBI", Loc.T("Skip Turn"));
+        }
+
+        [Test]
         public void OnlyLanguagesWithTranslationsAreOffered()
         {
             Loc.LoadFrom("en\tru\tes\nMain menu\tГлавное меню\t\n", Loc.English);

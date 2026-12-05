@@ -167,11 +167,11 @@ namespace PocketHex.UI
 
         /// <summary>Text in the game font; outline — a dark outline (for light text on a picture).</summary>
         public static TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align = TextAlignmentOptions.Left, float outline = 0f)
+            TextAlignmentOptions align = TextAlignmentOptions.Left, float outline = 0f, TMP_FontAsset font = null)
         {
             var rt = Rect(parent, "Text");
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-            if (UiTheme.TmpFont != null) t.font = UiTheme.TmpFont;
+            if ((font ?? UiTheme.TmpFont) != null) t.font = font ?? UiTheme.TmpFont;
             t.text = text;
             t.fontSize = size;
             t.color = color;

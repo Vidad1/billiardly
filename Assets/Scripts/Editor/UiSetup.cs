@@ -115,40 +115,35 @@ namespace PocketHex.EditorTools
             if (theme == null || zeroCool == null) return "run Set Up UI and Font first";
             var result = new System.Collections.Generic.List<UiTheme.LanguageFont>();
             var log = new System.Text.StringBuilder();
+            var zeroCoolSdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/ZeroCool SDF.asset");
             foreach (var (language, file, name) in LanguageFonts)
             {
                 var source = AssetDatabase.LoadAssetAtPath<Font>(file);
                 if (source == null) { log.Append($"{language}: no {file}; "); continue; }
 
-                // 1. the language's own TextMeshPro asset
+                // The language's own font is the main one: ZeroCool has kana, a hundred simple Chinese characters and a couple of
+                // Korean syllables, and as the main font it would draw those few in its own style in the middle of words.
+                // 1. TextMeshPro: the language's font, then ZeroCool for anything it lacks
                 string sdfPath = $"Assets/Fonts/Fallback/{name} SDF.asset";
                 var sdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(sdfPath) ?? CreateTmp(source, $"{name} SDF", sdfPath, 2048);
+                if (zeroCoolSdf != null) sdf.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { zeroCoolSdf };
+                EditorUtility.SetDirty(sdf);
 
-                // 2. ZeroCool for this language: its own Latin, then the language's font
-                string zcPath = $"Assets/Fonts/Fallback/ZeroCool SDF ({language}).asset";
-                var zc = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(zcPath) ?? CreateTmp(zeroCool, $"ZeroCool SDF ({language})", zcPath, 1024);
-                zc.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { sdf };
-                EditorUtility.SetDirty(zc);
-
-                // 3. IMGUI: a copy of ZeroCool.ttf that falls back to the language's font
-                string ttfPath = $"Assets/Fonts/Fallback/ZeroCool ({language}).ttf";
-                if (!File.Exists(ttfPath)) AssetDatabase.CopyAsset(FontPath, ttfPath);
-                var importer = (TrueTypeFontImporter)AssetImporter.GetAtPath(ttfPath);
-                // a letter ZeroCool lacks is looked up in the fonts named here (the setters of the importer don't keep these — set them
+                // 2. IMGUI: the language's font, falling back to ZeroCool (the importer's setters don't keep these — set them
                 // through the serialized fields)
+                var importer = (TrueTypeFontImporter)AssetImporter.GetAtPath(file);
                 var so = new SerializedObject(importer);
                 var names = so.FindProperty("m_FontNames");
                 names.arraySize = 2;
-                names.GetArrayElementAtIndex(0).stringValue = "Zero Cool";
-                names.GetArrayElementAtIndex(1).stringValue = name;
+                names.GetArrayElementAtIndex(0).stringValue = name;
+                names.GetArrayElementAtIndex(1).stringValue = "Zero Cool";
                 var refs = so.FindProperty("m_FallbackFontReferences");
                 refs.arraySize = 1;
-                refs.GetArrayElementAtIndex(0).objectReferenceValue = source;
+                refs.GetArrayElementAtIndex(0).objectReferenceValue = zeroCool;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 importer.SaveAndReimport();
-                var ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
 
-                result.Add(new UiTheme.LanguageFont { language = language, font = ttf, tmpFont = zc });
+                result.Add(new UiTheme.LanguageFont { language = language, font = AssetDatabase.LoadAssetAtPath<Font>(file), tmpFont = sdf });
                 log.Append($"{language}: {name}; ");
             }
 

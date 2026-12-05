@@ -236,6 +236,32 @@ namespace PocketHex.Core
             _ => English,
         };
 
+        /// <summary>
+        /// The game's font draws every letter as a capital, but it takes «i» for «I» and «ı» for «İ» — the other way round
+        /// in Turkish. So Turkish text is stored in Turkish capitals already (values {0} and tags <color> stay as they are).
+        /// </summary>
+        public static string TurkishCaps(string s)
+        {
+            var tr = CultureInfo.GetCultureInfo("tr-TR");
+            var sb = new System.Text.StringBuilder(s.Length);
+            char close = '\0';
+            foreach (char c in s)
+            {
+                if (close != '\0')
+                {
+                    sb.Append(c);
+                    if (c == close) close = '\0';
+                    continue;
+                }
+
+                if (c == '{') close = '}';
+                else if (c == '<') close = '>';
+                sb.Append(close != '\0' ? c : char.ToUpper(c, tr));
+            }
+
+            return sb.ToString();
+        }
+
         private static void Parse(string tsv)
         {
             string[] header = null;
@@ -257,6 +283,7 @@ namespace PocketHex.Core
                 for (int i = 1; i < cells.Length && i < header.Length; i++)
                 {
                     string value = Unescape(cells[i]);
+                    if (header[i] == "tr") value = TurkishCaps(value);
                     if (value.Length > 0) Tables[header[i]][key] = value;
                 }
             }

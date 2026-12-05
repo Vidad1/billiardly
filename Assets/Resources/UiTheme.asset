@@ -16,11 +16,11 @@ MonoBehaviour:
   tmpFont: {fileID: 11400000, guid: 4f9f728be58cd471482a65fdec2ed662, type: 2}
   languageFonts:
   - language: zh-Hans
-    font: {fileID: 12800000, guid: 0d10d9a92e7e54a81b29c7820cc9486c, type: 3}
-    tmpFont: {fileID: 11400000, guid: 7f44c1a9b3a0a4082b3f8db5db8b3dae, type: 2}
+    font: {fileID: 12800000, guid: fee34cc365a1045ab8c88733e2949d3b, type: 3}
+    tmpFont: {fileID: 11400000, guid: 043fb99adabe043f8a87c2676da2e76f, type: 2}
   - language: ja
-    font: {fileID: 12800000, guid: 4b7b01093df7845f3847a3230b828e70, type: 3}
-    tmpFont: {fileID: 11400000, guid: f3349910c9b9442a49afdd4977338915, type: 2}
+    font: {fileID: 12800000, guid: 8aea8bcc19d9d4f23a89824bb65caa87, type: 3}
+    tmpFont: {fileID: 11400000, guid: 30a1e916eeec34791a58810c79ad6326, type: 2}
   - language: ko
-    font: {fileID: 12800000, guid: 7e2c6a2af43f4425bb78f2169a1cd8d7, type: 3}
-    tmpFont: {fileID: 11400000, guid: b7989e35332b14e29aaa766a1f1b0043, type: 2}
+    font: {fileID: 12800000, guid: 48d6464ef7a5743538c9eb6ddec4eca4, type: 3}
+    tmpFont: {fileID: 11400000, guid: ffca124c71dba49b49e7a5a88901fd8d, type: 2}

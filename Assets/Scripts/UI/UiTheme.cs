@@ -57,5 +57,8 @@ namespace PocketHex.UI
 
         /// <summary>The TextMeshPro font for the current language (uGUI screens are built again when the language changes).</summary>
         public static TMP_FontAsset TmpFont => Current == null ? null : Current.ForLanguage()?.tmpFont ?? Current.tmpFont;
+
+        /// <summary>The game's name is always drawn in ZeroCool, whatever the language.</summary>
+        public static TMP_FontAsset LogoFont => Current == null ? null : Current.tmpFont;
     }
 }

@@ -199,25 +199,8 @@ namespace PocketHex.App
 
         private GUIStyle _field;
 
-        /// <summary>Split text by words into lines no wider than width.</summary>
-        private static List<string> Wrap(string text, float width)
-        {
-            var rows = new List<string>();
-            string cur = "";
-            foreach (var word in (text ?? "").Split(' '))
-            {
-                string next = cur.Length == 0 ? word : cur + " " + word;
-                if (cur.Length > 0 && Gui.MeasureText(next, FontSize) > width)
-                {
-                    rows.Add(cur);
-                    cur = word;
-                }
-                else cur = next;
-            }
-
-            rows.Add(cur);
-            return rows;
-        }
+        /// <summary>Split text into lines no wider than width (by words; Chinese and Japanese between any characters).</summary>
+        private static List<string> Wrap(string text, float width) => Gui.WrapLines(text, FontSize, width);
 
         private void OnGUI()
         {

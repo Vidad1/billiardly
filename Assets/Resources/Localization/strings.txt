@@ -1,509 +1,509 @@
 # Billiardly — every phrase on screen. Column 1: English (the key, as in the code); then one column per language.
 # {0}, {1}… — values the game fills in (keep them; their order may change). "a|b" — word forms for a number (Russian: one|few|many).
 # "context::word" — a short word translated by where it stands (roulette::Red, Shirt::Red). Empty cell — shown in English.
-en	ru
-BUFF	БАФФ
-DEBUFF	ДЕБАФФ
-Couldn't join the room.	Не удалось войти в комнату.
-Couldn't create a room.	Не удалось создать комнату.
-The room was closed.	Комната закрыта.
-Lost connection to the room (the host may have left).	Связь с комнатой потеряна (возможно, хозяин вышел).
-1 SHOT	1 УДАР
-WHOLE GAME	ВСЯ ИГРА
-INSTANT	СРАЗУ
-Your aim line is {0} as long.	Линия прицела в {0} длиннее.
-+{0:0.#} seconds for every shot.	+{0:0.#} с на каждый удар.
-Pockets pull in nearby balls. Not on the break.	Лузы притягивают шары рядом. Не на разбое.
-No penalty when the cue ball drops.	Нет штрафа, если биток упал в лузу.
-Balls you pot are worth double.	Твои шары стоят вдвое больше.
-Balls you pot are worth x{0:0.#}.	Твои шары стоят ×{0:0.#}.
-The shooter has no aim line.	У бьющего нет линии прицела.
-Shooter's shots are {0:0}% weaker.	Удары бьющего на {0:0}% слабее.
-Shooter's aim wobbles.	Прицел бьющего дрожит.
-Shooter gets {0:0.#} seconds less per shot.	У бьющего на {0:0.#} с меньше на удар.
-The shooter skips this turn.	Бьющий пропускает этот ход.
-Block one pocket with a wall.	Закрой одну лузу стеной.
-Your aim line also shows where the object ball goes.	Прицел показывает и путь прицельного шара.
-All pockets grow {0:0}% wider.	Все лузы шире на {0:0}%.
-Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn.	Снимает Слабую руку, Слепой прицел, Дрожь и Инверсию на ход.
-Place the cue ball anywhere on the table.	Поставь биток в любое место стола.
-Take a random card from an opponent. You may still play a card.	Забери случайную карту соперника. Можно сыграть ещё карту.
-Thick fog over the table. From above it's even thicker.	Густой туман над столом. Сверху он ещё гуще.
-The mouse turns the cue the other way.	Мышь крутит кий в обратную сторону.
-All pockets get {0:0}% narrower.	Все лузы уже на {0:0}%.
-The shooter can't walk off their side of the table.	Бьющий не может уйти со своей стороны стола.
-twice	два раза
-three times	три раза
-{0:0.#}x	{0:0.#} раза
-turn|turns	ход|хода|ходов
-Long Sight	Дальний прицел
-Extra Time	Доп. время
-Magnet Pockets	Магнитные лузы
-Safety Net	Страховка
-Double Points	Двойные очки
-Blind Aim	Слепой прицел
-Weak Arm	Слабая рука
-Shaky Hands	Дрожь в руках
-Hurry Up	Спешка
-Skip Turn	Пропуск хода
-Brick Wall	Кирпичная стена
-Trajectory	Траектория
-Big Pockets	Большие лузы
-Steady Hands	Твёрдая рука
-Ball in Hand	Шар в руке
-Steal	Кража
-Fog	Туман
-Mouse Inverse	Инверсия мыши
-Tiny Pockets	Узкие лузы
-Bad Angle	Плохой угол
-+{0} {1}! Safety Net saved the cue ball	+{0} {1}! Страховка спасла биток
-Cue ball pocketed — Safety Net!	Биток в лузе — сработала Страховка!
-Cue ball pocketed — Safety Net: no penalty, shoot again	Биток в лузе — Страховка: без штрафа, бей ещё
-Cue ball pocketed — Safety Net: no penalty, next player	Биток в лузе — Страховка: без штрафа, ход следующего
-Foul: cue ball pocketed  −{0}	Фол: биток в лузе  −{0}
-Foul: cue ball pocketed	Фол: биток в лузе
-Time's up — next player	Время вышло — ход следующего
-Turn skipped!	Ход пропущен!
-Miss — next player	Промах — ход следующего
-{0}! {1} reached — victory	{0}! Набрано {1} — победа
-{0}! All balls pocketed	{0}! Все шары забиты
-{0}! Shoot again	{0}! Бей ещё
-point|points	очко|очка|очков
-Team 1	Команда 1
-Team 2	Команда 2
-Main menu	Главное меню
-{0} won ${1:N0}!	{0} выигрывает ${1:N0}!
-Tone {0}	Тон {0}
-{0}'s team	Команда {0}
-Team {0}	Команда {0}
-{0} joined the room	{0} заходит в комнату
-{0} left the room	{0} выходит из комнаты
-T — chat	T — чат
-Enter — send  •  Esc — cancel	Enter — отправить  •  Esc — отмена
-Bot {0}	Бот {0}
-Coach	Тренер
-GAME RULES	ПРАВИЛА ИГРЫ
-BACK	НАЗАД
-THE GOAL	ЦЕЛЬ
-Pot balls to score points. The first player to reach {0} points wins at once. If every ball is pocketed before that, the player with the most points wins (equal points — a draw).	Забивай шары, чтобы набирать очки. Кто первым наберёт {0} очков, сразу побеждает. Если все шары забиты раньше, побеждает тот, у кого больше очков (поровну — ничья).
-PLAYERS	ИГРОКИ
-{0} to {1} players, every player for themselves — or two teams of two (see TEAM MODE). Singleplayer: you against 1–3 bots. Multiplayer: up to 4 friends in one room, joined by a room code.	От {0} до {1} игроков, каждый сам за себя — или две команды по двое (см. КОМАНДНЫЙ РЕЖИМ). Одиночная игра: ты против 1–3 ботов. Сетевая игра: до 4 друзей в одной комнате, вход по коду комнаты.
-TURN ORDER	ПОРЯДОК ХОДОВ
-When the match starts the turn order is drawn at random and shown on screen; then everyone shoots in that order. In team mode the teams take turns: a player of one team, then a player of the other.	В начале матча порядок ходов выбирается случайно и показывается на экране; дальше все бьют по очереди. В командном режиме команды чередуются: игрок одной команды, потом игрок другой.
-TEAM MODE	КОМАНДНЫЙ РЕЖИМ
-With exactly 4 players (or you and 3 bots) the host can walk up to the pool table and press Z to switch between everyone-for-themselves and team mode. To pick a team, press E at one of the two short ends of the table — each end is a team, 2 players each; the team is named after whoever joined it first (e.g. "Bob's team"). With fewer than 4 players, or not 2 against 2, team mode doesn't start. Team points are the sum of both players' points; the first team to reach the target wins together. The top left shows only the team names and scores; press Tab to see how many points each player brought.	Когда игроков ровно 4 (или ты и 3 бота), хозяин может подойти к бильярдному столу и нажать Z, чтобы переключить «каждый сам за себя» и командный режим. Чтобы выбрать команду, нажми E у одного из двух коротких бортов стола — каждый борт это команда из 2 игроков; команда называется по тому, кто встал первым (например, «Команда Боба»). Если игроков меньше 4 или не 2 на 2, командный режим не начнётся. Очки команды — сумма очков обоих игроков; первая команда, набравшая нужное, побеждает вместе. Слева вверху видны только названия команд и их счёт; нажми Tab, чтобы увидеть, сколько очков принёс каждый.
-THE TABLE	СТОЛ
-15 colored balls are racked in a triangle, the white cue ball is the one you hit. There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids.	15 цветных шаров стоят треугольником, по белому битку бьёшь ты. Луз 6: 4 в углах и 2 в середине длинных бортов. Засчитывается любой цветной шар — полосатых и сплошных нет.
-YOUR TURN	ТВОЙ ХОД
-Walk around the table to choose where to shoot from, aim with the mouse, hold the left button to charge and release to shoot. You have {0:0} seconds for every shot. If the time runs out, your turn ends without a penalty.	Обходи стол, чтобы выбрать, откуда бить, целься мышью, зажми левую кнопку, чтобы набрать силу, и отпусти для удара. На каждый удар — {0:0} с. Если время вышло, ход заканчивается без штрафа.
-SCORING	ОЧКИ
-Every colored ball you pot is worth {0} point. Pot at least one ball and you shoot again. Miss, and the next player takes the turn. A turn is all your shots until you miss; a round is one turn of every player.	Каждый забитый цветной шар — {0} очко. Забил хотя бы один — бьёшь ещё. Промахнулся — ход переходит к следующему. Ход — это все твои удары до промаха; раунд — по одному ходу каждого игрока.
-FOULS	ФОЛЫ
-If the cue ball drops into a pocket, it is a foul: you lose {0} point (your score never goes below 0), balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes. With Safety Net there is no penalty and the balls count (the cue ball itself scores nothing): if the cue ball touched a colored ball first, you shoot again; if it went straight into a pocket without touching any ball, the turn passes.	Если биток упал в лузу, это фол: ты теряешь {0} очко (счёт не опускается ниже 0), шары, забитые этим ударом, не засчитываются, биток возвращается на стол, и ход переходит. Со Страховкой штрафа нет и шары засчитываются (сам биток очков не даёт): если биток сначала коснулся цветного шара, бьёшь ещё; если ушёл в лузу, ничего не задев, ход переходит.
-WINNING	ПОБЕДА
-The winner (in team mode — both players of the winning team) earns money: ${0} against an easy bot, ${1} against a medium one, ${2} against a hard one, ${3} online. Spend money on new looks at the mirror or try your luck at the roulette in the room.	Победитель (в командном режиме — оба игрока команды) получает деньги: ${0} против лёгкого бота, ${1} против среднего, ${2} против сложного, ${3} в сети. Трать деньги на новый образ у зеркала или испытай удачу на рулетке в комнате.
-YOUR HAND	ТВОИ КАРТЫ
-You hold up to {0} cards. Before the match you pick a card {1} times — every time one of {2}: always one buff and one debuff. Every {3} rounds the empty slots are filled the same way. Online you have {4:0} seconds for each pick.	У тебя до {0} карт. Перед матчем ты выбираешь карту {1} раза — каждый раз одну из {2}: всегда один бафф и один дебафф. Каждые {3} раунда пустые места пополняются так же. В сети на каждый выбор — {4:0} с.
-CARD TIME	ВРЕМЯ КАРТ
-At the start of every turn cards are played in two steps, {0:0} seconds each. First the other players may play a DEBUFF on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. Every player can play only one card per turn (Steal doesn't count) — except buffs: after every pot the shooter (and the teammate) may play one more buff before the next shot. A card is used up when played — one card works on one player only.	В начале каждого хода карты играются в два шага, по {0:0} с. Сначала остальные игроки могут сыграть ДЕБАФФ на бьющего, потом бьющий отвечает БАФФОМ на себя — уже зная, что на него наложили. Каждый игрок может сыграть только одну карту за ход (Кража не считается) — кроме баффов: после каждого забитого шара бьющий (и его напарник) может сыграть ещё один бафф до следующего удара. Сыгранная карта тратится — одна карта действует только на одного игрока.
-CARDS IN TEAMS	КАРТЫ В КОМАНДАХ
-Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — but then it's gone and you can't use it yourself later. Steal takes cards only from the other team.	Союзники не могут играть дебаффы друг на друга. Свой БАФФ можно отдать союзнику в его ход — но тогда он потрачен и сам ты его уже не сыграешь. Кража забирает карты только у другой команды.
-RARITY	РЕДКОСТЬ
-Every card has a strength rating: the stronger the card, the rarer it is in drafts. A card that was just offered to you also comes up less often in your next few drafts, so drafts stay varied.	У каждой карты есть рейтинг силы: чем сильнее карта, тем реже она выпадает при выборе. Карта, которую тебе только что предлагали, тоже реже выпадает в следующие несколько раз, чтобы выбор не повторялся.
-STACKING	СЛОЖЕНИЕ
-The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. Cards with a limit stop appearing once they were dealt that many times in a match. Extra Time and Hurry Up cancel each other: one on a player who has the other removes it instead of adding up. Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; Big and Tiny Pockets cancel each other out: the pockets stay normal.	Одна и та же карта не действует дважды одновременно — кроме Дальнего прицела, Доп. времени и Спешки, они складываются. Карты с лимитом перестают выпадать, когда их раздали столько раз за матч. Доп. время и Спешка гасят друг друга: одна на игроке с другой снимает её, а не складывается. Дальний прицел снимает Слепой прицел; Твёрдая рука снимает Слабую руку, Слепой прицел, Дрожь в руках и Инверсию мыши и не даёт им действовать в этом ходу; Большие и Узкие лузы гасят друг друга: лузы остаются обычными.
-SPECIAL CARDS	ОСОБЫЕ КАРТЫ
-BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. BAD ANGLE — walls rise at the corners of the side where you stand: you can't walk past them and can only shoot with the cue on your side. FOG — the fog is thicker the farther you look, so from the top view it's even harder to see. MAGNET POCKETS — can't be played on the break.	ШАР В РУКЕ — перед ударом стол показывается сверху: двигай биток мышью (или клавишами ходьбы) и нажми, чтобы поставить. ПЛОХОЙ УГОЛ — по углам твоей стороны встают ограждения: за них не пройти, и бить можно только с кием на своей стороне. ТУМАН — чем дальше смотришь, тем гуще туман, поэтому сверху видно ещё хуже. МАГНИТНЫЕ ЛУЗЫ — нельзя сыграть на разбое.
-, up to {0} per match	, до {0} за матч
-, stacks	, складывается
-common	обычная
-uncommon	необычная
-rare	редкая
-<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>
-BUFFS — PLAY ON YOURSELF (OR YOUR ALLY)	БАФФЫ — ИГРАЮТСЯ НА СЕБЯ (ИЛИ СОЮЗНИКА)
-DEBUFFS — PLAY ON THE SHOOTER	ДЕБАФФЫ — ИГРАЮТСЯ НА БЬЮЩЕГО
-SETTINGS	НАСТРОЙКИ
-RESET KEYS	СБРОС КЛАВИШ
-APPLY	ПРИМЕНИТЬ
-MOUSE SENSITIVITY	ЧУВСТВИТЕЛЬНОСТЬ МЫШИ
-FIELD OF VIEW	ПОЛЕ ЗРЕНИЯ
-LANGUAGE	ЯЗЫК
-GAME MODE (POCKET SIZE)	РЕЖИМ ИГРЫ (РАЗМЕР ЛУЗ)
-LEAVE THE CURRENT LOBBY TO CHANGE IT	ЧТОБЫ ИЗМЕНИТЬ, ВЫЙДИ ИЗ ТЕКУЩЕГО ЛОББИ
-INVERT MOUSE Y	ИНВЕРСИЯ МЫШИ ПО Y
-FULLSCREEN	ПОЛНЫЙ ЭКРАН
-DEVELOPER MODE	РЕЖИМ РАЗРАБОТЧИКА
-ADD MONEY	ДОБАВИТЬ ДЕНЕГ
-CODE	КОД
-WRONG CODE — {0} {1} LEFT	НЕВЕРНЫЙ КОД — ОСТАЛОСЬ {0} {1}
-OK	ОК
-LOCKED — TRY AGAIN IN {0} S	ЗАБЛОКИРОВАНО — ПОВТОРИ ЧЕРЕЗ {0} С
-YOU HAVE ${0:N0}	У ТЕБЯ ${0:N0}
-AMOUNT	СУММА
-ACCEPT	ПРИНЯТЬ
-ENTER A POSITIVE AMOUNT	ВВЕДИ СУММУ БОЛЬШЕ НУЛЯ
-CANCEL	ОТМЕНА
-ON	ВКЛ
-OFF	ВЫКЛ
-PRESET	ПРЕСЕТ
-SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)	ЗАДАЁТ ВСЁ НИЖЕ СРАЗУ (КРОМЕ VSYNC И FPS)
-RENDER QUALITY	КАЧЕСТВО РЕНДЕРА
-RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW AND MEDIUM — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)	РАЗРЕШЕНИЕ, ЗЕРКАЛО И МЯГКИЕ ТЕНИ В УГЛАХ (НИЗКОЕ И СРЕДНЕЕ — БЕЗ ТЕНЕЙ В УГЛАХ, ЗЕРКАЛО ЧЕРЕЗ КАДР)
-MSAA	MSAA
-SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE	СГЛАЖИВАЕТ КРАЯ СТОЛА, КИЁВ И МЕБЕЛИ
-SHADOWS	ТЕНИ
-LOW — ONLY OVER THE TABLE  •  MEDIUM — NO WALL LANTERNS  •  HIGH — ALL LAMPS, LOWER DETAIL  •  ULTRA — ALL, SHARPEST	НИЗКИЕ — ТОЛЬКО НАД СТОЛОМ  •  СРЕДНИЕ — БЕЗ НАСТЕННЫХ ФОНАРЕЙ  •  ВЫСОКИЕ — ВСЕ ЛАМПЫ, ПРОЩЕ  •  УЛЬТРА — ВСЕ, ЧЁТКИЕ
-POST-PROCESSING	ПОСТОБРАБОТКА
-COLOR GRADING, TONEMAPPING AND VIGNETTE	ЦВЕТОКОРРЕКЦИЯ, ТОНМАППИНГ И ВИНЬЕТКА
-BLOOM	СВЕЧЕНИЕ
-THE GLOW AROUND LAMPS AND BRIGHT LIGHTS	ОРЕОЛ ВОКРУГ ЛАМП И ЯРКОГО СВЕТА
-SMAA	SMAA
-EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN	ДОП. СГЛАЖИВАНИЕ ГОТОВОГО КАДРА
-VSYNC	VSYNC
-SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)	ПЛАВНЕЕ, БЕЗ РАЗРЫВОВ (FPS ЗАДАЁТ МОНИТОР)
-FPS LIMIT	ЛИМИТ FPS
-A LIMIT TURNS VSYNC OFF	ЛИМИТ ВЫКЛЮЧАЕТ VSYNC
-APPLIED	ПРИМЕНЕНО
-VOLUME	ГРОМКОСТЬ
-MENU MUSIC	МУЗЫКА В МЕНЮ
-ROOM MUSIC	МУЗЫКА В КОМНАТЕ
-CREDITS	АВТОРЫ
-CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)	НАЖМИ НА КЛАВИШУ, ЧТОБЫ СМЕНИТЬ, ПОТОМ НАЖМИ НОВУЮ (ESC — ОТМЕНА)
-PRESS A KEY	НАЖМИ КЛАВИШУ
-try|tries	попытка|попытки|попыток
-IN THE ROOM	В КОМНАТЕ
-MOUSE	МЫШЬ
-look around	осмотреться
-ESC	ESC
-pause (and the room code online)	пауза (и код комнаты в сети)
-AT THE TABLE	ЗА СТОЛОМ
-turn the cue	поворот кия
-HOLD LEFT CLICK	ЗАЖАТЬ ЛКМ
-charge the shot, release to shoot	набрать силу, отпустить — удар
-pause / leave the match	пауза / выход из матча
-CHAT (ONLINE)	ЧАТ (В СЕТИ)
-ENTER	ENTER
-send	отправить
-cancel	отмена
-LOW	НИЗКОЕ
-MEDIUM	СРЕДНЕЕ
-HIGH	ВЫСОКОЕ
-ULTRA	УЛЬТРА
-MULTIPLAYER	СЕТЕВАЯ ИГРА
-SINGLEPLAYER	ОДИНОЧНАЯ ИГРА
-TUTORIAL	ОБУЧЕНИЕ
-QUIT THE GAME	ВЫЙТИ ИЗ ИГРЫ
-PLAY	ИГРАТЬ
-BOTS: {0}	БОТЫ: {0}
-BOT LEVEL: {0}	УРОВЕНЬ БОТОВ: {0}
-UP TO 4 PLAYERS	ДО 4 ИГРОКОВ
-YOUR NAME	ТВОЁ ИМЯ
-PLAYER	ИГРОК
-CREATE GAME	СОЗДАТЬ ИГРУ
-Make a room and send the code to your friends	Создай комнату и отправь код друзьям
-CREATE	СОЗДАТЬ
-JOIN GAME	ВОЙТИ В ИГРУ
-Type the code your friend sent you	Введи код, который прислал друг
-JOIN	ВОЙТИ
-CONNECTING…	ПОДКЛЮЧЕНИЕ…
-key::LEFT	ВЛЕВО
-key::RIGHT	ВПРАВО
-key::UP	ВВЕРХ
-key::DOWN	ВНИЗ
-key::SPACE	ПРОБЕЛ
-move forward	вперёд
-move back	назад
-move left	влево
-move right	вправо
-run	бег
-use: table, mirror, roulette, chair	действие: стол, зеркало, рулетка, стул
-stand up from a chair	встать со стула
-copy the room code (online)	скопировать код комнаты (в сети)
-write in chat (online)	написать в чат (в сети)
-host at the table: team mode on / off	хозяин у стола: командный режим вкл / выкл
-throw the bottle in your hand	бросить бутылку из руки
-mirror: buy the chosen item	зеркало: купить выбранное
-tutorial: continue	обучение: дальше
-walk around the table — left	обход стола — влево
-walk around the table — right	обход стола — вправо
-turn the cue left	повернуть кий влево
-turn the cue right	повернуть кий вправо
-hold: slow, precise aim and walk	зажать: медленный точный прицел и шаг
-cancel the shot	отменить удар
-hold: speed up rolling balls	зажать: ускорить шары
-camera higher	камера выше
-camera lower	камера ниже
-top view / player view	вид сверху / вид игрока
-active cards on every player (press to open / close)	активные карты у всех игроков (открыть / закрыть)
-CARDS	КАРТЫ
-previous card or pocket	предыдущая карта или луза
-next card or pocket	следующая карта или луза
-take or play the card	взять или сыграть карту
-done with cards this turn	закончить с картами в этом ходу
-cancel choosing a pocket (Brick Wall)	отменить выбор лузы (Кирпичная стена)
-New cards! Every two rounds your empty slots are filled.	Новые карты! Каждые два раунда пустые места пополняются.
-Choose	Выбор
-Take	Взять
-Pick the pocket to wall off.	Выбери лузу, которую закрыть стеной.
-Pocket	Луза
-Build	Построить
-Card time! Play a buff on yourself — or skip.	Время карт! Сыграй бафф на себя — или пропусти.
-Card time! Play a debuff on Coach — or skip.	Время карт! Сыграй дебафф на Тренера — или пропусти.
-Play	Сыграть
-Skip	Пропустить
-Welcome to the club! This is the lobby — walk around and use anything you like.	Добро пожаловать в клуб! Это лобби — гуляй и пользуйся чем хочешь.
-Walk	Ходьба
-Use	Действие
-Continue	Продолжить
-Before your first game, make your character. The glowing candle marks the mirror.	Перед первой игрой создай персонажа. Светящаяся свеча отмечает зеркало.
-Customize	Внешность
-Looking sharp! Now walk to the pool table under the glowing lamps to start a game.	Отлично выглядишь! Теперь подойди к бильярдному столу под светящимися лампами, чтобы начать игру.
-Join the game	Войти в игру
-Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.	Выбери карты. БАФФЫ (зелёные) помогают тебе, ДЕБАФФЫ (красные) мешают сопернику.
-Each turn starts with a card window. Play a buff on yourself — or skip it.	Каждый ход начинается с окна карт. Сыграй бафф на себя — или пропусти.
-Walk around the table to find a good angle on the balls.	Обойди стол, чтобы найти удобный угол на шары.
-Raise or lower your view.	Подними или опусти камеру.
-Camera height	Высота камеры
-That's the top view. Press it again to come back.	Это вид сверху. Нажми ещё раз, чтобы вернуться.
-Look at the whole table from above. Some cards, like Bad Angle, lock this view.	Посмотри на весь стол сверху. Некоторые карты, например Плохой угол, закрывают этот вид.
-Top view	Вид сверху
-Press to see the cards in play on every player, press again to close.	Нажми, чтобы увидеть карты в игре у всех игроков, ещё раз — чтобы закрыть.
-Cards in play	Карты в игре
-Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!	Целься мышью. Зажми кнопку, чтобы набрать силу, отпусти для удара. Забей шар!
-Aim	Прицел
-HOLD LMB	ЗАЖАТЬ ЛКМ
-Power	Сила
-Brick Wall blocks one pocket for a turn. Pick the one Coach needs most.	Кирпичная стена закрывает одну лузу на ход. Выбери ту, что нужнее Тренеру.
-Coach's turn. Slow them down with a debuff before they shoot.	Ход Тренера. Помешай ему дебаффом перед ударом.
-Watch Coach take a shot.	Посмотри, как бьёт Тренер.
-Last shot of the tutorial — let's see if you pot it!	Последний удар обучения — посмотрим, забьёшь ли!
-Nice shot! While you keep potting, you keep shooting.	Отличный удар! Пока забиваешь, продолжаешь бить.
-One more round — play it out to finish the tutorial.	Ещё один раунд — доиграй его, чтобы закончить обучение.
-Pot a ball to finish the tutorial. The pockets are a little wider here.	Забей шар, чтобы закончить обучение. Лузы здесь чуть шире.
-Congratulations!	Поздравляем!
-You've finished the tutorial.	Ты прошёл обучение.
-Now you're ready to take on stronger opponents!	Теперь ты готов к соперникам посильнее!
-Back to main menu	В главное меню
-{0} stole {1} from {2}!	{0} крадёт «{1}» у {2}!
-{0} skips this turn!	{0} пропускает этот ход!
-{0}  +{1} pts	{0}  +{1} оч.
-Active on you	Действует на тебя
- (ally)	 (союзник)
-No active cards	Нет активных карт
-Whole game	Вся игра
-This shot	Этот удар
-1 turn left	Остался 1 ход
-{0} turns left	Осталось ходов: {0}
-  •  from {0}	  •  от {0}
-Pick a pocket	Выбери лузу
-Pot! Another buff?	Забил! Ещё бафф?
-Choose a buff	Выбери бафф
-Choose a debuff	Выбери дебафф
-{0}'s cards	Карты: {0}
-Your cards	Твои карты
-Opponents are choosing debuffs…	Соперники выбирают дебаффы…
-{0} is choosing a buff…	{0} выбирает бафф…
-{0}, pick a card	{0}, выбери карту
-Card {0} of {1}	Карта {0} из {1}
-Waiting for the others to pick cards…	Ждём, пока остальные выберут карты…
-use A / D or ← / →, press Space to choose	A / D или ← / → — выбор, Пробел — взять
-Turn order: 	Порядок ходов: 
-Your turn, {0}!	Твой ход, {0}!
-{0}'s turn	Ход: {0}
-{0} left the match	{0} выходит из матча
-The cue ball dropped — back on its spot	Биток упал — возвращается на место
-The ball dropped: +1 for {0}	Шар упал: +1 для {0}
-+${0} for the win!	+${0} за победу!
-{0} — view  •  {1} — cards	{0} — вид  •  {1} — карты
-Mouse or {0} / arrows — move the cue ball  •  LMB or {1} — put it down	Мышь или {0} / стрелки — двигать биток  •  ЛКМ или {1} — поставить
-{0} — pick a pocket  •  {1} — build the wall  •  {2} — back  •  {3}	{0} — выбор лузы  •  {1} — поставить стену  •  {2} — назад  •  {3}
-{0} — choose a card  •  {1} — play it  •  {2} — skip  •  {3}	{0} — выбор карты  •  {1} — сыграть  •  {2} — пропустить  •  {3}
-{0} — walk around  •  Mouse — aim  •  LMB — shoot  •  {1} — cancel  •  {2}	{0} — обход  •  Мышь — прицел  •  ЛКМ — удар  •  {1} — отмена  •  {2}
-{0} — walk around the table  •  {1}	{0} — обход стола  •  {1}
-  •  hold {0} — speed up	  •  зажми {0} — ускорить
-Leave this match?	Выйти из матча?
-The tutorial will end and you'll go back to the menu.	Обучение закончится, и ты вернёшься в меню.
-The game will end and you'll go back to the room.	Игра закончится, и ты вернёшься в комнату.
-You'll leave the room and go back to the menu.	Ты выйдешь из комнаты и вернёшься в меню.
-The room will close for everyone.	Комната закроется для всех.
-Yes	Да
-No	Нет
-Paused	Пауза
-Settings	Настройки
-Leave match	Выйти из матча
-Round {0}	Раунд {0}
- ({0} bot)	 (бот: {0})
- (left)	 (вышел)
-Card time!	Время карт!
-Draw!	Ничья!
-{0} wins!	Побеждает {0}!
-Back to room	В комнату
-Menu	Меню
-Walk up to the pool table and look at it to join the game	Подойди к бильярдному столу и посмотри на него, чтобы войти в игру
-Room created — press Esc to see the code for your friends	Комната создана — нажми Esc, чтобы увидеть код для друзей
-A match is in progress — you'll play in the next one	Идёт матч — ты сыграешь в следующем
-Someone	Кто-то
-Team mode: walk to a short end of the table to pick a team	Командный режим: подойди к короткому борту стола, чтобы выбрать команду
-Ready! Waiting for the others…	Готов! Ждём остальных…
-You joined {0}!	Ты в команде: {0}!
-You joined {0}! {1} plays with you.	Ты в команде: {0}! С тобой играет {1}.
-Team mode! Pick a side: E at a short end of the table	Командный режим! Выбери сторону: E у короткого борта стола
-Everyone plays for themselves	Каждый сам за себя
-Team mode needs 4 players: you and 3 bots	Для командного режима нужно 4 игрока: ты и 3 бота
-Not ready — you walked away from the table	Не готов — ты отошёл от стола
-The host turned on team mode: E at a short end of the table to pick a side	Хозяин включил командный режим: E у короткого борта стола — выбрать сторону
-Join {0}	Вступить: {0}
-Pick a team at a short end of the table	Выбери команду у короткого борта стола
-Let's play!	Играем!
-Drink beer	Выпить пива
-Eat crab	Съесть краба
-Ready	Готов
-Players ready: {0}/{1}	Готовы: {0}/{1}
- — need at least 2 players	 — нужно хотя бы 2 игрока
- — team mode needs 4 players, 2 on each side	 — для командного режима нужно 4 игрока, по 2 с каждой стороны
-Players at the table: {0}/{1}	Игроков у стола: {0}/{1}
-LMB — drink the bottle  •  	ЛКМ — выпить  •  
-{0} — throw it  •  	{0} — бросить  •  
-{0} — stand up	{0} — встать
-{0} — sit down	{0} — сесть
-{0} — eat / drink  •  {1} — stand up	{0} — есть / пить  •  {1} — встать
-{0}{1}{2}{3} — move  •  	{0}{1}{2}{3} — ходьба  •  
-{0} — run  •  {1} — interact	{0} — бег  •  {1} — действие
-Game rules	Правила игры
-Room code: {0}	Код комнаты: {0}
-Copy	Копировать
-  •  press {0} for team mode	  •  {0} — командный режим
-Team mode: press E at a short end of the table to pick a team	Командный режим: нажми E у короткого борта стола, чтобы выбрать команду
-  •  {0} — everyone for themselves	  •  {0} — каждый сам за себя
-  (needs 4 players)	  (нужно 4 игрока)
-Room code {0} copied	Код комнаты {0} скопирован
- (host)	 (хозяин)
-Match in progress — round {0}	Идёт матч — раунд {0}
-Not enough money for {0}	Не хватает денег на «{0}»
-Bought {0}!	Куплено: {0}!
-Saved (items not bought were left out)	Сохранено (некупленные вещи не надеты)
-Saved	Сохранено
-FREE	БЕСПЛАТНО
-OWNED	КУПЛЕНО
-Owned	Куплено
-{0} — buy for ${1}	{0} — купить за ${1}
-Save	Сохранить
-{0}/{1} or ↑ ↓ — category  •  {2}/{3} or ← → — item  •  {4} — buy  •  {5} — save	{0}/{1} или ↑ ↓ — раздел  •  {2}/{3} или ← → — вещь  •  {4} — купить  •  {5} — сохранить
-Skin	Кожа
-Shirt	Рубашка
-Hair color	Цвет волос
-Brows	Брови
-Mustache	Усы
-Hat	Шапка
-Head shape	Форма головы
-Body	Фигура
-Cue	Кий
-{0} bets ${1:N0} on {2}	{0} ставит ${1:N0} на {2}
-{0} won ${1:N0} on {2}!	{0} выигрывает ${1:N0} на {2}!
-{0} lost ${1:N0} on {2}	{0} проигрывает ${1:N0} на {2}
-Bet −$10	Ставка −$10
-Bet +$10	Ставка +$10
-Reset bet to ${0}	Сбросить ставку до ${0}
-Bet on {0}	Ставка на {0}
-One bet per spin — wait for the wheel	Одна ставка за спин — дождись колеса
-Not enough money	Не хватает денег
-You won ${0:N0}!	Ты выиграл ${0:N0}!
-You lost ${0:N0}	Ты проиграл ${0:N0}
-tab::Game	Игра
-tab::Graphics	Графика
-tab::Sound	Звук
-tab::Controls	Управление
-tab::Billiards	Бильярд
-tab::Cards	Карты
-preset::Low	Низкий
-preset::Medium	Средний
-preset::High	Высокий
-preset::Ultra	Ультра
-preset::Custom	Свой
-mode::Easy	Лёгкий
-mode::Normal	Обычный
-mode::Hard	Сложный
-bot::Easy	Лёгкий
-bot::Medium	Средний
-bot::Hard	Сложный
-roulette::Red	Красное
-roulette::Black	Чёрное
-roulette::Green	Зеро
-Sit	Сесть
-Take the bottle	Взять бутылку
-Shake the dice	Потрясти кости
-Bet +${0}	Ставка +${0}
-Mirror	Зеркало
-Skin::Alien Green	Инопланетный зелёный
-Skin::Ocean Blue	Океанский синий
-Skin::Zombie	Зомби
-Skin::Solid Gold	Чистое золото
-Skin::Chrome	Хром
-Skin::Midnight Purple	Полночный фиолетовый
-Skin::Lava Red	Лавовый красный
-Shirt::Orange	Оранжевая
-Shirt::Blue	Синяя
-Shirt::Green	Зелёная
-Shirt::Yellow	Жёлтая
-Shirt::Red	Красная
-Shirt::Purple	Фиолетовая
-Shirt::Teal	Бирюзовая
-Shirt::White	Белая
-Shirt::Grey	Серая
-Shirt::Black	Чёрная
-Shirt::Sailor Stripes	Тельняшка
-Shirt::Hawaiian	Гавайская
-Shirt::Tuxedo	Смокинг
-Shirt::Lumberjack Plaid	Клетка лесоруба
-Shirt::Camo	Камуфляж
-Shirt::Gold Silk	Золотой шёлк
-Brows::Arched	Дугой
-Brows::Bushy	Густые
-Brows::Angry	Сердитые
-Mustache::None	Нет
-Mustache::Classic	Классические
-Mustache::Pencil	Карандаш
-Mustache::Walrus	Моржовые
-Mustache::Handlebar	Руль велосипеда
-Mustache::Fu Manchu	Фу Манчу
-HairColor::Dark Brown	Тёмно-каштановый
-HairColor::Black	Чёрный
-HairColor::Brown	Каштановый
-HairColor::Auburn	Тёмно-рыжий
-HairColor::Ginger	Рыжий
-HairColor::Blonde	Блонд
-HairColor::Grey	Седой
-HairColor::White	Белый
-HairColor::Bubblegum Pink	Розовая жвачка
-HairColor::Electric Blue	Электрик
-HairColor::Toxic Green	Ядовито-зелёный
-Hat::None	Нет
-Hat::Beanie	Шапка-бини
-Hat::Cap	Кепка
-Hat::Fedora	Федора
-Hat::Top Hat	Цилиндр
-Hat::Pirate Hat	Пиратская шляпа
-Hat::Beret	Берет
-Hat::Cowboy Hat	Ковбойская шляпа
-Hat::Wizard Hat	Шляпа волшебника
-Hat::Viking Helmet	Шлем викинга
-Hat::Crown	Корона
-Cue::Classic	Классический
-Cue::Ebony	Эбеновый
-Cue::Ivory	Слоновая кость
-Cue::Ruby	Рубиновый
-Cue::Neon	Неоновый
-Cue::Gold	Золотой
-Cue::Sapphire	Сапфировый
-Cue::Chrome	Хромированный
-HeadShape::Round	Круглая
-HeadShape::Long	Вытянутая
-HeadShape::Wide	Широкая
-HeadShape::Egghead	Яйцеголовый
-HeadShape::Tiny Head	Маленькая
-HeadShape::Big Head	Большая
-BodyShape::Regular	Обычная
-BodyShape::Slim	Стройная
-BodyShape::Broad	Широкая
-BodyShape::Chunky	Крепкая
-BodyShape::Strongman	Силач
+en	ru	es	pt-BR	de	fr	pl	tr	it	uk	zh-Hans	ja	ko
+BUFF	БАФФ	BUFF	BUFF	BUFF	BUFF	BUFF	BUFF	BUFF	БАФ	增益	バフ	버프
+DEBUFF	ДЕБАФФ	DEBUFF	DEBUFF	DEBUFF	DÉBUFF	DEBUFF	DEBUFF	DEBUFF	ДЕБАФ	减益	デバフ	디버프
+Couldn't join the room.	Не удалось войти в комнату.	No se pudo entrar en la sala.	Não foi possível entrar na sala.	Beitritt zum Raum fehlgeschlagen.	Impossible de rejoindre la salle.	Nie udało się dołączyć do pokoju.	Odaya katılınamadı.	Impossibile entrare nella stanza.	Не вдалося увійти до кімнати.	无法加入房间。	ルームに参加できませんでした。	방에 참가하지 못했습니다.
+Couldn't create a room.	Не удалось создать комнату.	No se pudo crear la sala.	Não foi possível criar a sala.	Raum konnte nicht erstellt werden.	Impossible de créer la salle.	Nie udało się utworzyć pokoju.	Oda oluşturulamadı.	Impossibile creare la stanza.	Не вдалося створити кімнату.	无法创建房间。	ルームを作成できませんでした。	방을 만들지 못했습니다.
+The room was closed.	Комната закрыта.	La sala se ha cerrado.	A sala foi fechada.	Der Raum wurde geschlossen.	La salle a été fermée.	Pokój został zamknięty.	Oda kapatıldı.	La stanza è stata chiusa.	Кімнату закрито.	房间已关闭。	ルームが閉じられました。	방이 닫혔습니다.
+Lost connection to the room (the host may have left).	Связь с комнатой потеряна (возможно, хозяин вышел).	Se perdió la conexión con la sala (puede que el anfitrión se haya ido).	Conexão com a sala perdida (o anfitrião pode ter saído).	Verbindung zum Raum verloren (der Host ist vielleicht gegangen).	Connexion à la salle perdue (l'hôte est peut-être parti).	Utracono połączenie z pokojem (gospodarz mógł wyjść).	Oda bağlantısı koptu (kurucu ayrılmış olabilir).	Connessione alla stanza persa (l'host potrebbe essere uscito).	Зв'язок із кімнатою втрачено (можливо, господар вийшов).	与房间断开连接（房主可能已离开）。	ルームとの接続が切れました（ホストが退出した可能性があります）。	방과의 연결이 끊겼습니다(방장이 나갔을 수 있습니다).
+1 SHOT	1 УДАР	1 TIRO	1 TACADA	1 STOSS	1 COUP	1 UDERZENIE	1 VURUŞ	1 TIRO	1 УДАР	1 杆	1ショット	1샷
+WHOLE GAME	ВСЯ ИГРА	TODA LA PARTIDA	JOGO TODO	GANZES SPIEL	TOUTE LA PARTIE	CAŁA GRA	TÜM OYUN	TUTTA LA PARTITA	УСЯ ГРА	整局	ゲーム全体	게임 전체
+INSTANT	СРАЗУ	AL INSTANTE	NA HORA	SOFORT	IMMÉDIAT	NATYCHMIAST	ANINDA	SUBITO	ОДРАЗУ	立即	即時	즉시
+Your aim line is {0} as long.	Линия прицела в {0} длиннее.	Tu línea de mira es {0} más larga.	Sua linha de mira fica {0} maior.	Deine Ziellinie ist {0} so lang.	Ta ligne de visée est {0} plus longue.	Twoja linia celowania jest {0} dłuższa.	Nişan çizgin {0} uzun.	La tua linea di mira è lunga {0}.	Лінія прицілу в {0} довша.	你的瞄准线变为原来的{0}长。	照準線が{0}の長さになる。	조준선이 {0} 길어집니다.
++{0:0.#} seconds for every shot.	+{0:0.#} с на каждый удар.	+{0:0.#} segundos en cada tiro.	+{0:0.#} segundos em cada tacada.	+{0:0.#} Sekunden für jeden Stoß.	+{0:0.#} secondes à chaque coup.	+{0:0.#} s na każde uderzenie.	Her vuruş için +{0:0.#} saniye.	+{0:0.#} secondi per ogni tiro.	+{0:0.#} с на кожен удар.	每杆 +{0:0.#} 秒。	1ショットごとに +{0:0.#} 秒。	샷마다 +{0:0.#}초.
+Pockets pull in nearby balls. Not on the break.	Лузы притягивают шары рядом. Не на разбое.	Las troneras atraen las bolas cercanas. No en el saque.	As caçapas puxam bolas próximas. Não vale na abertura.	Taschen ziehen nahe Kugeln an. Nicht beim Anstoß.	Les poches attirent les billes proches. Pas à la casse.	Łuzy przyciągają pobliskie bile. Nie przy rozbiciu.	Cepler yakındaki topları çeker. Açılışta olmaz.	Le buche attirano le bilie vicine. Non sulla spaccata.	Лузи притягують кулі поруч. Не на розбитті.	袋口吸引附近的球。开球时无效。	ポケットが近くの球を引き寄せる。ブレイク不可。	포켓이 근처 공을 끌어당깁니다. 브레이크 제외.
+No penalty when the cue ball drops.	Нет штрафа, если биток упал в лузу.	Sin penalización si cae la bola blanca.	Sem penalidade se a bola branca cair.	Keine Strafe, wenn die Weiße fällt.	Pas de pénalité si la blanche tombe.	Brak kary, gdy wpadnie biała bila.	Beyaz top düşerse ceza yok.	Nessuna penalità se cade la bianca.	Без штрафу, якщо биток упав у лузу.	白球落袋不受罚。	手球が落ちてもペナルティなし。	수구가 빠져도 페널티 없음.
+Balls you pot are worth double.	Твои шары стоят вдвое больше.	Tus bolas valen el doble.	Suas bolas valem o dobro.	Deine versenkten Kugeln zählen doppelt.	Tes billes empochées valent double.	Wbite przez ciebie bile liczą się podwójnie.	Soktuğun toplar iki kat değerli.	Le bilie che imbuchi valgono il doppio.	Твої кулі коштують удвічі більше.	你打进的球分数翻倍。	ポケットしたボールの得点が2倍。	넣은 공의 점수가 두 배.
+Balls you pot are worth x{0:0.#}.	Твои шары стоят ×{0:0.#}.	Tus bolas valen x{0:0.#}.	Suas bolas valem x{0:0.#}.	Deine versenkten Kugeln zählen x{0:0.#}.	Tes billes empochées valent x{0:0.#}.	Wbite przez ciebie bile liczą się x{0:0.#}.	Soktuğun toplar x{0:0.#} değerli.	Le bilie che imbuchi valgono x{0:0.#}.	Твої кулі коштують x{0:0.#}.	你打进的球分数 x{0:0.#}。	ポケットしたボールの得点が x{0:0.#}。	넣은 공의 점수가 x{0:0.#}.
+The shooter has no aim line.	У бьющего нет линии прицела.	El tirador no tiene línea de mira.	O jogador da vez fica sem linha de mira.	Der Spieler am Zug hat keine Ziellinie.	Le tireur n'a pas de ligne de visée.	Uderzający nie ma linii celowania.	Vuran oyuncunun nişan çizgisi yok.	Chi tira non ha la linea di mira.	У того, хто б'є, немає лінії прицілу.	击球者没有瞄准线。	打つ人の照準線が消える。	치는 사람의 조준선이 사라집니다.
+Shooter's shots are {0:0}% weaker.	Удары бьющего на {0:0}% слабее.	Los tiros del tirador son un {0:0}% más débiles.	As tacadas do jogador da vez ficam {0:0}% mais fracas.	Stöße des Spielers am Zug sind {0:0}% schwächer.	Les coups du tireur sont {0:0} % plus faibles.	Uderzenia uderzającego są o {0:0}% słabsze.	Vuran oyuncunun vuruşları %{0:0} daha zayıf.	I tiri di chi tira sono più deboli del {0:0}%.	Удари того, хто б'є, на {0:0}% слабші.	击球者的力量减弱 {0:0}%。	打つ人のショットが {0:0}% 弱くなる。	치는 사람의 샷이 {0:0}% 약해집니다.
+Shooter's aim wobbles.	Прицел бьющего дрожит.	La mira del tirador tiembla.	A mira do jogador da vez treme.	Das Zielen des Spielers am Zug wackelt.	La visée du tireur tremble.	Celownik uderzającego drży.	Vuran oyuncunun nişanı titrer.	La mira di chi tira traballa.	Приціл того, хто б'є, тремтить.	击球者的瞄准会抖动。	打つ人の照準がふらつく。	치는 사람의 조준이 흔들립니다.
+Shooter gets {0:0.#} seconds less per shot.	У бьющего на {0:0.#} с меньше на удар.	El tirador tiene {0:0.#} segundos menos por tiro.	O jogador da vez tem {0:0.#} segundos a menos por tacada.	Der Spieler am Zug hat {0:0.#} Sekunden weniger pro Stoß.	Le tireur a {0:0.#} secondes de moins par coup.	Uderzający ma o {0:0.#} s mniej na uderzenie.	Vuran oyuncu vuruş başına {0:0.#} saniye daha az alır.	Chi tira ha {0:0.#} secondi in meno per tiro.	У того, хто б'є, на {0:0.#} с менше на удар.	击球者每杆少 {0:0.#} 秒。	1打ごとの持ち時間が {0:0.#} 秒減る。	치는 사람의 샷당 시간이 {0:0.#}초 줄어듭니다.
+The shooter skips this turn.	Бьющий пропускает этот ход.	El tirador pierde este turno.	O jogador da vez perde este turno.	Der Spieler am Zug setzt diesen Zug aus.	Le tireur passe ce tour.	Uderzający traci tę turę.	Vuran oyuncu bu sırayı kaçırır.	Chi tira salta questo turno.	Той, хто б'є, пропускає цей хід.	击球者跳过本回合。	打つ人はこのターンを飛ばされる。	치는 사람이 이번 턴을 건너뜁니다.
+Block one pocket with a wall.	Закрой одну лузу стеной.	Bloquea una tronera con un muro.	Bloqueie uma caçapa com um muro.	Blockiere eine Tasche mit einer Mauer.	Bloque une poche avec un mur.	Zablokuj jedną łuzę murem.	Bir cebi duvarla kapat.	Blocca una buca con un muro.	Закрий одну лузу стіною.	用墙堵住一个袋口。	ポケットを1つ壁でふさぐ。	포켓 하나를 벽으로 막습니다.
+Your aim line also shows where the object ball goes.	Прицел показывает и путь прицельного шара.	La mira también muestra adónde va la bola golpeada.	A mira também mostra para onde vai a bola atingida.	Die Ziellinie zeigt auch den Weg der getroffenen Kugel.	La visée montre aussi où part la bille touchée.	Celownik pokazuje też tor trafionej bili.	Nişan çizgisi vurulan topun yolunu da gösterir.	La mira mostra anche dove va la bilia colpita.	Приціл показує й шлях прицільної кулі.	瞄准线还会显示目标球的去向。	照準線に的球の進む方向も表示される。	조준선이 맞은 공의 진행 방향도 보여줍니다.
+All pockets grow {0:0}% wider.	Все лузы шире на {0:0}%.	Todas las troneras son un {0:0}% más anchas.	Todas as caçapas ficam {0:0}% mais largas.	Alle Taschen werden {0:0}% breiter.	Toutes les poches sont {0:0} % plus larges.	Wszystkie łuzy są o {0:0}% szersze.	Tüm cepler %{0:0} genişler.	Tutte le buche si allargano del {0:0}%.	Усі лузи ширші на {0:0}%.	所有袋口变宽 {0:0}%。	すべてのポケットが {0:0}% 広くなる。	모든 포켓이 {0:0}% 넓어집니다.
+Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn.	Снимает Слабую руку, Слепой прицел, Дрожь и Инверсию на ход.	Anula los debuffs de mira y fuerza este turno.	Anula os debuffs de mira e força neste turno.	Hebt Ziel- und Kraft-Debuffs für diesen Zug auf.	Annule les débuffs de visée et de force ce tour-ci.	Znosi debuffy celowania i siły w tej turze.	Bu sıra nişan ve güç debuff'larını iptal eder.	Annulla i debuff di mira e forza per questo turno.	Знімає дебафи прицілу й сили на цей хід.	本回合解除瞄准和力量类减益。	このターン、狙いと力のデバフを打ち消す。	이번 턴 동안 조준·힘 디버프를 해제합니다.
+Place the cue ball anywhere on the table.	Поставь биток в любое место стола.	Coloca la bola blanca en cualquier parte de la mesa.	Coloque a bola branca em qualquer lugar da mesa.	Lege die Weiße irgendwo auf den Tisch.	Place la blanche n'importe où sur la table.	Postaw białą bilę w dowolnym miejscu stołu.	Beyaz topu masada istediğin yere koy.	Metti la bianca dove vuoi sul tavolo.	Постав биток будь-де на столі.	把白球放到球桌上任意位置。	手球を台の好きな場所に置ける。	수구를 테이블 아무 곳에나 놓습니다.
+Take a random card from an opponent. You may still play a card.	Забери случайную карту соперника. Можно сыграть ещё карту.	Roba una carta al azar a un rival. Puedes jugar otra.	Pegue uma carta aleatória de um rival. Pode jogar outra.	Klau einem Gegner eine Zufallskarte. Du darfst noch spielen.	Vole une carte au hasard à un rival. Tu peux en jouer une.	Kradnij losową kartę rywala. Możesz zagrać kolejną.	Rakipten rastgele bir kart al. Yine kart oynayabilirsin.	Ruba una carta a caso a un rivale. Puoi giocarne un'altra.	Забери випадкову карту суперника. Можна зіграти ще.	随机偷对手一张卡。你仍可以再出一张卡。	相手のカードを1枚ランダムに奪う。もう1枚使える。	무작위로 상대 카드 1장을 뺏고, 또 낼 수 있어요.
+Thick fog over the table. From above it's even thicker.	Густой туман над столом. Сверху он ещё гуще.	Niebla espesa sobre la mesa. Desde arriba es aún más densa.	Neblina densa sobre a mesa. De cima é ainda mais densa.	Dichter Nebel über dem Tisch. Von oben ist er noch dichter.	Brouillard épais sur la table. Vu d'en haut, il est encore plus dense.	Gęsta mgła nad stołem. Z góry jest jeszcze gęstsza.	Masanın üstünde yoğun sis. Yukarıdan daha da yoğun.	Nebbia fitta sul tavolo. Dall'alto è ancora più fitta.	Густий туман над столом. Згори він ще густіший.	桌面浓雾弥漫。俯视时更浓。	台の上に濃い霧。上から見るとさらに濃い。	테이블 위에 짙은 안개. 위에서 보면 더 짙습니다.
+The mouse turns the cue the other way.	Мышь крутит кий в обратную сторону.	El ratón gira el taco al revés.	O mouse gira o taco ao contrário.	Die Maus dreht das Queue in die andere Richtung.	La souris tourne la queue dans l'autre sens.	Mysz obraca kij w przeciwną stronę.	Fare isteka yönünü ters çevirir.	Il mouse gira la stecca al contrario.	Миша крутить кий у зворотний бік.	鼠标会反向转动球杆。	マウスでキューが逆向きに回る。	마우스가 큐를 반대로 돌립니다.
+All pockets get {0:0}% narrower.	Все лузы уже на {0:0}%.	Todas las troneras son un {0:0}% más estrechas.	Todas as caçapas ficam {0:0}% mais estreitas.	Alle Taschen werden {0:0}% schmaler.	Toutes les poches sont {0:0} % plus étroites.	Wszystkie łuzy są o {0:0}% węższe.	Tüm cepler %{0:0} daralır.	Tutte le buche si stringono del {0:0}%.	Усі лузи вужчі на {0:0}%.	所有袋口变窄 {0:0}%。	すべてのポケットが {0:0}% 狭くなる。	모든 포켓이 {0:0}% 좁아집니다.
+The shooter can't walk off their side of the table.	Бьющий не может уйти со своей стороны стола.	El tirador no puede salir de su lado de la mesa.	O jogador da vez não pode sair do seu lado da mesa.	Der Spieler am Zug kann seine Tischseite nicht verlassen.	Le tireur ne peut pas quitter son côté de la table.	Uderzający nie może zejść ze swojej strony stołu.	Vuran oyuncu masanın kendi tarafından ayrılamaz.	Chi tira non può lasciare il suo lato del tavolo.	Той, хто б'є, не може піти зі свого боку столу.	击球者不能离开自己那一侧。	打つ人は自分の側から出られない。	치는 사람이 자기 쪽 테이블을 벗어날 수 없습니다.
+twice	два раза	dos veces	duas vezes	doppelt	deux fois	dwa razy	iki kat	il doppio	два рази	两倍	2倍	두 배
+three times	три раза	tres veces	três vezes	dreimal	trois fois	trzy razy	üç kat	il triplo	три рази	三倍	3倍	세 배
+{0:0.#}x	{0:0.#} раза	{0:0.#} veces	{0:0.#} vezes	{0:0.#}-mal	{0:0.#} fois	{0:0.#} raza	{0:0.#} kat	{0:0.#} volte tanto	{0:0.#} раза	{0:0.#} 倍	{0:0.#}倍	{0:0.#}배
+turn|turns	ход|хода|ходов	turno|turnos	turno|turnos	Zug|Züge	tour|tours	tura|tury|tur	tur|tur	turno|turni	хід|ходи|ходів	回合|回合	ターン|ターン	턴|턴
+Long Sight	Дальний прицел	Vista larga	Visão Longa	Weitblick	Longue vue	Daleki wzrok	Uzak Görüş	Vista lunga	Далекий приціл	远视	ロングサイト	먼 시야
+Extra Time	Доп. время	Tiempo extra	Tempo Extra	Extrazeit	Temps bonus	Dodatkowy czas	Ek Süre	Tempo extra	Додатковий час	加时	延長タイム	추가 시간
+Magnet Pockets	Магнитные лузы	Troneras imán	Caçapas Ímã	Magnettaschen	Poches aimantées	Magnetyczne łuzy	Mıknatıslı Cepler	Buche magnetiche	Магнітні лузи	磁力袋口	マグネットポケット	자석 포켓
+Safety Net	Страховка	Red de seguridad	Rede de Segurança	Sicherheitsnetz	Filet de sécurité	Asekuracja	Güvenlik Ağı	Rete di sicurezza	Страховка	安全网	セーフティネット	안전망
+Double Points	Двойные очки	Puntos dobles	Pontos em Dobro	Doppelte Punkte	Points doubles	Podwójne punkty	Çift Puan	Punti doppi	Подвійні очки	双倍得分	ダブルポイント	더블 포인트
+Blind Aim	Слепой прицел	Mira ciega	Mira Cega	Blindes Zielen	Visée aveugle	Ślepy cel	Kör Nişan	Mira cieca	Сліпий приціл	盲瞄	ブラインドエイム	블라인드 조준
+Weak Arm	Слабая рука	Brazo débil	Braço Fraco	Schwacher Arm	Bras faible	Słaba ręka	Zayıf Kol	Braccio debole	Слабка рука	无力	非力	약한 팔
+Shaky Hands	Дрожь в руках	Manos temblorosas	Mãos Trêmulas	Zitternde Hände	Mains tremblantes	Drżące ręce	Titreyen Eller	Mani tremanti	Тремтіння в руках	手抖	手の震え	손 떨림
+Hurry Up	Спешка	Prisa	Pressa	Beeil dich	Dépêche-toi	Pośpiech	Acele Et	Sbrigati	Поспіх	催促	急げ	서둘러
+Skip Turn	Пропуск хода	Turno perdido	Pular Turno	Aussetzen	Tour sauté	Utrata tury	Sıra Kaybı	Salta turno	Пропуск ходу	跳过回合	ターンスキップ	턴 건너뛰기
+Brick Wall	Кирпичная стена	Muro de ladrillo	Muro de Tijolos	Ziegelmauer	Mur de briques	Ceglany mur	Tuğla Duvar	Muro di mattoni	Цегляна стіна	砖墙	レンガの壁	벽돌 벽
+Trajectory	Траектория	Trayectoria	Trajetória	Flugbahn	Trajectoire	Trajektoria	Yörünge	Traiettoria	Траєкторія	轨迹	軌道予測	궤적
+Big Pockets	Большие лузы	Troneras grandes	Caçapas Grandes	Große Taschen	Grandes poches	Duże łuzy	Büyük Cepler	Buche grandi	Великі лузи	大袋口	ビッグポケット	큰 포켓
+Steady Hands	Твёрдая рука	Pulso firme	Mão Firme	Ruhige Hand	Main sûre	Pewna ręka	Sağlam El	Mano ferma	Тверда рука	稳手	安定した手	안정된 손
+Ball in Hand	Шар в руке	Bola en mano	Bola na Mão	Ball in Hand	Bille en main	Bila w ręce	Elde Top	Bilia in mano	Куля в руці	自由球	フリーボール	볼 인 핸드
+Steal	Кража	Robo	Roubo	Diebstahl	Vol	Kradzież	Hırsızlık	Furto	Крадіжка	偷窃	盗み	도둑질
+Fog	Туман	Niebla	Neblina	Nebel	Brouillard	Mgła	Sis	Nebbia	Туман	迷雾	霧	안개
+Mouse Inverse	Инверсия мыши	Ratón invertido	Mouse Invertido	Maus invertiert	Souris inversée	Odwrócona mysz	Ters Fare	Mouse invertito	Інверсія миші	鼠标反转	マウス反転	마우스 반전
+Tiny Pockets	Узкие лузы	Troneras pequeñas	Caçapas Pequenas	Kleine Taschen	Petites poches	Małe łuzy	Küçük Cepler	Buche piccole	Вузькі лузи	小袋口	スモールポケット	작은 포켓
+Bad Angle	Плохой угол	Mal ángulo	Ângulo Ruim	Schlechter Winkel	Mauvais angle	Zły kąt	Kötü Açı	Angolo sbagliato	Поганий кут	角度不佳	悪い角度	나쁜 각도
++{0} {1}! Safety Net saved the cue ball	+{0} {1}! Страховка спасла биток	+{0} {1}! La Red de seguridad salvó la bola blanca	+{0} {1}! A Rede de Segurança salvou a bola branca	+{0} {1}! Das Sicherheitsnetz hat die Weiße gerettet	+{0} {1} ! Le Filet de sécurité a sauvé la blanche	+{0} {1}! Siatka asekuracyjna uratowała białą bilę	+{0} {1}! Güvenlik Ağı beyaz topu kurtardı	+{0} {1}! La Rete di sicurezza ha salvato la bianca	+{0} {1}! Страховка врятувала биток	+{0} {1}！安全网救回了白球	+{0} {1}！セーフティネットが手球を救った	+{0} {1}! 안전망이 수구를 구했습니다
+Cue ball pocketed — Safety Net!	Биток в лузе — сработала Страховка!	Bola blanca en la tronera — ¡Red de seguridad!	Bola branca na caçapa — Rede de Segurança!	Weiße versenkt — Sicherheitsnetz!	Blanche empochée — Filet de sécurité !	Biała bila w łuzie — Siatka asekuracyjna!	Beyaz top cepte — Güvenlik Ağı!	Bianca in buca — Rete di sicurezza!	Биток у лузі — спрацювала Страховка!	白球落袋——安全网生效！	手球がポケットに — セーフティネット！	수구가 포켓에 — 안전망!
+Cue ball pocketed — Safety Net: no penalty, shoot again	Биток в лузе — Страховка: без штрафа, бей ещё	Bola blanca en la tronera — Red de seguridad: sin penalización, tira otra vez	Bola branca na caçapa — Rede de Segurança: sem penalidade, jogue de novo	Weiße versenkt — Sicherheitsnetz: keine Strafe, stoß nochmal	Blanche empochée — Filet de sécurité : pas de pénalité, rejoue	Biała bila w łuzie — Siatka asekuracyjna: bez kary, uderzaj dalej	Beyaz top cepte — Güvenlik Ağı: ceza yok, tekrar vur	Bianca in buca — Rete di sicurezza: nessuna penalità, tira ancora	Биток у лузі — Страховка: без штрафу, бий ще	白球落袋——安全网：不受罚，继续击球	手球がポケットに — セーフティネット：ペナルティなし、もう一度	수구가 포켓에 — 안전망: 페널티 없음, 다시 치기
+Cue ball pocketed — Safety Net: no penalty, next player	Биток в лузе — Страховка: без штрафа, ход следующего	Bola blanca en la tronera — Red de seguridad: sin penalización, siguiente jugador	Bola branca na caçapa — Rede de Segurança: sem penalidade, próximo jogador	Weiße versenkt — Sicherheitsnetz: keine Strafe, nächster Spieler	Blanche empochée — Filet de sécurité : pas de pénalité, joueur suivant	Biała bila w łuzie — Siatka asekuracyjna: bez kary, następny gracz	Beyaz top cepte — Güvenlik Ağı: ceza yok, sıradaki oyuncu	Bianca in buca — Rete di sicurezza: nessuna penalità, prossimo giocatore	Биток у лузі — Страховка: без штрафу, хід наступного	白球落袋——安全网：不受罚，轮到下一位	手球がポケットに — セーフティネット：ペナルティなし、次の人へ	수구가 포켓에 — 안전망: 페널티 없음, 다음 사람
+Foul: cue ball pocketed  −{0}	Фол: биток в лузе  −{0}	Falta: bola blanca en la tronera  −{0}	Falta: bola branca na caçapa  −{0}	Foul: Weiße versenkt  −{0}	Faute : blanche empochée  −{0}	Faul: biała bila w łuzie  −{0}	Faul: beyaz top cepte  −{0}	Fallo: bianca in buca  −{0}	Фол: биток у лузі  −{0}	犯规：白球落袋  −{0}	ファウル：手球がポケットに  −{0}	파울: 수구가 포켓에  −{0}
+Foul: cue ball pocketed	Фол: биток в лузе	Falta: bola blanca en la tronera	Falta: bola branca na caçapa	Foul: Weiße versenkt	Faute : blanche empochée	Faul: biała bila w łuzie	Faul: beyaz top cepte	Fallo: bianca in buca	Фол: биток у лузі	犯规：白球落袋	ファウル：手球がポケットに	파울: 수구가 포켓에
+Time's up — next player	Время вышло — ход следующего	Se acabó el tiempo — siguiente jugador	Acabou o tempo — próximo jogador	Zeit abgelaufen — nächster Spieler	Temps écoulé — joueur suivant	Koniec czasu — następny gracz	Süre doldu — sıradaki oyuncu	Tempo scaduto — prossimo giocatore	Час вийшов — хід наступного	时间到——轮到下一位	時間切れ — 次の人へ	시간 초과 — 다음 사람
+Turn skipped!	Ход пропущен!	¡Turno perdido!	Turno pulado!	Zug ausgesetzt!	Tour sauté !	Tura stracona!	Sıra kaçtı!	Turno saltato!	Хід пропущено!	跳过回合！	ターンスキップ！	턴 건너뜀!
+Miss — next player	Промах — ход следующего	Fallo — siguiente jugador	Errou — próximo jogador	Daneben — nächster Spieler	Raté — joueur suivant	Pudło — następny gracz	Iska — sıradaki oyuncu	Mancato — prossimo giocatore	Промах — хід наступного	没进——轮到下一位	ミス — 次の人へ	실패 — 다음 사람
+{0}! {1} reached — victory	{0}! Набрано {1} — победа	¡{0}! {1} alcanzados — victoria	{0}! {1} alcançados — vitória	{0}! {1} erreicht — Sieg	{0} ! {1} atteints — victoire	{0}! {1} zdobyte — zwycięstwo	{0}! {1} oldu — zafer	{0}! {1} raggiunti — vittoria	{0}! Набрано {1} — перемога	{0}！达到 {1}——胜利	{0}！{1}到達 — 勝利	{0}! {1} 달성 — 승리
+{0}! All balls pocketed	{0}! Все шары забиты	¡{0}! Todas las bolas metidas	{0}! Todas as bolas encaçapadas	{0}! Alle Kugeln versenkt	{0} ! Toutes les billes empochées	{0}! Wszystkie bile wbite	{0}! Tüm toplar sokuldu	{0}! Tutte le bilie in buca	{0}! Усі кулі забито	{0}！所有球已进袋	{0}！全ボールをポケット	{0}! 모든 공을 넣었습니다
+{0}! Shoot again	{0}! Бей ещё	¡{0}! Tira otra vez	{0}! Jogue de novo	{0}! Stoß nochmal	{0} ! Rejoue	{0}! Uderzaj dalej	{0}! Tekrar vur	{0}! Tira ancora	{0}! Бий ще	{0}！继续击球	{0}！もう一度	{0}! 다시 치기
+point|points	очко|очка|очков	punto|puntos	ponto|pontos	Punkt|Punkte	point|points	punkt|punkty|punktów	puan|puan	punto|punti	очко|очки|очок	分|分	点|点	점|점
+Team 1	Команда 1	Equipo 1	Time 1	Team 1	Équipe 1	Drużyna 1	Takım 1	Squadra 1	Команда 1	队伍 1	チーム1	팀 1
+Team 2	Команда 2	Equipo 2	Time 2	Team 2	Équipe 2	Drużyna 2	Takım 2	Squadra 2	Команда 2	队伍 2	チーム2	팀 2
+Main menu	Главное меню	Menú principal	Menu principal	Hauptmenü	Menu principal	Menu główne	Ana menü	Menu principale	Головне меню	主菜单	メインメニュー	메인 메뉴
+{0} won ${1:N0}!	{0} выигрывает ${1:N0}!	¡{0} ganó ${1:N0}!	{0} ganhou ${1:N0}!	{0} hat ${1:N0} gewonnen!	{0} a gagné ${1:N0} !	{0} wygrywa ${1:N0}!	{0} ${1:N0} kazandı!	{0} ha vinto ${1:N0}!	{0} виграє ${1:N0}!	{0} 赢得 ${1:N0}！	{0}が ${1:N0} 獲得！	{0}님이 ${1:N0} 획득!
+Tone {0}	Тон {0}	Tono {0}	Tom {0}	Ton {0}	Teinte {0}	Odcień {0}	Ton {0}	Tono {0}	Тон {0}	肤色 {0}	トーン {0}	톤 {0}
+{0}'s team	Команда {0}	Equipo de {0}	Time de {0}	Team {0}	Équipe de {0}	Drużyna {0}	{0} takımı	Squadra di {0}	Команда {0}	{0}的队伍	{0}のチーム	{0}의 팀
+Team {0}	Команда {0}	Equipo {0}	Time {0}	Team {0}	Équipe {0}	Drużyna {0}	Takım {0}	Squadra {0}	Команда {0}	队伍 {0}	チーム{0}	팀 {0}
+{0} joined the room	{0} заходит в комнату	{0} entró en la sala	{0} entrou na sala	{0} ist dem Raum beigetreten	{0} a rejoint la salle	{0} dołącza do pokoju	{0} odaya katıldı	{0} è entrato nella stanza	{0} заходить до кімнати	{0} 加入了房间	{0}がルームに参加しました	{0}님이 방에 들어왔습니다
+{0} left the room	{0} выходит из комнаты	{0} salió de la sala	{0} saiu da sala	{0} hat den Raum verlassen	{0} a quitté la salle	{0} opuszcza pokój	{0} odadan ayrıldı	{0} è uscito dalla stanza	{0} виходить із кімнати	{0} 离开了房间	{0}がルームを退出しました	{0}님이 방을 나갔습니다
+T — chat	T — чат	T — chat	T — chat	T — Chat	T — chat	T — czat	T — sohbet	T — chat	T — чат	T — 聊天	T — チャット	T — 채팅
+Enter — send  •  Esc — cancel	Enter — отправить  •  Esc — отмена	Enter — enviar  •  Esc — cancelar	Enter — enviar  •  Esc — cancelar	Enter — senden  •  Esc — abbrechen	Entrée — envoyer  •  Échap — annuler	Enter — wyślij  •  Esc — anuluj	Enter — gönder  •  Esc — iptal	Invio — invia  •  Esc — annulla	Enter — надіслати  •  Esc — скасувати	Enter — 发送  •  Esc — 取消	Enter — 送信  •  Esc — キャンセル	Enter — 보내기  •  Esc — 취소
+Bot {0}	Бот {0}	Bot {0}	Bot {0}	Bot {0}	Bot {0}	Bot {0}	Bot {0}	Bot {0}	Бот {0}	机器人 {0}	ボット {0}	봇 {0}
+Coach	Тренер	Entrenador	Treinador	Trainer	Coach	Trener	Koç	Coach	Тренер	教练	コーチ	코치
+GAME RULES	ПРАВИЛА ИГРЫ	REGLAS DEL JUEGO	REGRAS DO JOGO	SPIELREGELN	RÈGLES DU JEU	ZASADY GRY	OYUN KURALLARI	REGOLE DEL GIOCO	ПРАВИЛА ГРИ	游戏规则	ゲームルール	게임 규칙
+BACK	НАЗАД	ATRÁS	VOLTAR	ZURÜCK	RETOUR	WSTECZ	GERİ	INDIETRO	НАЗАД	返回	戻る	뒤로
+THE GOAL	ЦЕЛЬ	EL OBJETIVO	O OBJETIVO	DAS ZIEL	LE BUT	CEL	AMAÇ	L'OBIETTIVO	МЕТА	目标	目的	목표
+Pot balls to score points. The first player to reach {0} points wins at once. If every ball is pocketed before that, the player with the most points wins (equal points — a draw).	Забивай шары, чтобы набирать очки. Кто первым наберёт {0} очков, сразу побеждает. Если все шары забиты раньше, побеждает тот, у кого больше очков (поровну — ничья).	Mete bolas para sumar puntos. El primer jugador que llegue a {0} puntos gana al instante. Si se meten todas las bolas antes, gana quien tenga más puntos (a igualdad de puntos, empate).	Encaçape bolas para marcar pontos. O primeiro jogador a chegar a {0} pontos vence na hora. Se todas as bolas forem encaçapadas antes disso, vence quem tiver mais pontos (pontos iguais — empate).	Versenke Kugeln, um Punkte zu sammeln. Wer zuerst {0} Punkte erreicht, gewinnt sofort. Sind vorher alle Kugeln versenkt, gewinnt, wer die meisten Punkte hat (gleich viele Punkte — unentschieden).	Empoche des billes pour marquer des points. Le premier joueur à atteindre {0} points gagne aussitôt. Si toutes les billes sont empochées avant, celui qui a le plus de points gagne (égalité de points — match nul).	Wbijaj bile, aby zdobywać punkty. Kto pierwszy zdobędzie {0} punktów, od razu wygrywa. Jeśli wcześniej wszystkie bile zostaną wbite, wygrywa ten, kto ma najwięcej punktów (równo punktów — remis).	Puan kazanmak için topları sok. {0} puana ilk ulaşan oyuncu hemen kazanır. Bundan önce tüm toplar sokulursa en çok puanı olan kazanır (eşit puan — berabere).	Imbuca bilie per fare punti. Il primo giocatore che arriva a {0} punti vince subito. Se tutte le bilie vengono imbucate prima, vince chi ha più punti (a parità di punti — pareggio).	Забивай кулі, щоб набирати очки. Хто першим набере {0} очок, одразу перемагає. Якщо всі кулі забито раніше, перемагає той, у кого більше очок (порівну — нічия).	打进球得分。最先达到 {0} 分的玩家立即获胜。若在此之前所有球都已进袋，则分数最高者获胜（分数相同为平局）。	ボールをポケットして得点しよう。最初に {0} 点に達したプレイヤーが即勝利。それまでに全ボールがポケットされたら、最も得点の多いプレイヤーの勝ち（同点なら引き分け）。	공을 넣어 점수를 얻으세요. 먼저 {0}점에 도달한 플레이어가 즉시 승리합니다. 그 전에 모든 공이 들어가면 점수가 가장 높은 플레이어가 승리합니다(동점이면 무승부).
+PLAYERS	ИГРОКИ	JUGADORES	JOGADORES	SPIELER	JOUEURS	GRACZE	OYUNCULAR	GIOCATORI	ГРАВЦІ	玩家	プレイヤー	플레이어
+{0} to {1} players, every player for themselves — or two teams of two (see TEAM MODE). Singleplayer: you against 1–3 bots. Multiplayer: up to 4 friends in one room, joined by a room code.	От {0} до {1} игроков, каждый сам за себя — или две команды по двое (см. КОМАНДНЫЙ РЕЖИМ). Одиночная игра: ты против 1–3 ботов. Сетевая игра: до 4 друзей в одной комнате, вход по коду комнаты.	De {0} a {1} jugadores, cada uno por su cuenta, o dos equipos de dos (ver MODO POR EQUIPOS). Un jugador: tú contra 1–3 bots. Multijugador: hasta 4 amigos en una sala, con un código de sala.	De {0} a {1} jogadores, cada um por si — ou dois times de dois (veja MODO EM TIMES). Um jogador: você contra 1–3 bots. Multijogador: até 4 amigos numa sala, entrando com um código.	{0} bis {1} Spieler, jeder für sich — oder zwei Teams zu zweit (siehe TEAMMODUS). Einzelspieler: du gegen 1–3 Bots. Mehrspieler: bis zu 4 Freunde in einem Raum, Beitritt per Raumcode.	De {0} à {1} joueurs, chacun pour soi — ou deux équipes de deux (voir MODE ÉQUIPES). Solo : toi contre 1 à 3 bots. Multijoueur : jusqu'à 4 amis dans une salle, avec un code de salle.	Od {0} do {1} graczy, każdy sam za siebie — albo dwie drużyny po dwie osoby (patrz TRYB DRUŻYNOWY). Gra jednoosobowa: ty przeciw 1–3 botom. Gra wieloosobowa: do 4 znajomych w jednym pokoju, dołączanie kodem pokoju.	{0} ile {1} arası oyuncu, herkes kendi için — ya da ikişer kişilik iki takım (bkz. TAKIM MODU). Tek oyunculu: sen 1–3 bota karşı. Çok oyunculu: bir odada en fazla 4 arkadaş, oda koduyla katılım.	Da {0} a {1} giocatori, ognuno per sé — o due squadre da due (vedi MODALITÀ A SQUADRE). Giocatore singolo: tu contro 1–3 bot. Multigiocatore: fino a 4 amici in una stanza, con un codice stanza.	Від {0} до {1} гравців, кожен сам за себе — або дві команди по двоє (див. КОМАНДНИЙ РЕЖИМ). Одиночна гра: ти проти 1–3 ботів. Мультиплеєр: до 4 друзів в одній кімнаті, вхід за кодом кімнати.	{0} 到 {1} 名玩家，各自为战——或两人一组分成两队（见“组队模式”）。单人：你对战 1–3 个机器人。多人：最多 4 位好友进入同一房间，用房间码加入。	{0}〜{1}人で個人戦、または2人ずつの2チーム（チームモード参照）。シングルプレイ：あなた対1〜3体のボット。マルチプレイ：ルームコードで最大4人の友達が1つのルームに集まる。	{0}~{1}명, 각자 개인전 — 또는 2명씩 두 팀(팀 모드 참고). 싱글플레이: 당신 대 봇 1~3명. 멀티플레이: 방 코드로 최대 4명의 친구가 한 방에 모입니다.
+TURN ORDER	ПОРЯДОК ХОДОВ	ORDEN DE TURNOS	ORDEM DOS TURNOS	ZUGREIHENFOLGE	ORDRE DE JEU	KOLEJNOŚĆ	SIRA DÜZENİ	ORDINE DI GIOCO	ПОРЯДОК ХОДІВ	回合顺序	ターン順	턴 순서
+When the match starts the turn order is drawn at random and shown on screen; then everyone shoots in that order. In team mode the teams take turns: a player of one team, then a player of the other.	В начале матча порядок ходов выбирается случайно и показывается на экране; дальше все бьют по очереди. В командном режиме команды чередуются: игрок одной команды, потом игрок другой.	Al empezar la partida, el orden de turnos se sortea y se muestra en pantalla; después todos tiran en ese orden. En el modo por equipos los equipos se alternan: un jugador de un equipo y luego uno del otro.	No início da partida, a ordem dos turnos é sorteada e mostrada na tela; depois todos jogam nessa ordem. No modo em times, os times se alternam: um jogador de um time, depois um do outro.	Zu Beginn des Matches wird die Zugreihenfolge ausgelost und angezeigt; danach stößt jeder in dieser Reihenfolge. Im Teammodus wechseln sich die Teams ab: ein Spieler des einen Teams, dann einer des anderen.	Au début du match, l'ordre de jeu est tiré au sort et affiché à l'écran ; ensuite chacun joue dans cet ordre. En mode équipes, les équipes alternent : un joueur d'une équipe, puis un joueur de l'autre.	Na początku meczu kolejność jest losowana i pokazywana na ekranie; potem wszyscy uderzają w tej kolejności. W trybie drużynowym drużyny grają na zmianę: gracz jednej drużyny, potem gracz drugiej.	Maç başlarken sıra düzeni rastgele çekilir ve ekranda gösterilir; sonra herkes bu sırayla vurur. Takım modunda takımlar sırayla oynar: önce bir takımdan bir oyuncu, sonra diğerinden.	All'inizio della partita l'ordine dei turni viene sorteggiato e mostrato a schermo; poi tutti tirano in quell'ordine. In modalità a squadre le squadre si alternano: un giocatore di una squadra, poi uno dell'altra.	На початку матчу порядок ходів розігрується випадково й показується на екрані; далі всі б'ють у цьому порядку. У командному режимі команди ходять по черзі: гравець однієї команди, потім гравець іншої.	比赛开始时会随机抽取回合顺序并显示在屏幕上，之后所有人按此顺序击球。组队模式下两队轮流：先由一队的一名玩家击球，再由另一队的一名玩家击球。	試合開始時にターン順がランダムに決まり、画面に表示されます。その後は全員がその順番で打ちます。チームモードではチームが交互に打ちます：一方のチームの1人、次にもう一方の1人。	경기가 시작되면 턴 순서가 무작위로 정해져 화면에 표시되고, 이후 모두 그 순서대로 칩니다. 팀 모드에서는 팀이 번갈아 칩니다: 한 팀의 플레이어, 그다음 다른 팀의 플레이어.
+TEAM MODE	КОМАНДНЫЙ РЕЖИМ	MODO POR EQUIPOS	MODO EM TIMES	TEAMMODUS	MODE ÉQUIPES	TRYB DRUŻYNOWY	TAKIM MODU	MODALITÀ A SQUADRE	КОМАНДНИЙ РЕЖИМ	组队模式	チームモード	팀 모드
+With exactly 4 players (or you and 3 bots) the host can walk up to the pool table and press Z to switch between everyone-for-themselves and team mode. To pick a team, press E at one of the two short ends of the table — each end is a team, 2 players each; the team is named after whoever joined it first (e.g. "Bob's team"). With fewer than 4 players, or not 2 against 2, team mode doesn't start. Team points are the sum of both players' points; the first team to reach the target wins together. The top left shows only the team names and scores; press Tab to see how many points each player brought.	Когда игроков ровно 4 (или ты и 3 бота), хозяин может подойти к бильярдному столу и нажать Z, чтобы переключить «каждый сам за себя» и командный режим. Чтобы выбрать команду, нажми E у одного из двух коротких бортов стола — каждый борт это команда из 2 игроков; команда называется по тому, кто встал первым (например, «Команда Боба»). Если игроков меньше 4 или не 2 на 2, командный режим не начнётся. Очки команды — сумма очков обоих игроков; первая команда, набравшая нужное, побеждает вместе. Слева вверху видны только названия команд и их счёт; нажми Tab, чтобы увидеть, сколько очков принёс каждый.	Con exactamente 4 jugadores (o tú y 3 bots), el anfitrión puede acercarse a la mesa de billar y pulsar Z para cambiar entre todos contra todos y el modo por equipos. Para elegir equipo, pulsa E en uno de los dos lados cortos de la mesa: cada lado es un equipo de 2 jugadores; el equipo lleva el nombre de quien llegó primero (p. ej., «Equipo de Bob»). Con menos de 4 jugadores, o si no es 2 contra 2, el modo por equipos no empieza. Los puntos del equipo son la suma de los de ambos jugadores; el primer equipo que llega a la meta gana junto. Arriba a la izquierda solo se ven los nombres y puntos de los equipos; pulsa Tab para ver cuántos puntos aportó cada jugador.	Com exatamente 4 jogadores (ou você e 3 bots), o anfitrião pode ir até a mesa de sinuca e apertar Z para alternar entre cada um por si e o modo em times. Para escolher um time, aperte E em uma das duas cabeceiras da mesa — cada cabeceira é um time de 2 jogadores; o time leva o nome de quem entrou primeiro (ex.: "Time do Bob"). Com menos de 4 jogadores, ou se não for 2 contra 2, o modo em times não começa. Os pontos do time são a soma dos dois jogadores; o primeiro time a atingir a meta vence junto. No canto superior esquerdo aparecem só os nomes e placares dos times; aperte Tab para ver quantos pontos cada jogador fez.	Bei genau 4 Spielern (oder dir und 3 Bots) kann der Host zum Billardtisch gehen und Z drücken, um zwischen Jeder gegen jeden und Teammodus zu wechseln. Um ein Team zu wählen, drück E an einer der beiden kurzen Tischseiten — jede Seite ist ein Team mit 2 Spielern; das Team heißt nach dem, der zuerst beigetreten ist (z. B. „Team Bob“). Mit weniger als 4 Spielern oder ohne 2 gegen 2 startet der Teammodus nicht. Die Teampunkte sind die Summe beider Spieler; das erste Team, das das Ziel erreicht, gewinnt gemeinsam. Oben links stehen nur die Teamnamen und Punkte; drück Tab, um zu sehen, wie viele Punkte jeder Spieler geholt hat.	Avec exactement 4 joueurs (ou toi et 3 bots), l'hôte peut aller à la table de billard et appuyer sur Z pour passer de chacun pour soi au mode équipes. Pour choisir une équipe, appuie sur E à l'un des deux petits côtés de la table — chaque côté est une équipe de 2 joueurs ; l'équipe porte le nom du premier arrivé (ex. « Équipe de Bob »). Avec moins de 4 joueurs, ou sans 2 contre 2, le mode équipes ne démarre pas. Les points d'une équipe sont la somme de ceux de ses deux joueurs ; la première équipe à atteindre l'objectif gagne ensemble. En haut à gauche, seuls les noms et scores des équipes s'affichent ; appuie sur Tab pour voir combien de points chaque joueur a marqués.	Przy dokładnie 4 graczach (lub tobie i 3 botach) gospodarz może podejść do stołu bilardowego i nacisnąć Z, aby przełączyć między grą każdy na każdego a trybem drużynowym. Aby wybrać drużynę, naciśnij E przy jednym z dwóch krótszych boków stołu — każdy bok to drużyna 2 graczy; drużyna nosi imię tego, kto dołączył pierwszy (np. „Drużyna Boba”). Przy mniej niż 4 graczach lub bez układu 2 na 2 tryb drużynowy się nie zacznie. Punkty drużyny to suma punktów obu graczy; pierwsza drużyna, która osiągnie cel, wygrywa razem. W lewym górnym rogu widać tylko nazwy i wyniki drużyn; naciśnij Tab, aby zobaczyć, ile punktów zdobył każdy gracz.	Tam 4 oyuncu varken (ya da sen ve 3 bot) kurucu bilardo masasına gidip Z'ye basarak herkes kendi için ile takım modu arasında geçiş yapabilir. Takım seçmek için masanın iki kısa kenarından birinde E'ye bas — her kenar 2 oyunculu bir takımdır; takım adını ilk katılandan alır (ör. "Bob'un takımı"). 4'ten az oyuncuyla ya da 2'ye 2 değilse takım modu başlamaz. Takım puanı iki oyuncunun puanlarının toplamıdır; hedefe ilk ulaşan takım birlikte kazanır. Sol üstte yalnızca takım adları ve skorları görünür; her oyuncunun kaç puan getirdiğini görmek için Tab'a bas.	Con esattamente 4 giocatori (o tu e 3 bot) l'host può avvicinarsi al tavolo da biliardo e premere Z per passare da tutti contro tutti alla modalità a squadre. Per scegliere una squadra, premi E a uno dei due lati corti del tavolo — ogni lato è una squadra da 2 giocatori; la squadra prende il nome di chi è arrivato per primo (es. "Squadra di Bob"). Con meno di 4 giocatori, o se non è 2 contro 2, la modalità a squadre non parte. I punti di squadra sono la somma dei punti dei due giocatori; la prima squadra che raggiunge l'obiettivo vince insieme. In alto a sinistra si vedono solo nomi e punteggi delle squadre; premi Tab per vedere quanti punti ha portato ogni giocatore.	Коли гравців рівно 4 (або ти і 3 боти), господар може підійти до більярдного столу й натиснути Z, щоб перемкнути «кожен сам за себе» і командний режим. Щоб обрати команду, натисни E біля одного з двох коротких бортів столу — кожен борт це команда з 2 гравців; команда зветься на честь того, хто став першим (наприклад, «Команда Боба»). Якщо гравців менше 4 або не 2 на 2, командний режим не почнеться. Очки команди — сума очок обох гравців; перша команда, що набрала потрібне, перемагає разом. Ліворуч угорі видно лише назви команд і їхній рахунок; натисни Tab, щоб побачити, скільки очок приніс кожен.	恰好 4 名玩家（或你和 3 个机器人）时，房主可以走到球桌前按 Z，在各自为战和组队模式之间切换。要选择队伍，在球桌两条短边之一按 E——每条短边是一支 2 人队伍，队名取自最先加入的人（例如“Bob的队伍”）。少于 4 名玩家或不是 2 对 2 时，组队模式不会开始。队伍得分是两名队员得分之和，最先达到目标的队伍共同获胜。左上角只显示队名和比分，按 Tab 可查看每位玩家贡献的分数。	プレイヤーがちょうど4人（またはあなたとボット3体）のとき、ホストはビリヤード台に近づいてZを押すと個人戦とチームモードを切り替えられます。チームを選ぶには、台の2つの短辺のどちらかでEを押します — 各短辺が2人のチームで、チーム名は最初に入った人の名前になります（例：「Bobのチーム」）。4人未満、または2対2でない場合、チームモードは始まりません。チームの得点は2人の合計で、先に目標に達したチームが一緒に勝利します。左上にはチーム名と得点だけが表示されます。各プレイヤーの得点はTabで確認できます。	플레이어가 정확히 4명(또는 당신과 봇 3명)일 때 방장은 당구대로 가서 Z를 눌러 개인전과 팀 모드를 전환할 수 있습니다. 팀을 고르려면 테이블의 두 짧은 변 중 한 곳에서 E를 누르세요 — 각 변이 2명으로 된 한 팀이며, 팀 이름은 먼저 들어온 사람의 이름을 따릅니다(예: "Bob의 팀"). 4명 미만이거나 2대2가 아니면 팀 모드는 시작되지 않습니다. 팀 점수는 두 플레이어 점수의 합이며, 목표에 먼저 도달한 팀이 함께 승리합니다. 왼쪽 위에는 팀 이름과 점수만 표시됩니다. Tab을 누르면 각 플레이어가 얻은 점수를 볼 수 있습니다.
+THE TABLE	СТОЛ	LA MESA	A MESA	DER TISCH	LA TABLE	STÓŁ	MASA	IL TAVOLO	СТІЛ	球桌	台	테이블
+15 colored balls are racked in a triangle, the white cue ball is the one you hit. There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids.	15 цветных шаров стоят треугольником, по белому битку бьёшь ты. Луз 6: 4 в углах и 2 в середине длинных бортов. Засчитывается любой цветной шар — полосатых и сплошных нет.	15 bolas de colores se colocan en un triángulo; la bola blanca es la que golpeas. Hay 6 troneras: 4 en las esquinas y 2 en el centro de los lados largos. Cualquier bola de color cuenta: no hay lisas ni rayadas.	15 bolas coloridas ficam num triângulo; a bola branca é a que você acerta. Há 6 caçapas: 4 nos cantos e 2 no meio das laterais longas. Qualquer bola colorida conta — não há lisas nem listradas.	15 farbige Kugeln liegen im Dreieck, die weiße Spielkugel ist die, die du stößt. Es gibt 6 Taschen: 4 in den Ecken und 2 in der Mitte der langen Seiten. Jede farbige Kugel zählt — es gibt keine Halben und Ganzen.	15 billes de couleur sont placées en triangle ; la bille blanche est celle que tu frappes. Il y a 6 poches : 4 dans les coins et 2 au milieu des grands côtés. Toute bille de couleur compte — il n'y a ni pleines ni rayées.	15 kolorowych bil ustawia się w trójkąt, biała bila to ta, którą uderzasz. Jest 6 łuz: 4 w narożnikach i 2 na środku dłuższych boków. Liczy się każda kolorowa bila — nie ma połówek ani całych.	15 renkli top üçgen şeklinde dizilir, beyaz top senin vurduğun toptur. 6 cep var: 4'ü köşelerde, 2'si uzun kenarların ortasında. Her renkli top sayılır — düz ya da çizgili ayrımı yok.	15 bilie colorate sono disposte a triangolo; la bianca è quella che colpisci. Ci sono 6 buche: 4 negli angoli e 2 al centro dei lati lunghi. Ogni bilia colorata conta — non ci sono piene e rigate.	15 кольорових куль ставлять трикутником, білий биток — це куля, по якій ти б'єш. Луз 6: 4 у кутах і 2 посередині довгих бортів. Рахується будь-яка кольорова куля — немає ні «смугастих», ні «суцільних».	15 颗彩球摆成三角形，白球就是你击打的球。共有 6 个袋口：4 个在角上，2 个在长边中间。任何彩球都算分——不分全色和花色。	15個のカラーボールが三角形に並び、白い手球があなたが打つボールです。ポケットは6つ：四隅に4つ、長辺の中央に2つ。どのカラーボールも得点になります — ソリッドとストライプの区別はありません。	색깔 공 15개가 삼각형으로 놓이고, 흰 수구가 당신이 치는 공입니다. 포켓은 6개: 네 모서리에 4개, 긴 변 가운데에 2개. 색깔 공은 모두 점수가 됩니다 — 솔리드나 스트라이프 구분은 없습니다.
+YOUR TURN	ТВОЙ ХОД	TU TURNO	SUA VEZ	DEIN ZUG	TON TOUR	TWOJA TURA	SIRA SENDE	IL TUO TURNO	ТВІЙ ХІД	你的回合	あなたのターン	당신의 턴
+Walk around the table to choose where to shoot from, aim with the mouse, hold the left button to charge and release to shoot. You have {0:0} seconds for every shot. If the time runs out, your turn ends without a penalty.	Обходи стол, чтобы выбрать, откуда бить, целься мышью, зажми левую кнопку, чтобы набрать силу, и отпусти для удара. На каждый удар — {0:0} с. Если время вышло, ход заканчивается без штрафа.	Rodea la mesa para elegir desde dónde tirar, apunta con el ratón, mantén pulsado el botón izquierdo para cargar y suéltalo para tirar. Tienes {0:0} segundos para cada tiro. Si se acaba el tiempo, tu turno termina sin penalización.	Ande ao redor da mesa para escolher de onde jogar, mire com o mouse, segure o botão esquerdo para carregar e solte para dar a tacada. Você tem {0:0} segundos por tacada. Se o tempo acabar, sua vez termina sem penalidade.	Geh um den Tisch, um deine Stoßposition zu wählen, ziele mit der Maus, halte die linke Taste zum Aufladen und lass los zum Stoßen. Du hast {0:0} Sekunden pro Stoß. Läuft die Zeit ab, endet dein Zug ohne Strafe.	Fais le tour de la table pour choisir d'où jouer, vise avec la souris, maintiens le bouton gauche pour charger et relâche pour tirer. Tu as {0:0} secondes par coup. Si le temps est écoulé, ton tour se termine sans pénalité.	Obchodź stół, aby wybrać miejsce uderzenia, celuj myszą, przytrzymaj lewy przycisk, aby naładować, i puść, aby uderzyć. Masz {0:0} s na każde uderzenie. Gdy czas minie, twoja tura kończy się bez kary.	Nereden vuracağını seçmek için masanın etrafında yürü, fareyle nişan al, sol tuşu basılı tutarak güç topla ve bırakarak vur. Her vuruş için {0:0} saniyen var. Süre dolarsa sıran cezasız biter.	Gira intorno al tavolo per scegliere da dove tirare, mira con il mouse, tieni premuto il tasto sinistro per caricare e rilascia per tirare. Hai {0:0} secondi per ogni tiro. Se il tempo scade, il turno finisce senza penalità.	Обходь стіл, щоб обрати, звідки бити, цілься мишею, затисни ліву кнопку, щоб набрати силу, і відпусти, щоб ударити. На кожен удар — {0:0} с. Якщо час вийшов, хід закінчується без штрафу.	绕着球桌走动选择击球位置，用鼠标瞄准，按住左键蓄力，松开击球。每杆有 {0:0} 秒。时间用完时，你的回合结束，不受罚。	台の周りを歩いて打つ位置を選び、マウスで狙い、左ボタンを押し続けてチャージし、離して打ちます。1ショットの持ち時間は {0:0} 秒。時間切れになるとペナルティなしでターン終了です。	테이블 주위를 걸어 칠 위치를 고르고, 마우스로 조준한 뒤 왼쪽 버튼을 눌러 힘을 모으고 떼서 치세요. 샷마다 {0:0}초가 주어집니다. 시간이 다 되면 페널티 없이 턴이 끝납니다.
+SCORING	ОЧКИ	PUNTUACIÓN	PONTUAÇÃO	PUNKTE	SCORE	PUNKTACJA	PUANLAMA	PUNTEGGIO	ОЧКИ	计分	得点	점수
+Every colored ball you pot is worth {0} point. Pot at least one ball and you shoot again. Miss, and the next player takes the turn. A turn is all your shots until you miss; a round is one turn of every player.	Каждый забитый цветной шар — {0} очко. Забил хотя бы один — бьёшь ещё. Промахнулся — ход переходит к следующему. Ход — это все твои удары до промаха; раунд — по одному ходу каждого игрока.	Cada bola de color que metes vale {0} punto. Mete al menos una bola y vuelves a tirar. Si fallas, tira el siguiente jugador. Un turno son todos tus tiros hasta que fallas; una ronda es un turno de cada jugador.	Cada bola colorida que você encaçapa vale {0} ponto. Encaçape pelo menos uma bola e você joga de novo. Errou, a vez passa para o próximo. Um turno são todas as suas tacadas até errar; uma rodada é um turno de cada jogador.	Jede farbige Kugel, die du versenkst, bringt {0} Punkt. Versenkst du mindestens eine, stößt du nochmal. Bei einem Fehlstoß ist der Nächste dran. Ein Zug sind alle deine Stöße bis zum Fehlstoß; eine Runde ist ein Zug jedes Spielers.	Chaque bille de couleur empochée vaut {0} point. Empoche au moins une bille et tu rejoues. Si tu rates, c'est au joueur suivant. Un tour, ce sont tous tes coups jusqu'à ce que tu rates ; une manche, c'est un tour de chaque joueur.	Każda wbita kolorowa bila daje {0} punkt. Wbij co najmniej jedną bilę, a uderzasz ponownie. Pudło — tura przechodzi na następnego gracza. Tura to wszystkie twoje uderzenia aż do pudła; runda to jedna tura każdego gracza.	Soktuğun her renkli top {0} puan değerindedir. En az bir top sokarsan tekrar vurursun. Iskalarsan sıra sonraki oyuncuya geçer. Sıra, ıskalayana kadar yaptığın tüm vuruşlardır; tur, her oyuncunun birer sırasıdır.	Ogni bilia colorata che imbuchi vale {0} punto. Imbuca almeno una bilia e tiri di nuovo. Se sbagli, tocca al prossimo giocatore. Un turno sono tutti i tuoi tiri finché non sbagli; un round è un turno di ogni giocatore.	Кожна забита кольорова куля приносить {0} очко. Забив хоча б одну — б'єш ще раз. Промахнувся — хід переходить до наступного. Хід — це всі твої удари до промаху; раунд — по одному ходу кожного гравця.	每打进一颗彩球得 {0} 分。至少打进一颗就继续击球。没进则轮到下一位玩家。一个回合是你直到失手前的所有击球；一轮是每位玩家各一个回合。	カラーボールを1つポケットするごとに {0} 点。1つでもポケットすればもう一度打てます。外したら次のプレイヤーの番。ターンとは外すまでのあなたのショットすべて、ラウンドとは全員が1ターンずつ打つことです。	색깔 공을 하나 넣을 때마다 {0}점. 하나라도 넣으면 다시 칩니다. 놓치면 다음 플레이어 차례입니다. 턴은 놓칠 때까지의 모든 샷이고, 라운드는 모든 플레이어가 한 턴씩 치는 것입니다.
+FOULS	ФОЛЫ	FALTAS	FALTAS	FOULS	FAUTES	FAULE	FAULLER	FALLI	ФОЛИ	犯规	ファウル	파울
+If the cue ball drops into a pocket, it is a foul: you lose {0} point (your score never goes below 0), balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes. With Safety Net there is no penalty and the balls count (the cue ball itself scores nothing): if the cue ball touched a colored ball first, you shoot again; if it went straight into a pocket without touching any ball, the turn passes.	Если биток упал в лузу, это фол: ты теряешь {0} очко (счёт не опускается ниже 0), шары, забитые этим ударом, не засчитываются, биток возвращается на стол, и ход переходит. Со Страховкой штрафа нет и шары засчитываются (сам биток очков не даёт): если биток сначала коснулся цветного шара, бьёшь ещё; если ушёл в лузу, ничего не задев, ход переходит.	Si la bola blanca cae en una tronera, es falta: pierdes {0} punto (tu puntuación nunca baja de 0), las bolas metidas en ese tiro no cuentan, la bola blanca vuelve a la mesa y pasa el turno. Con Red de seguridad no hay penalización y las bolas cuentan (la blanca no suma nada): si la blanca tocó antes una bola de color, vuelves a tirar; si entró directa sin tocar ninguna bola, pasa el turno.	Se a bola branca cair numa caçapa, é falta: você perde {0} ponto (sua pontuação nunca fica abaixo de 0), as bolas encaçapadas nessa tacada não contam, a branca volta à mesa e a vez passa. Com Rede de Segurança não há penalidade e as bolas contam (a branca não vale nada): se a branca tocou antes numa bola colorida, você joga de novo; se foi direto para a caçapa sem tocar em nenhuma bola, a vez passa.	Fällt die Weiße in eine Tasche, ist es ein Foul: Du verlierst {0} Punkt (dein Stand fällt nie unter 0), mit diesem Stoß versenkte Kugeln zählen nicht, die Weiße kommt zurück auf den Tisch und der Zug wechselt. Mit Sicherheitsnetz gibt es keine Strafe und die Kugeln zählen (die Weiße selbst bringt nichts): Hat die Weiße zuerst eine farbige Kugel berührt, stößt du nochmal; ging sie ohne Berührung direkt in die Tasche, wechselt der Zug.	Si la blanche tombe dans une poche, c'est une faute : tu perds {0} point (ton score ne descend jamais sous 0), les billes empochées sur ce coup ne comptent pas, la blanche revient sur la table et le tour passe. Avec Filet de sécurité, pas de pénalité et les billes comptent (la blanche elle-même ne rapporte rien) : si la blanche a touché d'abord une bille de couleur, tu rejoues ; si elle est entrée directement sans toucher de bille, le tour passe.	Jeśli biała bila wpadnie do łuzy, to faul: tracisz {0} punkt (wynik nigdy nie spada poniżej 0), bile wbite tym uderzeniem się nie liczą, biała wraca na stół, a tura przechodzi dalej. Z Siatką asekuracyjną nie ma kary i bile się liczą (sama biała nic nie daje): jeśli biała najpierw dotknęła kolorowej bili, uderzasz ponownie; jeśli wpadła prosto do łuzy, niczego nie dotykając, tura przechodzi dalej.	Beyaz top cebe düşerse faul olur: {0} puan kaybedersin (puanın 0'ın altına düşmez), o vuruşta soktuğun toplar sayılmaz, beyaz top masaya geri döner ve sıra geçer. Güvenlik Ağı varken ceza yoktur ve toplar sayılır (beyaz topun kendisi puan getirmez): beyaz top önce renkli bir topa değdiyse tekrar vurursun; hiçbir topa değmeden doğrudan cebe girdiyse sıra geçer.	Se la bianca cade in buca è fallo: perdi {0} punto (il punteggio non scende mai sotto 0), le bilie imbucate con quel tiro non contano, la bianca torna sul tavolo e il turno passa. Con Rete di sicurezza non c'è penalità e le bilie contano (la bianca non vale nulla): se la bianca ha toccato prima una bilia colorata, tiri ancora; se è finita dritta in buca senza toccare bilie, il turno passa.	Якщо биток падає в лузу, це фол: ти втрачаєш {0} очко (рахунок не опускається нижче 0), кулі, забиті цим ударом, не рахуються, биток повертається на стіл, і хід переходить. Зі Страховкою штрафу немає й кулі рахуються (сам биток нічого не дає): якщо биток спершу торкнувся кольорової кулі, б'єш ще; якщо влетів у лузу, нічого не зачепивши, хід переходить.	白球落袋即为犯规：扣 {0} 分（分数不会低于 0），这一杆打进的球不算分，白球放回桌面并换人。有安全网时不受罚，打进的球照常计分（白球本身不得分）：如果白球先碰到了彩球，你继续击球；如果白球没碰任何球直接进袋，则换人。	手球がポケットに落ちるとファウル：{0} 点失い（得点は0未満にはなりません）、そのショットでポケットしたボールは無効、手球は台に戻り、ターンが移ります。セーフティネットがあればペナルティなしでボールも得点になります（手球自体は得点なし）：手球が先にカラーボールに当たっていればもう一度打て、どのボールにも当たらず直接ポケットに入ったらターンが移ります。	수구가 포켓에 빠지면 파울입니다: {0}점을 잃고(점수는 0 아래로 내려가지 않음), 그 샷으로 넣은 공은 인정되지 않으며, 수구는 테이블로 돌아오고 턴이 넘어갑니다. 안전망이 있으면 페널티가 없고 공도 인정됩니다(수구 자체는 점수 없음): 수구가 먼저 색깔 공에 맞았다면 다시 치고, 아무 공도 맞히지 않고 바로 포켓에 들어갔다면 턴이 넘어갑니다.
+WINNING	ПОБЕДА	VICTORIA	VITÓRIA	SIEG	VICTOIRE	ZWYCIĘSTWO	KAZANMAK	VITTORIA	ПЕРЕМОГА	获胜	勝利	승리
+The winner (in team mode — both players of the winning team) earns money: ${0} against an easy bot, ${1} against a medium one, ${2} against a hard one, ${3} online. Spend money on new looks at the mirror or try your luck at the roulette in the room.	Победитель (в командном режиме — оба игрока команды) получает деньги: ${0} против лёгкого бота, ${1} против среднего, ${2} против сложного, ${3} в сети. Трать деньги на новый образ у зеркала или испытай удачу на рулетке в комнате.	El ganador (en el modo por equipos, los dos jugadores del equipo ganador) gana dinero: ${0} contra un bot fácil, ${1} contra uno medio, ${2} contra uno difícil y ${3} en línea. Gástalo en nuevos looks en el espejo o prueba suerte en la ruleta de la sala.	O vencedor (no modo em times, os dois jogadores do time vencedor) ganha dinheiro: ${0} contra um bot fácil, ${1} contra um médio, ${2} contra um difícil e ${3} online. Gaste em novos visuais no espelho ou tente a sorte na roleta da sala.	Der Sieger (im Teammodus beide Spieler des Siegerteams) bekommt Geld: ${0} gegen einen leichten Bot, ${1} gegen einen mittleren, ${2} gegen einen schweren, ${3} online. Gib es am Spiegel für neue Looks aus oder versuch dein Glück am Roulette im Raum.	Le gagnant (en mode équipes, les deux joueurs de l'équipe gagnante) gagne de l'argent : ${0} contre un bot facile, ${1} contre un moyen, ${2} contre un difficile, ${3} en ligne. Dépense-le en nouveaux looks au miroir ou tente ta chance à la roulette de la salle.	Zwycięzca (w trybie drużynowym obaj gracze zwycięskiej drużyny) zarabia pieniądze: ${0} z łatwym botem, ${1} ze średnim, ${2} z trudnym, ${3} online. Wydaj je na nowy wygląd przy lustrze albo spróbuj szczęścia w ruletce w pokoju.	Kazanan (takım modunda kazanan takımın iki oyuncusu) para kazanır: kolay bota karşı ${0}, ortaya karşı ${1}, zora karşı ${2}, çevrim içi ${3}. Parayı aynada yeni görünümlere harca ya da odadaki rulette şansını dene.	Il vincitore (in modalità a squadre, entrambi i giocatori della squadra vincente) guadagna soldi: ${0} contro un bot facile, ${1} contro uno medio, ${2} contro uno difficile, ${3} online. Spendili per nuovi look allo specchio o tenta la fortuna alla roulette della stanza.	Переможець (у командному режимі — обидва гравці команди-переможниці) отримує гроші: ${0} за легкого бота, ${1} за середнього, ${2} за складного, ${3} онлайн. Витрачай їх на новий вигляд біля дзеркала або випробуй удачу на рулетці в кімнаті.	获胜者（组队模式下为获胜队伍的两名玩家）可获得金钱：对战简单机器人 ${0}，中等 ${1}，困难 ${2}，联机 ${3}。可以在镜子前购买新造型，或到房间里的轮盘碰碰运气。	勝者（チームモードでは勝利チームの2人）はお金を獲得します：やさしいボットで ${0}、ふつうで ${1}、むずかしいで ${2}、オンラインで ${3}。鏡で新しい見た目に使うか、ルームのルーレットで運試しをしよう。	승자(팀 모드에서는 승리 팀의 두 플레이어)는 돈을 받습니다: 쉬운 봇 상대 ${0}, 보통 ${1}, 어려움 ${2}, 온라인 ${3}. 거울에서 새로운 외형을 사거나 방의 룰렛에서 운을 시험해 보세요.
+YOUR HAND	ТВОИ КАРТЫ	TU MANO	SUA MÃO	DEINE HAND	TA MAIN	TWOJA RĘKA	ELİN	LA TUA MANO	ТВОЯ РУКА	你的手牌	手札	손패
+You hold up to {0} cards. Before the match you pick a card {1} times — every time one of {2}: always one buff and one debuff. Every {3} rounds the empty slots are filled the same way. Online you have {4:0} seconds for each pick.	У тебя до {0} карт. Перед матчем ты выбираешь карту {1} раза — каждый раз одну из {2}: всегда один бафф и один дебафф. Каждые {3} раунда пустые места пополняются так же. В сети на каждый выбор — {4:0} с.	Tienes hasta {0} cartas. Antes de la partida eliges una carta {1} veces, cada vez entre {2}: siempre un buff y un debuff. Cada {3} rondas los huecos vacíos se rellenan igual. En línea tienes {4:0} segundos para cada elección.	Você tem até {0} cartas. Antes da partida você escolhe uma carta {1} vezes — sempre entre {2}: um buff e um debuff. A cada {3} rodadas os espaços vazios são preenchidos do mesmo jeito. Online você tem {4:0} segundos para cada escolha.	Du hältst bis zu {0} Karten. Vor dem Match wählst du {1}-mal eine Karte — jedes Mal eine von {2}: immer ein Buff und ein Debuff. Alle {3} Runden werden leere Plätze genauso aufgefüllt. Online hast du {4:0} Sekunden pro Wahl.	Tu as jusqu'à {0} cartes. Avant le match, tu choisis une carte {1} fois — à chaque fois parmi {2} : toujours un buff et un débuff. Toutes les {3} manches, les places vides sont remplies de la même façon. En ligne, tu as {4:0} secondes pour chaque choix.	Masz do {0} kart. Przed meczem wybierasz kartę {1} razy — za każdym razem jedną z {2}: zawsze buff i debuff. Co {3} rundy puste miejsca są uzupełniane tak samo. Online masz {4:0} s na każdy wybór.	En fazla {0} kart tutarsın. Maçtan önce {1} kez kart seçersin — her seferinde {2} kart arasından: her zaman bir buff ve bir debuff. Her {3} turda boş yerler aynı şekilde doldurulur. Çevrim içi her seçim için {4:0} saniyen var.	Tieni fino a {0} carte. Prima della partita scegli una carta {1} volte — ogni volta tra {2}: sempre un buff e un debuff. Ogni {3} round gli spazi vuoti si riempiono allo stesso modo. Online hai {4:0} secondi per ogni scelta.	У тебе до {0} карт. Перед матчем ти обираєш карту {1} рази — щоразу одну з {2}: завжди баф і дебаф. Кожні {3} раунди порожні місця заповнюються так само. Онлайн на кожен вибір — {4:0} с.	你最多持有 {0} 张卡。赛前你要选卡 {1} 次——每次从 {2} 张中选：总是一张增益和一张减益。每 {3} 轮会用同样的方式补满空位。联机时每次选择有 {4:0} 秒。	カードは最大 {0} 枚。試合前に {1} 回カードを選びます — 毎回 {2} 枚から：必ずバフ1枚とデバフ1枚。{3} ラウンドごとに空きスロットが同じ方法で補充されます。オンラインでは1回の選択に {4:0} 秒です。	카드는 최대 {0}장까지 가집니다. 경기 전에 카드를 {1}번 고릅니다 — 매번 {2}장 중에서: 항상 버프 하나와 디버프 하나. {3}라운드마다 빈 칸이 같은 방식으로 채워집니다. 온라인에서는 선택마다 {4:0}초가 주어집니다.
+CARD TIME	ВРЕМЯ КАРТ	TIEMPO DE CARTAS	HORA DAS CARTAS	KARTENZEIT	HEURE DES CARTES	CZAS KART	KART ZAMANI	MOMENTO CARTE	ЧАС КАРТ	出卡时间	カードタイム	카드 타임
+At the start of every turn cards are played in two steps, {0:0} seconds each. First the other players may play a DEBUFF on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. Every player can play only one card per turn (Steal doesn't count) — except buffs: after every pot the shooter (and the teammate) may play one more buff before the next shot. A card is used up when played — one card works on one player only.	В начале каждого хода карты играются в два шага, по {0:0} с. Сначала остальные игроки могут сыграть ДЕБАФФ на бьющего, потом бьющий отвечает БАФФОМ на себя — уже зная, что на него наложили. Каждый игрок может сыграть только одну карту за ход (Кража не считается) — кроме баффов: после каждого забитого шара бьющий (и его напарник) может сыграть ещё один бафф до следующего удара. Сыгранная карта тратится — одна карта действует только на одного игрока.	Al empezar cada turno las cartas se juegan en dos fases de {0:0} segundos cada una. Primero los demás jugadores pueden jugar un DEBUFF sobre el tirador; luego el tirador responde con un BUFF sobre sí mismo, sabiendo ya qué le ha caído. Cada jugador puede jugar solo una carta por turno (Robo no cuenta), salvo los buffs: tras cada bola metida, el tirador (y su compañero) puede jugar un buff más antes del siguiente tiro. Una carta se gasta al jugarla y afecta solo a un jugador.	No início de cada turno as cartas são jogadas em duas etapas de {0:0} segundos cada. Primeiro os outros jogadores podem jogar um DEBUFF no jogador da vez; depois ele responde com um BUFF em si mesmo — já sabendo o que o atingiu. Cada jogador pode jogar só uma carta por turno (Roubo não conta) — exceto buffs: depois de cada bola encaçapada, o jogador da vez (e o parceiro) pode jogar mais um buff antes da próxima tacada. Uma carta é gasta ao ser jogada — cada carta afeta só um jogador.	Zu Beginn jedes Zugs werden Karten in zwei Schritten gespielt, je {0:0} Sekunden. Erst dürfen die anderen Spieler einen DEBUFF auf den Spieler am Zug spielen, dann antwortet er mit einem BUFF auf sich selbst — und weiß schon, was ihn getroffen hat. Jeder Spieler darf nur eine Karte pro Zug spielen (Diebstahl zählt nicht) — außer Buffs: Nach jeder versenkten Kugel darf der Spieler am Zug (und sein Teamkollege) vor dem nächsten Stoß noch einen Buff spielen. Eine gespielte Karte ist verbraucht — eine Karte wirkt nur auf einen Spieler.	Au début de chaque tour, les cartes se jouent en deux étapes de {0:0} secondes chacune. D'abord les autres joueurs peuvent jouer un DÉBUFF sur le tireur, puis le tireur répond avec un BUFF sur lui-même — en sachant déjà ce qui l'a touché. Chaque joueur ne peut jouer qu'une carte par tour (Vol ne compte pas) — sauf les buffs : après chaque bille empochée, le tireur (et son coéquipier) peut jouer un buff de plus avant le coup suivant. Une carte jouée est consommée — une carte n'agit que sur un seul joueur.	Na początku każdej tury karty zagrywa się w dwóch etapach, po {0:0} s każdy. Najpierw pozostali gracze mogą zagrać DEBUFF na uderzającego, potem uderzający odpowiada BUFFEM na siebie — wiedząc już, co go trafiło. Każdy gracz może zagrać tylko jedną kartę na turę (Kradzież się nie liczy) — oprócz buffów: po każdej wbitej bili uderzający (i jego partner) może zagrać jeszcze jeden buff przed kolejnym uderzeniem. Zagrana karta przepada — jedna karta działa tylko na jednego gracza.	Her sıranın başında kartlar, her biri {0:0} saniyelik iki adımda oynanır. Önce diğer oyuncular vurana bir DEBUFF oynayabilir, sonra vuran kendine bir BUFF ile karşılık verir — kendisine ne geldiğini bilerek. Her oyuncu sıra başına yalnızca bir kart oynayabilir (Hırsızlık sayılmaz) — buff'lar hariç: her sokulan toptan sonra vuran (ve takım arkadaşı) bir sonraki vuruştan önce bir buff daha oynayabilir. Oynanan kart harcanır — bir kart yalnızca bir oyuncuyu etkiler.	All'inizio di ogni turno le carte si giocano in due fasi da {0:0} secondi ciascuna. Prima gli altri giocatori possono giocare un DEBUFF su chi tira, poi chi tira risponde con un BUFF su sé stesso — sapendo già cosa l'ha colpito. Ogni giocatore può giocare una sola carta per turno (Furto non conta) — tranne i buff: dopo ogni bilia imbucata chi tira (e il compagno) può giocare un altro buff prima del tiro successivo. Una carta giocata si consuma — ogni carta agisce su un solo giocatore.	На початку кожного ходу карти грають у два етапи, по {0:0} с кожен. Спершу інші гравці можуть зіграти ДЕБАФ на того, хто б'є, потім він відповідає БАФОМ на себе — уже знаючи, що в нього прилетіло. Кожен гравець може зіграти лише одну карту за хід (Крадіжка не рахується) — крім бафів: після кожної забитої кулі той, хто б'є (і його союзник), може зіграти ще один баф перед наступним ударом. Зіграна карта витрачається — одна карта діє лише на одного гравця.	每个回合开始时分两步出卡，每步 {0:0} 秒。先由其他玩家对击球者打出减益，然后击球者对自己打出增益来应对——此时已经知道自己中了什么。每位玩家每回合只能出一张卡（偷窃不算）——增益除外：每次进球后，击球者（及其队友）可在下一杆前再出一张增益。卡牌打出即消耗——一张卡只作用于一名玩家。	各ターンの開始時、カードは各 {0:0} 秒の2ステップで使います。まず他のプレイヤーが打つ人にデバフを使い、次に打つ人が自分にバフで応えます — 何を食らったか分かった上で。各プレイヤーは1ターンに1枚しか使えません（盗みは数えない）— ただしバフは例外：ポケットするたびに、打つ人（とその味方）は次のショット前にもう1枚バフを使えます。使ったカードはなくなり、1枚のカードは1人にしか効きません。	매 턴이 시작될 때 카드는 각 {0:0}초씩 두 단계로 냅니다. 먼저 다른 플레이어들이 치는 사람에게 디버프를 내고, 그다음 치는 사람이 무엇을 맞았는지 알고 나서 자신에게 버프로 대응합니다. 각 플레이어는 한 턴에 카드 한 장만 낼 수 있습니다(도둑질은 제외) — 버프는 예외: 공을 넣을 때마다 치는 사람(과 팀원)은 다음 샷 전에 버프를 한 장 더 낼 수 있습니다. 낸 카드는 소모되며 — 카드 한 장은 한 명에게만 적용됩니다.
+CARDS IN TEAMS	КАРТЫ В КОМАНДАХ	CARTAS EN EQUIPO	CARTAS EM TIMES	KARTEN IM TEAM	CARTES EN ÉQUIPE	KARTY W DRUŻYNIE	TAKIMDA KARTLAR	CARTE IN SQUADRA	КАРТИ В КОМАНДІ	组队中的卡牌	チームでのカード	팀에서의 카드
+Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — but then it's gone and you can't use it yourself later. Steal takes cards only from the other team.	Союзники не могут играть дебаффы друг на друга. Свой БАФФ можно отдать союзнику в его ход — но тогда он потрачен и сам ты его уже не сыграешь. Кража забирает карты только у другой команды.	Los aliados no pueden jugarse debuffs entre sí. Puedes darle tu BUFF a tu aliado en su turno, pero entonces lo pierdes y no podrás usarlo tú más tarde. Robo solo quita cartas al otro equipo.	Aliados não podem jogar debuffs um no outro. Você pode dar seu BUFF ao aliado na vez dele — mas aí ele some e você não pode usá-lo depois. Roubo só pega cartas do outro time.	Verbündete können sich keine Debuffs geben. Du kannst deinem Verbündeten in seinem Zug deinen BUFF geben — dann ist er aber weg und du kannst ihn später nicht selbst nutzen. Diebstahl nimmt nur Karten vom anderen Team.	Les alliés ne peuvent pas se jouer de débuffs. Tu peux donner ton BUFF à ton allié pendant son tour — mais il disparaît et tu ne pourras plus l'utiliser. Vol ne prend des cartes qu'à l'autre équipe.	Sojusznicy nie mogą zagrywać na siebie debuffów. Możesz oddać swój BUFF sojusznikowi w jego turze — ale wtedy go tracisz i nie użyjesz go później sam. Kradzież zabiera karty tylko drugiej drużynie.	Takım arkadaşları birbirine debuff oynayamaz. BUFF'ını sırası geldiğinde takım arkadaşına verebilirsin — ama o zaman gider ve sonra kendin kullanamazsın. Hırsızlık yalnızca diğer takımdan kart alır.	Gli alleati non possono giocarsi debuff a vicenda. Puoi dare il tuo BUFF all'alleato nel suo turno — ma poi non ce l'hai più e non potrai usarlo tu. Furto prende carte solo all'altra squadra.	Союзники не можуть грати дебафи одне на одного. Ти можеш віддати свій БАФ союзникові в його хід — але тоді він зникне, і сам ти його вже не використаєш. Крадіжка забирає карти лише в іншої команди.	队友之间不能互相使用减益。你可以在队友的回合把你的增益给他——但这张卡就没了，之后你自己不能再用。偷窃只会拿另一队的卡。	味方同士でデバフは使えません。味方のターンに自分のバフを渡せます — ただしそのカードはなくなり、後で自分では使えません。盗みは相手チームからしかカードを取りません。	아군끼리는 디버프를 낼 수 없습니다. 아군의 턴에 내 버프를 줄 수 있지만 — 그 카드는 사라지고 나중에 직접 쓸 수 없습니다. 도둑질은 상대 팀의 카드만 가져옵니다.
+RARITY	РЕДКОСТЬ	RAREZA	RARIDADE	SELTENHEIT	RARETÉ	RZADKOŚĆ	NADİRLİK	RARITÀ	РІДКІСТЬ	稀有度	レア度	희귀도
+Every card has a strength rating: the stronger the card, the rarer it is in drafts. A card that was just offered to you also comes up less often in your next few drafts, so drafts stay varied.	У каждой карты есть рейтинг силы: чем сильнее карта, тем реже она выпадает при выборе. Карта, которую тебе только что предлагали, тоже реже выпадает в следующие несколько раз, чтобы выбор не повторялся.	Cada carta tiene un nivel de fuerza: cuanto más fuerte, más rara es en los repartos. Una carta que acabas de ver también sale menos en tus siguientes repartos, para que haya variedad.	Cada carta tem um nível de força: quanto mais forte, mais rara nas escolhas. Uma carta que acabou de ser oferecida também aparece menos nas próximas escolhas, para variar.	Jede Karte hat eine Stärke: Je stärker die Karte, desto seltener kommt sie in der Auswahl. Eine Karte, die dir gerade angeboten wurde, kommt in den nächsten Auswahlen auch seltener, damit es abwechslungsreich bleibt.	Chaque carte a une note de puissance : plus la carte est forte, plus elle est rare au tirage. Une carte qu'on vient de te proposer revient aussi moins souvent dans tes tirages suivants, pour varier.	Każda karta ma ocenę siły: im silniejsza karta, tym rzadziej pojawia się w losowaniu. Karta, którą właśnie ci zaproponowano, też rzadziej wraca w kolejnych losowaniach, żeby było różnorodnie.	Her kartın bir güç puanı vardır: kart ne kadar güçlüyse seçimlerde o kadar nadir çıkar. Sana az önce sunulan bir kart sonraki birkaç seçimde de daha az çıkar, böylece seçimler çeşitli kalır.	Ogni carta ha un livello di forza: più è forte, più è rara nelle scelte. Una carta che ti è appena stata offerta esce meno spesso anche nelle scelte successive, così c'è varietà.	Кожна карта має рейтинг сили: що сильніша карта, то рідше вона випадає при виборі. Карта, яку тобі щойно пропонували, теж рідше випадає в наступних виборах — щоб було різноманітніше.	每张卡都有强度评级：卡越强，在选卡中越稀有。刚刚出现过的卡在接下来几次选卡中也会更少出现，以保持多样性。	各カードには強さの評価があり、強いカードほど選択で出にくくなります。直前に提示されたカードも次の数回は出にくくなるので、選択に変化が出ます。	모든 카드에는 강도 등급이 있습니다: 강한 카드일수록 선택에서 드물게 나옵니다. 방금 제시된 카드도 다음 몇 번의 선택에서 덜 나오므로 선택이 다양해집니다.
+STACKING	СЛОЖЕНИЕ	ACUMULACIÓN	ACÚMULO	STAPELN	CUMUL	ŁĄCZENIE	BİRİKME	CUMULO	НАКЛАДАННЯ	叠加	重ねがけ	중첩
+The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. Cards with a limit stop appearing once they were dealt that many times in a match. Extra Time and Hurry Up cancel each other: one on a player who has the other removes it instead of adding up. Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; Big and Tiny Pockets cancel each other out: the pockets stay normal.	Одна и та же карта не действует дважды одновременно — кроме Дальнего прицела, Доп. времени и Спешки, они складываются. Карты с лимитом перестают выпадать, когда их раздали столько раз за матч. Доп. время и Спешка гасят друг друга: одна на игроке с другой снимает её, а не складывается. Дальний прицел снимает Слепой прицел; Твёрдая рука снимает Слабую руку, Слепой прицел, Дрожь в руках и Инверсию мыши и не даёт им действовать в этом ходу; Большие и Узкие лузы гасят друг друга: лузы остаются обычными.	La misma carta no funciona dos veces a la vez, salvo Vista larga, Tiempo extra y Prisa, que se suman. Las cartas con límite dejan de salir cuando ya se repartieron esas veces en la partida. Tiempo extra y Prisa se anulan entre sí: si un jugador tiene una, la otra la quita en vez de sumarse. Vista larga anula Mira ciega; Pulso firme quita Brazo débil, Mira ciega, Manos temblorosas y Ratón invertido y los bloquea durante el turno; Troneras grandes y pequeñas se anulan: las troneras quedan normales.	A mesma carta não funciona duas vezes ao mesmo tempo — exceto Visão Longa, Tempo Extra e Pressa, que se somam. Cartas com limite deixam de aparecer quando já saíram esse número de vezes na partida. Tempo Extra e Pressa se anulam: uma num jogador que tem a outra a remove em vez de somar. Visão Longa anula Mira Cega; Mão Firme remove Braço Fraco, Mira Cega, Mãos Trêmulas e Mouse Invertido e os bloqueia no turno; Caçapas Grandes e Pequenas se anulam: as caçapas ficam normais.	Dieselbe Karte wirkt nicht zweimal gleichzeitig — außer Weitblick, Extrazeit und Beeil dich, die sich addieren. Karten mit Limit kommen nicht mehr, wenn sie so oft im Match ausgeteilt wurden. Extrazeit und Beeil dich heben sich auf: Eine auf einem Spieler mit der anderen entfernt diese, statt sich zu addieren. Weitblick hebt Blindes Zielen auf; Ruhige Hand entfernt Schwacher Arm, Blindes Zielen, Zitternde Hände und Maus invertiert und blockiert sie für den Zug; Große und Kleine Taschen heben sich auf: Die Taschen bleiben normal.	Une même carte ne s'applique pas deux fois à la fois — sauf Longue vue, Temps bonus et Dépêche-toi, qui s'additionnent. Les cartes limitées ne sortent plus une fois distribuées ce nombre de fois dans le match. Temps bonus et Dépêche-toi s'annulent : l'une sur un joueur qui a l'autre la retire au lieu de s'ajouter. Longue vue annule Visée aveugle ; Main sûre retire Bras faible, Visée aveugle, Mains tremblantes et Souris inversée et les bloque pour le tour ; Grandes et Petites poches s'annulent : les poches restent normales.	Ta sama karta nie działa dwa razy naraz — oprócz Dalekiego wzroku, Dodatkowego czasu i Pośpiechu, które się sumują. Karty z limitem przestają się pojawiać, gdy zostały rozdane tyle razy w meczu. Dodatkowy czas i Pośpiech znoszą się: jedna z nich na graczu, który ma drugą, usuwa ją zamiast się sumować. Daleki wzrok znosi Ślepy cel; Pewna ręka usuwa Słabą rękę, Ślepy cel, Drżące ręce i Odwróconą mysz i blokuje je na turę; Duże i Małe łuzy się znoszą: łuzy pozostają normalne.	Aynı kart aynı anda iki kez işlemez — toplanan Uzak Görüş, Ek Süre ve Acele Et hariç. Sınırı olan kartlar maçta o kadar dağıtıldıktan sonra artık çıkmaz. Ek Süre ve Acele Et birbirini iptal eder: biri, diğerine sahip bir oyuncuya oynanınca toplanmak yerine onu kaldırır. Uzak Görüş Kör Nişan'ı iptal eder; Sağlam El Zayıf Kol, Kör Nişan, Titreyen Eller ve Ters Fare'yi kaldırır ve o sıra boyunca engeller; Büyük ve Küçük Cepler birbirini iptal eder: cepler normal kalır.	La stessa carta non funziona due volte insieme — tranne Vista lunga, Tempo extra e Sbrigati, che si sommano. Le carte con un limite non escono più dopo essere state distribuite quel numero di volte nella partita. Tempo extra e Sbrigati si annullano: una su un giocatore che ha l'altra la toglie invece di sommarsi. Vista lunga annulla Mira cieca; Mano ferma toglie Braccio debole, Mira cieca, Mani tremanti e Mouse invertito e li blocca per il turno; Buche grandi e piccole si annullano: le buche restano normali.	Однакова карта не діє двічі одночасно — крім Далекого прицілу, Додаткового часу й Поспіху, вони складаються. Карти з лімітом перестають випадати, коли їх роздали стільки разів за матч. Додатковий час і Поспіх скасовують одне одного: один на гравці з іншим знімає його замість додавання. Далекий приціл скасовує Сліпий приціл; Тверда рука знімає Слабку руку, Сліпий приціл, Тремтіння в руках та Інверсію миші й блокує їх на хід; Великі й Вузькі лузи скасовують одне одного: лузи лишаються звичайними.	同一张卡不能同时生效两次——远视、加时和催促除外，它们可以叠加。有次数限制的卡在本局发放达到上限后就不再出现。加时和催促互相抵消：对已有其中一张的玩家使用另一张会将其移除而非叠加。远视抵消盲瞄；稳手移除无力、盲瞄、手抖和鼠标反转，并在本回合内阻止它们；大袋口和小袋口互相抵消：袋口保持正常。	同じカードは同時に2回効きません — ただしロングサイト、延長タイム、急げは加算されます。上限のあるカードは、試合中にその回数配られると出なくなります。延長タイムと急げは打ち消し合い、片方を持つプレイヤーにもう片方を使うと加算されずに取り除かれます。ロングサイトはブラインドエイムを打ち消し、安定した手は非力・ブラインドエイム・手の震え・マウス反転を取り除いてそのターンの間ブロックします。ビッグポケットとスモールポケットは打ち消し合い、ポケットは通常のままです。	같은 카드는 동시에 두 번 적용되지 않습니다 — 단, 먼 시야, 추가 시간, 서둘러는 합산됩니다. 제한이 있는 카드는 경기 중 그 횟수만큼 나눠지면 더 이상 나오지 않습니다. 추가 시간과 서둘러는 서로 상쇄됩니다: 한쪽을 가진 플레이어에게 다른 쪽을 쓰면 합산되지 않고 제거됩니다. 먼 시야는 블라인드 조준을 상쇄하고, 안정된 손은 약한 팔, 블라인드 조준, 손 떨림, 마우스 반전을 제거하고 그 턴 동안 막습니다. 큰 포켓과 작은 포켓은 서로 상쇄되어 포켓은 그대로입니다.
+SPECIAL CARDS	ОСОБЫЕ КАРТЫ	CARTAS ESPECIALES	CARTAS ESPECIAIS	BESONDERE KARTEN	CARTES SPÉCIALES	KARTY SPECJALNE	ÖZEL KARTLAR	CARTE SPECIALI	ОСОБЛИВІ КАРТИ	特殊卡牌	特殊なカード	특수 카드
+BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. BAD ANGLE — walls rise at the corners of the side where you stand: you can't walk past them and can only shoot with the cue on your side. FOG — the fog is thicker the farther you look, so from the top view it's even harder to see. MAGNET POCKETS — can't be played on the break.	ШАР В РУКЕ — перед ударом стол показывается сверху: двигай биток мышью (или клавишами ходьбы) и нажми, чтобы поставить. ПЛОХОЙ УГОЛ — по углам твоей стороны встают ограждения: за них не пройти, и бить можно только с кием на своей стороне. ТУМАН — чем дальше смотришь, тем гуще туман, поэтому сверху видно ещё хуже. МАГНИТНЫЕ ЛУЗЫ — нельзя сыграть на разбое.	BOLA EN MANO: antes de tu tiro se ve la mesa desde arriba; mueve la bola blanca con el ratón (o las teclas de caminar) y haz clic para colocarla. MAL ÁNGULO: se levantan muros en las esquinas de tu lado; no puedes pasar de ellos y solo puedes tirar con el taco desde tu lado. NIEBLA: la niebla es más densa cuanto más lejos miras, así que desde arriba se ve aún peor. TRONERAS IMÁN: no se puede jugar en el saque.	BOLA NA MÃO — antes da sua tacada a mesa aparece vista de cima: mova a bola branca com o mouse (ou as teclas de andar) e clique para colocá-la. ÂNGULO RUIM — muros sobem nos cantos do lado onde você está: você não passa deles e só pode dar a tacada com o taco do seu lado. NEBLINA — a neblina é mais densa quanto mais longe você olha, então de cima é ainda mais difícil ver. CAÇAPAS ÍMÃ — não podem ser jogadas na abertura.	BALL IN HAND — vor deinem Stoß siehst du den Tisch von oben: Bewege die Weiße mit der Maus (oder den Lauftasten) und klicke, um sie abzulegen. SCHLECHTER WINKEL — an den Ecken deiner Seite fahren Mauern hoch: Du kommst nicht an ihnen vorbei und kannst nur mit dem Queue auf deiner Seite stoßen. NEBEL — der Nebel wird dichter, je weiter du schaust, von oben sieht man also noch weniger. MAGNETTASCHEN — nicht beim Anstoß spielbar.	BILLE EN MAIN — avant ton coup, la table est vue d'en haut : déplace la blanche avec la souris (ou les touches de marche) et clique pour la poser. MAUVAIS ANGLE — des murs se dressent aux coins de ton côté : tu ne peux pas les dépasser et tu ne peux tirer qu'avec la queue de ton côté. BROUILLARD — le brouillard s'épaissit au loin, donc vu d'en haut on voit encore moins. POCHES AIMANTÉES — ne se jouent pas à la casse.	BILA W RĘCE — przed uderzeniem widzisz stół z góry: przesuń białą bilę myszą (lub klawiszami chodzenia) i kliknij, aby ją postawić. ZŁY KĄT — w narożnikach twojej strony wyrastają mury: nie przejdziesz za nie i możesz uderzać tylko kijem po swojej stronie. MGŁA — mgła gęstnieje im dalej patrzysz, więc z góry widać jeszcze mniej. MAGNETYCZNE ŁUZY — nie można ich zagrać przy rozbiciu.	ELDE TOP — vuruşundan önce masa yukarıdan görünür: beyaz topu fareyle (ya da yürüme tuşlarıyla) taşı ve bırakmak için tıkla. KÖTÜ AÇI — durduğun tarafın köşelerinde duvarlar yükselir: onları geçemezsin ve yalnızca kendi tarafındaki isteka ile vurabilirsin. SİS — uzağa baktıkça sis yoğunlaşır, bu yüzden yukarıdan görmek daha da zordur. MIKNATISLI CEPLER — açılışta oynanamaz.	BILIA IN MANO — prima del tiro il tavolo si vede dall'alto: sposta la bianca con il mouse (o i tasti di movimento) e clicca per posarla. ANGOLO SBAGLIATO — si alzano muri agli angoli del tuo lato: non puoi oltrepassarli e puoi tirare solo con la stecca dal tuo lato. NEBBIA — la nebbia è più fitta più lontano guardi, quindi dall'alto si vede ancora peggio. BUCHE MAGNETICHE — non si possono giocare sulla spaccata.	КУЛЯ В РУЦІ — перед ударом стіл видно згори: рухай биток мишею (або клавішами ходьби) і клацни, щоб поставити. ПОГАНИЙ КУТ — у кутах твого боку виростають стіни: за них не пройти, а бити можна лише києм зі свого боку. ТУМАН — що далі дивишся, то він густіший, тож згори бачиш ще менше. МАГНІТНІ ЛУЗИ — не можна зіграти на розбитті.	自由球——击球前以俯视角显示球桌：用鼠标（或移动键）移动白球，点击放下。角度不佳——你所在一侧的角落升起墙壁：你无法越过，只能在自己这一侧出杆。迷雾——看得越远雾越浓，所以俯视时更难看清。磁力袋口——开球时不能使用。	フリーボール — ショット前に台が上から表示されます：マウス（または移動キー）で手球を動かし、クリックで置きます。悪い角度 — 自分の側の角に壁がせり上がります：その先には行けず、自分の側からしかキューで打てません。霧 — 遠くを見るほど霧が濃くなるので、上からだとさらに見えにくくなります。マグネットポケット — ブレイクでは使えません。	볼 인 핸드 — 샷 전에 테이블이 위에서 보입니다: 마우스(또는 이동 키)로 수구를 옮기고 클릭해서 놓으세요. 나쁜 각도 — 당신이 선 쪽의 모서리에 벽이 솟습니다: 그 너머로 갈 수 없고 자기 쪽에서만 큐로 칠 수 있습니다. 안개 — 멀리 볼수록 안개가 짙어서 위에서 보면 더 안 보입니다. 자석 포켓 — 브레이크에는 쓸 수 없습니다.
+, up to {0} per match	, до {0} за матч	, hasta {0} por partida	, até {0} por partida	, bis zu {0} pro Match	, jusqu'à {0} par match	, do {0} na mecz	, maç başına en fazla {0}	, fino a {0} per partita	, до {0} за матч	，每局最多 {0} 次	、1試合に最大 {0} 回	, 경기당 최대 {0}회
+, stacks	, складывается	, se acumula	, acumula	, stapelbar	, cumulable	, sumuje się	, birikir	, cumulabile	, складається	，可叠加	、重ねがけ可	, 중첩 가능
+common	обычная	común	comum	häufig	commune	zwykła	yaygın	comune	звичайна	普通	コモン	일반
+uncommon	необычная	poco común	incomum	ungewöhnlich	peu commune	niezwykła	az yaygın	non comune	незвичайна	少见	アンコモン	고급
+rare	редкая	rara	rara	selten	rare	rzadka	nadir	rara	рідкісна	稀有	レア	희귀
+<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>（{2}{3}{4}，{5}）</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>（{2}{3}{4}、{5}）</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>
+BUFFS — PLAY ON YOURSELF (OR YOUR ALLY)	БАФФЫ — ИГРАЮТСЯ НА СЕБЯ (ИЛИ СОЮЗНИКА)	BUFFS: JUÉGALOS SOBRE TI (O TU ALIADO)	BUFFS — JOGUE EM VOCÊ (OU NO ALIADO)	BUFFS — AUF DICH (ODER DEINEN VERBÜNDETEN)	BUFFS — À JOUER SUR TOI (OU TON ALLIÉ)	BUFFY — ZAGRYWAJ NA SIEBIE (LUB SOJUSZNIKA)	BUFF'LAR — KENDİNE (YA DA TAKIM ARKADAŞINA) OYNA	BUFF — DA GIOCARE SU DI TE (O SULL'ALLEATO)	БАФИ — ГРАЙ НА СЕБЕ (АБО СОЮЗНИКА)	增益——对自己（或队友）使用	バフ — 自分（または味方）に使う	버프 — 자신(또는 아군)에게 사용
+DEBUFFS — PLAY ON THE SHOOTER	ДЕБАФФЫ — ИГРАЮТСЯ НА БЬЮЩЕГО	DEBUFFS: JUÉGALOS SOBRE EL TIRADOR	DEBUFFS — JOGUE NO JOGADOR DA VEZ	DEBUFFS — AUF DEN SPIELER AM ZUG	DÉBUFFS — À JOUER SUR LE TIREUR	DEBUFFY — ZAGRYWAJ NA UDERZAJĄCEGO	DEBUFF'LAR — VURANA OYNA	DEBUFF — DA GIOCARE SU CHI TIRA	ДЕБАФИ — ГРАЙ НА ТОГО, ХТО Б'Є	减益——对击球者使用	デバフ — 打つ人に使う	디버프 — 치는 사람에게 사용
+SETTINGS	НАСТРОЙКИ	AJUSTES	CONFIGURAÇÕES	EINSTELLUNGEN	PARAMÈTRES	USTAWIENIA	AYARLAR	IMPOSTAZIONI	НАЛАШТУВАННЯ	设置	設定	설정
+RESET KEYS	СБРОС КЛАВИШ	RESTABLECER TECLAS	REDEFINIR TECLAS	TASTEN ZURÜCKSETZEN	RÉTABLIR LES TOUCHES	RESETUJ KLAWISZE	TUŞLARI SIFIRLA	RIPRISTINA TASTI	СКИНУТИ КЛАВІШІ	重置按键	キーをリセット	키 초기화
+APPLY	ПРИМЕНИТЬ	APLICAR	APLICAR	ÜBERNEHMEN	APPLIQUER	ZASTOSUJ	UYGULA	APPLICA	ЗАСТОСУВАТИ	应用	適用	적용
+MOUSE SENSITIVITY	ЧУВСТВИТЕЛЬНОСТЬ МЫШИ	SENSIBILIDAD DEL RATÓN	SENSIBILIDADE DO MOUSE	MAUSEMPFINDLICHKEIT	SENSIBILITÉ DE LA SOURIS	CZUŁOŚĆ MYSZY	FARE HASSASİYETİ	SENSIBILITÀ MOUSE	ЧУТЛИВІСТЬ МИШІ	鼠标灵敏度	マウス感度	마우스 감도
+FIELD OF VIEW	ПОЛЕ ЗРЕНИЯ	CAMPO DE VISIÓN	CAMPO DE VISÃO	SICHTFELD	CHAMP DE VISION	POLE WIDZENIA	GÖRÜŞ ALANI	CAMPO VISIVO	ПОЛЕ ЗОРУ	视野	視野角	시야각
+LANGUAGE	ЯЗЫК	IDIOMA	IDIOMA	SPRACHE	LANGUE	JĘZYK	DİL	LINGUA	МОВА	语言	言語	언어
+GAME MODE (POCKET SIZE)	РЕЖИМ ИГРЫ (РАЗМЕР ЛУЗ)	MODO DE JUEGO (TAMAÑO DE TRONERAS)	MODO DE JOGO (TAMANHO DAS CAÇAPAS)	SPIELMODUS (TASCHENGRÖSSE)	MODE DE JEU (TAILLE DES POCHES)	TRYB GRY (ROZMIAR ŁUZ)	OYUN MODU (CEP BOYUTU)	MODALITÀ (DIMENSIONE BUCHE)	РЕЖИМ ГРИ (РОЗМІР ЛУЗ)	游戏模式（袋口大小）	ゲームモード（ポケットの大きさ）	게임 모드(포켓 크기)
+LEAVE THE CURRENT LOBBY TO CHANGE IT	ЧТОБЫ ИЗМЕНИТЬ, ВЫЙДИ ИЗ ТЕКУЩЕГО ЛОББИ	SAL DE LA SALA ACTUAL PARA CAMBIARLO	SAIA DA SALA ATUAL PARA MUDAR	VERLASSE DIE AKTUELLE LOBBY, UM ES ZU ÄNDERN	QUITTE LE SALON ACTUEL POUR LE CHANGER	OPUŚĆ OBECNE LOBBY, ABY TO ZMIENIĆ	DEĞİŞTİRMEK İÇİN MEVCUT LOBİDEN ÇIK	ESCI DALLA STANZA ATTUALE PER CAMBIARLA	ВИЙДИ З ПОТОЧНОГО ЛОБІ, ЩОБ ЗМІНИТИ	离开当前大厅后才能更改	変更するには現在のロビーを退出してください	변경하려면 현재 로비에서 나가세요
+INVERT MOUSE Y	ИНВЕРСИЯ МЫШИ ПО Y	INVERTIR EJE Y DEL RATÓN	INVERTER EIXO Y DO MOUSE	MAUS-Y INVERTIEREN	INVERSER L'AXE Y DE LA SOURIS	ODWRÓĆ OŚ Y MYSZY	FARE Y EKSENİNİ TERS ÇEVİR	INVERTI ASSE Y DEL MOUSE	ІНВЕРСІЯ МИШІ ПО Y	反转鼠标 Y 轴	マウスY軸を反転	마우스 Y축 반전
+FULLSCREEN	ПОЛНЫЙ ЭКРАН	PANTALLA COMPLETA	TELA CHEIA	VOLLBILD	PLEIN ÉCRAN	PEŁNY EKRAN	TAM EKRAN	SCHERMO INTERO	ПОВНИЙ ЕКРАН	全屏	フルスクリーン	전체 화면
+DEVELOPER MODE	РЕЖИМ РАЗРАБОТЧИКА	MODO DEV	MODO DEV	ENTWICKLERMODUS	MODE DÉVELOPPEUR	TRYB DEWELOPERA	GELİŞTİRİCİ MODU	MODALITÀ DEV	РЕЖИМ РОЗРОБНИКА	开发者模式	開発者モード	개발자 모드
+ADD MONEY	ДОБАВИТЬ ДЕНЕГ	AÑADIR DINERO	ADICIONAR DINHEIRO	GELD HINZUFÜGEN	AJOUTER DE L'ARGENT	DODAJ PIENIĄDZE	PARA EKLE	AGGIUNGI SOLDI	ДОДАТИ ГРОШІ	添加金钱	お金を追加	돈 추가
+CODE	КОД	CÓDIGO	CÓDIGO	CODE	CODE	KOD	KOD	CODICE	КОД	代码	コード	코드
+WRONG CODE — {0} {1} LEFT	НЕВЕРНЫЙ КОД — ОСТАЛОСЬ {0} {1}	CÓDIGO INCORRECTO — QUEDAN {0} {1}	CÓDIGO ERRADO — RESTAM {0} {1}	FALSCHER CODE — NOCH {0} {1}	CODE ERRONÉ — ENCORE {0} {1}	ZŁY KOD — POZOSTAŁO {0} {1}	YANLIŞ KOD — {0} {1} KALDI	CODICE ERRATO — ANCORA {0} {1}	НЕВІРНИЙ КОД — ЛИШИЛОСЯ {0} {1}	代码错误——剩余 {0} {1}	コードが違います — 残り {0} {1}	잘못된 코드 — {0}{1} 남음
+OK	ОК	OK	OK	OK	OK	OK	TAMAM	OK	OK	确定	OK	확인
+LOCKED — TRY AGAIN IN {0} S	ЗАБЛОКИРОВАНО — ПОВТОРИ ЧЕРЕЗ {0} С	BLOQUEADO — INTÉNTALO EN {0} S	BLOQUEADO — TENTE EM {0} S	GESPERRT — VERSUCH ES IN {0} S	BLOQUÉ — RÉESSAIE DANS {0} S	ZABLOKOWANE — SPRÓBUJ ZA {0} S	KİLİTLİ — {0} SN SONRA DENE	BLOCCATO — RIPROVA TRA {0} S	ЗАБЛОКОВАНО — СПРОБУЙ ЧЕРЕЗ {0} С	已锁定——{0} 秒后重试	ロック中 — {0} 秒後に再試行	잠김 — {0}초 후 다시 시도
+YOU HAVE ${0:N0}	У ТЕБЯ ${0:N0}	TIENES ${0:N0}	VOCÊ TEM ${0:N0}	DU HAST ${0:N0}	TU AS ${0:N0}	MASZ ${0:N0}	${0:N0} PARAN VAR	HAI ${0:N0}	У ТЕБЕ ${0:N0}	你有 ${0:N0}	所持金 ${0:N0}	보유 금액 ${0:N0}
+AMOUNT	СУММА	CANTIDAD	VALOR	BETRAG	MONTANT	KWOTA	MİKTAR	IMPORTO	СУМА	金额	金額	금액
+ACCEPT	ПРИНЯТЬ	ACEPTAR	ACEITAR	ANNEHMEN	ACCEPTER	AKCEPTUJ	KABUL ET	ACCETTA	ПРИЙНЯТИ	确认	決定	수락
+ENTER A POSITIVE AMOUNT	ВВЕДИ СУММУ БОЛЬШЕ НУЛЯ	INTRODUCE UNA CANTIDAD POSITIVA	DIGITE UM VALOR POSITIVO	GIB EINEN POSITIVEN BETRAG EIN	ENTRE UN MONTANT POSITIF	PODAJ DODATNIĄ KWOTĘ	POZİTİF BİR MİKTAR GİR	INSERISCI UN IMPORTO POSITIVO	ВВЕДИ ДОДАТНУ СУМУ	请输入正数金额	正の金額を入力してください	양수 금액을 입력하세요
+CANCEL	ОТМЕНА	CANCELAR	CANCELAR	ABBRECHEN	ANNULER	ANULUJ	İPTAL	ANNULLA	СКАСУВАТИ	取消	キャンセル	취소
+ON	ВКЛ	SÍ	LIGADO	AN	OUI	WŁ.	AÇIK	SÌ	УВІМК.	开	オン	켬
+OFF	ВЫКЛ	NO	DESLIGADO	AUS	NON	WYŁ.	KAPALI	NO	ВИМК.	关	オフ	끔
+PRESET	ПРЕСЕТ	PREAJUSTE	PREDEFINIÇÃO	VOREINSTELLUNG	PRÉRÉGLAGE	PROFIL	ÖN AYAR	PRESET	ПРЕСЕТ	预设	プリセット	프리셋
+SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)	ЗАДАЁТ ВСЁ НИЖЕ СРАЗУ (КРОМЕ VSYNC И FPS)	AJUSTA TODO LO DE ABAJO A LA VEZ (SALVO VSYNC Y FPS)	AJUSTA TUDO ABAIXO DE UMA VEZ (EXCETO VSYNC E FPS)	STELLT ALLES DARUNTER AUF EINMAL EIN (AUSSER VSYNC UND FPS)	RÈGLE TOUT CE QUI SUIT D'UN COUP (SAUF VSYNC ET FPS)	USTAWIA WSZYSTKO PONIŻEJ NARAZ (OPRÓCZ VSYNC I FPS)	ALTTAKİ HER ŞEYİ TEK SEFERDE AYARLAR (VSYNC VE FPS HARİÇ)	IMPOSTA TUTTO QUELLO SOTTO IN UNA VOLTA (TRANNE VSYNC E FPS)	ЗАДАЄ ВСЕ НИЖЧЕ ОДРАЗУ (КРІМ VSYNC І FPS)	一次性设置以下所有选项（垂直同步和帧率除外）	下の項目をまとめて設定（垂直同期とFPSを除く）	아래 항목을 한 번에 설정(수직 동기화와 FPS 제외)
+RENDER QUALITY	КАЧЕСТВО РЕНДЕРА	CALIDAD DE RENDER	QUALIDADE DE RENDERIZAÇÃO	RENDERQUALITÄT	QUALITÉ DU RENDU	JAKOŚĆ RENDEROWANIA	GÖRÜNTÜ KALİTESİ	QUALITÀ DI RENDERING	ЯКІСТЬ РЕНДЕРУ	渲染质量	描画品質	렌더링 품질
+RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW AND MEDIUM — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)	РАЗРЕШЕНИЕ, ЗЕРКАЛО И МЯГКИЕ ТЕНИ В УГЛАХ (НИЗКОЕ И СРЕДНЕЕ — БЕЗ ТЕНЕЙ В УГЛАХ, ЗЕРКАЛО ЧЕРЕЗ КАДР)	RESOLUCIÓN, EL ESPEJO Y SOMBRAS SUAVES EN LAS ESQUINAS (BAJA Y MEDIA: SIN SOMBRAS EN ESQUINAS, EL ESPEJO SE ACTUALIZA CADA DOS FOTOGRAMAS)	RESOLUÇÃO, O ESPELHO E SOMBRAS SUAVES NOS CANTOS (BAIXA E MÉDIA — SEM SOMBRAS NOS CANTOS, O ESPELHO ATUALIZA A CADA DOIS QUADROS)	AUFLÖSUNG, DER SPIEGEL UND WEICHE ECKSCHATTEN (NIEDRIG UND MITTEL — KEINE ECKSCHATTEN, DER SPIEGEL AKTUALISIERT JEDES ZWEITE BILD)	RÉSOLUTION, LE MIROIR ET LES OMBRES DOUCES DES COINS (BAS ET MOYEN — PAS D'OMBRES DANS LES COINS, LE MIROIR SE MET À JOUR UNE IMAGE SUR DEUX)	ROZDZIELCZOŚĆ, LUSTRO I MIĘKKIE CIENIE W NAROŻNIKACH (NISKA I ŚREDNIA — BEZ CIENI W NAROŻNIKACH, LUSTRO ODŚWIEŻA SIĘ CO DRUGĄ KLATKĘ)	ÇÖZÜNÜRLÜK, AYNA VE YUMUŞAK KÖŞE GÖLGELERİ (DÜŞÜK VE ORTA — KÖŞE GÖLGESİ YOK, AYNA İKİ KAREDE BİR GÜNCELLENİR)	RISOLUZIONE, LO SPECCHIO E LE OMBRE MORBIDE NEGLI ANGOLI (BASSA E MEDIA — NIENTE OMBRE NEGLI ANGOLI, LO SPECCHIO SI AGGIORNA OGNI DUE FOTOGRAMMI)	РОЗДІЛЬНІСТЬ, ДЗЕРКАЛО Й М'ЯКІ ТІНІ В КУТАХ (НИЗЬКА Й СЕРЕДНЯ — БЕЗ ТІНЕЙ У КУТАХ, ДЗЕРКАЛО ОНОВЛЮЄТЬСЯ ЧЕРЕЗ КАДР)	分辨率、镜子和角落柔和阴影（低和中——无角落阴影，镜子隔帧更新）	解像度、鏡、角のソフトシャドウ（低・中 — 角の影なし、鏡は2フレームごとに更新）	해상도, 거울, 모서리 부드러운 그림자(낮음·중간 — 모서리 그림자 없음, 거울은 두 프레임마다 갱신)
+MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA	MSAA
+SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE	СГЛАЖИВАЕТ КРАЯ СТОЛА, КИЁВ И МЕБЕЛИ	SUAVIZA LOS BORDES DE LA MESA, LOS TACOS Y LOS MUEBLES	SUAVIZA AS BORDAS DA MESA, DOS TACOS E DOS MÓVEIS	GLÄTTET DIE KANTEN VON TISCH, QUEUES UND MÖBELN	ADOUCIT LES BORDS DE LA TABLE, DES QUEUES ET DES MEUBLES	WYGŁADZA KRAWĘDZIE STOŁU, KIJÓW I MEBLI	MASA, ISTAKA VE MOBİLYA KENARLARINI YUMUŞATIR	AMMORBIDISCE I BORDI DI TAVOLO, STECCHE E MOBILI	ЗГЛАДЖУЄ КРАЇ СТОЛУ, КИЇВ І МЕБЛІВ	平滑球桌、球杆和家具的边缘	台、キュー、家具の縁を滑らかにする	테이블, 큐, 가구의 가장자리를 부드럽게
+SHADOWS	ТЕНИ	SOMBRAS	SOMBRAS	SCHATTEN	OMBRES	CIENIE	GÖLGELER	OMBRE	ТІНІ	阴影	影	그림자
+LOW — ONLY OVER THE TABLE  •  MEDIUM — NO WALL LANTERNS  •  HIGH — ALL LAMPS, LOWER DETAIL  •  ULTRA — ALL, SHARPEST	НИЗКИЕ — ТОЛЬКО НАД СТОЛОМ  •  СРЕДНИЕ — БЕЗ НАСТЕННЫХ ФОНАРЕЙ  •  ВЫСОКИЕ — ВСЕ ЛАМПЫ, ПРОЩЕ  •  УЛЬТРА — ВСЕ, ЧЁТКИЕ	BAJA: SOLO SOBRE LA MESA  •  MEDIA: SIN FAROLILLOS DE PARED  •  ALTA: TODAS LAS LÁMPARAS, MENOS DETALLE  •  ULTRA: TODO, MÁXIMA NITIDEZ	BAIXA — SÓ SOBRE A MESA  •  MÉDIA — SEM LANTERNAS DE PAREDE  •  ALTA — TODAS AS LÂMPADAS, MENOS DETALHE  •  ULTRA — TUDO, MAIS NÍTIDO	NIEDRIG — NUR ÜBER DEM TISCH  •  MITTEL — OHNE WANDLATERNEN  •  HOCH — ALLE LAMPEN, WENIGER DETAILS  •  ULTRA — ALLES, AM SCHÄRFSTEN	BAS — SEULEMENT AU-DESSUS DE LA TABLE  •  MOYEN — SANS LANTERNES MURALES  •  ÉLEVÉ — TOUTES LES LAMPES, MOINS DE DÉTAILS  •  ULTRA — TOUT, LE PLUS NET	NISKA — TYLKO NAD STOŁEM  •  ŚREDNIA — BEZ LATARNI NA ŚCIANACH  •  WYSOKA — WSZYSTKIE LAMPY, MNIEJ SZCZEGÓŁÓW  •  ULTRA — WSZYSTKO, NAJOSTRZEJ	DÜŞÜK — YALNIZCA MASANIN ÜSTÜ  •  ORTA — DUVAR FENERLERİ YOK  •  YÜKSEK — TÜM LAMBALAR, DAHA AZ DETAY  •  ULTRA — HEPSİ, EN NET	BASSA — SOLO SOPRA IL TAVOLO  •  MEDIA — SENZA LANTERNE A MURO  •  ALTA — TUTTE LE LAMPADE, MENO DETTAGLIO  •  ULTRA — TUTTO, PIÙ NITIDO	НИЗЬКА — ЛИШЕ НАД СТОЛОМ  •  СЕРЕДНЯ — БЕЗ НАСТІННИХ ЛІХТАРІВ  •  ВИСОКА — УСІ ЛАМПИ, МЕНШЕ ДЕТАЛЕЙ  •  УЛЬТРА — УСЕ, НАЙЧІТКІШЕ	低——仅球桌上方  •  中——无壁灯  •  高——所有灯，细节较低  •  极高——全部，最清晰	低 — 台の上のみ  •  中 — 壁のランタンなし  •  高 — すべてのランプ、詳細低め  •  最高 — すべて、最も鮮明	낮음 — 테이블 위만  •  중간 — 벽 랜턴 없음  •  높음 — 모든 램프, 디테일 낮춤  •  울트라 — 전부, 가장 선명
+POST-PROCESSING	ПОСТОБРАБОТКА	POSPROCESADO	PÓS-PROCESSAMENTO	NACHBEARBEITUNG	POST-TRAITEMENT	POSTPROCESSING	SON İŞLEME	POST-PROCESSING	ПОСТОБРОБКА	后期处理	ポストプロセス	후처리
+COLOR GRADING, TONEMAPPING AND VIGNETTE	ЦВЕТОКОРРЕКЦИЯ, ТОНМАППИНГ И ВИНЬЕТКА	CORRECCIÓN DE COLOR, TONEMAPPING Y VIÑETA	CORREÇÃO DE COR, TONEMAPPING E VINHETA	FARBKORREKTUR, TONEMAPPING UND VIGNETTE	ÉTALONNAGE, TONEMAPPING ET VIGNETTAGE	KOREKCJA KOLORÓW, TONEMAPPING I WINIETA	RENK DÜZENLEME, TON EŞLEME VE VİNYET	CORREZIONE COLORE, TONEMAPPING E VIGNETTATURA	КОРЕКЦІЯ КОЛЬОРУ, ТОНМАПІНГ І ВІНЬЄТКА	调色、色调映射和暗角	カラーグレーディング、トーンマッピング、ビネット	색 보정, 톤 매핑, 비네트
+BLOOM	СВЕЧЕНИЕ	BLOOM	BLOOM	BLOOM	BLOOM	BLOOM	BLOOM	BLOOM	BLOOM	泛光	ブルーム	블룸
+THE GLOW AROUND LAMPS AND BRIGHT LIGHTS	ОРЕОЛ ВОКРУГ ЛАМП И ЯРКОГО СВЕТА	EL BRILLO ALREDEDOR DE LÁMPARAS Y LUCES INTENSAS	O BRILHO EM VOLTA DAS LÂMPADAS E LUZES FORTES	DAS LEUCHTEN UM LAMPEN UND HELLE LICHTER	LE HALO AUTOUR DES LAMPES ET DES LUMIÈRES VIVES	POŚWIATA WOKÓŁ LAMP I JASNYCH ŚWIATEŁ	LAMBALARIN VE PARLAK IŞIKLARIN ÇEVRESİNDEKİ PARILTI	IL BAGLIORE INTORNO A LAMPADE E LUCI FORTI	СЯЙВО ДОВКОЛА ЛАМП І ЯСКРАВИХ ВОГНІВ	灯光和亮光周围的光晕	ランプや明るい光の周りの輝き	램프와 밝은 빛 주위의 광채
+SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA	SMAA
+EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN	ДОП. СГЛАЖИВАНИЕ ГОТОВОГО КАДРА	SUAVIZADO EXTRA DE BORDES TRAS DIBUJAR EL FOTOGRAMA	SUAVIZAÇÃO EXTRA DE BORDAS DEPOIS DE DESENHAR O QUADRO	ZUSÄTZLICHE KANTENGLÄTTUNG NACH DEM ZEICHNEN DES BILDES	LISSAGE SUPPLÉMENTAIRE DES BORDS APRÈS LE RENDU DE L'IMAGE	DODATKOWE WYGŁADZANIE KRAWĘDZI PO NARYSOWANIU KLATKI	KARE ÇİZİLDİKTEN SONRA EK KENAR YUMUŞATMA	ANTIALIASING EXTRA DOPO AVER DISEGNATO IL FOTOGRAMMA	ДОДАТКОВЕ ЗГЛАДЖУВАННЯ КРАЇВ ПІСЛЯ МАЛЮВАННЯ КАДРУ	画面绘制后额外平滑边缘	フレーム描画後の追加エッジスムージング	프레임을 그린 후 추가 가장자리 다듬기
+VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	VSYNC	垂直同步	垂直同期	수직 동기화
+SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)	ПЛАВНЕЕ, БЕЗ РАЗРЫВОВ (FPS ЗАДАЁТ МОНИТОР)	MÁS FLUIDO, SIN CORTES (EL MONITOR MARCA LOS FPS)	MAIS SUAVE, SEM CORTES (O MONITOR DEFINE O FPS)	FLÜSSIGER, KEIN TEARING (DER MONITOR BESTIMMT DIE FPS)	PLUS FLUIDE, SANS DÉCHIRURE (L'ÉCRAN FIXE LES FPS)	PŁYNNIEJ, BEZ RWANIA OBRAZU (MONITOR USTALA FPS)	DAHA AKICI, YIRTILMA YOK (FPS'İ MONİTÖR BELİRLER)	PIÙ FLUIDO, SENZA TEARING (IL MONITOR DECIDE GLI FPS)	ПЛАВНІШЕ, БЕЗ РОЗРИВІВ (FPS ЗАДАЄ МОНІТОР)	更流畅，无撕裂（帧率由显示器决定）	より滑らかに、ティアリングなし（FPSはモニター次第）	더 부드럽고 화면 찢김 없음(FPS는 모니터가 결정)
+FPS LIMIT	ЛИМИТ FPS	LÍMITE DE FPS	LIMITE DE FPS	FPS-LIMIT	LIMITE DE FPS	LIMIT FPS	FPS SINIRI	LIMITE FPS	ЛІМІТ FPS	帧率上限	FPS上限	FPS 제한
+A LIMIT TURNS VSYNC OFF	ЛИМИТ ВЫКЛЮЧАЕТ VSYNC	UN LÍMITE DESACTIVA LA VSYNC	UM LIMITE DESLIGA O VSYNC	EIN LIMIT SCHALTET VSYNC AUS	UNE LIMITE DÉSACTIVE LA VSYNC	LIMIT WYŁĄCZA VSYNC	SINIR VSYNC'İ KAPATIR	UN LIMITE DISATTIVA IL VSYNC	ЛІМІТ ВИМИКАЄ VSYNC	设置上限会关闭垂直同步	上限を設定すると垂直同期はオフ	제한을 두면 수직 동기화가 꺼집니다
+APPLIED	ПРИМЕНЕНО	APLICADO	APLICADO	ÜBERNOMMEN	APPLIQUÉ	ZASTOSOWANO	UYGULANDI	APPLICATO	ЗАСТОСОВАНО	已应用	適用しました	적용됨
+VOLUME	ГРОМКОСТЬ	VOLUMEN	VOLUME	LAUTSTÄRKE	VOLUME	GŁOŚNOŚĆ	SES DÜZEYİ	VOLUME	ГУЧНІСТЬ	音量	音量	음량
+MENU MUSIC	МУЗЫКА В МЕНЮ	MÚSICA DEL MENÚ	MÚSICA DO MENU	MENÜMUSIK	MUSIQUE DU MENU	MUZYKA W MENU	MENÜ MÜZİĞİ	MUSICA DEL MENU	МУЗИКА В МЕНЮ	菜单音乐	メニューの音楽	메뉴 음악
+ROOM MUSIC	МУЗЫКА В КОМНАТЕ	MÚSICA DE LA SALA	MÚSICA DA SALA	RAUMMUSIK	MUSIQUE DE LA SALLE	MUZYKA W POKOJU	ODA MÜZİĞİ	MUSICA DELLA STANZA	МУЗИКА В КІМНАТІ	房间音乐	ルームの音楽	방 음악
+CREDITS	АВТОРЫ	CRÉDITOS	CRÉDITOS	CREDITS	CRÉDITS	TWÓRCY	EMEĞİ GEÇENLER	RICONOSCIMENTI	АВТОРИ	制作人员	クレジット	제작진
+CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)	НАЖМИ НА КЛАВИШУ, ЧТОБЫ СМЕНИТЬ, ПОТОМ НАЖМИ НОВУЮ (ESC — ОТМЕНА)	HAZ CLIC EN UNA TECLA PARA CAMBIARLA Y PULSA LA NUEVA (ESC: CANCELAR)	CLIQUE NUMA TECLA PARA MUDÁ-LA E APERTE A NOVA (ESC — CANCELAR)	KLICKE AUF EINE TASTE UND DRÜCKE DANN DIE NEUE (ESC — ABBRECHEN)	CLIQUE UNE TOUCHE, PUIS APPUIE SUR LA NOUVELLE (ÉCHAP — ANNULER)	KLIKNIJ KLAWISZ, ABY GO ZMIENIĆ, POTEM NACIŚNIJ NOWY (ESC — ANULUJ)	DEĞİŞTİRMEK İÇİN BİR TUŞA TIKLA, SONRA YENİ TUŞA BAS (ESC — İPTAL)	CLICCA UN TASTO PER CAMBIARLO, POI PREMI IL NUOVO (ESC — ANNULLA)	КЛАЦНИ КЛАВІШУ, ЩОБ ЗМІНИТИ, І НАТИСНИ НОВУ (ESC — СКАСУВАТИ)	点击一个按键进行更改，然后按下新按键（ESC——取消）	変更するキーをクリックし、新しいキーを押す（ESC — キャンセル）	바꿀 키를 클릭한 뒤 새 키를 누르세요(ESC — 취소)
+PRESS A KEY	НАЖМИ КЛАВИШУ	PULSA UNA TECLA	APERTE UMA TECLA	DRÜCKE EINE TASTE	APPUIE SUR UNE TOUCHE	NACIŚNIJ KLAWISZ	BİR TUŞA BAS	PREMI UN TASTO	НАТИСНИ КЛАВІШУ	请按一个键	キーを押してください	키를 누르세요
+try|tries	попытка|попытки|попыток	intento|intentos	tentativa|tentativas	Versuch|Versuche	essai|essais	próba|próby|prób	deneme|deneme	tentativo|tentativi	спроба|спроби|спроб	次|次	回|回	번|번
+IN THE ROOM	В КОМНАТЕ	EN LA SALA	NA SALA	IM RAUM	DANS LA SALLE	W POKOJU	ODADA	NELLA STANZA	У КІМНАТІ	房间内	ルーム内	방에서
+MOUSE	МЫШЬ	RATÓN	MOUSE	MAUS	SOURIS	MYSZ	FARE	MOUSE	МИША	鼠标	マウス	마우스
+look around	осмотреться	mirar alrededor	olhar em volta	umsehen	regarder autour	rozglądanie się	etrafa bak	guardarsi intorno	роззиратися	环顾四周	見回す	둘러보기
+ESC	ESC	ESC	ESC	ESC	ÉCHAP	ESC	ESC	ESC	ESC	ESC	ESC	ESC
+pause (and the room code online)	пауза (и код комнаты в сети)	pausa (y el código de sala en línea)	pausa (e o código da sala online)	Pause (und online der Raumcode)	pause (et le code de salle en ligne)	pauza (i kod pokoju online)	duraklat (ve çevrim içi oda kodu)	pausa (e il codice stanza online)	пауза (і код кімнати онлайн)	暂停（联机时显示房间码）	ポーズ（オンラインではルームコード）	일시정지(온라인에서는 방 코드)
+AT THE TABLE	ЗА СТОЛОМ	EN LA MESA	NA MESA	AM TISCH	À LA TABLE	PRZY STOLE	MASADA	AL TAVOLO	БІЛЯ СТОЛУ	球桌旁	台で	테이블에서
+turn the cue	поворот кия	girar el taco	girar o taco	Queue drehen	tourner la queue	obracanie kija	istekayı çevir	girare la stecca	повертати кий	转动球杆	キューを回す	큐 돌리기
+HOLD LEFT CLICK	ЗАЖАТЬ ЛКМ	MANTÉN CLIC IZQUIERDO	SEGURE O CLIQUE ESQUERDO	LINKSKLICK HALTEN	MAINTENIR CLIC GAUCHE	PRZYTRZYMAJ LEWY PRZYCISK	SOL TIKI BASILI TUT	TIENI PREMUTO IL SINISTRO	ЗАТИСНИ ЛКМ	按住左键	左クリック長押し	왼쪽 클릭 길게
+charge the shot, release to shoot	набрать силу, отпустить — удар	carga el tiro, suelta para tirar	carregar a tacada, soltar para bater	Stoß aufladen, loslassen zum Stoßen	charger le coup, relâcher pour tirer	ładowanie uderzenia, puść, aby uderzyć	vuruşa güç topla, vurmak için bırak	carica il tiro, rilascia per tirare	набрати силу, відпустити — удар	蓄力，松开击球	チャージ、離してショット	힘 모으기, 떼면 샷
+pause / leave the match	пауза / выход из матча	pausa / salir de la partida	pausa / sair da partida	Pause / Match verlassen	pause / quitter le match	pauza / wyjście z meczu	duraklat / maçtan çık	pausa / esci dalla partita	пауза / вийти з матчу	暂停 / 离开比赛	ポーズ / 試合を抜ける	일시정지 / 경기 나가기
+CHAT (ONLINE)	ЧАТ (В СЕТИ)	CHAT (EN LÍNEA)	CHAT (ONLINE)	CHAT (ONLINE)	CHAT (EN LIGNE)	CZAT (ONLINE)	SOHBET (ÇEVRİM İÇİ)	CHAT (ONLINE)	ЧАТ (ОНЛАЙН)	聊天（联机）	チャット（オンライン）	채팅(온라인)
+ENTER	ENTER	ENTER	ENTER	ENTER	ENTRÉE	ENTER	ENTER	INVIO	ENTER	ENTER	ENTER	ENTER
+send	отправить	enviar	enviar	senden	envoyer	wyślij	gönder	invia	надіслати	发送	送信	보내기
+cancel	отмена	cancelar	cancelar	abbrechen	annuler	anuluj	iptal	annulla	скасувати	取消	キャンセル	취소
+LOW	НИЗКОЕ	BAJA	BAIXA	NIEDRIG	BAS	NISKA	DÜŞÜK	BASSA	НИЗЬКА	低	低	낮음
+MEDIUM	СРЕДНЕЕ	MEDIA	MÉDIA	MITTEL	MOYEN	ŚREDNIA	ORTA	MEDIA	СЕРЕДНЯ	中	中	중간
+HIGH	ВЫСОКОЕ	ALTA	ALTA	HOCH	ÉLEVÉ	WYSOKA	YÜKSEK	ALTA	ВИСОКА	高	高	높음
+ULTRA	УЛЬТРА	ULTRA	ULTRA	ULTRA	ULTRA	ULTRA	ULTRA	ULTRA	УЛЬТРА	极高	最高	울트라
+MULTIPLAYER	СЕТЕВАЯ ИГРА	MULTIJUGADOR	MULTIJOGADOR	MEHRSPIELER	MULTIJOUEUR	GRA WIELOOSOBOWA	ÇOK OYUNCULU	MULTIGIOCATORE	МУЛЬТИПЛЕЄР	多人游戏	マルチプレイ	멀티플레이
+SINGLEPLAYER	ОДИНОЧНАЯ ИГРА	UN JUGADOR	UM JOGADOR	EINZELSPIELER	SOLO	GRA JEDNOOSOBOWA	TEK OYUNCULU	GIOCATORE SINGOLO	ОДИНОЧНА ГРА	单人游戏	シングルプレイ	싱글플레이
+TUTORIAL	ОБУЧЕНИЕ	TUTORIAL	TUTORIAL	TUTORIAL	TUTORIEL	SAMOUCZEK	EĞİTİM	TUTORIAL	НАВЧАННЯ	教程	チュートリアル	튜토리얼
+QUIT THE GAME	ВЫЙТИ ИЗ ИГРЫ	SALIR DEL JUEGO	SAIR DO JOGO	SPIEL BEENDEN	QUITTER LE JEU	WYJDŹ Z GRY	OYUNDAN ÇIK	ESCI DAL GIOCO	ВИЙТИ З ГРИ	退出游戏	ゲーム終了	게임 종료
+PLAY	ИГРАТЬ	JUGAR	JOGAR	SPIELEN	JOUER	GRAJ	OYNA	GIOCA	ГРАТИ	开始	プレイ	플레이
+BOTS: {0}	БОТЫ: {0}	BOTS: {0}	BOTS: {0}	BOTS: {0}	BOTS : {0}	BOTY: {0}	BOTLAR: {0}	BOT: {0}	БОТИ: {0}	机器人：{0}	ボット：{0}	봇: {0}
+BOT LEVEL: {0}	УРОВЕНЬ БОТОВ: {0}	NIVEL DE BOTS: {0}	NÍVEL DOS BOTS: {0}	BOT-STUFE: {0}	NIVEAU DES BOTS : {0}	POZIOM BOTÓW: {0}	BOT SEVİYESİ: {0}	LIVELLO BOT: {0}	РІВЕНЬ БОТІВ: {0}	机器人难度：{0}	ボットの強さ：{0}	봇 난이도: {0}
+UP TO 4 PLAYERS	ДО 4 ИГРОКОВ	HASTA 4 JUGADORES	ATÉ 4 JOGADORES	BIS ZU 4 SPIELER	JUSQU'À 4 JOUEURS	DO 4 GRACZY	EN FAZLA 4 OYUNCU	FINO A 4 GIOCATORI	ДО 4 ГРАВЦІВ	最多 4 名玩家	最大4人	최대 4명
+YOUR NAME	ТВОЁ ИМЯ	TU NOMBRE	SEU NOME	DEIN NAME	TON NOM	TWOJE IMIĘ	ADIN	IL TUO NOME	ТВОЄ ІМ'Я	你的名字	あなたの名前	이름
+PLAYER	ИГРОК	JUGADOR	JOGADOR	SPIELER	JOUEUR	GRACZ	OYUNCU	GIOCATORE	ГРАВЕЦЬ	玩家	プレイヤー	플레이어
+CREATE GAME	СОЗДАТЬ ИГРУ	CREAR PARTIDA	CRIAR JOGO	SPIEL ERSTELLEN	CRÉER UNE PARTIE	UTWÓRZ GRĘ	OYUN KUR	CREA PARTITA	СТВОРИТИ ГРУ	创建游戏	ゲームを作成	게임 만들기
+Make a room and send the code to your friends	Создай комнату и отправь код друзьям	Crea una sala y envía el código a tus amigos	Crie uma sala e mande o código para seus amigos	Erstelle einen Raum und schick den Code an deine Freunde	Crée une salle et envoie le code à tes amis	Utwórz pokój i wyślij kod znajomym	Bir oda kur ve kodu arkadaşlarına gönder	Crea una stanza e manda il codice ai tuoi amici	Створи кімнату й надішли код друзям	创建房间并把代码发给好友	ルームを作って友達にコードを送ろう	방을 만들고 친구들에게 코드를 보내세요
+CREATE	СОЗДАТЬ	CREAR	CRIAR	ERSTELLEN	CRÉER	UTWÓRZ	KUR	CREA	СТВОРИТИ	创建	作成	만들기
+JOIN GAME	ВОЙТИ В ИГРУ	UNIRSE	ENTRAR NO JOGO	SPIEL BEITRETEN	REJOINDRE	DOŁĄCZ DO GRY	OYUNA KATIL	ENTRA IN PARTITA	УВІЙТИ В ГРУ	加入游戏	ゲームに参加	게임 참가
+Type the code your friend sent you	Введи код, который прислал друг	Escribe el código que te envió tu amigo	Digite o código que seu amigo mandou	Gib den Code ein, den dein Freund dir geschickt hat	Tape le code que ton ami t'a envoyé	Wpisz kod, który wysłał ci znajomy	Arkadaşının gönderdiği kodu yaz	Scrivi il codice che ti ha mandato il tuo amico	Введи код, який надіслав друг	输入好友发给你的代码	友達から届いたコードを入力	친구가 보낸 코드를 입력하세요
+JOIN	ВОЙТИ	UNIRSE	ENTRAR	BEITRETEN	REJOINDRE	DOŁĄCZ	KATIL	ENTRA	УВІЙТИ	加入	参加	참가
+CONNECTING…	ПОДКЛЮЧЕНИЕ…	CONECTANDO…	CONECTANDO…	VERBINDE…	CONNEXION…	ŁĄCZENIE…	BAĞLANIYOR…	CONNESSIONE…	З'ЄДНАННЯ…	连接中…	接続中…	연결 중…
+key::LEFT	ВЛЕВО	IZQUIERDA	ESQUERDA	LINKS	GAUCHE	LEWO	SOL	SINISTRA	ЛІВОРУЧ	左	左	왼쪽
+key::RIGHT	ВПРАВО	DERECHA	DIREITA	RECHTS	DROITE	PRAWO	SAĞ	DESTRA	ПРАВОРУЧ	右	右	오른쪽
+key::UP	ВВЕРХ	ARRIBA	CIMA	HOCH	HAUT	GÓRA	YUKARI	SU	ВГОРУ	上	上	위
+key::DOWN	ВНИЗ	ABAJO	BAIXO	RUNTER	BAS	DÓŁ	AŞAĞI	GIÙ	ВНИЗ	下	下	아래
+key::SPACE	ПРОБЕЛ	ESPACIO	ESPAÇO	LEERTASTE	ESPACE	SPACJA	BOŞLUK	SPAZIO	ПРОБІЛ	空格	スペース	스페이스
+move forward	вперёд	avanzar	andar para frente	vorwärts gehen	avancer	idź do przodu	ileri git	avanti	уперед	向前走	前進	앞으로
+move back	назад	retroceder	andar para trás	rückwärts gehen	reculer	idź do tyłu	geri git	indietro	назад	向后走	後退	뒤로
+move left	влево	moverse a la izquierda	andar para a esquerda	nach links gehen	aller à gauche	idź w lewo	sola git	a sinistra	ліворуч	向左走	左へ移動	왼쪽으로
+move right	вправо	moverse a la derecha	andar para a direita	nach rechts gehen	aller à droite	idź w prawo	sağa git	a destra	праворуч	向右走	右へ移動	오른쪽으로
+run	бег	correr	correr	rennen	courir	bieg	koş	correre	біг	跑	走る	달리기
+use: table, mirror, roulette, chair	действие: стол, зеркало, рулетка, стул	usar: mesa, espejo, ruleta, silla	usar: mesa, espelho, roleta, cadeira	benutzen: Tisch, Spiegel, Roulette, Stuhl	utiliser : table, miroir, roulette, chaise	użyj: stół, lustro, ruletka, krzesło	kullan: masa, ayna, rulet, sandalye	usa: tavolo, specchio, roulette, sedia	дія: стіл, дзеркало, рулетка, стілець	使用：球桌、镜子、轮盘、椅子	使う：台、鏡、ルーレット、椅子	사용: 테이블, 거울, 룰렛, 의자
+stand up from a chair	встать со стула	levantarse de la silla	levantar da cadeira	vom Stuhl aufstehen	se lever de la chaise	wstań z krzesła	sandalyeden kalk	alzarsi dalla sedia	встати зі стільця	从椅子上起身	椅子から立つ	의자에서 일어나기
+copy the room code (online)	скопировать код комнаты (в сети)	copiar el código de sala (en línea)	copiar o código da sala (online)	Raumcode kopieren (online)	copier le code de salle (en ligne)	skopiuj kod pokoju (online)	oda kodunu kopyala (çevrim içi)	copia il codice stanza (online)	скопіювати код кімнати (онлайн)	复制房间码（联机）	ルームコードをコピー（オンライン）	방 코드 복사(온라인)
+write in chat (online)	написать в чат (в сети)	escribir en el chat (en línea)	escrever no chat (online)	im Chat schreiben (online)	écrire dans le chat (en ligne)	pisz na czacie (online)	sohbete yaz (çevrim içi)	scrivi in chat (online)	написати в чат (онлайн)	在聊天中发言（联机）	チャットに書く（オンライン）	채팅 쓰기(온라인)
+host at the table: team mode on / off	хозяин у стола: командный режим вкл / выкл	anfitrión en la mesa: modo por equipos sí / no	anfitrião na mesa: modo em times liga / desliga	Host am Tisch: Teammodus an / aus	hôte à la table : mode équipes oui / non	gospodarz przy stole: tryb drużynowy wł. / wył.	masadaki kurucu: takım modu aç / kapat	host al tavolo: modalità a squadre sì / no	господар біля столу: командний режим увімк. / вимк.	房主在球桌旁：开启 / 关闭组队模式	ホストが台で：チームモードのオン / オフ	테이블의 방장: 팀 모드 켜기 / 끄기
+throw the bottle in your hand	бросить бутылку из руки	lanzar la botella que llevas	jogar a garrafa da mão	die Flasche in deiner Hand werfen	lancer la bouteille en main	rzuć butelkę trzymaną w ręce	elindeki şişeyi fırlat	lancia la bottiglia che hai in mano	кинути пляшку з руки	扔出手中的瓶子	手に持った瓶を投げる	손에 든 병 던지기
+mirror: buy the chosen item	зеркало: купить выбранное	espejo: comprar el objeto elegido	espelho: comprar o item escolhido	Spiegel: gewählten Artikel kaufen	miroir : acheter l'article choisi	lustro: kup wybrany przedmiot	ayna: seçilen eşyayı satın al	specchio: compra l'oggetto scelto	дзеркало: купити вибрану річ	镜子：购买所选物品	鏡：選んだアイテムを購入	거울: 고른 아이템 구매
+tutorial: continue	обучение: дальше	tutorial: continuar	tutorial: continuar	Tutorial: weiter	tutoriel : continuer	samouczek: dalej	eğitim: devam	tutorial: continua	навчання: далі	教程：继续	チュートリアル：次へ	튜토리얼: 계속
+walk around the table — left	обход стола — влево	rodear la mesa — izquierda	andar em volta da mesa — esquerda	um den Tisch gehen — links	tourner autour de la table — gauche	obejdź stół — w lewo	masanın etrafında yürü — sol	gira intorno al tavolo — sinistra	обхід столу — ліворуч	绕桌走——向左	台の周りを歩く — 左	테이블 돌기 — 왼쪽
+walk around the table — right	обход стола — вправо	rodear la mesa — derecha	andar em volta da mesa — direita	um den Tisch gehen — rechts	tourner autour de la table — droite	obejdź stół — w prawo	masanın etrafında yürü — sağ	gira intorno al tavolo — destra	обхід столу — праворуч	绕桌走——向右	台の周りを歩く — 右	테이블 돌기 — 오른쪽
+turn the cue left	повернуть кий влево	girar el taco a la izquierda	girar o taco para a esquerda	Queue nach links drehen	tourner la queue à gauche	obróć kij w lewo	istekayı sola çevir	gira la stecca a sinistra	повернути кий ліворуч	球杆向左转	キューを左に回す	큐를 왼쪽으로
+turn the cue right	повернуть кий вправо	girar el taco a la derecha	girar o taco para a direita	Queue nach rechts drehen	tourner la queue à droite	obróć kij w prawo	istekayı sağa çevir	gira la stecca a destra	повернути кий праворуч	球杆向右转	キューを右に回す	큐를 오른쪽으로
+hold: slow, precise aim and walk	зажать: медленный точный прицел и шаг	mantener: mira y paso lentos y precisos	segurar: mira e passo lentos e precisos	halten: langsam und präzise zielen und gehen	maintenir : visée et pas lents et précis	przytrzymaj: wolne, precyzyjne celowanie i chód	basılı tut: yavaş, hassas nişan ve yürüyüş	tieni premuto: mira e passo lenti e precisi	затиснути: повільне точне прицілювання й ходьба	按住：慢速精准瞄准和走动	長押し：ゆっくり正確に狙う・歩く	길게: 느리고 정밀한 조준과 이동
+cancel the shot	отменить удар	cancelar el tiro	cancelar a tacada	Stoß abbrechen	annuler le coup	anuluj uderzenie	vuruşu iptal et	annulla il tiro	скасувати удар	取消击球	ショットをキャンセル	샷 취소
+hold: speed up rolling balls	зажать: ускорить шары	mantener: acelerar las bolas en movimiento	segurar: acelerar as bolas rolando	halten: rollende Kugeln beschleunigen	maintenir : accélérer les billes qui roulent	przytrzymaj: przyspiesz toczące się bile	basılı tut: yuvarlanan topları hızlandır	tieni premuto: accelera le bilie in movimento	затиснути: прискорити кулі, що котяться	按住：加速滚动的球	長押し：転がるボールを早送り	길게: 굴러가는 공 빨리 감기
+camera higher	камера выше	cámara más alta	câmera mais alta	Kamera höher	caméra plus haute	kamera wyżej	kamera yukarı	telecamera più alta	камера вище	镜头升高	カメラを上げる	카메라 올리기
+camera lower	камера ниже	cámara más baja	câmera mais baixa	Kamera tiefer	caméra plus basse	kamera niżej	kamera aşağı	telecamera più bassa	камера нижче	镜头降低	カメラを下げる	카메라 내리기
+top view / player view	вид сверху / вид игрока	vista superior / vista del jugador	vista de cima / vista do jogador	Draufsicht / Spielersicht	vue de dessus / vue du joueur	widok z góry / widok gracza	üstten görünüm / oyuncu görünümü	vista dall'alto / vista del giocatore	вид згори / вид гравця	俯视 / 玩家视角	俯瞰 / プレイヤー視点	위에서 보기 / 플레이어 시점
+active cards on every player (press to open / close)	активные карты у всех игроков (открыть / закрыть)	cartas activas en cada jugador (pulsa para abrir / cerrar)	cartas ativas em cada jogador (aperte para abrir / fechar)	aktive Karten auf allen Spielern (drücken zum Öffnen / Schließen)	cartes actives sur chaque joueur (appuie pour ouvrir / fermer)	aktywne karty na każdym graczu (naciśnij, aby otworzyć / zamknąć)	her oyuncudaki aktif kartlar (açmak / kapatmak için bas)	carte attive su ogni giocatore (premi per aprire / chiudere)	активні карти на всіх гравцях (натисни, щоб відкрити / закрити)	查看所有玩家身上生效的卡（按下打开 / 关闭）	全プレイヤーの有効なカード（押して開く / 閉じる）	모든 플레이어에게 적용 중인 카드(눌러서 열기 / 닫기)
+CARDS	КАРТЫ	CARTAS	CARTAS	KARTEN	CARTES	KARTY	KARTLAR	CARTE	КАРТИ	卡牌	カード	카드
+previous card or pocket	предыдущая карта или луза	carta o tronera anterior	carta ou caçapa anterior	vorherige Karte oder Tasche	carte ou poche précédente	poprzednia karta lub łuza	önceki kart ya da cep	carta o buca precedente	попередня карта або луза	上一张卡或上一个袋口	前のカードまたはポケット	이전 카드 또는 포켓
+next card or pocket	следующая карта или луза	carta o tronera siguiente	próxima carta ou caçapa	nächste Karte oder Tasche	carte ou poche suivante	następna karta lub łuza	sonraki kart ya da cep	carta o buca successiva	наступна карта або луза	下一张卡或下一个袋口	次のカードまたはポケット	다음 카드 또는 포켓
+take or play the card	взять или сыграть карту	coger o jugar la carta	pegar ou jogar a carta	Karte nehmen oder spielen	prendre ou jouer la carte	weź lub zagraj kartę	kartı al ya da oyna	prendi o gioca la carta	взяти або зіграти карту	拿取或打出卡牌	カードを取る・使う	카드 받기 또는 내기
+done with cards this turn	закончить с картами в этом ходу	terminar con las cartas este turno	terminar com as cartas neste turno	fertig mit Karten in diesem Zug	fini avec les cartes ce tour-ci	koniec z kartami w tej turze	bu sıra kartlarla işim bitti	fine carte per questo turno	закінчити з картами цього ходу	本回合不再出卡	このターンのカードを終える	이번 턴 카드 끝내기
+cancel choosing a pocket (Brick Wall)	отменить выбор лузы (Кирпичная стена)	cancelar la elección de tronera (Muro de ladrillo)	cancelar escolha da caçapa (Muro de Tijolos)	Taschenwahl abbrechen (Ziegelmauer)	annuler le choix de la poche (Mur de briques)	anuluj wybór łuzy (Ceglany mur)	cep seçimini iptal et (Tuğla Duvar)	annulla la scelta della buca (Muro di mattoni)	скасувати вибір лузи (Цегляна стіна)	取消选择袋口（砖墙）	ポケット選択をキャンセル（レンガの壁）	포켓 선택 취소(벽돌 벽)
+New cards! Every two rounds your empty slots are filled.	Новые карты! Каждые два раунда пустые места пополняются.	¡Cartas nuevas! Cada dos rondas se rellenan tus huecos vacíos.	Cartas novas! A cada duas rodadas seus espaços vazios são preenchidos.	Neue Karten! Alle zwei Runden werden deine leeren Plätze aufgefüllt.	Nouvelles cartes ! Toutes les deux manches, tes places vides sont remplies.	Nowe karty! Co dwie rundy twoje puste miejsca są uzupełniane.	Yeni kartlar! Her iki turda bir boş yerlerin dolar.	Nuove carte! Ogni due round i tuoi spazi vuoti si riempiono.	Нові карти! Кожні два раунди порожні місця заповнюються.	新卡！每两轮补满你的空位。	新しいカード！2ラウンドごとに空きスロットが補充されます。	새 카드! 두 라운드마다 빈 칸이 채워집니다.
+Choose	Выбор	Elegir	Escolher	Wählen	Choisir	Wybierz	Seç	Scegli	Вибір	选择	選ぶ	선택
+Take	Взять	Coger	Pegar	Nehmen	Prendre	Weź	Al	Prendi	Взяти	拿取	取る	받기
+Pick the pocket to wall off.	Выбери лузу, которую закрыть стеной.	Elige la tronera que quieres tapar.	Escolha a caçapa para fechar.	Wähle die Tasche, die zugemauert wird.	Choisis la poche à murer.	Wybierz łuzę do zamurowania.	Duvarla kapatılacak cebi seç.	Scegli la buca da murare.	Обери лузу, яку закрити стіною.	选择要堵住的袋口。	ふさぐポケットを選んでください。	막을 포켓을 고르세요.
+Pocket	Луза	Tronera	Caçapa	Tasche	Poche	Łuza	Cep	Buca	Луза	袋口	ポケット	포켓
+Build	Построить	Construir	Construir	Bauen	Construire	Buduj	Ör	Costruisci	Поставити	建造	建てる	세우기
+Card time! Play a buff on yourself — or skip.	Время карт! Сыграй бафф на себя — или пропусти.	¡Tiempo de cartas! Juega un buff sobre ti, o pasa.	Hora das cartas! Jogue um buff em você — ou pule.	Kartenzeit! Spiel einen Buff auf dich — oder überspring.	Heure des cartes ! Joue un buff sur toi — ou passe.	Czas kart! Zagraj buff na siebie — albo pomiń.	Kart zamanı! Kendine bir buff oyna — ya da geç.	Momento carte! Gioca un buff su di te — o salta.	Час карт! Зіграй баф на себе — або пропусти.	出卡时间！对自己打出增益——或跳过。	カードタイム！自分にバフを使う — またはスキップ。	카드 타임! 자신에게 버프를 내세요 — 또는 건너뛰기.
+Card time! Play a debuff on Coach — or skip.	Время карт! Сыграй дебафф на Тренера — или пропусти.	¡Tiempo de cartas! Juega un debuff sobre el Entrenador, o pasa.	Hora das cartas! Jogue um debuff no Treinador — ou pule.	Kartenzeit! Spiel einen Debuff auf den Trainer — oder überspring.	Heure des cartes ! Joue un débuff sur le Coach — ou passe.	Czas kart! Zagraj debuff na Trenera — albo pomiń.	Kart zamanı! Koç'a bir debuff oyna — ya da geç.	Momento carte! Gioca un debuff sul Coach — o salta.	Час карт! Зіграй дебаф на Тренера — або пропусти.	出卡时间！对教练打出减益——或跳过。	カードタイム！コーチにデバフを使う — またはスキップ。	카드 타임! 코치에게 디버프를 내세요 — 또는 건너뛰기.
+Play	Сыграть	Jugar	Jogar	Spielen	Jouer	Zagraj	Oyna	Gioca	Зіграти	打出	使う	내기
+Skip	Пропустить	Pasar	Pular	Überspringen	Passer	Pomiń	Geç	Salta	Пропустити	跳过	スキップ	건너뛰기
+Welcome to the club! This is the lobby — walk around and use anything you like.	Добро пожаловать в клуб! Это лобби — гуляй и пользуйся чем хочешь.	¡Bienvenido al club! Esta es la sala: pasea y usa lo que quieras.	Bem-vindo ao clube! Este é o salão — ande por aí e use o que quiser.	Willkommen im Club! Das ist die Lobby — lauf herum und benutze, was du willst.	Bienvenue au club ! Voici le salon — promène-toi et utilise ce que tu veux.	Witaj w klubie! To jest hol — rozejrzyj się i używaj, czego chcesz.	Kulübe hoş geldin! Burası lobi — dolaş ve istediğini kullan.	Benvenuto al club! Questa è la sala — gira e usa quello che vuoi.	Ласкаво просимо до клубу! Це кімната — погуляй і користуйся чим завгодно.	欢迎来到俱乐部！这里是大厅——随便走走，想用什么就用什么。	クラブへようこそ！ここはロビーです — 歩き回って好きなものを使ってみよう。	클럽에 오신 걸 환영해요! 여기는 로비입니다 — 돌아다니며 마음껏 써 보세요.
+Walk	Ходьба	Caminar	Andar	Gehen	Marcher	Chodzenie	Yürü	Cammina	Ходьба	走动	歩く	걷기
+Use	Действие	Usar	Usar	Benutzen	Utiliser	Użyj	Kullan	Usa	Дія	使用	使う	사용
+Continue	Продолжить	Continuar	Continuar	Weiter	Continuer	Dalej	Devam	Continua	Далі	继续	次へ	계속
+Before your first game, make your character. The glowing candle marks the mirror.	Перед первой игрой создай персонажа. Светящаяся свеча отмечает зеркало.	Antes de tu primera partida, crea tu personaje. La vela encendida señala el espejo.	Antes da primeira partida, crie seu personagem. A vela acesa marca o espelho.	Erstelle vor deinem ersten Spiel deine Figur. Die leuchtende Kerze zeigt den Spiegel.	Avant ta première partie, crée ton personnage. La bougie allumée indique le miroir.	Przed pierwszą grą stwórz swoją postać. Świecąca świeca wskazuje lustro.	İlk oyunundan önce karakterini oluştur. Parlayan mum aynayı gösteriyor.	Prima della prima partita, crea il tuo personaggio. La candela accesa indica lo specchio.	Перед першою грою створи свого персонажа. Запалена свічка позначає дзеркало.	第一局之前，先创建你的角色。点亮的蜡烛标出了镜子的位置。	最初のゲームの前にキャラクターを作ろう。光るロウソクが鏡の目印です。	첫 게임 전에 캐릭터를 만드세요. 빛나는 촛불이 거울 위치를 알려줍니다.
+Customize	Внешность	Personalizar	Personalizar	Anpassen	Personnaliser	Wygląd	Özelleştir	Personalizza	Вигляд	自定义	カスタマイズ	꾸미기
+Looking sharp! Now walk to the pool table under the glowing lamps to start a game.	Отлично выглядишь! Теперь подойди к бильярдному столу под светящимися лампами, чтобы начать игру.	¡Qué buena pinta! Ahora ve a la mesa de billar bajo las lámparas encendidas para empezar una partida.	Ficou ótimo! Agora vá até a mesa de sinuca sob as lâmpadas acesas para começar um jogo.	Schick! Geh jetzt zum Billardtisch unter den leuchtenden Lampen, um ein Spiel zu starten.	Belle allure ! Va maintenant à la table de billard sous les lampes allumées pour lancer une partie.	Świetnie wyglądasz! Teraz podejdź do stołu bilardowego pod świecącymi lampami, aby zacząć grę.	Harika görünüyorsun! Şimdi oyuna başlamak için parlayan lambaların altındaki bilardo masasına git.	Che stile! Ora vai al tavolo da biliardo sotto le lampade accese per iniziare una partita.	Виглядаєш чудово! Тепер підійди до більярдного столу під яскравими лампами, щоб почати гру.	看起来真帅！现在走到亮着灯的台球桌前开始游戏吧。	決まってるね！では光るランプの下のビリヤード台へ行ってゲームを始めよう。	멋져요! 이제 빛나는 램프 아래 당구대로 가서 게임을 시작하세요.
+Join the game	Войти в игру	Unirse a la partida	Entrar no jogo	Spiel beitreten	Rejoindre la partie	Dołącz do gry	Oyuna katıl	Entra in partita	Увійти в гру	加入游戏	ゲームに参加	게임 참가
+Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.	Выбери карты. БАФФЫ (зелёные) помогают тебе, ДЕБАФФЫ (красные) мешают сопернику.	Elige tus cartas. Los BUFFS (verdes) te ayudan; los DEBUFFS (rojos) frenan a tu rival.	Escolha suas cartas. BUFFS (verdes) ajudam você, DEBUFFS (vermelhos) atrapalham o adversário.	Wähle deine Karten. BUFFS (grün) helfen dir, DEBUFFS (rot) bremsen deinen Gegner.	Choisis tes cartes. Les BUFFS (verts) t'aident, les DÉBUFFS (rouges) freinent ton adversaire.	Wybierz karty. BUFFY (zielone) pomagają tobie, DEBUFFY (czerwone) spowalniają przeciwnika.	Kartlarını seç. BUFF'lar (yeşil) sana yardım eder, DEBUFF'lar (kırmızı) rakibini yavaşlatır.	Scegli le tue carte. I BUFF (verdi) ti aiutano, i DEBUFF (rossi) rallentano l'avversario.	Обери карти. БАФИ (зелені) допомагають тобі, ДЕБАФИ (червоні) заважають суперникові.	挑选你的卡牌。增益（绿色）帮助你，减益（红色）拖慢对手。	カードを選ぼう。バフ（緑）はあなたを助け、デバフ（赤）は相手の足を引っ張ります。	카드를 고르세요. 버프(초록)는 나를 돕고, 디버프(빨강)는 상대를 방해합니다.
+Each turn starts with a card window. Play a buff on yourself — or skip it.	Каждый ход начинается с окна карт. Сыграй бафф на себя — или пропусти.	Cada turno empieza con una ventana de cartas. Juega un buff sobre ti, o pasa.	Cada turno começa com uma janela de cartas. Jogue um buff em você — ou pule.	Jeder Zug beginnt mit einem Kartenfenster. Spiel einen Buff auf dich — oder überspring.	Chaque tour commence par une fenêtre de cartes. Joue un buff sur toi — ou passe.	Każda tura zaczyna się od okna kart. Zagraj buff na siebie — albo pomiń.	Her sıra bir kart penceresiyle başlar. Kendine bir buff oyna — ya da geç.	Ogni turno inizia con una finestra delle carte. Gioca un buff su di te — o salta.	Кожен хід починається з вікна карт. Зіграй баф на себе — або пропусти.	每个回合都以出卡窗口开始。对自己打出增益——或跳过。	各ターンはカードウィンドウから始まります。自分にバフを使う — またはスキップ。	매 턴은 카드 창으로 시작합니다. 자신에게 버프를 내세요 — 또는 건너뛰기.
+Walk around the table to find a good angle on the balls.	Обойди стол, чтобы найти удобный угол на шары.	Rodea la mesa para encontrar un buen ángulo.	Ande em volta da mesa para achar um bom ângulo nas bolas.	Geh um den Tisch, um einen guten Winkel auf die Kugeln zu finden.	Tourne autour de la table pour trouver un bon angle sur les billes.	Obejdź stół, aby znaleźć dobry kąt na bile.	Toplara iyi bir açı bulmak için masanın etrafında yürü.	Gira intorno al tavolo per trovare una buona angolazione.	Обійди стіл, щоб знайти зручний кут до куль.	绕着球桌走，找个好角度。	台の周りを歩いて、ボールを狙いやすい角度を探そう。	테이블 주위를 걸으며 좋은 각도를 찾으세요.
+Raise or lower your view.	Подними или опусти камеру.	Sube o baja la vista.	Suba ou desça a visão.	Heb oder senk deinen Blick.	Monte ou baisse ta vue.	Podnieś lub opuść widok.	Bakışını yükselt ya da alçalt.	Alza o abbassa la visuale.	Підніми або опусти погляд.	抬高或降低视角。	視点を上げ下げしよう。	시점을 올리거나 내리세요.
+Camera height	Высота камеры	Altura de cámara	Altura da câmera	Kamerahöhe	Hauteur caméra	Wysokość kamery	Kamera yüksekliği	Altezza telecamera	Висота камери	镜头高度	カメラの高さ	카메라 높이
+That's the top view. Press it again to come back.	Это вид сверху. Нажми ещё раз, чтобы вернуться.	Esta es la vista superior. Púlsalo otra vez para volver.	Essa é a vista de cima. Aperte de novo para voltar.	Das ist die Draufsicht. Drück nochmal, um zurückzukehren.	C'est la vue de dessus. Appuie encore pour revenir.	To widok z góry. Naciśnij ponownie, aby wrócić.	Bu üstten görünüm. Geri dönmek için tekrar bas.	Questa è la vista dall'alto. Premi di nuovo per tornare.	Це вид згори. Натисни ще раз, щоб повернутися.	这是俯视角。再按一次返回。	これが俯瞰です。もう一度押すと戻ります。	위에서 본 시점입니다. 다시 누르면 돌아갑니다.
+Look at the whole table from above. Some cards, like Bad Angle, lock this view.	Посмотри на весь стол сверху. Некоторые карты, например Плохой угол, закрывают этот вид.	Mira toda la mesa desde arriba. Algunas cartas, como Mal ángulo, bloquean esta vista.	Veja a mesa toda de cima. Algumas cartas, como Ângulo Ruim, travam esta vista.	Sieh dir den ganzen Tisch von oben an. Manche Karten, wie Schlechter Winkel, sperren diese Ansicht.	Regarde toute la table d'en haut. Certaines cartes, comme Mauvais angle, bloquent cette vue.	Spójrz na cały stół z góry. Niektóre karty, jak Zły kąt, blokują ten widok.	Tüm masaya yukarıdan bak. Kötü Açı gibi bazı kartlar bu görünümü kilitler.	Guarda tutto il tavolo dall'alto. Alcune carte, come Angolo sbagliato, bloccano questa vista.	Подивися на весь стіл згори. Деякі карти, як-от Поганий кут, блокують цей вид.	从上方查看整张球桌。有些卡（如角度不佳）会锁定这个视角。	台全体を上から見よう。悪い角度など、この視点をロックするカードもあります。	테이블 전체를 위에서 보세요. 나쁜 각도 같은 일부 카드는 이 시점을 잠급니다.
+Top view	Вид сверху	Vista superior	Vista de cima	Draufsicht	Vue de dessus	Widok z góry	Üstten görünüm	Vista dall'alto	Вид згори	俯视	俯瞰	위에서 보기
+Press to see the cards in play on every player, press again to close.	Нажми, чтобы увидеть карты в игре у всех игроков, ещё раз — чтобы закрыть.	Pulsa para ver las cartas en juego de cada jugador; pulsa otra vez para cerrar.	Aperte para ver as cartas em jogo em cada jogador; aperte de novo para fechar.	Drück, um die aktiven Karten aller Spieler zu sehen, nochmal zum Schließen.	Appuie pour voir les cartes en jeu sur chaque joueur, appuie encore pour fermer.	Naciśnij, aby zobaczyć karty w grze na każdym graczu, naciśnij ponownie, aby zamknąć.	Her oyuncudaki oyundaki kartları görmek için bas, kapatmak için tekrar bas.	Premi per vedere le carte in gioco su ogni giocatore, premi di nuovo per chiudere.	Натисни, щоб побачити карти в грі на кожному гравцеві, натисни ще раз, щоб закрити.	按下查看每位玩家身上生效的卡，再按一次关闭。	押すと全プレイヤーの有効なカードが見られます。もう一度押すと閉じます。	누르면 모든 플레이어의 적용 중인 카드를 볼 수 있고, 다시 누르면 닫힙니다.
+Cards in play	Карты в игре	Cartas en juego	Cartas em jogo	Aktive Karten	Cartes en jeu	Karty w grze	Oyundaki kartlar	Carte in gioco	Карти в грі	生效的卡	有効なカード	적용 중인 카드
+Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!	Целься мышью. Зажми кнопку, чтобы набрать силу, отпусти для удара. Забей шар!	Apunta con el ratón. Mantén el botón para cargar y suelta para golpear. ¡Mete una bola!	Mire com o mouse. Segure o botão para carregar a tacada e solte para bater. Encaçape uma bola!	Ziele mit der Maus. Halte die Taste zum Aufladen, lass los zum Stoßen. Versenke eine Kugel!	Vise avec la souris. Maintiens le bouton pour charger, relâche pour frapper. Empoche une bille !	Celuj myszą. Przytrzymaj przycisk, aby naładować, puść, aby uderzyć. Wbij bilę!	Fareyle nişan al. Güç toplamak için tuşu basılı tut, vurmak için bırak. Bir top sok!	Mira con il mouse. Tieni premuto il tasto per caricare, rilascia per colpire. Imbuca una bilia!	Цілься мишею. Затисни кнопку, щоб набрати силу, відпусти — удар. Забий кулю!	用鼠标瞄准。按住按键蓄力，松开击球。打进一颗球！	マウスで狙い、ボタンを押し続けてチャージ、離して打とう。ボールをポケットしよう！	마우스로 조준하세요. 버튼을 길게 눌러 힘을 모으고, 떼면 칩니다. 공을 넣어 보세요!
+Aim	Прицел	Apuntar	Mirar	Zielen	Viser	Celowanie	Nişan	Mira	Приціл	瞄准	狙う	조준
+HOLD LMB	ЗАЖАТЬ ЛКМ	MANTÉN CLIC IZQ.	SEGURE O ESQUERDO	LMT HALTEN	MAINTENIR CLIC G.	PRZYTRZYMAJ LPM	SOL TIKI TUT	TIENI PREMUTO SX	ЗАТИСНИ ЛКМ	按住左键	左クリック長押し	왼쪽 클릭 길게
+Power	Сила	Fuerza	Força	Kraft	Puissance	Siła	Güç	Potenza	Сила	力度	パワー	힘
+Brick Wall blocks one pocket for a turn. Pick the one Coach needs most.	Кирпичная стена закрывает одну лузу на ход. Выбери ту, что нужнее Тренеру.	Muro de ladrillo bloquea una tronera durante un turno. Elige la que más necesite el Entrenador.	Muro de Tijolos fecha uma caçapa por um turno. Escolha a que o Treinador mais precisa.	Ziegelmauer sperrt eine Tasche für einen Zug. Wähle die, die der Trainer am meisten braucht.	Mur de briques bloque une poche pour un tour. Choisis celle dont le Coach a le plus besoin.	Ceglany mur blokuje jedną łuzę na turę. Wybierz tę, której Trener potrzebuje najbardziej.	Tuğla Duvar bir cebi bir sıra boyunca kapatır. Koç'un en çok ihtiyaç duyduğunu seç.	Muro di mattoni blocca una buca per un turno. Scegli quella che serve di più al Coach.	Цегляна стіна закриває одну лузу на хід. Обери ту, що найбільше потрібна Тренерові.	砖墙会封住一个袋口一回合。选择教练最需要的那个。	レンガの壁は1ターンの間ポケットを1つふさぎます。コーチが一番必要なものを選ぼう。	벽돌 벽은 한 턴 동안 포켓 하나를 막습니다. 코치에게 가장 필요한 포켓을 고르세요.
+Coach's turn. Slow them down with a debuff before they shoot.	Ход Тренера. Помешай ему дебаффом перед ударом.	Turno del Entrenador. Frénalo con un debuff antes de que tire.	Vez do Treinador. Atrapalhe com um debuff antes da tacada.	Der Trainer ist dran. Bremse ihn mit einem Debuff, bevor er stößt.	Au tour du Coach. Freine-le avec un débuff avant qu'il tire.	Tura Trenera. Spowolnij go debuffem, zanim uderzy.	Koç'un sırası. Vurmadan önce onu bir debuff ile yavaşlat.	Tocca al Coach. Rallentalo con un debuff prima che tiri.	Хід Тренера. Пригальмуй його дебафом, поки він не вдарив.	教练的回合。在他击球前用减益拖慢他。	コーチのターン。打つ前にデバフで邪魔しよう。	코치의 턴. 치기 전에 디버프로 방해하세요.
+Watch Coach take a shot.	Посмотри, как бьёт Тренер.	Mira cómo tira el Entrenador.	Veja o Treinador dar uma tacada.	Sieh zu, wie der Trainer stößt.	Regarde le Coach jouer.	Patrz, jak Trener uderza.	Koç'un vuruşunu izle.	Guarda il Coach tirare.	Подивися, як б'є Тренер.	看教练击球。	コーチのショットを見よう。	코치의 샷을 지켜보세요.
+Last shot of the tutorial — let's see if you pot it!	Последний удар обучения — посмотрим, забьёшь ли!	Último tiro del tutorial: ¡a ver si la metes!	Última tacada do tutorial — vamos ver se você encaçapa!	Letzter Stoß des Tutorials — mal sehen, ob du triffst!	Dernier coup du tutoriel — voyons si tu l'empoches !	Ostatnie uderzenie samouczka — zobaczmy, czy wbijesz!	Eğitimin son vuruşu — bakalım sokabilecek misin!	Ultimo tiro del tutorial — vediamo se la imbuchi!	Останній удар навчання — подивимося, чи заб'єш!	教程最后一杆——看看你能不能打进！	チュートリアル最後のショット — 入るかな！	튜토리얼 마지막 샷 — 넣을 수 있을까요!
+Nice shot! While you keep potting, you keep shooting.	Отличный удар! Пока забиваешь, продолжаешь бить.	¡Buen tiro! Mientras sigas metiendo, sigues tirando.	Boa tacada! Enquanto você encaçapar, continua jogando.	Guter Stoß! Solange du versenkst, bleibst du dran.	Joli coup ! Tant que tu empoches, tu continues à jouer.	Dobre uderzenie! Dopóki wbijasz, uderzasz dalej.	Güzel vuruş! Sokmaya devam ettikçe vurmaya devam edersin.	Bel tiro! Finché imbuchi, continui a tirare.	Гарний удар! Поки забиваєш, б'єш далі.	好球！只要一直进球，你就能一直击球。	ナイスショット！ポケットし続ける限り、打ち続けられます。	나이스 샷! 계속 넣는 동안 계속 칩니다.
+One more round — play it out to finish the tutorial.	Ещё один раунд — доиграй его, чтобы закончить обучение.	Una ronda más: termínala para acabar el tutorial.	Mais uma rodada — jogue até o fim para terminar o tutorial.	Noch eine Runde — spiel sie zu Ende, um das Tutorial abzuschließen.	Encore une manche — joue-la jusqu'au bout pour finir le tutoriel.	Jeszcze jedna runda — rozegraj ją do końca, aby skończyć samouczek.	Bir tur daha — eğitimi bitirmek için sonuna kadar oyna.	Ancora un round — giocalo fino in fondo per finire il tutorial.	Ще один раунд — дограй його, щоб завершити навчання.	再来一轮——打完它就能完成教程。	あと1ラウンド — 最後までプレイしてチュートリアルを終えよう。	한 라운드 더 — 끝까지 플레이해서 튜토리얼을 마치세요.
+Pot a ball to finish the tutorial. The pockets are a little wider here.	Забей шар, чтобы закончить обучение. Лузы здесь чуть шире.	Mete una bola para terminar el tutorial. Aquí las troneras son un poco más anchas.	Encaçape uma bola para terminar o tutorial. Aqui as caçapas são um pouco mais largas.	Versenke eine Kugel, um das Tutorial abzuschließen. Die Taschen sind hier etwas breiter.	Empoche une bille pour finir le tutoriel. Ici les poches sont un peu plus larges.	Wbij bilę, aby skończyć samouczek. Łuzy są tu trochę szersze.	Eğitimi bitirmek için bir top sok. Burada cepler biraz daha geniş.	Imbuca una bilia per finire il tutorial. Qui le buche sono un po' più larghe.	Забий кулю, щоб завершити навчання. Лузи тут трохи ширші.	打进一颗球即可完成教程。这里的袋口稍宽一些。	ボールを1つポケットしてチュートリアルを終えよう。ここではポケットが少し広めです。	공을 하나 넣으면 튜토리얼이 끝납니다. 여기서는 포켓이 조금 더 넓습니다.
+Congratulations!	Поздравляем!	¡Enhorabuena!	Parabéns!	Glückwunsch!	Félicitations !	Gratulacje!	Tebrikler!	Complimenti!	Вітаємо!	恭喜！	おめでとう！	축하합니다!
+You've finished the tutorial.	Ты прошёл обучение.	Has terminado el tutorial.	Você terminou o tutorial.	Du hast das Tutorial abgeschlossen.	Tu as terminé le tutoriel.	Ukończono samouczek.	Eğitimi tamamladın.	Hai finito il tutorial.	Навчання пройдено.	你完成了教程。	チュートリアル完了です。	튜토리얼을 마쳤습니다.
+Now you're ready to take on stronger opponents!	Теперь ты готов к соперникам посильнее!	¡Ya estás listo para rivales más fuertes!	Agora você está pronto para adversários mais fortes!	Jetzt bist du bereit für stärkere Gegner!	Te voilà prêt pour des adversaires plus forts !	Teraz możesz zmierzyć się z silniejszymi rywalami!	Artık daha güçlü rakiplere hazırsın!	Ora sei pronto per avversari più forti!	Тепер ти готовий до сильніших суперників!	现在你可以挑战更强的对手了！	これで強い相手にも挑めます！	이제 더 강한 상대에게 도전할 준비가 됐어요!
+Back to main menu	В главное меню	Volver al menú principal	Voltar ao menu principal	Zurück zum Hauptmenü	Retour au menu principal	Wróć do menu głównego	Ana menüye dön	Torna al menu principale	До головного меню	返回主菜单	メインメニューに戻る	메인 메뉴로
+{0} stole {1} from {2}!	{0} крадёт «{1}» у {2}!	¡{0} le robó {1} a {2}!	{0} roubou {1} de {2}!	{0} hat {1} von {2} gestohlen!	{0} a volé {1} à {2} !	{0} kradnie {1} graczowi {2}!	{0}, {2} adlı oyuncudan {1} çaldı!	{0} ha rubato {1} a {2}!	{0} краде «{1}» у {2}!	{0} 从 {2} 那里偷走了 {1}！	{0}が{2}から{1}を盗んだ！	{0}님이 {2}님에게서 {1}을(를) 훔쳤습니다!
+{0} skips this turn!	{0} пропускает этот ход!	¡{0} pierde este turno!	{0} perde este turno!	{0} setzt diesen Zug aus!	{0} passe ce tour !	{0} traci tę turę!	{0} bu sırayı kaçırıyor!	{0} salta questo turno!	{0} пропускає цей хід!	{0} 跳过本回合！	{0}はこのターンをスキップ！	{0}님은 이번 턴을 건너뜁니다!
+{0}  +{1} pts	{0}  +{1} оч.	{0}  +{1} pts	{0}  +{1} pts	{0}  +{1} Pkt.	{0}  +{1} pts	{0}  +{1} pkt	{0}  +{1} puan	{0}  +{1} pt	{0}  +{1} оч.	{0}  +{1} 分	{0}  +{1}点	{0}  +{1}점
+Active on you	Действует на тебя	Activas sobre ti	Ativas em você	Aktiv auf dir	Actives sur toi	Działa na ciebie	Sende aktif	Attive su di te	Діє на тебе	作用于你	あなたに有効	나에게 적용 중
+ (ally)	 (союзник)	 (aliado)	 (aliado)	 (Verbündeter)	 (allié)	 (sojusznik)	 (takım arkadaşı)	 (alleato)	 (союзник)	 （队友）	 （味方）	 (아군)
+No active cards	Нет активных карт	Sin cartas activas	Nenhuma carta ativa	Keine aktiven Karten	Aucune carte active	Brak aktywnych kart	Aktif kart yok	Nessuna carta attiva	Немає активних карт	没有生效的卡	有効なカードなし	적용 중인 카드 없음
+Whole game	Вся игра	Toda la partida	Jogo todo	Ganzes Spiel	Toute la partie	Cała gra	Tüm oyun	Tutta la partita	Уся гра	整局	ゲーム全体	게임 전체
+This shot	Этот удар	Este tiro	Esta tacada	Dieser Stoß	Ce coup	To uderzenie	Bu vuruş	Questo tiro	Цей удар	本杆	このショット	이번 샷
+1 turn left	Остался 1 ход	Queda 1 turno	Falta 1 turno	Noch 1 Zug	Encore 1 tour	Została 1 tura	1 tur kaldı	Manca 1 turno	Лишився 1 хід	剩 1 回合	残り1ターン	1턴 남음
+{0} turns left	Осталось ходов: {0}	Quedan {0} turnos	Faltam {0} turnos	Noch {0} Züge	Encore {0} tours	Pozostałe tury: {0}	{0} tur kaldı	Mancano {0} turni	Лишилося ходів: {0}	剩 {0} 回合	残り{0}ターン	{0}턴 남음
+  •  from {0}	  •  от {0}	  •  de {0}	  •  de {0}	  •  von {0}	  •  de {0}	  •  od {0}	  •  {0} tarafından	  •  da {0}	  •  від {0}	  •  来自 {0}	  •  {0}から	  •  {0}에게서
+Pick a pocket	Выбери лузу	Elige una tronera	Escolha uma caçapa	Wähle eine Tasche	Choisis une poche	Wybierz łuzę	Bir cep seç	Scegli una buca	Обери лузу	选择袋口	ポケットを選ぶ	포켓 선택
+Pot! Another buff?	Забил! Ещё бафф?	¡Dentro! ¿Otro buff?	Encaçapou! Outro buff?	Versenkt! Noch ein Buff?	Dedans ! Un autre buff ?	Wbita! Jeszcze jeden buff?	Girdi! Bir buff daha?	Imbucata! Un altro buff?	Забито! Ще баф?	进球！再出一张增益？	ポケット！もう1枚バフ？	들어갔다! 버프 하나 더?
+Choose a buff	Выбери бафф	Elige un buff	Escolha um buff	Wähle einen Buff	Choisis un buff	Wybierz buff	Bir buff seç	Scegli un buff	Обери баф	选择增益	バフを選ぶ	버프 선택
+Choose a debuff	Выбери дебафф	Elige un debuff	Escolha um debuff	Wähle einen Debuff	Choisis un débuff	Wybierz debuff	Bir debuff seç	Scegli un debuff	Обери дебаф	选择减益	デバフを選ぶ	디버프 선택
+{0}'s cards	Карты: {0}	Cartas de {0}	Cartas de {0}	Karten von {0}	Cartes de {0}	Karty: {0}	Kartlar: {0}	Carte di {0}	Карти: {0}	{0}的卡牌	{0}のカード	{0}의 카드
+Your cards	Твои карты	Tus cartas	Suas cartas	Deine Karten	Tes cartes	Twoje karty	Kartların	Le tue carte	Твої карти	你的卡牌	あなたのカード	내 카드
+Opponents are choosing debuffs…	Соперники выбирают дебаффы…	Los rivales eligen debuffs…	Os adversários estão escolhendo debuffs…	Die Gegner wählen Debuffs…	Les adversaires choisissent des débuffs…	Przeciwnicy wybierają debuffy…	Rakipler debuff seçiyor…	Gli avversari scelgono i debuff…	Суперники обирають дебафи…	对手正在选择减益…	相手がデバフを選んでいます…	상대들이 디버프를 고르는 중…
+{0} is choosing a buff…	{0} выбирает бафф…	{0} elige un buff…	{0} está escolhendo um buff…	{0} wählt einen Buff…	{0} choisit un buff…	{0} wybiera buff…	{0} buff seçiyor…	{0} sceglie un buff…	{0} обирає баф…	{0} 正在选择增益…	{0}がバフを選んでいます…	{0}님이 버프를 고르는 중…
+{0}, pick a card	{0}, выбери карту	{0}, elige una carta	{0}, escolha uma carta	{0}, wähle eine Karte	{0}, choisis une carte	{0}, wybierz kartę	{0}, bir kart seç	{0}, scegli una carta	{0}, обери карту	{0}，选一张卡	{0}、カードを選んで	{0}님, 카드를 고르세요
+Card {0} of {1}	Карта {0} из {1}	Carta {0} de {1}	Carta {0} de {1}	Karte {0} von {1}	Carte {0} sur {1}	Karta {0} z {1}	Kart {0} / {1}	Carta {0} di {1}	Карта {0} з {1}	第 {0} 张，共 {1} 张	カード {0} / {1}	카드 {0} / {1}
+Waiting for the others to pick cards…	Ждём, пока остальные выберут карты…	Esperando a que los demás elijan cartas…	Esperando os outros escolherem cartas…	Warte, bis die anderen Karten wählen…	En attente du choix des autres…	Czekanie, aż inni wybiorą karty…	Diğerlerinin kart seçmesi bekleniyor…	In attesa che gli altri scelgano…	Чекаємо, поки інші оберуть карти…	等待其他人选卡…	他の人のカード選択を待っています…	다른 사람들이 카드를 고르길 기다리는 중…
+use A / D or ← / →, press Space to choose	A / D или ← / → — выбор, Пробел — взять	usa A / D o ← / → y pulsa Espacio para elegir	use A / D ou ← / → e aperte Espaço para escolher	A / D oder ← / → benutzen, Leertaste zum Wählen	A / D ou ← / → pour choisir, Espace pour prendre	użyj A / D lub ← / →, naciśnij Spację, aby wybrać	A / D ya da ← / → kullan, seçmek için Boşluk'a bas	usa A / D o ← / → e premi Spazio per scegliere	A / D або ← / → — вибір, Пробіл — взяти	用 A / D 或 ← / → 选择，按空格确认	A / D または ← / → で選び、スペースで決定	A / D 또는 ← / →로 고르고 스페이스로 선택
+Turn order: 	Порядок ходов: 	Orden de turnos: 	Ordem dos turnos: 	Zugreihenfolge: 	Ordre de jeu : 	Kolejność: 	Sıra düzeni: 	Ordine di gioco: 	Порядок ходів: 	回合顺序： 	ターン順： 	턴 순서: 
+Your turn, {0}!	Твой ход, {0}!	¡Tu turno, {0}!	Sua vez, {0}!	Du bist dran, {0}!	À toi, {0} !	Twoja tura, {0}!	Sıra sende, {0}!	Tocca a te, {0}!	Твій хід, {0}!	轮到你了，{0}！	あなたの番です、{0}！	{0}님의 차례!
+{0}'s turn	Ход: {0}	Turno de {0}	Vez de {0}	{0} ist dran	Au tour de {0}	Tura: {0}	Sıra: {0}	Tocca a {0}	Хід: {0}	轮到 {0}	{0}の番	{0}님의 차례
+{0} left the match	{0} выходит из матча	{0} abandonó la partida	{0} saiu da partida	{0} hat das Match verlassen	{0} a quitté le match	{0} opuszcza mecz	{0} maçtan ayrıldı	{0} ha lasciato la partita	{0} виходить із матчу	{0} 离开了比赛	{0}が試合を抜けました	{0}님이 경기를 나갔습니다
+The cue ball dropped — back on its spot	Биток упал — возвращается на место	La bola blanca cayó: vuelve a su sitio	A bola branca caiu — de volta ao lugar	Die Weiße ist gefallen — zurück auf ihren Punkt	La blanche est tombée — retour à sa place	Biała bila wpadła — wraca na swoje miejsce	Beyaz top düştü — yerine geri kondu	La bianca è caduta — torna al suo posto	Биток упав — назад на своє місце	白球落袋——放回原位	手球が落ちた — 元の位置へ	수구가 빠졌습니다 — 제자리로
+The ball dropped: +1 for {0}	Шар упал: +1 для {0}	La bola cayó: +1 para {0}	A bola caiu: +1 para {0}	Kugel gefallen: +1 für {0}	La bille est tombée : +1 pour {0}	Bila wpadła: +1 dla {0}	Top düştü: {0} için +1	La bilia è caduta: +1 per {0}	Куля впала: +1 для {0}	球掉落：{0} +1	ボールが落ちた：{0}に +1	공이 빠졌습니다: {0} +1
++${0} for the win!	+${0} за победу!	¡+${0} por la victoria!	+${0} pela vitória!	+${0} für den Sieg!	+${0} pour la victoire !	+${0} za zwycięstwo!	Galibiyet için +${0}!	+${0} per la vittoria!	+${0} за перемогу!	获胜奖励 +${0}！	勝利で +${0}！	승리 보상 +${0}!
+{0} — view  •  {1} — cards	{0} — вид  •  {1} — карты	{0} — vista  •  {1} — cartas	{0} — vista  •  {1} — cartas	{0} — Ansicht  •  {1} — Karten	{0} — vue  •  {1} — cartes	{0} — widok  •  {1} — karty	{0} — görünüm  •  {1} — kartlar	{0} — vista  •  {1} — carte	{0} — вид  •  {1} — карти	{0} — 视角  •  {1} — 卡牌	{0} — 視点  •  {1} — カード	{0} — 시점  •  {1} — 카드
+Mouse or {0} / arrows — move the cue ball  •  LMB or {1} — put it down	Мышь или {0} / стрелки — двигать биток  •  ЛКМ или {1} — поставить	Ratón o {0} / flechas — mover la blanca  •  Clic izq. o {1} — colocarla	Mouse ou {0} / setas — mover a branca  •  Clique esq. ou {1} — colocar	Maus oder {0} / Pfeile — Weiße bewegen  •  LMT oder {1} — ablegen	Souris ou {0} / flèches — déplacer la blanche  •  Clic G ou {1} — la poser	Mysz lub {0} / strzałki — przesuń białą  •  LPM lub {1} — postaw	Fare ya da {0} / oklar — beyaz topu taşı  •  Sol tık ya da {1} — bırak	Mouse o {0} / frecce — sposta la bianca  •  Clic SX o {1} — posala	Миша або {0} / стрілки — рухати биток  •  ЛКМ або {1} — поставити	鼠标或 {0} / 方向键 — 移动白球  •  左键或 {1} — 放下	マウスまたは {0} / 矢印 — 手球を動かす  •  左クリックまたは {1} — 置く	마우스 또는 {0} / 화살표 — 수구 이동  •  왼쪽 클릭 또는 {1} — 놓기
+{0} — pick a pocket  •  {1} — build the wall  •  {2} — back  •  {3}	{0} — выбор лузы  •  {1} — поставить стену  •  {2} — назад  •  {3}	{0} — elegir tronera  •  {1} — levantar el muro  •  {2} — atrás  •  {3}	{0} — escolher caçapa  •  {1} — erguer o muro  •  {2} — voltar  •  {3}	{0} — Tasche wählen  •  {1} — Mauer bauen  •  {2} — zurück  •  {3}	{0} — choisir la poche  •  {1} — monter le mur  •  {2} — retour  •  {3}	{0} — wybór łuzy  •  {1} — postaw mur  •  {2} — wstecz  •  {3}	{0} — cep seç  •  {1} — duvarı ör  •  {2} — geri  •  {3}	{0} — scegli la buca  •  {1} — alza il muro  •  {2} — indietro  •  {3}	{0} — вибір лузи  •  {1} — поставити стіну  •  {2} — назад  •  {3}	{0} — 选择袋口  •  {1} — 建墙  •  {2} — 返回  •  {3}	{0} — ポケットを選ぶ  •  {1} — 壁を建てる  •  {2} — 戻る  •  {3}	{0} — 포켓 선택  •  {1} — 벽 세우기  •  {2} — 뒤로  •  {3}
+{0} — choose a card  •  {1} — play it  •  {2} — skip  •  {3}	{0} — выбор карты  •  {1} — сыграть  •  {2} — пропустить  •  {3}	{0} — elegir carta  •  {1} — jugarla  •  {2} — pasar  •  {3}	{0} — escolher carta  •  {1} — jogar  •  {2} — pular  •  {3}	{0} — Karte wählen  •  {1} — spielen  •  {2} — überspringen  •  {3}	{0} — choisir une carte  •  {1} — la jouer  •  {2} — passer  •  {3}	{0} — wybór karty  •  {1} — zagraj  •  {2} — pomiń  •  {3}	{0} — kart seç  •  {1} — oyna  •  {2} — geç  •  {3}	{0} — scegli una carta  •  {1} — giocala  •  {2} — salta  •  {3}	{0} — вибір карти  •  {1} — зіграти  •  {2} — пропустити  •  {3}	{0} — 选择卡牌  •  {1} — 打出  •  {2} — 跳过  •  {3}	{0} — カードを選ぶ  •  {1} — 使う  •  {2} — スキップ  •  {3}	{0} — 카드 선택  •  {1} — 내기  •  {2} — 건너뛰기  •  {3}
+{0} — walk around  •  Mouse — aim  •  LMB — shoot  •  {1} — cancel  •  {2}	{0} — обход  •  Мышь — прицел  •  ЛКМ — удар  •  {1} — отмена  •  {2}	{0} — rodear  •  Ratón — apuntar  •  Clic izq. — tirar  •  {1} — cancelar  •  {2}	{0} — andar  •  Mouse — mirar  •  Clique esq. — bater  •  {1} — cancelar  •  {2}	{0} — herumgehen  •  Maus — zielen  •  LMT — stoßen  •  {1} — abbrechen  •  {2}	{0} — tourner  •  Souris — viser  •  Clic G — tirer  •  {1} — annuler  •  {2}	{0} — obchodzenie  •  Mysz — celowanie  •  LPM — uderzenie  •  {1} — anuluj  •  {2}	{0} — yürü  •  Fare — nişan  •  Sol tık — vur  •  {1} — iptal  •  {2}	{0} — gira  •  Mouse — mira  •  Clic SX — tira  •  {1} — annulla  •  {2}	{0} — обхід  •  Миша — приціл  •  ЛКМ — удар  •  {1} — скасувати  •  {2}	{0} — 走动  •  鼠标 — 瞄准  •  左键 — 击球  •  {1} — 取消  •  {2}	{0} — 歩く  •  マウス — 狙う  •  左クリック — 打つ  •  {1} — キャンセル  •  {2}	{0} — 걷기  •  마우스 — 조준  •  왼쪽 클릭 — 샷  •  {1} — 취소  •  {2}
+{0} — walk around the table  •  {1}	{0} — обход стола  •  {1}	{0} — rodear la mesa  •  {1}	{0} — andar em volta da mesa  •  {1}	{0} — um den Tisch gehen  •  {1}	{0} — tourner autour de la table  •  {1}	{0} — obchodzenie stołu  •  {1}	{0} — masanın etrafında yürü  •  {1}	{0} — gira intorno al tavolo  •  {1}	{0} — обхід столу  •  {1}	{0} — 绕桌走动  •  {1}	{0} — 台の周りを歩く  •  {1}	{0} — 테이블 돌기  •  {1}
+  •  hold {0} — speed up	  •  зажми {0} — ускорить	  •  mantén {0} — acelerar	  •  segure {0} — acelerar	  •  {0} halten — beschleunigen	  •  maintiens {0} — accélérer	  •  przytrzymaj {0} — przyspiesz	  •  {0} basılı tut — hızlandır	  •  tieni {0} — accelera	  •  затисни {0} — прискорити	  •  按住 {0} — 加速	  •  {0}長押し — 早送り	  •  {0} 길게 — 빨리 감기
+Leave this match?	Выйти из матча?	¿Salir de esta partida?	Sair desta partida?	Dieses Match verlassen?	Quitter ce match ?	Opuścić ten mecz?	Bu maçtan çıkılsın mı?	Lasciare la partita?	Вийти з матчу?	离开本场比赛？	この試合を抜けますか？	이 경기를 나갈까요?
+The tutorial will end and you'll go back to the menu.	Обучение закончится, и ты вернёшься в меню.	El tutorial terminará y volverás al menú.	O tutorial vai acabar e você volta ao menu.	Das Tutorial endet und du kehrst ins Menü zurück.	Le tutoriel va se terminer et tu reviendras au menu.	Samouczek się zakończy i wrócisz do menu.	Eğitim bitecek ve menüye döneceksin.	Il tutorial finirà e tornerai al menu.	Навчання завершиться, і ти повернешся в меню.	教程将结束，你将返回菜单。	チュートリアルを終了してメニューに戻ります。	튜토리얼이 끝나고 메뉴로 돌아갑니다.
+The game will end and you'll go back to the room.	Игра закончится, и ты вернёшься в комнату.	La partida terminará y volverás a la sala.	O jogo vai acabar e você volta à sala.	Das Spiel endet und du kehrst in den Raum zurück.	La partie va se terminer et tu reviendras à la salle.	Gra się zakończy i wrócisz do pokoju.	Oyun bitecek ve odaya döneceksin.	La partita finirà e tornerai nella stanza.	Гра завершиться, і ти повернешся в кімнату.	游戏将结束，你将返回房间。	ゲームを終了してルームに戻ります。	게임이 끝나고 방으로 돌아갑니다.
+You'll leave the room and go back to the menu.	Ты выйдешь из комнаты и вернёшься в меню.	Saldrás de la sala y volverás al menú.	Você vai sair da sala e voltar ao menu.	Du verlässt den Raum und kehrst ins Menü zurück.	Tu vas quitter la salle et revenir au menu.	Opuścisz pokój i wrócisz do menu.	Odadan çıkıp menüye döneceksin.	Lascerai la stanza e tornerai al menu.	Ти вийдеш із кімнати й повернешся в меню.	你将离开房间并返回菜单。	ルームを出てメニューに戻ります。	방을 나가 메뉴로 돌아갑니다.
+The room will close for everyone.	Комната закроется для всех.	La sala se cerrará para todos.	A sala vai fechar para todos.	Der Raum wird für alle geschlossen.	La salle va fermer pour tout le monde.	Pokój zostanie zamknięty dla wszystkich.	Oda herkes için kapanacak.	La stanza si chiuderà per tutti.	Кімната закриється для всіх.	房间将对所有人关闭。	全員に対してルームが閉じられます。	모두에게 방이 닫힙니다.
+Yes	Да	Sí	Sim	Ja	Oui	Tak	Evet	Sì	Так	是	はい	예
+No	Нет	No	Não	Nein	Non	Nie	Hayır	No	Ні	否	いいえ	아니요
+Paused	Пауза	Pausa	Pausado	Pause	Pause	Pauza	Duraklatıldı	Pausa	Пауза	已暂停	ポーズ中	일시정지
+Settings	Настройки	Ajustes	Configurações	Einstellungen	Paramètres	Ustawienia	Ayarlar	Impostazioni	Налаштування	设置	設定	설정
+Leave match	Выйти из матча	Salir de la partida	Sair da partida	Match verlassen	Quitter le match	Opuść mecz	Maçtan çık	Esci dalla partita	Вийти з матчу	离开比赛	試合を抜ける	경기 나가기
+Round {0}	Раунд {0}	Ronda {0}	Rodada {0}	Runde {0}	Manche {0}	Runda {0}	Tur {0}	Round {0}	Раунд {0}	第 {0} 轮	ラウンド {0}	라운드 {0}
+ ({0} bot)	 (бот: {0})	 (bot {0})	 (bot {0})	 (Bot: {0})	 (bot {0})	 (bot: {0})	 ({0} bot)	 (bot {0})	 (бот: {0})	 （{0}机器人）	 （{0}ボット）	 ({0} 봇)
+ (left)	 (вышел)	 (se fue)	 (saiu)	 (weg)	 (parti)	 (wyszedł)	 (ayrıldı)	 (uscito)	 (вийшов)	 （已离开）	 （退出）	 (나감)
+Card time!	Время карт!	¡Tiempo de cartas!	Hora das cartas!	Kartenzeit!	Heure des cartes !	Czas kart!	Kart zamanı!	Momento carte!	Час карт!	出卡时间！	カードタイム！	카드 타임!
+Draw!	Ничья!	¡Empate!	Empate!	Unentschieden!	Match nul !	Remis!	Berabere!	Pareggio!	Нічия!	平局！	引き分け！	무승부!
+{0} wins!	Побеждает {0}!	¡{0} gana!	{0} venceu!	{0} gewinnt!	{0} gagne !	Wygrywa {0}!	{0} kazandı!	Vince {0}!	Перемагає {0}!	{0} 获胜！	{0}の勝利！	{0} 승리!
+Back to room	В комнату	Volver a la sala	Voltar à sala	Zurück in den Raum	Retour à la salle	Wróć do pokoju	Odaya dön	Torna nella stanza	У кімнату	返回房间	ルームに戻る	방으로 돌아가기
+Menu	Меню	Menú	Menu	Menü	Menu	Menu	Menü	Menu	Меню	菜单	メニュー	메뉴
+Walk up to the pool table and look at it to join the game	Подойди к бильярдному столу и посмотри на него, чтобы войти в игру	Acércate a la mesa de billar y mírala para unirte a la partida	Vá até a mesa de sinuca e olhe para ela para entrar no jogo	Geh zum Billardtisch und schau ihn an, um dem Spiel beizutreten	Approche-toi de la table de billard et regarde-la pour rejoindre la partie	Podejdź do stołu bilardowego i spójrz na niego, aby dołączyć do gry	Oyuna katılmak için bilardo masasına git ve ona bak	Avvicinati al tavolo da biliardo e guardalo per entrare in partita	Підійди до більярдного столу й подивися на нього, щоб увійти в гру	走到球桌前并看向它以加入游戏	ビリヤード台に近づいて見ると、ゲームに参加できます	당구대로 가서 바라보면 게임에 참가할 수 있습니다
+Room created — press Esc to see the code for your friends	Комната создана — нажми Esc, чтобы увидеть код для друзей	Sala creada: pulsa Esc para ver el código para tus amigos	Sala criada — aperte Esc para ver o código para seus amigos	Raum erstellt — drück Esc, um den Code für deine Freunde zu sehen	Salle créée — appuie sur Échap pour voir le code à donner à tes amis	Pokój utworzony — naciśnij Esc, aby zobaczyć kod dla znajomych	Oda kuruldu — arkadaşlarına vereceğin kodu görmek için Esc'ye bas	Stanza creata — premi Esc per vedere il codice per i tuoi amici	Кімнату створено — натисни Esc, щоб побачити код для друзів	房间已创建——按 Esc 查看要发给好友的代码	ルームを作成しました — Escで友達用のコードを確認	방이 만들어졌습니다 — Esc를 눌러 친구에게 줄 코드를 확인하세요
+A match is in progress — you'll play in the next one	Идёт матч — ты сыграешь в следующем	Hay una partida en curso: jugarás en la siguiente	Há uma partida em andamento — você joga na próxima	Ein Match läuft — du spielst im nächsten mit	Un match est en cours — tu joueras le suivant	Trwa mecz — zagrasz w następnym	Bir maç sürüyor — bir sonrakinde oynayacaksın	C'è una partita in corso — giocherai la prossima	Іде матч — ти зіграєш у наступному	比赛正在进行——你将参加下一场	試合が進行中です — 次の試合に参加します	경기가 진행 중입니다 — 다음 경기에 참가합니다
+Someone	Кто-то	Alguien	Alguém	Jemand	Quelqu'un	Ktoś	Biri	Qualcuno	Хтось	某人	誰か	누군가
+Team mode: walk to a short end of the table to pick a team	Командный режим: подойди к короткому борту стола, чтобы выбрать команду	Modo por equipos: ve a un lado corto de la mesa para elegir equipo	Modo em times: vá até uma cabeceira da mesa para escolher um time	Teammodus: Geh an eine kurze Tischseite, um ein Team zu wählen	Mode équipes : va à un petit côté de la table pour choisir une équipe	Tryb drużynowy: podejdź do krótszego boku stołu, aby wybrać drużynę	Takım modu: takım seçmek için masanın kısa kenarlarından birine git	Modalità a squadre: vai a un lato corto del tavolo per scegliere una squadra	Командний режим: підійди до короткого борту столу, щоб обрати команду	组队模式：走到球桌的短边选择队伍	チームモード：台の短辺へ行ってチームを選ぼう	팀 모드: 테이블의 짧은 변으로 가서 팀을 고르세요
+Ready! Waiting for the others…	Готов! Ждём остальных…	¡Listo! Esperando a los demás…	Pronto! Esperando os outros…	Bereit! Warte auf die anderen…	Prêt ! En attente des autres…	Gotowe! Czekamy na innych…	Hazır! Diğerleri bekleniyor…	Pronto! In attesa degli altri…	Готово! Чекаємо на інших…	准备就绪！等待其他人…	準備完了！他の人を待っています…	준비 완료! 다른 사람들을 기다리는 중…
+You joined {0}!	Ты в команде: {0}!	¡Te uniste a {0}!	Você entrou no {0}!	Du bist {0} beigetreten!	Tu as rejoint {0} !	Dołączasz do: {0}!	Katıldın: {0}!	Sei entrato in {0}!	Ти в команді: {0}!	你加入了{0}！	{0}に参加しました！	{0}에 합류했습니다!
+You joined {0}! {1} plays with you.	Ты в команде: {0}! С тобой играет {1}.	¡Te uniste a {0}! {1} juega contigo.	Você entrou no {0}! {1} joga com você.	Du bist {0} beigetreten! {1} spielt mit dir.	Tu as rejoint {0} ! {1} joue avec toi.	Dołączasz do: {0}! {1} gra z tobą.	Katıldın: {0}! {1} seninle oynuyor.	Sei entrato in {0}! {1} gioca con te.	Ти в команді: {0}! {1} грає з тобою.	你加入了{0}！{1} 与你同队。	{0}に参加しました！{1}が一緒です。	{0}에 합류했습니다! {1}님과 함께합니다.
+Team mode! Pick a side: E at a short end of the table	Командный режим! Выбери сторону: E у короткого борта стола	¡Modo por equipos! Elige lado: E en un lado corto de la mesa	Modo em times! Escolha um lado: E numa cabeceira da mesa	Teammodus! Wähle eine Seite: E an einer kurzen Tischseite	Mode équipes ! Choisis un côté : E à un petit côté de la table	Tryb drużynowy! Wybierz stronę: E przy krótszym boku stołu	Takım modu! Taraf seç: masanın kısa kenarında E	Modalità a squadre! Scegli un lato: E a un lato corto del tavolo	Командний режим! Обери бік: E біля короткого борту столу	组队模式！选择一边：在球桌短边按 E	チームモード！サイドを選ぼう：台の短辺でE	팀 모드! 편을 고르세요: 테이블 짧은 변에서 E
+Everyone plays for themselves	Каждый сам за себя	Cada uno juega por su cuenta	Cada um joga por si	Jeder spielt für sich	Chacun joue pour soi	Każdy gra sam za siebie	Herkes kendi için oynuyor	Ognuno gioca per sé	Кожен сам за себе	各自为战	全員が個人戦	모두 개인전
+Team mode needs 4 players: you and 3 bots	Для командного режима нужно 4 игрока: ты и 3 бота	El modo por equipos necesita 4 jugadores: tú y 3 bots	O modo em times precisa de 4 jogadores: você e 3 bots	Der Teammodus braucht 4 Spieler: dich und 3 Bots	Le mode équipes nécessite 4 joueurs : toi et 3 bots	Tryb drużynowy wymaga 4 graczy: ciebie i 3 botów	Takım modu için 4 oyuncu gerekir: sen ve 3 bot	La modalità a squadre richiede 4 giocatori: tu e 3 bot	Командному режиму потрібно 4 гравці: ти і 3 боти	组队模式需要 4 名玩家：你和 3 个机器人	チームモードには4人必要です：あなたとボット3体	팀 모드에는 4명이 필요합니다: 당신과 봇 3명
+Not ready — you walked away from the table	Не готов — ты отошёл от стола	No listo: te alejaste de la mesa	Não está pronto — você se afastou da mesa	Nicht bereit — du hast dich vom Tisch entfernt	Pas prêt — tu t'es éloigné de la table	Niegotowy — odszedłeś od stołu	Hazır değil — masadan uzaklaştın	Non pronto — ti sei allontanato dal tavolo	Не готовий — ти відійшов від столу	未准备——你离开了球桌	準備解除 — 台から離れました	준비 취소 — 테이블에서 멀어졌습니다
+The host turned on team mode: E at a short end of the table to pick a side	Хозяин включил командный режим: E у короткого борта стола — выбрать сторону	El anfitrión activó el modo por equipos: E en un lado corto de la mesa para elegir lado	O anfitrião ligou o modo em times: E numa cabeceira da mesa para escolher um lado	Der Host hat den Teammodus eingeschaltet: E an einer kurzen Tischseite, um eine Seite zu wählen	L'hôte a activé le mode équipes : E à un petit côté de la table pour choisir un camp	Gospodarz włączył tryb drużynowy: E przy krótszym boku stołu, aby wybrać stronę	Kurucu takım modunu açtı: taraf seçmek için masanın kısa kenarında E	L'host ha attivato la modalità a squadre: E a un lato corto del tavolo per scegliere un lato	Господар увімкнув командний режим: E біля короткого борту столу, щоб обрати бік	房主开启了组队模式：在球桌短边按 E 选择一边	ホストがチームモードをオンにしました：台の短辺でEを押してサイドを選ぼう	방장이 팀 모드를 켰습니다: 테이블 짧은 변에서 E를 눌러 편을 고르세요
+Join {0}	Вступить: {0}	Unirse a {0}	Entrar no {0}	{0} beitreten	Rejoindre {0}	Dołącz: {0}	Katıl: {0}	Entra in {0}	До команди: {0}	加入{0}	{0}に参加	{0} 합류
+Pick a team at a short end of the table	Выбери команду у короткого борта стола	Elige equipo en un lado corto de la mesa	Escolha um time numa cabeceira da mesa	Wähle ein Team an einer kurzen Tischseite	Choisis une équipe à un petit côté de la table	Wybierz drużynę przy krótszym boku stołu	Masanın kısa kenarında bir takım seç	Scegli una squadra a un lato corto del tavolo	Обери команду біля короткого борту столу	在球桌短边选择队伍	台の短辺でチームを選ぼう	테이블 짧은 변에서 팀을 고르세요
+Let's play!	Играем!	¡A jugar!	Vamos jogar!	Los geht's!	C'est parti !	Gramy!	Hadi oynayalım!	Si gioca!	Граємо!	开打吧！	さあ、プレイしよう！	게임 시작!
+Drink beer	Выпить пива	Beber cerveza	Beber cerveja	Bier trinken	Boire une bière	Wypij piwo	Bira iç	Bevi una birra	Випити пива	喝啤酒	ビールを飲む	맥주 마시기
+Eat crab	Съесть краба	Comer cangrejo	Comer caranguejo	Krabbe essen	Manger du crabe	Zjedz kraba	Yengeç ye	Mangia il granchio	З'їсти краба	吃螃蟹	カニを食べる	게 먹기
+Ready	Готов	Listo	Pronto	Bereit	Prêt	Gotowe	Hazır	Pronto	Готовий	准备	準備完了	준비
+Players ready: {0}/{1}	Готовы: {0}/{1}	Jugadores listos: {0}/{1}	Jogadores prontos: {0}/{1}	Spieler bereit: {0}/{1}	Joueurs prêts : {0}/{1}	Gotowi gracze: {0}/{1}	Hazır oyuncular: {0}/{1}	Giocatori pronti: {0}/{1}	Гравців готово: {0}/{1}	已准备玩家：{0}/{1}	準備完了のプレイヤー：{0}/{1}	준비된 플레이어: {0}/{1}
+ — need at least 2 players	 — нужно хотя бы 2 игрока	 — se necesitan al menos 2 jugadores	 — precisa de pelo menos 2 jogadores	 — mindestens 2 Spieler nötig	 — il faut au moins 2 joueurs	 — potrzeba co najmniej 2 graczy	 — en az 2 oyuncu gerekli	 — servono almeno 2 giocatori	 — потрібно щонайменше 2 гравці	 ——至少需要 2 名玩家	 — 2人以上必要	 — 최소 2명 필요
+ — team mode needs 4 players, 2 on each side	 — для командного режима нужно 4 игрока, по 2 с каждой стороны	 — el modo por equipos necesita 4 jugadores, 2 por lado	 — o modo em times precisa de 4 jogadores, 2 de cada lado	 — der Teammodus braucht 4 Spieler, 2 auf jeder Seite	 — le mode équipes nécessite 4 joueurs, 2 de chaque côté	 — tryb drużynowy wymaga 4 graczy, po 2 z każdej strony	 — takım modu için 4 oyuncu gerekli, her tarafta 2	 — la modalità a squadre richiede 4 giocatori, 2 per lato	 — командному режиму потрібно 4 гравці, по 2 з кожного боку	 ——组队模式需要 4 名玩家，每边 2 人	 — チームモードには4人必要、各サイド2人	 — 팀 모드에는 4명 필요, 양쪽에 2명씩
+Players at the table: {0}/{1}	Игроков у стола: {0}/{1}	Jugadores en la mesa: {0}/{1}	Jogadores na mesa: {0}/{1}	Spieler am Tisch: {0}/{1}	Joueurs à la table : {0}/{1}	Gracze przy stole: {0}/{1}	Masadaki oyuncular: {0}/{1}	Giocatori al tavolo: {0}/{1}	Гравців біля столу: {0}/{1}	球桌旁玩家：{0}/{1}	台にいるプレイヤー：{0}/{1}	테이블의 플레이어: {0}/{1}
+LMB — drink the bottle  •  	ЛКМ — выпить  •  	Clic izq. — beber  •  	Clique esq. — beber  •  	LMT — trinken  •  	Clic G — boire  •  	LPM — wypij  •  	Sol tık — iç  •  	Clic SX — bevi  •  	ЛКМ — випити  •  	左键 — 喝  •  	左クリック — 飲む  •  	왼쪽 클릭 — 마시기  •  
+{0} — throw it  •  	{0} — бросить  •  	{0} — lanzarla  •  	{0} — arremessar  •  	{0} — werfen  •  	{0} — lancer  •  	{0} — rzuć  •  	{0} — fırlat  •  	{0} — lanciala  •  	{0} — кинути  •  	{0} — 扔出  •  	{0} — 投げる  •  	{0} — 던지기  •  
+{0} — stand up	{0} — встать	{0} — levantarse	{0} — levantar	{0} — aufstehen	{0} — se lever	{0} — wstań	{0} — kalk	{0} — alzati	{0} — встати	{0} — 起身	{0} — 立つ	{0} — 일어나기
+{0} — sit down	{0} — сесть	{0} — sentarse	{0} — sentar	{0} — hinsetzen	{0} — s'asseoir	{0} — usiądź	{0} — otur	{0} — siediti	{0} — сісти	{0} — 坐下	{0} — 座る	{0} — 앉기
+{0} — eat / drink  •  {1} — stand up	{0} — есть / пить  •  {1} — встать	{0} — comer / beber  •  {1} — levantarse	{0} — comer / beber  •  {1} — levantar	{0} — essen / trinken  •  {1} — aufstehen	{0} — manger / boire  •  {1} — se lever	{0} — jedz / pij  •  {1} — wstań	{0} — ye / iç  •  {1} — kalk	{0} — mangia / bevi  •  {1} — alzati	{0} — їсти / пити  •  {1} — встати	{0} — 吃 / 喝  •  {1} — 起身	{0} — 食べる / 飲む  •  {1} — 立つ	{0} — 먹기 / 마시기  •  {1} — 일어나기
+{0}{1}{2}{3} — move  •  	{0}{1}{2}{3} — ходьба  •  	{0}{1}{2}{3} — moverse  •  	{0}{1}{2}{3} — andar  •  	{0}{1}{2}{3} — gehen  •  	{0}{1}{2}{3} — se déplacer  •  	{0}{1}{2}{3} — ruch  •  	{0}{1}{2}{3} — hareket  •  	{0}{1}{2}{3} — muoviti  •  	{0}{1}{2}{3} — ходьба  •  	{0}{1}{2}{3} — 移动  •  	{0}{1}{2}{3} — 移動  •  	{0}{1}{2}{3} — 이동  •  
+{0} — run  •  {1} — interact	{0} — бег  •  {1} — действие	{0} — correr  •  {1} — usar	{0} — correr  •  {1} — interagir	{0} — rennen  •  {1} — benutzen	{0} — courir  •  {1} — interagir	{0} — bieg  •  {1} — użyj	{0} — koş  •  {1} — etkileşim	{0} — corri  •  {1} — interagisci	{0} — біг  •  {1} — дія	{0} — 跑  •  {1} — 互动	{0} — 走る  •  {1} — 使う	{0} — 달리기  •  {1} — 상호작용
+Game rules	Правила игры	Reglas del juego	Regras do jogo	Spielregeln	Règles du jeu	Zasady gry	Oyun kuralları	Regole del gioco	Правила гри	游戏规则	ゲームルール	게임 규칙
+Room code: {0}	Код комнаты: {0}	Código de sala: {0}	Código da sala: {0}	Raumcode: {0}	Code de salle : {0}	Kod pokoju: {0}	Oda kodu: {0}	Codice stanza: {0}	Код кімнати: {0}	房间码：{0}	ルームコード：{0}	방 코드: {0}
+Copy	Копировать	Copiar	Copiar	Kopieren	Copier	Kopiuj	Kopyala	Copia	Копіювати	复制	コピー	복사
+  •  press {0} for team mode	  •  {0} — командный режим	  •  pulsa {0} para el modo por equipos	  •  aperte {0} para o modo em times	  •  {0} drücken für Teammodus	  •  appuie sur {0} pour le mode équipes	  •  naciśnij {0}, aby włączyć tryb drużynowy	  •  takım modu için {0}'ye bas	  •  premi {0} per la modalità a squadre	  •  натисни {0} для командного режиму	  •  按 {0} 切换组队模式	  •  {0}でチームモード	  •  {0}를 눌러 팀 모드
+Team mode: press E at a short end of the table to pick a team	Командный режим: нажми E у короткого борта стола, чтобы выбрать команду	Modo por equipos: pulsa E en un lado corto de la mesa para elegir equipo	Modo em times: aperte E numa cabeceira da mesa para escolher um time	Teammodus: drück E an einer kurzen Tischseite, um ein Team zu wählen	Mode équipes : appuie sur E à un petit côté de la table pour choisir une équipe	Tryb drużynowy: naciśnij E przy krótszym boku stołu, aby wybrać drużynę	Takım modu: takım seçmek için masanın kısa kenarında E'ye bas	Modalità a squadre: premi E a un lato corto del tavolo per scegliere una squadra	Командний режим: натисни E біля короткого борту столу, щоб обрати команду	组队模式：在球桌短边按 E 选择队伍	チームモード：台の短辺でEを押してチームを選ぼう	팀 모드: 테이블 짧은 변에서 E를 눌러 팀을 고르세요
+  •  {0} — everyone for themselves	  •  {0} — каждый сам за себя	  •  {0} — cada uno por su cuenta	  •  {0} — cada um por si	  •  {0} — jeder für sich	  •  {0} — chacun pour soi	  •  {0} — każdy sam za siebie	  •  {0} — herkes kendi için	  •  {0} — ognuno per sé	  •  {0} — кожен сам за себе	  •  {0} — 各自为战	  •  {0} — 個人戦	  •  {0} — 개인전
+  (needs 4 players)	  (нужно 4 игрока)	  (se necesitan 4 jugadores)	  (precisa de 4 jogadores)	  (braucht 4 Spieler)	  (il faut 4 joueurs)	  (wymaga 4 graczy)	  (4 oyuncu gerekir)	  (servono 4 giocatori)	  (потрібно 4 гравці)	  （需要 4 名玩家）	  （4人必要）	  (4명 필요)
+Room code {0} copied	Код комнаты {0} скопирован	Código de sala {0} copiado	Código da sala {0} copiado	Raumcode {0} kopiert	Code de salle {0} copié	Skopiowano kod pokoju {0}	Oda kodu {0} kopyalandı	Codice stanza {0} copiato	Код кімнати {0} скопійовано	房间码 {0} 已复制	ルームコード {0} をコピーしました	방 코드 {0} 복사됨
+ (host)	 (хозяин)	 (anfitrión)	 (anfitrião)	 (Host)	 (hôte)	 (gospodarz)	 (kurucu)	 (host)	 (господар)	 （房主）	 （ホスト）	 (방장)
+Match in progress — round {0}	Идёт матч — раунд {0}	Partida en curso: ronda {0}	Partida em andamento — rodada {0}	Match läuft — Runde {0}	Match en cours — manche {0}	Trwa mecz — runda {0}	Maç sürüyor — tur {0}	Partita in corso — round {0}	Іде матч — раунд {0}	比赛进行中——第 {0} 轮	試合進行中 — ラウンド {0}	경기 진행 중 — 라운드 {0}
+Not enough money for {0}	Не хватает денег на «{0}»	No tienes dinero para {0}	Dinheiro insuficiente para {0}	Nicht genug Geld für {0}	Pas assez d'argent pour {0}	Za mało pieniędzy na: {0}	{0} için yeterli para yok	Soldi insufficienti per {0}	Не вистачає грошей на {0}	金钱不足，无法购买{0}	{0}を買うお金が足りません	{0}을(를) 살 돈이 부족합니다
+Bought {0}!	Куплено: {0}!	¡Compraste {0}!	Você comprou {0}!	{0} gekauft!	{0} acheté !	Kupiono: {0}!	{0} satın alındı!	Hai comprato {0}!	Куплено: {0}!	已购买{0}！	{0}を購入しました！	{0} 구매 완료!
+Saved (items not bought were left out)	Сохранено (некупленные вещи не надеты)	Guardado (los objetos no comprados se quitaron)	Salvo (itens não comprados ficaram de fora)	Gespeichert (nicht gekaufte Artikel wurden weggelassen)	Enregistré (les articles non achetés ont été retirés)	Zapisano (niekupione przedmioty pominięto)	Kaydedildi (satın alınmayan eşyalar çıkarıldı)	Salvato (gli oggetti non comprati sono stati esclusi)	Збережено (некуплені речі прибрано)	已保存（未购买的物品已移除）	保存しました（未購入のアイテムは外しました）	저장됨(구매하지 않은 아이템은 제외됨)
+Saved	Сохранено	Guardado	Salvo	Gespeichert	Enregistré	Zapisano	Kaydedildi	Salvato	Збережено	已保存	保存しました	저장됨
+FREE	БЕСПЛАТНО	GRATIS	GRÁTIS	GRATIS	GRATUIT	ZA DARMO	ÜCRETSİZ	GRATIS	БЕЗКОШТОВНО	免费	無料	무료
+OWNED	КУПЛЕНО	TUYO	SEU	GEKAUFT	ACQUIS	TWOJE	SENİN	TUO	Є	已拥有	所持	보유
+Owned	Куплено	Tuyo	Seu	Gekauft	Acquis	Twoje	Senin	Tuo	Є	已拥有	所持	보유
+{0} — buy for ${1}	{0} — купить за ${1}	{0} — comprar por ${1}	{0} — comprar por ${1}	{0} — kaufen für ${1}	{0} — acheter pour ${1}	{0} — kup za ${1}	{0} — ${1} karşılığında al	{0} — compra per ${1}	{0} — купити за ${1}	{0} — 花 ${1} 购买	{0} — ${1}で購入	{0} — ${1}에 구매
+Save	Сохранить	Guardar	Salvar	Speichern	Enregistrer	Zapisz	Kaydet	Salva	Зберегти	保存	保存	저장
+{0}/{1} or ↑ ↓ — category  •  {2}/{3} or ← → — item  •  {4} — buy  •  {5} — save	{0}/{1} или ↑ ↓ — раздел  •  {2}/{3} или ← → — вещь  •  {4} — купить  •  {5} — сохранить	{0}/{1} o ↑ ↓ — categoría  •  {2}/{3} o ← → — objeto  •  {4} — comprar  •  {5} — guardar	{0}/{1} ou ↑ ↓ — categoria  •  {2}/{3} ou ← → — item  •  {4} — comprar  •  {5} — salvar	{0}/{1} oder ↑ ↓ — Kategorie  •  {2}/{3} oder ← → — Artikel  •  {4} — kaufen  •  {5} — speichern	{0}/{1} ou ↑ ↓ — catégorie  •  {2}/{3} ou ← → — article  •  {4} — acheter  •  {5} — enregistrer	{0}/{1} lub ↑ ↓ — kategoria  •  {2}/{3} lub ← → — przedmiot  •  {4} — kup  •  {5} — zapisz	{0}/{1} ya da ↑ ↓ — kategori  •  {2}/{3} ya da ← → — eşya  •  {4} — satın al  •  {5} — kaydet	{0}/{1} o ↑ ↓ — categoria  •  {2}/{3} o ← → — oggetto  •  {4} — compra  •  {5} — salva	{0}/{1} або ↑ ↓ — розділ  •  {2}/{3} або ← → — річ  •  {4} — купити  •  {5} — зберегти	{0}/{1} 或 ↑ ↓ — 类别  •  {2}/{3} 或 ← → — 物品  •  {4} — 购买  •  {5} — 保存	{0}/{1} または ↑ ↓ — カテゴリ  •  {2}/{3} または ← → — アイテム  •  {4} — 購入  •  {5} — 保存	{0}/{1} 또는 ↑ ↓ — 분류  •  {2}/{3} 또는 ← → — 아이템  •  {4} — 구매  •  {5} — 저장
+Skin	Кожа	Piel	Pele	Haut	Peau	Skóra	Ten	Pelle	Шкіра	皮肤	肌	피부
+Shirt	Рубашка	Camisa	Camisa	Hemd	Chemise	Koszula	Gömlek	Camicia	Сорочка	衬衫	シャツ	셔츠
+Hair color	Цвет волос	Color de pelo	Cor do cabelo	Haarfarbe	Couleur des cheveux	Kolor włosów	Saç rengi	Colore capelli	Колір волосся	发色	髪の色	머리 색
+Brows	Брови	Cejas	Sobrancelhas	Brauen	Sourcils	Brwi	Kaşlar	Sopracciglia	Брови	眉毛	眉	눈썹
+Mustache	Усы	Bigote	Bigode	Schnurrbart	Moustache	Wąsy	Bıyık	Baffi	Вуса	胡子	ひげ	콧수염
+Hat	Шапка	Sombrero	Chapéu	Hut	Chapeau	Kapelusz	Şapka	Cappello	Капелюх	帽子	帽子	모자
+Head shape	Форма головы	Forma de cabeza	Formato da cabeça	Kopfform	Forme de tête	Kształt głowy	Kafa şekli	Forma della testa	Форма голови	头型	頭の形	머리 모양
+Body	Фигура	Cuerpo	Corpo	Körper	Corps	Sylwetka	Vücut	Corpo	Статура	体型	体型	체형
+Cue	Кий	Taco	Taco	Queue	Queue	Kij	Isteka	Stecca	Кий	球杆	キュー	큐
+{0} bets ${1:N0} on {2}	{0} ставит ${1:N0} на {2}	{0} apuesta ${1:N0} al {2}	{0} aposta ${1:N0} no {2}	{0} setzt ${1:N0} auf {2}	{0} mise ${1:N0} sur {2}	{0} stawia ${1:N0} na {2}	{0}, {2} üzerine ${1:N0} yatırdı	{0} punta ${1:N0} sul {2}	{0} ставить ${1:N0} на {2}	{0} 在{2}上押了 ${1:N0}	{0}が{2}に ${1:N0} 賭けた	{0}님이 {2}에 ${1:N0} 걸었습니다
+{0} won ${1:N0} on {2}!	{0} выигрывает ${1:N0} на {2}!	¡{0} ganó ${1:N0} al {2}!	{0} ganhou ${1:N0} no {2}!	{0} hat ${1:N0} auf {2} gewonnen!	{0} a gagné ${1:N0} sur {2} !	{0} wygrywa ${1:N0} na {2}!	{0}, {2} üzerinden ${1:N0} kazandı!	{0} ha vinto ${1:N0} sul {2}!	{0} виграє ${1:N0} на {2}!	{0} 押{2}赢了 ${1:N0}！	{0}が{2}で ${1:N0} 勝った！	{0}님이 {2}에서 ${1:N0} 땄습니다!
+{0} lost ${1:N0} on {2}	{0} проигрывает ${1:N0} на {2}	{0} perdió ${1:N0} al {2}	{0} perdeu ${1:N0} no {2}	{0} hat ${1:N0} auf {2} verloren	{0} a perdu ${1:N0} sur {2}	{0} przegrywa ${1:N0} na {2}	{0}, {2} üzerinden ${1:N0} kaybetti	{0} ha perso ${1:N0} sul {2}	{0} програє ${1:N0} на {2}	{0} 押{2}输了 ${1:N0}	{0}が{2}で ${1:N0} 負けた	{0}님이 {2}에서 ${1:N0} 잃었습니다
+Bet −$10	Ставка −$10	Apuesta −$10	Aposta −$10	Einsatz −$10	Mise −$10	Stawka −$10	Bahis −$10	Puntata −$10	Ставка −$10	下注 −$10	賭け金 −$10	베팅 −$10
+Bet +$10	Ставка +$10	Apuesta +$10	Aposta +$10	Einsatz +$10	Mise +$10	Stawka +$10	Bahis +$10	Puntata +$10	Ставка +$10	下注 +$10	賭け金 +$10	베팅 +$10
+Reset bet to ${0}	Сбросить ставку до ${0}	Apuesta a ${0}	Voltar a aposta para ${0}	Einsatz auf ${0} zurücksetzen	Remettre la mise à ${0}	Zresetuj stawkę do ${0}	Bahsi sıfırla: ${0}	Riporta la puntata a ${0}	Скинути ставку до ${0}	下注重置为 ${0}	賭け金を ${0} に戻す	베팅을 ${0}로 초기화
+Bet on {0}	Ставка на {0}	Apostar al {0}	Apostar no {0}	Auf {0} setzen	Miser sur {0}	Postaw na {0}	{0} üzerine bahis	Punta sul {0}	Ставка на {0}	押{0}	{0}に賭ける	{0}에 베팅
+One bet per spin — wait for the wheel	Одна ставка за спин — дождись колеса	Una apuesta por tirada: espera a la ruleta	Uma aposta por giro — espere a roleta	Ein Einsatz pro Dreh — warte auf das Rad	Une mise par tour — attends la roue	Jeden zakład na obrót — poczekaj na koło	Her çevirmede bir bahis — çarkı bekle	Una puntata per giro — aspetta la ruota	Одна ставка за оберт — дочекайся колеса	每次转动只能下一注——等轮盘停下	1回転に1回だけ — ルーレットを待とう	한 번 돌릴 때 한 번만 — 룰렛을 기다리세요
+Not enough money	Не хватает денег	No tienes suficiente dinero	Dinheiro insuficiente	Nicht genug Geld	Pas assez d'argent	Za mało pieniędzy	Yeterli para yok	Soldi insufficienti	Не вистачає грошей	金钱不足	お金が足りません	돈이 부족합니다
+You won ${0:N0}!	Ты выиграл ${0:N0}!	¡Ganaste ${0:N0}!	Você ganhou ${0:N0}!	Du hast ${0:N0} gewonnen!	Tu as gagné ${0:N0} !	Wygrywasz ${0:N0}!	${0:N0} kazandın!	Hai vinto ${0:N0}!	Ти виграв ${0:N0}!	你赢了 ${0:N0}！	${0:N0} 勝った！	${0:N0} 땄습니다!
+You lost ${0:N0}	Ты проиграл ${0:N0}	Perdiste ${0:N0}	Você perdeu ${0:N0}	Du hast ${0:N0} verloren	Tu as perdu ${0:N0}	Przegrywasz ${0:N0}	${0:N0} kaybettin	Hai perso ${0:N0}	Ти програв ${0:N0}	你输了 ${0:N0}	${0:N0} 負けた	${0:N0} 잃었습니다
+tab::Game	Игра	Juego	Jogo	Spiel	Jeu	Gra	Oyun	Gioco	Гра	游戏	ゲーム	게임
+tab::Graphics	Графика	Gráficos	Gráficos	Grafik	Graphismes	Grafika	Grafik	Grafica	Графіка	画面	グラフィック	그래픽
+tab::Sound	Звук	Sonido	Som	Sound	Son	Dźwięk	Ses	Audio	Звук	声音	サウンド	사운드
+tab::Controls	Управление	Controles	Controles	Steuerung	Commandes	Sterowanie	Kontroller	Comandi	Керування	操作	操作	조작
+tab::Billiards	Бильярд	Billar	Sinuca	Billard	Billard	Bilard	Bilardo	Biliardo	Більярд	台球	ビリヤード	당구
+tab::Cards	Карты	Cartas	Cartas	Karten	Cartes	Karty	Kartlar	Carte	Карти	卡牌	カード	카드
+preset::Low	Низкий	Bajo	Baixa	Niedrig	Bas	Niska	Düşük	Bassa	Низька	低	低	낮음
+preset::Medium	Средний	Medio	Média	Mittel	Moyen	Średnia	Orta	Media	Середня	中	中	중간
+preset::High	Высокий	Alto	Alta	Hoch	Élevé	Wysoka	Yüksek	Alta	Висока	高	高	높음
+preset::Ultra	Ультра	Ultra	Ultra	Ultra	Ultra	Ultra	Ultra	Ultra	Ультра	极高	最高	울트라
+preset::Custom	Свой	Personal	Personalizada	Eigene	Perso	Własna	Özel	Personale	Власна	自定义	カスタム	사용자 지정
+mode::Easy	Лёгкий	Fácil	Fácil	Leicht	Facile	Łatwy	Kolay	Facile	Легкий	简单	やさしい	쉬움
+mode::Normal	Обычный	Normal	Normal	Normal	Normal	Normalny	Normal	Normale	Звичайний	普通	ふつう	보통
+mode::Hard	Сложный	Difícil	Difícil	Schwer	Difficile	Trudny	Zor	Difficile	Складний	困难	むずかしい	어려움
+bot::Easy	Лёгкий	fácil	fácil	Leicht	Facile	Łatwy	Kolay	Facile	Легкий	简单	やさしい	쉬움
+bot::Medium	Средний	medio	médio	Mittel	Moyen	Średni	Orta	Medio	Середній	中等	ふつう	보통
+bot::Hard	Сложный	difícil	difícil	Schwer	Difficile	Trudny	Zor	Difficile	Складний	困难	むずかしい	어려움
+roulette::Red	Красное	Rojo	Vermelho	Rot	Rouge	Czerwone	Kırmızı	Rosso	Червоне	红	赤	빨강
+roulette::Black	Чёрное	Negro	Preto	Schwarz	Noir	Czarne	Siyah	Nero	Чорне	黑	黒	검정
+roulette::Green	Зеро	Verde	Verde	Grün	Vert	Zielone	Yeşil	Verde	Зеро	绿	緑	초록
+Sit	Сесть	Sentarse	Sentar	Hinsetzen	S'asseoir	Usiądź	Otur	Siediti	Сісти	坐下	座る	앉기
+Take the bottle	Взять бутылку	Coger la botella	Pegar a garrafa	Flasche nehmen	Prendre la bouteille	Weź butelkę	Şişeyi al	Prendi la bottiglia	Взяти пляшку	拿起瓶子	瓶を取る	병 들기
+Shake the dice	Потрясти кости	Agitar los dados	Agitar os dados	Würfel schütteln	Secouer les dés	Potrząśnij kośćmi	Zarları salla	Agita i dadi	Струсити кості	摇骰子	サイコロを振る	주사위 흔들기
+Bet +${0}	Ставка +${0}	Apuesta +${0}	Aposta +${0}	Einsatz +${0}	Mise +${0}	Stawka +${0}	Bahis +${0}	Puntata +${0}	Ставка +${0}	下注 +${0}	賭け金 +${0}	베팅 +${0}
+Mirror	Зеркало	Espejo	Espelho	Spiegel	Miroir	Lustro	Ayna	Specchio	Дзеркало	镜子	鏡	거울
+Skin::Alien Green	Инопланетный зелёный	Verde alienígena	Verde alienígena	Aliengrün	Vert alien	Kosmiczna zieleń	Uzaylı yeşili	Verde alieno	Інопланетний зелений	外星绿	エイリアングリーン	외계인 초록
+Skin::Ocean Blue	Океанский синий	Azul océano	Azul oceano	Ozeanblau	Bleu océan	Błękit oceanu	Okyanus mavisi	Blu oceano	Океанський синій	海洋蓝	オーシャンブルー	바다 파랑
+Skin::Zombie	Зомби	Zombi	Zumbi	Zombie	Zombie	Zombie	Zombi	Zombie	Зомбі	僵尸	ゾンビ	좀비
+Skin::Solid Gold	Чистое золото	Oro macizo	Ouro maciço	Massivgold	Or massif	Szczere złoto	Som altın	Oro massiccio	Чисте золото	纯金	純金	순금
+Skin::Chrome	Хром	Cromo	Cromado	Chrom	Chrome	Chrom	Krom	Cromo	Хром	铬银	クローム	크롬
+Skin::Midnight Purple	Полночный фиолетовый	Morado noche	Roxo meia-noite	Mitternachtslila	Violet nuit	Nocny fiolet	Gece moru	Viola notte	Нічний фіолетовий	午夜紫	ミッドナイトパープル	한밤 보라
+Skin::Lava Red	Лавовый красный	Rojo lava	Vermelho lava	Lavarot	Rouge lave	Czerwień lawy	Lav kırmızısı	Rosso lava	Лавовий червоний	熔岩红	ラヴァレッド	용암 빨강
+Shirt::Orange	Оранжевая	Naranja	Laranja	Orange	Orange	Pomarańczowa	Turuncu	Arancione	Помаранчева	橙色	オレンジ	주황
+Shirt::Blue	Синяя	Azul	Azul	Blau	Bleu	Niebieska	Mavi	Blu	Синя	蓝色	ブルー	파랑
+Shirt::Green	Зелёная	Verde	Verde	Grün	Vert	Zielona	Yeşil	Verde	Зелена	绿色	グリーン	초록
+Shirt::Yellow	Жёлтая	Amarillo	Amarelo	Gelb	Jaune	Żółta	Sarı	Giallo	Жовта	黄色	イエロー	노랑
+Shirt::Red	Красная	Rojo	Vermelho	Rot	Rouge	Czerwona	Kırmızı	Rosso	Червона	红色	レッド	빨강
+Shirt::Purple	Фиолетовая	Morado	Roxo	Lila	Violet	Fioletowa	Mor	Viola	Фіолетова	紫色	パープル	보라
+Shirt::Teal	Бирюзовая	Turquesa	Azul-petróleo	Petrol	Bleu canard	Morska	Camgöbeği	Ottanio	Бірюзова	青色	ティール	청록
+Shirt::White	Белая	Blanco	Branco	Weiß	Blanc	Biała	Beyaz	Bianco	Біла	白色	ホワイト	흰색
+Shirt::Grey	Серая	Gris	Cinza	Grau	Gris	Szara	Gri	Grigio	Сіра	灰色	グレー	회색
+Shirt::Black	Чёрная	Negro	Preto	Schwarz	Noir	Czarna	Siyah	Nero	Чорна	黑色	ブラック	검정
+Shirt::Sailor Stripes	Тельняшка	Rayas marineras	Listras de marinheiro	Matrosenstreifen	Marinière	Marynarskie paski	Denizci çizgili	Righe marinare	Морська тільняшка	水手条纹	マリンボーダー	세일러 줄무늬
+Shirt::Hawaiian	Гавайская	Hawaiana	Havaiana	Hawaii	Hawaïenne	Hawajska	Hawaii	Hawaiana	Гавайська	夏威夷	アロハ	하와이안
+Shirt::Tuxedo	Смокинг	Esmoquin	Smoking	Smoking	Smoking	Smoking	Smokin	Smoking	Смокінг	燕尾服	タキシード	턱시도
+Shirt::Lumberjack Plaid	Клетка лесоруба	Cuadros de leñador	Xadrez de lenhador	Holzfällerkaro	Carreaux bûcheron	Krata drwala	Oduncu ekose	Quadri da boscaiolo	Картата лісоруба	伐木工格子	木こりチェック	나무꾼 체크
+Shirt::Camo	Камуфляж	Camuflaje	Camuflada	Tarnmuster	Camouflage	Moro	Kamuflaj	Mimetica	Камуфляж	迷彩	迷彩	위장무늬
+Shirt::Gold Silk	Золотой шёлк	Seda dorada	Seda dourada	Goldseide	Soie dorée	Złoty jedwab	Altın ipek	Seta dorata	Золотий шовк	金色丝绸	金のシルク	금빛 실크
+Brows::Arched	Дугой	Arqueadas	Arqueadas	Gebogen	Arqués	Łukowate	Kavisli	Arcuate	Дугою	弯眉	アーチ眉	아치형
+Brows::Bushy	Густые	Pobladas	Grossas	Buschig	Broussailleux	Krzaczaste	Gür	Folte	Густі	浓眉	太眉	덥수룩
+Brows::Angry	Сердитые	Enfadadas	Bravas	Wütend	Froncés	Gniewne	Kızgın	Arrabbiate	Сердиті	怒眉	怒り眉	화난 눈썹
+Mustache::None	Нет	Ninguno	Nenhum	Keiner	Aucune	Brak	Yok	Nessuno	Немає	无	なし	없음
+Mustache::Classic	Классические	Clásico	Clássico	Klassisch	Classique	Klasyczne	Klasik	Classici	Класичні	经典	クラシック	클래식
+Mustache::Pencil	Карандаш	Fino	Fino	Bleistift	Fine	Cienkie	İnce	Sottili	Тонкі	细胡	ペンシル	가는 수염
+Mustache::Walrus	Моржовые	Morsa	Morsa	Walross	Morse	Morsie	Mors	A tricheco	Моржеві	海象胡	セイウチ	바다코끼리
+Mustache::Handlebar	Руль велосипеда	Manillar	Guidão	Lenker	Guidon	Kierownica	Gidon	A manubrio	Кермом	八字胡	カイゼル	핸들바
+Mustache::Fu Manchu	Фу Манчу	Fu Manchú	Fu Manchu	Fu Manchu	Fu Manchu	Fu Manchu	Fu Manchu	Fu Manchu	Фу Манчу	傅满洲	フー・マンチュー	푸만추
+HairColor::Dark Brown	Тёмно-каштановый	Castaño oscuro	Castanho-escuro	Dunkelbraun	Brun foncé	Ciemny brąz	Koyu kahve	Castano scuro	Темно-каштановий	深棕	ダークブラウン	짙은 갈색
+HairColor::Black	Чёрный	Negro	Preto	Schwarz	Noir	Czarne	Siyah	Nero	Чорний	黑色	ブラック	검정
+HairColor::Brown	Каштановый	Castaño	Castanho	Braun	Châtain	Brązowe	Kahverengi	Castano	Каштановий	棕色	ブラウン	갈색
+HairColor::Auburn	Тёмно-рыжий	Caoba	Acobreado	Kastanie	Auburn	Kasztanowe	Kestane	Ramato	Темно-рудий	赤褐	赤褐色	적갈색
+HairColor::Ginger	Рыжий	Pelirrojo	Ruivo	Rotblond	Roux	Rude	Kızıl	Rosso	Рудий	姜红	ジンジャー	주황빛
+HairColor::Blonde	Блонд	Rubio	Loiro	Blond	Blond	Blond	Sarışın	Biondo	Білявий	金色	ブロンド	금발
+HairColor::Grey	Седой	Gris	Grisalho	Grau	Gris	Siwe	Gri	Grigio	Сивий	灰色	グレー	회색
+HairColor::White	Белый	Blanco	Branco	Weiß	Blanc	Białe	Beyaz	Bianco	Білий	白色	ホワイト	흰색
+HairColor::Bubblegum Pink	Розовая жвачка	Rosa chicle	Rosa chiclete	Kaugummirosa	Rose bonbon	Gumowy róż	Sakız pembesi	Rosa gomma	Рожева жуйка	泡泡糖粉	バブルガムピンク	풍선껌 분홍
+HairColor::Electric Blue	Электрик	Azul eléctrico	Azul elétrico	Elektroblau	Bleu électrique	Elektryczny błękit	Elektrik mavisi	Blu elettrico	Електрик	电光蓝	エレクトリックブルー	일렉트릭 블루
+HairColor::Toxic Green	Ядовито-зелёный	Verde tóxico	Verde tóxico	Giftgrün	Vert toxique	Toksyczna zieleń	Zehir yeşili	Verde tossico	Токсичний зелений	毒绿	トキシックグリーン	독성 초록
+Hat::None	Нет	Ninguno	Nenhum	Keiner	Aucun	Brak	Yok	Nessuno	Немає	无	なし	없음
+Hat::Beanie	Шапка-бини	Gorro	Gorro	Mütze	Bonnet	Czapka	Örgü bere	Berretto	Шапка	毛线帽	ニット帽	비니
+Hat::Cap	Кепка	Gorra	Boné	Kappe	Casquette	Czapka z daszkiem	Kep	Cappellino	Кепка	鸭舌帽	キャップ	캡모자
+Hat::Fedora	Федора	Fedora	Fedora	Fedora	Fedora	Fedora	Fötr	Fedora	Федора	软呢帽	中折れ帽	페도라
+Hat::Top Hat	Цилиндр	Chistera	Cartola	Zylinder	Haut-de-forme	Cylinder	Silindir şapka	Cilindro	Циліндр	高礼帽	シルクハット	실크햇
+Hat::Pirate Hat	Пиратская шляпа	Sombrero pirata	Chapéu pirata	Piratenhut	Chapeau de pirate	Kapelusz pirata	Korsan şapkası	Cappello da pirata	Піратський капелюх	海盗帽	海賊帽	해적 모자
+Hat::Beret	Берет	Boina	Boina	Baskenmütze	Béret	Beret	Fransız beresi	Basco	Берет	贝雷帽	ベレー帽	베레모
+Hat::Cowboy Hat	Ковбойская шляпа	Sombrero vaquero	Chapéu de caubói	Cowboyhut	Chapeau de cow-boy	Kapelusz kowbojski	Kovboy şapkası	Cappello da cowboy	Ковбойський капелюх	牛仔帽	カウボーイハット	카우보이 모자
+Hat::Wizard Hat	Шляпа волшебника	Sombrero de mago	Chapéu de mago	Zauberhut	Chapeau de sorcier	Kapelusz czarodzieja	Büyücü şapkası	Cappello da mago	Капелюх чарівника	巫师帽	魔法使いの帽子	마법사 모자
+Hat::Viking Helmet	Шлем викинга	Casco vikingo	Elmo viking	Wikingerhelm	Casque viking	Hełm wikinga	Viking miğferi	Elmo vichingo	Шолом вікінга	维京头盔	バイキングヘルメット	바이킹 투구
+Hat::Crown	Корона	Corona	Coroa	Krone	Couronne	Korona	Taç	Corona	Корона	王冠	王冠	왕관
+Cue::Classic	Классический	Clásico	Clássico	Klassisch	Classique	Klasyczny	Klasik	Classica	Класичний	经典	クラシック	클래식
+Cue::Ebony	Эбеновый	Ébano	Ébano	Ebenholz	Ébène	Heban	Abanoz	Ebano	Ебеновий	乌木	黒檀	흑단
+Cue::Ivory	Слоновая кость	Marfil	Marfim	Elfenbein	Ivoire	Kość słoniowa	Fildişi	Avorio	Слонова кістка	象牙	象牙	상아
+Cue::Ruby	Рубиновый	Rubí	Rubi	Rubin	Rubis	Rubin	Yakut	Rubino	Рубіновий	红宝石	ルビー	루비
+Cue::Neon	Неоновый	Neón	Neon	Neon	Néon	Neon	Neon	Neon	Неоновий	霓虹	ネオン	네온
+Cue::Gold	Золотой	Oro	Ouro	Gold	Or	Złoty	Altın	Oro	Золотий	黄金	ゴールド	골드
+Cue::Sapphire	Сапфировый	Zafiro	Safira	Saphir	Saphir	Szafir	Safir	Zaffiro	Сапфіровий	蓝宝石	サファイア	사파이어
+Cue::Chrome	Хромированный	Cromo	Cromado	Chrom	Chrome	Chrom	Krom	Cromo	Хромований	铬银	クローム	크롬
+HeadShape::Round	Круглая	Redonda	Redonda	Rund	Ronde	Okrągła	Yuvarlak	Rotonda	Кругла	圆脸	丸顔	둥근 머리
+HeadShape::Long	Вытянутая	Alargada	Comprida	Lang	Longue	Podłużna	Uzun	Lunga	Довга	长脸	面長	긴 머리
+HeadShape::Wide	Широкая	Ancha	Larga	Breit	Large	Szeroka	Geniş	Larga	Широка	宽脸	幅広	넓은 머리
+HeadShape::Egghead	Яйцеголовый	Cabeza de huevo	Cabeça de ovo	Eierkopf	Tête d'œuf	Jajogłowy	Yumurta kafa	Testa d'uovo	Яйцеголовий	蛋头	卵頭	달걀 머리
+HeadShape::Tiny Head	Маленькая	Cabeza diminuta	Cabeça pequena	Winzkopf	Petite tête	Mała głowa	Minik kafa	Testa piccola	Мала голова	小头	小顔	작은 머리
+HeadShape::Big Head	Большая	Cabezón	Cabeção	Großkopf	Grosse tête	Duża głowa	Koca kafa	Testone	Велика голова	大头	大頭	큰 머리
+BodyShape::Regular	Обычная	Normal	Normal	Normal	Normal	Zwykła	Normal	Normale	Звичайна	标准	ふつう	보통
+BodyShape::Slim	Стройная	Delgado	Magro	Schlank	Mince	Szczupła	İnce	Magro	Худорлява	苗条	細身	날씬
+BodyShape::Broad	Широкая	Ancho	Largo	Breit	Large	Barczysta	Geniş	Robusto	Широка	宽厚	がっしり	떡대
+BodyShape::Chunky	Крепкая	Robusto	Robusto	Stämmig	Costaud	Krępa	Tıknaz	Massiccio	Кремезна	敦实	ぽっちゃり	통통
+BodyShape::Strongman	Силач	Forzudo	Fortão	Kraftprotz	Hercule	Siłacz	Pazılı	Forzuto	Силач	大力士	マッチョ	근육맨

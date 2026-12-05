@@ -90,7 +90,7 @@ namespace PocketHex.App
             var canvas = UiKit.CreateCanvas("MainMenuCanvas", 10).transform;
             _canvas = canvas.gameObject;
 
-            var title = UiKit.Text(canvas, "BILLIARDLY", 110, UiKit.Gold, TextAlignmentOptions.Left, 0.28f);
+            var title = UiKit.Text(canvas, "BILLIARDLY", 110, UiKit.Gold, TextAlignmentOptions.Left, 0.28f, UiTheme.LogoFont);
             title.rectTransform.At(new Vector2(0f, 1f), new Vector2(56, -40), new Vector2(760, 130));
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.characterSpacing = 4f;

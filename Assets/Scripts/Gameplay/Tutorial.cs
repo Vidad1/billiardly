@@ -405,7 +405,8 @@ namespace PocketHex.Gameplay
             // the strip is one row — the text and then its keys — so it stays thin above the table
             bool oneRow = strip && Gui.MeasureText(h.Text, textSize) + keysW + 90f <= Gui.Width - 40f;
             if (oneRow) width = Gui.MeasureText(h.Text, textSize) + keysW + 90f;
-            else width = strip ? Mathf.Clamp(width, 420f, 900f) : corner ? Mathf.Clamp(width, 300f, 430f) : Mathf.Clamp(width, 520f, 880f);
+            // the corner panel grows when its keys row (which doesn't wrap) is longer, as in some languages
+            else width = strip ? Mathf.Clamp(width, 420f, 900f) : corner ? Mathf.Clamp(width, 300f, Mathf.Max(430f, keysW + 70f)) : Mathf.Clamp(width, 520f, 880f);
             var lines = Wrap(h.Text, textSize, width - 60f);
             var noteLines = h.Note != null ? Wrap(h.Note, noteSize, width - 60f) : new List<string>();
             float lineH = textSize + 8f;
@@ -568,24 +569,7 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Split a text into lines no wider than width.</summary>
-        private static List<string> Wrap(string text, int size, float width)
-        {
-            var lines = new List<string>();
-            string cur = "";
-            foreach (var word in text.Split(' '))
-            {
-                string next = cur.Length == 0 ? word : cur + " " + word;
-                if (cur.Length > 0 && Gui.MeasureText(next, size) > width)
-                {
-                    lines.Add(cur);
-                    cur = word;
-                }
-                else cur = next;
-            }
-
-            if (cur.Length > 0) lines.Add(cur);
-            return lines;
-        }
+        private static List<string> Wrap(string text, int size, float width) => Gui.WrapLines(text, size, width);
 
         // ------------------------------------------------------------------ debug (script eval)
 

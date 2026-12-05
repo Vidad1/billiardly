@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace PocketHex.UI
@@ -163,6 +165,54 @@ namespace PocketHex.UI
             if (_measure == null) _measure = PlainLabel();
             _measure.fontSize = fontSize;
             return _measure.CalcSize(new GUIContent(text)).x;
+        }
+
+        /// <summary>
+        /// Splits text into lines no wider than width: at spaces, and also between Chinese / Japanese characters
+        /// (they don't use spaces). Closing punctuation never starts a line.
+        /// </summary>
+        public static List<string> WrapLines(string text, int fontSize, float width)
+        {
+            var lines = new List<string>();
+            var cur = new StringBuilder();
+            foreach (var (piece, spaceBefore) in WrapPieces(text ?? ""))
+            {
+                string next = cur.Length == 0 ? piece : cur + (spaceBefore ? " " : "") + piece;
+                if (cur.Length > 0 && MeasureText(next, fontSize) > width)
+                {
+                    lines.Add(cur.ToString());
+                    cur.Clear().Append(piece);
+                }
+                else cur.Clear().Append(next);
+            }
+
+            if (cur.Length > 0 || lines.Count == 0) lines.Add(cur.ToString());
+            return lines;
+        }
+
+        private const string NoLineStart = "、。，．！？：；）」』】〕〉》ー…・ぁぃぅぇぉっゃゅょァィゥェォッャュョ!?.,:;)";
+
+        /// <summary>A line may break before or after this character (CJK ideographs, kana, full-width signs).</summary>
+        private static bool BreaksAround(char c) =>
+            (c >= '　' && c <= 'ヿ') || (c >= '㐀' && c <= '䶿') || (c >= '一' && c <= '鿿') || (c >= '＀' && c <= '￯');
+
+        private static IEnumerable<(string piece, bool spaceBefore)> WrapPieces(string text)
+        {
+            bool firstWord = true;
+            foreach (var word in text.Split(' '))
+            {
+                int start = 0;
+                for (int i = 1; i < word.Length; i++)
+                {
+                    bool cut = (BreaksAround(word[i]) || BreaksAround(word[i - 1])) && NoLineStart.IndexOf(word[i]) < 0;
+                    if (!cut) continue;
+                    yield return (word.Substring(start, i - start), start == 0 && !firstWord);
+                    start = i;
+                }
+
+                yield return (word.Substring(start), start == 0 && !firstWord);
+                firstWord = false;
+            }
         }
 
         /// <summary>Plain bold text of a given color.</summary>
