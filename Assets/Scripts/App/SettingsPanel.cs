@@ -1,3 +1,4 @@
+using PocketHex.Core;
 using System;
 using System.Collections.Generic;
 using PocketHex.UI;
@@ -46,7 +47,7 @@ namespace PocketHex.App
 
             var box = UiKit.Panel(root, "Settings", UiKit.Cream);
             ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 610));
-            var title = UiKit.Text(box, "SETTINGS", 44, UiKit.Gold, TextAlignmentOptions.Center, 0.25f);
+            var title = UiKit.Text(box, Loc.T("SETTINGS"), 44, UiKit.Gold, TextAlignmentOptions.Center, 0.25f);
             title.rectTransform.At(new Vector2(0.5f, 1f), new Vector2(0, -12), new Vector2(700, 56));
 
             var tabs = UiKit.Rect(box, "Tabs").At(new Vector2(0.5f, 1f), new Vector2(0, -78), new Vector2(660, 50));
@@ -54,21 +55,21 @@ namespace PocketHex.App
             foreach (Tab t in Enum.GetValues(typeof(Tab)))
             {
                 var tab = t;
-                var b = UiKit.Button(tabs, tab.ToString().ToUpperInvariant(), UiKit.Grey, () => Show(tab), 22f);
+                var b = UiKit.Button(tabs, Loc.Upper(Loc.Ctx("tab", tab.ToString())), UiKit.Grey, () => Show(tab), 22f);
                 _tabs[tab] = b;
             }
 
             _content = UiKit.Rect(box, "TabContent").Fill(40, 146, 40, 86);
-            _back = UiKit.Button(box, "BACK", UiKit.Blue, Close, 24f);
+            _back = UiKit.Button(box, Loc.T("BACK"), UiKit.Blue, Close, 24f);
             ((RectTransform)_back.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
             // CONTROLS tab only: RESET KEYS between BACK and APPLY
-            _resetKeys = UiKit.Button(box, "RESET KEYS", UiKit.Red, () =>
+            _resetKeys = UiKit.Button(box, Loc.T("RESET KEYS"), UiKit.Red, () =>
             {
                 Controls.ResetAll();
                 Show(Tab.Controls);
             }, 22f);
             ((RectTransform)_resetKeys.transform).At(new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(220, 54));
-            _apply = UiKit.Button(box, "APPLY", UiKit.Green, ApplyAll, 24f);
+            _apply = UiKit.Button(box, Loc.T("APPLY"), UiKit.Green, ApplyAll, 24f);
             ((RectTransform)_apply.transform).At(new Vector2(0.5f, 0f), new Vector2(125, 18), new Vector2(220, 54));
             Snapshot();
             Show(Tab.Game);
@@ -109,25 +110,34 @@ namespace PocketHex.App
         {
             var col = UiKit.Rect(_content, "Column").Fill();
             col.Column(10f, 0, TextAnchor.UpperLeft);
-            SliderRow(col, "MOUSE SENSITIVITY", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, _sens,
+            SliderRow(col, Loc.T("MOUSE SENSITIVITY"), GameSettings.MinSensitivity, GameSettings.MaxSensitivity, _sens,
                 v => { _sens = v; RefreshApply(); }, v => $"{v / GameSettings.DefaultSensitivity:0.0}x");
-            SliderRow(col, "FIELD OF VIEW", GameSettings.MinFov, GameSettings.MaxFov, _fov,
+            SliderRow(col, Loc.T("FIELD OF VIEW"), GameSettings.MinFov, GameSettings.MaxFov, _fov,
                 v => { _fov = Mathf.Round(v); RefreshApply(); }, v => $"{Mathf.Round(v):0}°");
             // the game mode: a "< value >" row like in GRAPHICS (the arrows or Left / Right) — changed only from the main menu,
             // never in the middle of a singleplayer game or an online room
             bool modeLocked = FindAnyObjectByType<MainMenu>() == null;
-            ArrowRowUi(col, "GAME MODE (POCKET SIZE)", () => PocketHex.Core.GameModes.Label(_mode),
+            // the language: every language that strings.txt has, each written in itself
+            ArrowRowUi(col, Loc.T("LANGUAGE"), () => LanguageName(_lang), d =>
+            {
+                var langs = Loc.Available;
+                int i = 0;
+                for (int k = 0; k < langs.Count; k++)
+                    if (langs[k].Code == _lang) i = k;
+                _lang = langs[Wrap(i + d, langs.Count)].Code;
+            }, null);
+            ArrowRowUi(col, Loc.T("GAME MODE (POCKET SIZE)"), () => PocketHex.Core.GameModes.Label(_mode),
                 d => _mode = (PocketHex.Core.GameMode)Wrap((int)_mode + d, 3), null, modeLocked);
             if (modeLocked)
-                UiKit.Text(col, "LEAVE THE CURRENT LOBBY TO CHANGE IT", 14, new Color(0.55f, 0.52f, 0.56f), TextAlignmentOptions.Left).Size(20f);
+                UiKit.Text(col, Loc.T("LEAVE THE CURRENT LOBBY TO CHANGE IT"), 14, new Color(0.55f, 0.52f, 0.56f), TextAlignmentOptions.Left).Size(20f);
             _selected = 0;
             // check boxes: one neat column of equal rows (they don't stretch to fill the window); Developer mode is the last one
             var toggles = UiKit.Rect(col, "Toggles");
             var list = toggles.Column(ToggleGap, 0, TextAnchor.UpperLeft);
             list.childForceExpandWidth = false;
             toggles.Size(3 * ToggleRow + 2 * ToggleGap).flexibleHeight = 0f;
-            UiKit.Toggle(toggles, "INVERT MOUSE Y", _invertY, v => { _invertY = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
-            UiKit.Toggle(toggles, "FULLSCREEN", _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, Loc.T("INVERT MOUSE Y"), _invertY, v => { _invertY = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
+            UiKit.Toggle(toggles, Loc.T("FULLSCREEN"), _fullscreen, v => { _fullscreen = v; RefreshApply(); }).Size(ToggleRow, 320f).flexibleHeight = 0f;
             DeveloperRow(toggles);
             RefreshRows();
         }
@@ -148,7 +158,7 @@ namespace PocketHex.App
             le.flexibleWidth = 1f;
             bool on = PocketHex.Balance.BalanceSettings.DevMode;
             Toggle box = null;
-            box = UiKit.Toggle(row, "DEVELOPER MODE", on, v =>
+            box = UiKit.Toggle(row, Loc.T("DEVELOPER MODE"), on, v =>
             {
                 if (PocketHex.Balance.BalanceSettings.DevMode)
                 {
@@ -166,7 +176,7 @@ namespace PocketHex.App
             boxLe.flexibleWidth = 0f; // the field / ADD MONEY sit right after the label
             if (on)
             {
-                UiKit.Button(row, "ADD MONEY", UiKit.Orange, OpenAddMoney, 18f).Size(ToggleRow + 4f, 200f);
+                UiKit.Button(row, Loc.T("ADD MONEY"), UiKit.Orange, OpenAddMoney, 18f).Size(ToggleRow + 4f, 200f);
                 return;
             }
 
@@ -176,7 +186,7 @@ namespace PocketHex.App
             area.Size(ToggleRow, 120f + 10f + 70f + 10f + 330f); // the field, OK and the message — side by side, no gaps
             _devCodeArea = area.gameObject;
             string code = "";
-            var input = UiKit.Input(area, "CODE", "", 8, v => code = v, 18f);
+            var input = UiKit.Input(area, Loc.T("CODE"), "", 8, v => code = v, 18f);
             input.contentType = TMP_InputField.ContentType.Pin;
             input.Size(ToggleRow, 120f);
             _devCodeInput = input;
@@ -190,7 +200,7 @@ namespace PocketHex.App
                         return;
                     case PocketHex.Balance.DevAccess.Result.Wrong:
                         int left = PocketHex.Balance.DevAccess.TriesLeft;
-                        status.text = $"WRONG CODE — {left} {(left == 1 ? "TRY" : "TRIES")} LEFT";
+                        status.text = Loc.F("WRONG CODE — {0} {1} LEFT", left, Loc.Upper(Loc.Plural(left, "try", "tries")));
                         break;
                     default:
                         status.text = LockText();
@@ -202,7 +212,7 @@ namespace PocketHex.App
             }
 
             input.onSubmit.AddListener(_ => Submit());
-            UiKit.Button(area, "OK", UiKit.Grey, Submit, 18f).Size(ToggleRow + 4f, 70f);
+            UiKit.Button(area, Loc.T("OK"), UiKit.Grey, Submit, 18f).Size(ToggleRow + 4f, 70f);
             status.Size(ToggleRow, 330f);
             status.transform.SetAsLastSibling(); // the message goes after OK
             _devStatus = status;
@@ -213,7 +223,7 @@ namespace PocketHex.App
         private TMP_InputField _devCodeInput;
         private TextMeshProUGUI _devStatus;
 
-        private static string LockText() => $"LOCKED — TRY AGAIN IN {Mathf.CeilToInt(PocketHex.Balance.DevAccess.LockedFor)} S";
+        private static string LockText() => Loc.F("LOCKED — TRY AGAIN IN {0} S", Mathf.CeilToInt(PocketHex.Balance.DevAccess.LockedFor));
 
         /// <summary>A live countdown while the code field is locked; when it ends the field works again.</summary>
         private void UpdateDevLock()
@@ -254,12 +264,12 @@ namespace PocketHex.App
             _moneyDialog = dim.gameObject;
             var box = UiKit.Panel(dim.transform, "AddMoney", UiKit.Cream);
             ((RectTransform)box.parent).At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 250));
-            UiKit.Text(box, "ADD MONEY", 30, UiKit.Gold, TextAlignmentOptions.Center, 0.2f).rectTransform
+            UiKit.Text(box, Loc.T("ADD MONEY"), 30, UiKit.Gold, TextAlignmentOptions.Center, 0.2f).rectTransform
                 .At(new Vector2(0.5f, 1f), new Vector2(0, -14), new Vector2(400, 40));
-            UiKit.Text(box, $"YOU HAVE ${ProfileStore.Current.money:N0}", 16, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Center).rectTransform
+            UiKit.Text(box, Loc.F("YOU HAVE ${0:N0}", ProfileStore.Current.money), 16, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Center).rectTransform
                 .At(new Vector2(0.5f, 1f), new Vector2(0, -56), new Vector2(400, 24));
             string amount = "";
-            var input = UiKit.Input(box, "AMOUNT", "", 9, v => amount = v, 22f);
+            var input = UiKit.Input(box, Loc.T("AMOUNT"), "", 9, v => amount = v, 22f);
             input.contentType = TMP_InputField.ContentType.IntegerNumber;
             ((RectTransform)input.transform).At(new Vector2(0.5f, 1f), new Vector2(0, -90), new Vector2(260, 46));
             var error = UiKit.Text(box, "", 15, UiKit.Red, TextAlignmentOptions.Center);
@@ -267,11 +277,11 @@ namespace PocketHex.App
 
             var buttons = UiKit.Rect(box, "Buttons").At(new Vector2(0.5f, 0f), new Vector2(0, 16), new Vector2(380, 50));
             buttons.Row(16f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
-            UiKit.Button(buttons, "ACCEPT", UiKit.Green, () =>
+            UiKit.Button(buttons, Loc.T("ACCEPT"), UiKit.Green, () =>
             {
                 if (!int.TryParse(amount.Trim(), out int add) || add <= 0)
                 {
-                    error.text = "ENTER A POSITIVE AMOUNT";
+                    error.text = Loc.T("ENTER A POSITIVE AMOUNT");
                     return;
                 }
                 var profile = ProfileStore.Current;
@@ -280,7 +290,7 @@ namespace PocketHex.App
                 PocketHex.Audio.Sfx.Play(PocketHex.Audio.SoundId.Coins);
                 CloseAddMoney();
             }, 20f);
-            UiKit.Button(buttons, "CANCEL", UiKit.Red, CloseAddMoney, 20f);
+            UiKit.Button(buttons, Loc.T("CANCEL"), UiKit.Red, CloseAddMoney, 20f);
             input.Select();
         }
 
@@ -307,42 +317,50 @@ namespace PocketHex.App
         private int _selected;
         private TextMeshProUGUI _hint;
 
-        private static readonly string[] Levels = { "LOW", "MEDIUM", "HIGH", "ULTRA" };
-        private static string OnOff(bool v) => v ? "ON" : "OFF";
+        private static readonly string[] LevelNames = { "LOW", "MEDIUM", "HIGH", "ULTRA" };
+        private static string Levels(int i) => Loc.T(LevelNames[i]);
+        private static string OnOff(bool v) => v ? Loc.T("ON") : Loc.T("OFF");
         private static int Wrap(int v, int count) => (v % count + count) % count;
+
+        private static string LanguageName(string code)
+        {
+            foreach (var l in Loc.Available)
+                if (l.Code == code) return l.NativeName;
+            return code;
+        }
 
         private void BuildGraphics()
         {
             var col = UiKit.Rect(_content, "Column").Fill();
             col.Column(4f, 0, TextAnchor.UpperLeft);
-            ArrowRowUi(col, "PRESET", () => _gfx.Preset.ToString().ToUpperInvariant(), d =>
+            ArrowRowUi(col, Loc.T("PRESET"), () => Loc.Upper(Loc.Ctx("preset", _gfx.Preset.ToString())), d =>
             {
                 var p = _gfx.Preset;
                 int next = p == GraphicsQuality.Preset.Custom ? (d > 0 ? 0 : 3) : Wrap((int)p + d, 4);
                 int fps = _gfx.Fps;
                 _gfx = GraphicsQuality.Options.For((GraphicsQuality.Preset)next);
                 _gfx.Fps = fps;
-            }, "SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)");
-            ArrowRowUi(col, "RENDER QUALITY", () => Levels[_gfx.Render] + $"  {GraphicsQuality.ScaleFor(_gfx.Render) * 100f:0}%",
-                d => _gfx.Render = Wrap(_gfx.Render + d, 4), "RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW AND MEDIUM — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)");
-            ArrowRowUi(col, "MSAA", () => _gfx.Msaa switch { 0 => "OFF", 1 => "2X", 2 => "4X", _ => "8X" },
-                d => _gfx.Msaa = Wrap(_gfx.Msaa + d, 4), "SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE");
-            ArrowRowUi(col, "SHADOWS", () => Levels[_gfx.Shadows], d => _gfx.Shadows = Wrap(_gfx.Shadows + d, 4),
-                "LOW — ONLY OVER THE TABLE  •  MEDIUM — NO WALL LANTERNS  •  HIGH — ALL LAMPS, LOWER DETAIL  •  ULTRA — ALL, SHARPEST");
-            ArrowRowUi(col, "POST-PROCESSING", () => OnOff(_gfx.Post), _ => _gfx.Post = !_gfx.Post, "COLOR GRADING, TONEMAPPING AND VIGNETTE");
-            ArrowRowUi(col, "BLOOM", () => OnOff(_gfx.Bloom), _ => _gfx.Bloom = !_gfx.Bloom, "THE GLOW AROUND LAMPS AND BRIGHT LIGHTS");
-            ArrowRowUi(col, "SMAA", () => OnOff(_gfx.Smaa), _ => _gfx.Smaa = !_gfx.Smaa, "EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN");
-            ArrowRowUi(col, "VSYNC", () => OnOff(_vsync), _ =>
+            }, Loc.T("SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)"));
+            ArrowRowUi(col, Loc.T("RENDER QUALITY"), () => Levels(_gfx.Render) + $"  {GraphicsQuality.ScaleFor(_gfx.Render) * 100f:0}%",
+                d => _gfx.Render = Wrap(_gfx.Render + d, 4), Loc.T("RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW AND MEDIUM — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)"));
+            ArrowRowUi(col, Loc.T("MSAA"), () => _gfx.Msaa switch { 0 => Loc.T("OFF"), 1 => "2X", 2 => "4X", _ => "8X" },
+                d => _gfx.Msaa = Wrap(_gfx.Msaa + d, 4), Loc.T("SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE"));
+            ArrowRowUi(col, Loc.T("SHADOWS"), () => Levels(_gfx.Shadows), d => _gfx.Shadows = Wrap(_gfx.Shadows + d, 4),
+                Loc.T("LOW — ONLY OVER THE TABLE  •  MEDIUM — NO WALL LANTERNS  •  HIGH — ALL LAMPS, LOWER DETAIL  •  ULTRA — ALL, SHARPEST"));
+            ArrowRowUi(col, Loc.T("POST-PROCESSING"), () => OnOff(_gfx.Post), _ => _gfx.Post = !_gfx.Post, Loc.T("COLOR GRADING, TONEMAPPING AND VIGNETTE"));
+            ArrowRowUi(col, Loc.T("BLOOM"), () => OnOff(_gfx.Bloom), _ => _gfx.Bloom = !_gfx.Bloom, Loc.T("THE GLOW AROUND LAMPS AND BRIGHT LIGHTS"));
+            ArrowRowUi(col, Loc.T("SMAA"), () => OnOff(_gfx.Smaa), _ => _gfx.Smaa = !_gfx.Smaa, Loc.T("EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN"));
+            ArrowRowUi(col, Loc.T("VSYNC"), () => OnOff(_vsync), _ =>
             {
                 _vsync = !_vsync;
                 if (_vsync) _gfx.Fps = 0; // VSync and an FPS limit don't work together
-            }, "SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)");
-            ArrowRowUi(col, "FPS LIMIT", () => _gfx.Fps == 0 ? "OFF" : _gfx.Fps.ToString(), d =>
+            }, Loc.T("SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)"));
+            ArrowRowUi(col, Loc.T("FPS LIMIT"), () => _gfx.Fps == 0 ? Loc.T("OFF") : _gfx.Fps.ToString(), d =>
             {
                 int i = Array.IndexOf(GraphicsQuality.FpsOptions, _gfx.Fps);
                 _gfx.Fps = GraphicsQuality.FpsOptions[Wrap((i < 0 ? 0 : i) + d, GraphicsQuality.FpsOptions.Length)];
                 if (_gfx.Fps > 0) _vsync = false; // a limit turns VSync off
-            }, "A LIMIT TURNS VSYNC OFF");
+            }, Loc.T("A LIMIT TURNS VSYNC OFF"));
             _hint = UiKit.Text(col, "", 14, new Color(0.4f, 0.37f, 0.42f), TextAlignmentOptions.Left);
             _hint.Size(36f);
             _selected = Mathf.Clamp(_selected, 0, _rows.Count - 1);
@@ -407,6 +425,7 @@ namespace PocketHex.App
         private bool _invertY, _fullscreen, _vsync;
         private PocketHex.Core.GameMode _mode;
         private GraphicsQuality.Options _gfx;
+        private string _lang;
         private float _volume, _menuMusic, _roomMusic;           // sound — what was saved (the sliders change it live, to hear it)
         private Dictionary<Control, UnityEngine.InputSystem.Key> _keys; // controls — what was saved
 
@@ -419,6 +438,7 @@ namespace PocketHex.App
             _vsync = GameSettings.VSync;
             _mode = GameSettings.Mode;
             _gfx = GraphicsQuality.Current;
+            _lang = Loc.Current;
             _volume = GameSettings.MasterVolume;
             _menuMusic = PocketHex.Audio.Music.MenuVolume;
             _roomMusic = PocketHex.Audio.Music.RoomVolume;
@@ -429,7 +449,7 @@ namespace PocketHex.App
         private bool Dirty()
         {
             if (!Mathf.Approximately(_sens, GameSettings.MouseSensitivity) || !Mathf.Approximately(_fov, GameSettings.FieldOfView)
-                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync || _mode != GameSettings.Mode
+                || _invertY != GameSettings.InvertY || _fullscreen != GameSettings.Fullscreen || _vsync != GameSettings.VSync || _mode != GameSettings.Mode || _lang != Loc.Current
                 || !_gfx.Equals(GraphicsQuality.Current)) return true;
             if (!Mathf.Approximately(_volume, GameSettings.MasterVolume) || !Mathf.Approximately(_menuMusic, PocketHex.Audio.Music.MenuVolume)
                 || !Mathf.Approximately(_roomMusic, PocketHex.Audio.Music.RoomVolume)) return true;
@@ -443,7 +463,7 @@ namespace PocketHex.App
             if (_apply == null) return;
             bool dirty = Dirty();
             _apply.interactable = dirty;
-            _apply.SetLabel(dirty ? "APPLY" : "APPLIED");
+            _apply.SetLabel(dirty ? Loc.T("APPLY") : Loc.T("APPLIED"));
         }
 
         /// <summary>APPLY (or Enter): everything changed in any tab takes effect and is saved.</summary>
@@ -458,7 +478,22 @@ namespace PocketHex.App
             if (_vsync != GameSettings.VSync) GameSettings.VSync = _vsync;
             if (!_gfx.Equals(GraphicsQuality.Current)) GraphicsQuality.Set(_gfx);
             GameSettings.Save();
+            string language = _lang;
+            bool newLanguage = language != Loc.Current;
             Snapshot();
+            if (newLanguage)
+            {
+                // the whole window is built again in the new language (the rest of the game follows Loc.Changed)
+                Loc.Set(language);
+                var tab = _tab;
+                var root = transform;
+                for (int i = root.childCount - 1; i >= 0; i--) Destroy(root.GetChild(i).gameObject);
+                _tabs.Clear();
+                Build(root, _onClose);
+                Show(tab);
+                return;
+            }
+
             Show(_tab);
         }
 
@@ -476,17 +511,17 @@ namespace PocketHex.App
         {
             var col = UiKit.Rect(_content, "Column").Fill();
             col.Column(8f, 0, TextAnchor.UpperLeft);
-            SliderRow(col, "VOLUME", 0f, 1f, GameSettings.MasterVolume, v =>
+            SliderRow(col, Loc.T("VOLUME"), 0f, 1f, GameSettings.MasterVolume, v =>
             {
                 GameSettings.MasterVolume = v;
                 PreviewSound();
                 RefreshApply();
             }, Percent);
-            SliderRow(col, "MENU MUSIC", 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => { PocketHex.Audio.Music.MenuVolume = v; RefreshApply(); }, Percent);
-            SliderRow(col, "ROOM MUSIC", 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => { PocketHex.Audio.Music.RoomVolume = v; RefreshApply(); }, Percent);
+            SliderRow(col, Loc.T("MENU MUSIC"), 0f, 1f, PocketHex.Audio.Music.MenuVolume, v => { PocketHex.Audio.Music.MenuVolume = v; RefreshApply(); }, Percent);
+            SliderRow(col, Loc.T("ROOM MUSIC"), 0f, 1f, PocketHex.Audio.Music.RoomVolume, v => { PocketHex.Audio.Music.RoomVolume = v; RefreshApply(); }, Percent);
 
             // credits: music (as the license requires), sounds, font
-            UiKit.Text(col, "CREDITS", 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
+            UiKit.Text(col, Loc.T("CREDITS"), 18, UiKit.Orange, TextAlignmentOptions.Left, 0.1f).Size(22f);
             var credits = UiKit.Text(col, CreditsText(), 13, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.TopLeft);
             credits.Size(90f).flexibleHeight = 1f;
         }
@@ -536,7 +571,7 @@ namespace PocketHex.App
         {
             var list = UiKit.Scroll(_content, out _);
             ((RectTransform)list.parent.parent).Fill();
-            UiKit.Text(list, "CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)", 15, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left).Size(26f);
+            UiKit.Text(list, Loc.T("CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)"), 15, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left).Size(26f);
 
             string section = null;
             foreach (var d in Controls.All)
@@ -545,7 +580,7 @@ namespace PocketHex.App
                 {
                     if (section != null) AddFixedRows(list, section);
                     section = d.Section;
-                    UiKit.Text(list, section, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
+                    UiKit.Text(list, Loc.T(section), 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
                 }
 
                 var row = UiKit.Rect(list, "Row");
@@ -555,13 +590,13 @@ namespace PocketHex.App
                 Button key = null;
                 key = UiKit.Button(row, Controls.Name(d.Id), UiKit.Grey, () => StartRebind(def.Id, key), 17f);
                 key.Size(34f, 160f);
-                var a = UiKit.Text(row, d.Label.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                var a = UiKit.Text(row, Loc.Upper(Loc.T(d.Label)), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
                 a.Size(34f).flexibleWidth = 1f;
             }
             if (section != null) AddFixedRows(list, section);
             foreach (var group in new[] { "CHAT (ONLINE)" })
             {
-                UiKit.Text(list, group, 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
+                UiKit.Text(list, Loc.T(group), 24, UiKit.Orange, TextAlignmentOptions.Left, 0.15f).Size(34f);
                 AddFixedRows(list, group);
             }
 
@@ -575,11 +610,11 @@ namespace PocketHex.App
                 var row = UiKit.Rect(list, "Row");
                 row.Row(16f);
                 row.Size(30f);
-                var k = UiKit.Text(row, keys, 17, UiKit.Ink, TextAlignmentOptions.Center);
+                var k = UiKit.Text(row, Loc.T(keys), 17, UiKit.Ink, TextAlignmentOptions.Center);
                 k.Size(30f, 160f);
                 k.textWrappingMode = TextWrappingModes.NoWrap;
                 UiKit.FitWidth(k);
-                var a = UiKit.Text(row, action.ToUpperInvariant(), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
+                var a = UiKit.Text(row, Loc.Upper(Loc.T(action)), 17, new Color(0.35f, 0.32f, 0.36f), TextAlignmentOptions.Left);
                 a.Size(30f).flexibleWidth = 1f;
             }
         }
@@ -590,7 +625,7 @@ namespace PocketHex.App
             _waiting = c;
             _waitingButton = button;
             _waitStartFrame = Time.frameCount;
-            button.SetLabel("PRESS A KEY");
+            button.SetLabel(Loc.T("PRESS A KEY"));
         }
 
         /// <summary>Waiting for a new key: Esc — cancel, any other — the action's new key.</summary>

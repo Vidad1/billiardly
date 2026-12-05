@@ -28,6 +28,6 @@ namespace PocketHex.Core
         /// <summary>A value from the network or the saved settings: anything unknown becomes the default.</summary>
         public static GameMode FromInt(int value) => Enum.IsDefined(typeof(GameMode), value) ? (GameMode)value : Default;
 
-        public static string Label(GameMode mode) => mode.ToString().ToUpperInvariant();
+        public static string Label(GameMode mode) => Loc.Upper(Loc.Ctx("mode", mode.ToString()));
     }
 }

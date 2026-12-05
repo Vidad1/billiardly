@@ -68,9 +68,27 @@ namespace PocketHex.App
 
         // ------------------------------------------------------------------ building the UI
 
+        private GameObject _canvas;
+
+        private void OnEnable() => Loc.Changed += Rebuild;
+        private void OnDisable() => Loc.Changed -= Rebuild;
+
+        /// <summary>A new language: the menu is built again with its words (the screen that was open stays open).</summary>
+        private void Rebuild()
+        {
+            if (_canvas == null) return;
+            Destroy(_canvas);
+            Build();
+            bool main = _screen == Screen.Main || _screen == Screen.Settings || _screen == Screen.Rules;
+            _mainColumn.gameObject.SetActive(main);
+            _single.gameObject.SetActive(_screen == Screen.Single);
+            _multi.gameObject.SetActive(_screen == Screen.Multi);
+        }
+
         private void Build()
         {
             var canvas = UiKit.CreateCanvas("MainMenuCanvas", 10).transform;
+            _canvas = canvas.gameObject;
 
             var title = UiKit.Text(canvas, "BILLIARDLY", 110, UiKit.Gold, TextAlignmentOptions.Left, 0.28f);
             title.rectTransform.At(new Vector2(0f, 1f), new Vector2(56, -40), new Vector2(760, 130));
@@ -80,12 +98,12 @@ namespace PocketHex.App
 
             _mainColumn = UiKit.Rect(canvas, "Buttons").At(new Vector2(0f, 1f), new Vector2(62, -200), new Vector2(380, 456));
             _mainColumn.Column(16f, 0, TextAnchor.UpperLeft);
-            UiKit.Button(_mainColumn, "MULTIPLAYER", UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "SINGLEPLAYER", UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "TUTORIAL", UiKit.Lilac, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "SETTINGS", UiKit.Orange, () => Show(Screen.Settings), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "GAME RULES", UiKit.Orange, () => Show(Screen.Rules), 28f).Size(60f);
-            UiKit.Button(_mainColumn, "QUIT THE GAME", UiKit.Red, GameSession.Quit, 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("MULTIPLAYER"), UiKit.Blue, () => Show(Screen.Multi), 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("SINGLEPLAYER"), UiKit.Green, () => Show(Screen.Single), 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("TUTORIAL"), UiKit.Lilac, () => GameSession.GetOrCreate().StartTutorial(), 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("SETTINGS"), UiKit.Orange, () => Show(Screen.Settings), 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("GAME RULES"), UiKit.Orange, () => Show(Screen.Rules), 28f).Size(60f);
+            UiKit.Button(_mainColumn, Loc.T("QUIT THE GAME"), UiKit.Red, GameSession.Quit, 28f).Size(60f);
 
             BuildSingle(canvas);
             BuildMulti(canvas);
@@ -97,12 +115,12 @@ namespace PocketHex.App
             _single = (RectTransform)box.parent;
             _single.At(new Vector2(0f, 1f), new Vector2(56, -192), new Vector2(460, 380));
             box.Column(14f, 22, TextAnchor.UpperCenter);
-            UiKit.Text(box, "SINGLEPLAYER", 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
+            UiKit.Text(box, Loc.T("SINGLEPLAYER"), 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
 
             _botsText = Stepper(box, "", () => { _bots = Mathf.Max(1, _bots - 1); RefreshSingle(); }, () => { _bots = Mathf.Min(MaxBots, _bots + 1); RefreshSingle(); });
             _levelText = Stepper(box, "", () => { _botLevel = (BotLevel)(((int)_botLevel + 2) % 3); RefreshSingle(); }, () => { _botLevel = (BotLevel)(((int)_botLevel + 1) % 3); RefreshSingle(); });
-            UiKit.Button(box, "PLAY", UiKit.Green, () => GameSession.GetOrCreate().StartSingleMatch(_bots, config.maxPlayers, _botLevel), 30f).Size(62f);
-            UiKit.Button(box, "BACK", UiKit.Grey, () => Show(Screen.Main), 24f).Size(50f);
+            UiKit.Button(box, Loc.T("PLAY"), UiKit.Green, () => GameSession.GetOrCreate().StartSingleMatch(_bots, config.maxPlayers, _botLevel), 30f).Size(62f);
+            UiKit.Button(box, Loc.T("BACK"), UiKit.Grey, () => Show(Screen.Main), 24f).Size(50f);
             RefreshSingle();
         }
 
@@ -110,8 +128,8 @@ namespace PocketHex.App
 
         private void RefreshSingle()
         {
-            _botsText.text = $"BOTS: {_bots}";
-            _levelText.text = $"BOT LEVEL: {_botLevel.ToString().ToUpperInvariant()}";
+            _botsText.text = Loc.F("BOTS: {0}", _bots);
+            _levelText.text = Loc.F("BOT LEVEL: {0}", Loc.Upper(Loc.Ctx("bot", _botLevel.ToString())));
         }
 
         /// <summary>A «‹  text  ›» row.</summary>
@@ -133,11 +151,11 @@ namespace PocketHex.App
             _multi = (RectTransform)box.parent;
             _multi.At(new Vector2(0f, 1f), new Vector2(56, -172), new Vector2(640, 532));
             box.Column(10f, 22, TextAnchor.UpperCenter);
-            UiKit.Text(box, "MULTIPLAYER", 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
-            UiKit.Text(box, "UP TO 4 PLAYERS", 16, new Color(0.45f, 0.42f, 0.46f), TextAlignmentOptions.Center).Size(20f);
+            UiKit.Text(box, Loc.T("MULTIPLAYER"), 34, UiKit.Gold, TextAlignmentOptions.Center, 0.25f).Size(44f);
+            UiKit.Text(box, Loc.T("UP TO 4 PLAYERS"), 16, new Color(0.45f, 0.42f, 0.46f), TextAlignmentOptions.Center).Size(20f);
 
-            UiKit.Text(box, "YOUR NAME", 18, UiKit.Ink, TextAlignmentOptions.Left).Size(22f);
-            _nameInput = UiKit.Input(box, "PLAYER", _name, PlayerProfile.MaxNameLength, v => _name = v);
+            UiKit.Text(box, Loc.T("YOUR NAME"), 18, UiKit.Ink, TextAlignmentOptions.Left).Size(22f);
+            _nameInput = UiKit.Input(box, Loc.T("PLAYER"), _name, PlayerProfile.MaxNameLength, v => _name = v);
             _nameInput.Size(44f);
 
             // two sections side by side: create a room / join by code
@@ -147,22 +165,22 @@ namespace PocketHex.App
             sectionsRow.childForceExpandHeight = true;
             sections.Size(206f);
 
-            var create = Section(sections, "CREATE GAME", "Make a room and send the code to your friends", new Color(0.88f, 0.92f, 0.98f));
+            var create = Section(sections, Loc.T("CREATE GAME"), Loc.T("Make a room and send the code to your friends"), new Color(0.88f, 0.92f, 0.98f));
             UiKit.Rect(create, "Space").Size(46f).flexibleHeight = 1f;
-            _hostButton = UiKit.Button(create, "CREATE", UiKit.Blue, Host, 24f);
+            _hostButton = UiKit.Button(create, Loc.T("CREATE"), UiKit.Blue, Host, 24f);
             _hostButton.Size(48f);
 
-            var join = Section(sections, "JOIN GAME", "Type the code your friend sent you", new Color(0.88f, 0.96f, 0.89f));
-            _codeInput = UiKit.Input(join, "CODE", _code, 10, v => _code = (v ?? "").ToUpperInvariant().Trim());
+            var join = Section(sections, Loc.T("JOIN GAME"), Loc.T("Type the code your friend sent you"), new Color(0.88f, 0.96f, 0.89f));
+            _codeInput = UiKit.Input(join, Loc.T("CODE"), _code, 10, v => _code = (v ?? "").ToUpperInvariant().Trim());
             _codeInput.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
             _codeInput.onValidateInput = (text, index, c) => char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
             _codeInput.Size(44f);
-            _joinButton = UiKit.Button(join, "JOIN", UiKit.Green, Join, 24f);
+            _joinButton = UiKit.Button(join, Loc.T("JOIN"), UiKit.Green, Join, 24f);
             _joinButton.Size(48f);
 
             _status = UiKit.Text(box, " ", 18, UiKit.Ink, TextAlignmentOptions.Center);
             _status.Size(30f);
-            _backButton = UiKit.Button(box, "BACK", UiKit.Grey, BackFromMulti, 24f);
+            _backButton = UiKit.Button(box, Loc.T("BACK"), UiKit.Grey, BackFromMulti, 24f);
             _backButton.Size(48f);
         }
 
@@ -236,10 +254,10 @@ namespace PocketHex.App
             _hostButton.interactable = !busy;
             _joinButton.interactable = !busy && _code.Length >= 4;
             _nameInput.interactable = _codeInput.interactable = !busy;
-            _backButton.SetLabel(busy ? "CANCEL" : "BACK");
+            _backButton.SetLabel(busy ? Loc.T("CANCEL") : Loc.T("BACK"));
             if (busy)
             {
-                _status.text = "CONNECTING…";
+                _status.text = Loc.T("CONNECTING…");
                 _status.color = UiKit.Blue;
             }
             else if (net != null && !string.IsNullOrEmpty(net.LastError))

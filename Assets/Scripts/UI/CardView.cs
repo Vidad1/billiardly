@@ -41,7 +41,7 @@ namespace PocketHex.UI
             Gui.Card(rect, fill, 12f * s, Mathf.Max(2f, 3f * s));
 
             // card type
-            Gui.OutlinedLabel(new Rect(rect.x, rect.y + 3 * s, rect.width, 20 * s), card.Kind == CardKind.Buff ? "BUFF" : "DEBUFF",
+            Gui.OutlinedLabel(new Rect(rect.x, rect.y + 3 * s, rect.width, 20 * s), card.Kind == CardKind.Buff ? Loc.T("BUFF") : Loc.T("DEBUFF"),
                 Mathf.RoundToInt(12 * s), Color.white);
 
             // icon

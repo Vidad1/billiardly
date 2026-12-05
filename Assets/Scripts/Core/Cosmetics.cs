@@ -22,13 +22,17 @@ namespace PocketHex.Core
     /// A cosmetic item. Color — color «#RRGGBB» (for colors), Model — the name of a character model part
     /// (Brows_2, Mustache_4, Hat_Crown…), Special — a special finish (gold, chrome, stripes, hawaii, tuxedo, neon).
     /// Shape — shape: for the head a scale (width, height, depth), for the body (width, arm thickness).
-    /// Labels are in English. Price 0 — free.
+    /// Names are kept in English and shown in the player's language (Loc, by slot: "Shirt::Red"). Price 0 — free.
     /// </summary>
     public sealed class CosmeticItem
     {
         public readonly string Id;
         public readonly CosmeticSlot Slot;
-        public readonly string Name;
+        /// <summary>The name in English (the key of its translation).</summary>
+        public readonly string EnglishName;
+
+        /// <summary>The name in the player's language.</summary>
+        public string Name => EnglishName.StartsWith("Tone ") ? Loc.F("Tone {0}", EnglishName.Substring(5)) : Loc.Ctx(Slot.ToString(), EnglishName);
         /// <summary>Catalog price (before the balance price multiplier).</summary>
         public readonly int BasePrice;
 
@@ -44,7 +48,7 @@ namespace PocketHex.Core
         {
             Id = id;
             Slot = slot;
-            Name = name;
+            EnglishName = name;
             BasePrice = price;
             Color = color;
             Model = model;
@@ -53,7 +57,7 @@ namespace PocketHex.Core
         }
 
         public bool Free => BasePrice <= 0;
-        public override string ToString() => $"{Slot}: {Name}{(Free ? "" : $" ${Price}")}";
+        public override string ToString() => $"{Slot}: {EnglishName}{(Free ? "" : $" ${Price}")}";
     }
 
     /// <summary>All cosmetics: free and paid (special colors, mustaches, hats, cues).</summary>

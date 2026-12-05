@@ -228,7 +228,7 @@ namespace PocketHex.Gameplay
             DressCues();
             gameObject.AddComponent<AutoPilot>().Init(this);
             if (LocalPlayer != null) _input.SetViewer(LocalPlayer, _seatPositions[LocalPlayer.Id]);
-            _orderText = "Turn order: " + string.Join(" → ", _match.Order.Select(p => p.DisplayName));
+            _orderText = Loc.T("Turn order: ") + string.Join(" → ", _match.Order.Select(p => p.DisplayName));
             _orderUntil = Time.unscaledTime + 6f;
             BeginTurn(newTurn: true);
         }
@@ -363,7 +363,7 @@ namespace PocketHex.Gameplay
             if (newTurn)
             {
                 bool mine = Online ? player == LocalPlayer : !player.IsBot;
-                ShowToast(mine ? $"Your turn, {player.DisplayName}!" : $"{player.DisplayName}'s turn", Color.white);
+                ShowToast(mine ? Loc.F("Your turn, {0}!", player.DisplayName) : Loc.F("{0}'s turn", player.DisplayName), Color.white);
                 if (mine) Sfx.Play(SoundId.YourTurn);
                 if (_tutorial != null && mine && !_tutorial.ReadyForCards)
                 {
@@ -739,7 +739,7 @@ namespace PocketHex.Gameplay
             var p = _roster.Find(new PlayerId(slot));
             if (p == null || p.Left) return true;
             p.Left = true;
-            ShowToast($"{p.DisplayName} left the match", Color.white);
+            ShowToast(Loc.F("{0} left the match", p.DisplayName), Color.white);
             return true;
         }
 
@@ -790,7 +790,7 @@ namespace PocketHex.Gameplay
             if (ball == 0)
             {
                 StartCoroutine(RespotLater());
-                ShowToast("The cue ball dropped — back on its spot", Color.white);
+                ShowToast(Loc.T("The cue ball dropped — back on its spot"), Color.white);
                 return true;
             }
 
@@ -798,7 +798,7 @@ namespace PocketHex.Gameplay
             if (shooter == null) return true;
             bool over = _match.AwardLate(shooter.Id, 1);
             Sfx.Play(SoundId.Score);
-            ShowToast($"The ball dropped: +1 for {shooter.DisplayName}", Gui.GoodText);
+            ShowToast(Loc.F("The ball dropped: +1 for {0}", shooter.DisplayName), Gui.GoodText);
             if (Online && !Replica)
                 NetSession.Instance.SetMatchInfo(_roster.Players.Select(p => (p.Id.Value, p.Score)), _match.RoundNumber, _match.IsOver ? -1 : _match.Current.Id.Value);
             bool empty = !table.Balls.Any(b => !b.IsCueBall && !b.Pocketed);
@@ -949,7 +949,7 @@ namespace PocketHex.Gameplay
             profile.Add(reward);
             profile.wins++;
             ProfileStore.Save();
-            _reward = $"+${reward} for the win!";
+            _reward = Loc.F("+${0} for the win!", reward);
         }
 
         // ------------------------------------------------------------------ turn screen (temporary IMGUI)
@@ -966,20 +966,20 @@ namespace PocketHex.Gameplay
             bool myTurn = _match.Current == LocalPlayer || LocalPlayer == null;
             // keys come from the control settings (they can be rebound)
             string walk = $"{Controls.Name(Control.WalkLeft)}/{Controls.Name(Control.WalkRight)}";
-            string view = $"{Controls.Name(Control.CameraView)} — view  •  {Controls.Name(Control.CardsInfo)} — cards";
+            string view = Loc.F("{0} — view  •  {1} — cards", Controls.Name(Control.CameraView), Controls.Name(Control.CardsInfo));
             string controls = _input.PlacingCueBall
-                ? $"Mouse or {walk} / arrows — move the cue ball  •  LMB or {Controls.Name(Control.CardPlay)} — put it down"
+                ? Loc.F("Mouse or {0} / arrows — move the cue ball  •  LMB or {1} — put it down", walk, Controls.Name(Control.CardPlay))
                 : Cards != null && Cards.ChoosingCard
                 ? Cards.PickingPocket
-                    ? $"{walk} — pick a pocket  •  {Controls.Name(Control.CardPlay)} — build the wall  •  {Controls.Name(Control.PocketBack)} — back  •  {view}"
-                    : $"{walk} — choose a card  •  {Controls.Name(Control.CardPlay)} — play it  •  {Controls.Name(Control.CardsDone)} — skip  •  {view}"
+                    ? Loc.F("{0} — pick a pocket  •  {1} — build the wall  •  {2} — back  •  {3}", walk, Controls.Name(Control.CardPlay), Controls.Name(Control.PocketBack), view)
+                    : Loc.F("{0} — choose a card  •  {1} — play it  •  {2} — skip  •  {3}", walk, Controls.Name(Control.CardPlay), Controls.Name(Control.CardsDone), view)
                 : myTurn && _input.IsCharging
                     ? "" // the shot itself: no aiming hints under the cue
                 : myTurn && _phase != Phase.Aiming
                     ? $"{view}" + SpeedUpHint // the balls are rolling
                 : myTurn
-                    ? $"{walk} — walk around  •  Mouse — aim  •  LMB — shoot  •  {Controls.Name(Control.CancelShot)} — cancel  •  {view}" + SpeedUpHint
-                    : $"{walk} — walk around the table  •  {view}" + SpeedUpHint;
+                    ? Loc.F("{0} — walk around  •  Mouse — aim  •  LMB — shoot  •  {1} — cancel  •  {2}", walk, Controls.Name(Control.CancelShot), view) + SpeedUpHint
+                    : Loc.F("{0} — walk around the table  •  {1}", walk, view) + SpeedUpHint;
             if (_tutorial == null) Gui.Text(new Rect(16, Gui.Height - 34, Gui.Width - 32, 30), controls, 17, Color.white); // the tutorial shows its own keys
 
             DrawRound();
@@ -988,7 +988,7 @@ namespace PocketHex.Gameplay
         }
 
         /// <summary>Shift (rebindable) speeds up rolling balls — but not online: everyone shares one time there.</summary>
-        private string SpeedUpHint => Online ? "" : $"  •  hold {Controls.Name(Control.SpeedUp)} — speed up";
+        private string SpeedUpHint => Online ? "" : Loc.F("  •  hold {0} — speed up", Controls.Name(Control.SpeedUp));
 
         /// <summary>Esc in the match: pause — Continue, Settings (volume, music…), Leave match (with a confirmation).</summary>
         private bool _confirmLeave;
@@ -1002,12 +1002,12 @@ namespace PocketHex.Gameplay
             {
                 var c = Gui.Centered(540, 200);
                 Gui.Card(c, Gui.Panel, 20f, 4f);
-                Gui.OutlinedLabel(new Rect(c.x, c.y + 20, c.width, 44), "Leave this match?", 30, Color.white);
-                string note = _tutorial != null ? "The tutorial will end and you'll go back to the menu."
-                    : !Online ? "The game will end and you'll go back to the room."
-                    : Replica ? "You'll leave the room and go back to the menu." : "The room will close for everyone.";
+                Gui.OutlinedLabel(new Rect(c.x, c.y + 20, c.width, 44), Loc.T("Leave this match?"), 30, Color.white);
+                string note = _tutorial != null ? Loc.T("The tutorial will end and you'll go back to the menu.")
+                    : !Online ? Loc.T("The game will end and you'll go back to the room.")
+                    : Replica ? Loc.T("You'll leave the room and go back to the menu.") : Loc.T("The room will close for everyone.");
                 Gui.Text(new Rect(c.x, c.y + 64, c.width, 30), note, 16, Gui.Ink, TextAnchor.MiddleCenter);
-                if (Gui.CartoonButton(new Rect(c.x + 40, c.yMax - 70, 160, 46), "Yes", new Color(0.85f, 0.35f, 0.3f)))
+                if (Gui.CartoonButton(new Rect(c.x + 40, c.yMax - 70, 160, 46), Loc.T("Yes"), new Color(0.85f, 0.35f, 0.3f)))
                 {
                     _confirmLeave = false;
                     SetPaused(false);
@@ -1016,17 +1016,17 @@ namespace PocketHex.Gameplay
                     else RestartMatch();
                 }
 
-                if (Gui.CartoonButton(new Rect(c.xMax - 200, c.yMax - 70, 160, 46), "No", new Color(0.36f, 0.72f, 0.4f))) _confirmLeave = false;
+                if (Gui.CartoonButton(new Rect(c.xMax - 200, c.yMax - 70, 160, 46), Loc.T("No"), new Color(0.36f, 0.72f, 0.4f))) _confirmLeave = false;
                 return;
             }
 
             var r = Gui.Centered(320, 230);
             Gui.Card(r, Gui.Panel, 18f);
-            Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), "Paused", 28, Color.white);
-            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), "Continue", new Color(0.36f, 0.72f, 0.4f))) SetPaused(false);
-            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), "Settings", new Color(0.85f, 0.6f, 0.25f)))
+            Gui.OutlinedLabel(new Rect(r.x, r.y + 12, r.width, 40), Loc.T("Paused"), 28, Color.white);
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 64, r.width - 60, 40), Loc.T("Continue"), new Color(0.36f, 0.72f, 0.4f))) SetPaused(false);
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 114, r.width - 60, 40), Loc.T("Settings"), new Color(0.85f, 0.6f, 0.25f)))
                 SettingsPanel.Open(() => _settingsClosedFrame = Time.frameCount);
-            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), "Leave match", new Color(0.85f, 0.35f, 0.3f))) _confirmLeave = true;
+            if (Gui.CartoonButton(new Rect(r.x + 30, r.y + 164, r.width - 60, 40), Loc.T("Leave match"), new Color(0.85f, 0.35f, 0.3f))) _confirmLeave = true;
         }
 
         /// <summary>The "whose turn" banner at the top center (thin: name and seconds in one line).</summary>
@@ -1040,7 +1040,7 @@ namespace PocketHex.Gameplay
         {
             var r = RoundRect;
             Gui.Card(r, Gui.Panel, 12f, 2f);
-            Gui.Text(r, $"Round {_match.RoundNumber}", 20, Gui.Ink, TextAnchor.MiddleCenter);
+            Gui.Text(r, Loc.F("Round {0}", _match.RoundNumber), 20, Gui.Ink, TextAnchor.MiddleCenter);
         }
 
         /// <summary>How many rows the scoreboard at the top left has (team mode — 2, the team names).</summary>
@@ -1063,8 +1063,8 @@ namespace PocketHex.Gameplay
                 var r = new Rect(x + (current ? 10 : 0), y + i * (rowH + 8), w, rowH);
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, ColorOf(p), 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 Gui.Round(new Rect(r.x + 6, r.y + 6, 10, rowH - 12), ColorOf(p), 5f);
-                string label = p.DisplayName + (p.IsBot ? $" ({p.BotLevel.ToString().ToLowerInvariant()} bot)" : "")
-                               + (p.Left ? " (left)" : "");
+                string label = p.DisplayName + (p.IsBot ? Loc.F(" ({0} bot)", Loc.Ctx("bot", p.BotLevel.ToString()).ToLowerInvariant()) : "")
+                               + (p.Left ? Loc.T(" (left)") : "");
                 Gui.Text(new Rect(r.x + 24, r.y, w - 96, rowH), label, 17, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 string score = _rules.TargetScore > 0 ? $"{p.Score}/{_rules.TargetScore}" : p.Score.ToString();
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), score, 22, Gui.Ink, TextAnchor.MiddleRight);
@@ -1084,7 +1084,7 @@ namespace PocketHex.Gameplay
                 Gui.Card(r, current ? Color.Lerp(Gui.Panel, color, 0.25f) : Gui.Panel, 10f, current ? 3f : 2f);
                 for (int k = 0; k < members.Count; k++)
                     Gui.Round(new Rect(r.x + 6 + k * 8, r.y + 6, 6, rowH - 12), ColorOf(members[k]), 3f);
-                Gui.Text(new Rect(r.x + 30, r.y, w - 100, rowH), _roster.TeamNames[t], 17, Gui.Ink);
+                Gui.Text(new Rect(r.x + 30, r.y, w - 100, rowH), Loc.T(_roster.TeamNames[t]), 17, Gui.Ink);
                 int score = _match.TeamScore(t);
                 Gui.Text(new Rect(r.x, r.y, w - 12, rowH), _rules.TargetScore > 0 ? $"{score}/{_rules.TargetScore}" : score.ToString(), 22, Gui.Ink, TextAnchor.MiddleRight);
             }
@@ -1118,7 +1118,7 @@ namespace PocketHex.Gameplay
             }
 
             if (_phase == Phase.CardWindow && _cards.WindowOpen)
-                Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), "Card time!", 17, new Color(1f, 0.88f, 0.4f));
+                Gui.OutlinedLabel(new Rect(0, r.yMax + 4, Gui.Width, 26), Loc.T("Card time!"), 17, new Color(1f, 0.88f, 0.4f));
 
             if (_phase == Phase.Aiming && _tutorial == null)
             {
@@ -1149,13 +1149,13 @@ namespace PocketHex.Gameplay
                 // teams by points, under each — its players and how much each brought
                 foreach (int t in new[] { 0, 1 }.OrderByDescending(t => _match.TeamScore(t)))
                 {
-                    Gui.Text(new Rect(r.x + 24, y, r.width - 120, 34), $"{place}. {_roster.TeamNames[t]}", 21, Gui.Ink);
+                    Gui.Text(new Rect(r.x + 24, y, r.width - 120, 34), $"{place}. {Loc.T(_roster.TeamNames[t])}", 21, Gui.Ink);
                     Gui.Text(new Rect(r.x, y, r.width - 28, 34), _match.TeamScore(t).ToString(), 24, Gui.Ink, TextAnchor.MiddleRight);
                     y += 34;
                     foreach (var p in _roster.Players.Where(p => p.Team == t).OrderByDescending(p => p.Score))
                     {
                         Gui.Round(new Rect(r.x + 44, y + 6, 10, 20), ColorOf(p), 5f);
-                        Gui.Text(new Rect(r.x + 62, y, r.width - 160, 30), p.DisplayName + (p.Left ? " (left)" : ""), 17, new Color(0.35f, 0.32f, 0.36f));
+                        Gui.Text(new Rect(r.x + 62, y, r.width - 160, 30), p.DisplayName + (p.Left ? Loc.T(" (left)") : ""), 17, new Color(0.35f, 0.32f, 0.36f));
                         Gui.Text(new Rect(r.x, y, r.width - 30, 30), $"+{p.Score}", 17, new Color(0.35f, 0.32f, 0.36f), TextAnchor.MiddleRight);
                         y += 28;
                     }
@@ -1170,7 +1170,7 @@ namespace PocketHex.Gameplay
             foreach (var p in _match.Standings)
             {
                 Gui.Round(new Rect(r.x + 24, y + 4, 12, 26), ColorOf(p), 6f);
-                Gui.Text(new Rect(r.x + 46, y, r.width - 140, 34), $"{place}. {p.DisplayName}{(p.Left ? " (left)" : "")}", 20, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
+                Gui.Text(new Rect(r.x + 46, y, r.width - 140, 34), $"{place}. {p.DisplayName}{(p.Left ? Loc.T(" (left)") : "")}", 20, p.Left ? new Color(0.55f, 0.52f, 0.5f) : Gui.Ink);
                 Gui.Text(new Rect(r.x, y, r.width - 28, 34), p.Score.ToString(), 24, Gui.Ink, TextAnchor.MiddleRight);
                 y += 40;
                 place++;
@@ -1185,8 +1185,8 @@ namespace PocketHex.Gameplay
             Gui.Card(r, Gui.Panel, 20f, 4f);
             var winners = _match.Winners;
             string title = _roster.TeamMode
-                ? winners.Count == _roster.Count ? "Draw!" : $"{_roster.TeamNames[winners[0].Team]} wins!"
-                : winners.Count > 1 ? "Draw!" : $"{winners[0].DisplayName} wins!";
+                ? winners.Count == _roster.Count ? Loc.T("Draw!") : Loc.F("{0} wins!", Loc.T(_roster.TeamNames[winners[0].Team]))
+                : winners.Count > 1 ? Loc.T("Draw!") : Loc.F("{0} wins!", winners[0].DisplayName);
             Gui.OutlinedLabel(new Rect(r.x, r.y + 10, r.width, 56), title, 32, Color.white);
             float rowsBottom = DrawStandingRows(r);
             float by = r.yMax - 66;
@@ -1196,12 +1196,12 @@ namespace PocketHex.Gameplay
             if (_tutorial != null)
             {
                 // the tutorial is over — no reason to go round again: straight back to the main menu
-                if (Gui.CartoonButton(new Rect(r.center.x - 110, by, 220, 46), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Tutorial.Finish();
+                if (Gui.CartoonButton(new Rect(r.center.x - 110, by, 220, 46), Loc.T("Back to main menu"), new Color(0.3f, 0.5f, 0.8f))) Tutorial.Finish();
                 return;
             }
 
-            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), "Back to room", new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
-            if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), "Menu", new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
+            if (Gui.CartoonButton(new Rect(r.x + 30, by, 180, 46), Loc.T("Back to room"), new Color(0.36f, 0.72f, 0.4f))) RestartMatch();
+            if (Gui.CartoonButton(new Rect(r.xMax - 210, by, 180, 46), Loc.T("Menu"), new Color(0.3f, 0.5f, 0.8f))) GameSession.GoToMenu();
         }
 
         // ------------------------------------------------------------------ debug (DevBridge)

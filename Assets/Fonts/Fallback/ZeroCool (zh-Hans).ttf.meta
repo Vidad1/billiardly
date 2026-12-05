@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: 0d10d9a92e7e54a81b29c7820cc9486c
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Zero Cool
+  - ZCOOL KuaiLe
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: fee34cc365a1045ab8c88733e2949d3b, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  subsetRecipes: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

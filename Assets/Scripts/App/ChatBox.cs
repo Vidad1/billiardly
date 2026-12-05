@@ -1,3 +1,4 @@
+using PocketHex.Core;
 using PocketHex.Audio;
 using System.Collections.Generic;
 using System.IO;
@@ -153,9 +154,9 @@ namespace PocketHex.App
             if (_knownReady)
             {
                 foreach (var kv in now)
-                    if (!_known.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} joined the room");
+                    if (!_known.ContainsKey(kv.Key)) Add(null, SystemColor, Loc.F("{0} joined the room", kv.Value));
                 foreach (var kv in _known)
-                    if (!now.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} left the room");
+                    if (!now.ContainsKey(kv.Key)) Add(null, SystemColor, Loc.F("{0} left the room", kv.Value));
             }
 
             _known.Clear();
@@ -251,7 +252,7 @@ namespace PocketHex.App
             if (!Typing)
             {
                 if (_lines.Count == 0 || Time.unscaledTime - _lines[_lines.Count - 1].time > ShowSeconds)
-                    Gui.Text(new Rect(x, Gui.Height - 62, 300, 24), "T — chat", 14, new Color(1f, 1f, 1f, 0.55f));
+                    Gui.Text(new Rect(x, Gui.Height - 62, 300, 24), Loc.T("T — chat"), 14, new Color(1f, 1f, 1f, 0.55f));
                 return;
             }
 
@@ -271,7 +272,7 @@ namespace PocketHex.App
                 _focusPending = false;
             }
 
-            Gui.Text(new Rect(box.xMax + 10, box.y, 260, box.height), "Enter — send  •  Esc — cancel", 13, new Color(1f, 1f, 1f, 0.7f));
+            Gui.Text(new Rect(box.xMax + 10, box.y, 260, box.height), Loc.T("Enter — send  •  Esc — cancel"), 13, new Color(1f, 1f, 1f, 0.7f));
         }
 
         private void HandleKeys()

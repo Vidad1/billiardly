@@ -1,3 +1,4 @@
+using PocketHex.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -142,12 +143,12 @@ namespace PocketHex.App
             Key.LeftAlt or Key.RightAlt => "ALT",
             Key.LeftMeta or Key.RightMeta => "CMD",
             Key.Enter or Key.NumpadEnter => "ENTER",
-            Key.LeftArrow => "LEFT",
-            Key.RightArrow => "RIGHT",
-            Key.UpArrow => "UP",
-            Key.DownArrow => "DOWN",
+            Key.LeftArrow => Loc.Ctx("key", "LEFT"),
+            Key.RightArrow => Loc.Ctx("key", "RIGHT"),
+            Key.UpArrow => Loc.Ctx("key", "UP"),
+            Key.DownArrow => Loc.Ctx("key", "DOWN"),
             Key.Backspace => "BACKSPACE",
-            Key.Space => "SPACE",
+            Key.Space => Loc.Ctx("key", "SPACE"),
             Key.Tab => "TAB",
             _ => key.ToString().ToUpperInvariant().Replace("DIGIT", ""),
         };

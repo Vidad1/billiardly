@@ -299,68 +299,68 @@ namespace PocketHex.Gameplay
             string selected = SelectedCardLine();
             // later drafts (every 2 rounds): a short reminder
             if (_step >= Step.Rolling && _step != Step.Done && cards != null && cards.DraftOpen)
-                return new Hint("New cards! Every two rounds your empty slots are filled.", selected,
-                    ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Take"));
+                return new Hint(Loc.T("New cards! Every two rounds your empty slots are filled."), selected,
+                    ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Choose")), (K(Control.CardPlay), Loc.T("Take")));
 
             // later turns: any card window the player is in gets a short reminder of the keys
             if ((_step == Step.Rolling || _step == Step.OpponentShot || _step == Step.FreePlay) && cards != null && cards.WindowOpen && cards.ChoosingCard)
             {
                 if (cards.PickingPocket)
-                    return new Hint("Pick the pocket to wall off.", null, ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Pocket"), (K(Control.CardPlay), "Build"));
-                return new Hint(cards.WindowStep == CardKind.Buff ? "Card time! Play a buff on yourself — or skip." : "Card time! Play a debuff on Coach — or skip.", selected,
-                    ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Play"), (K(Control.CardsDone), "Skip"));
+                    return new Hint(Loc.T("Pick the pocket to wall off."), null, ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Pocket")), (K(Control.CardPlay), Loc.T("Build")));
+                return new Hint(cards.WindowStep == CardKind.Buff ? Loc.T("Card time! Play a buff on yourself — or skip.") : Loc.T("Card time! Play a debuff on Coach — or skip."), selected,
+                    ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Choose")), (K(Control.CardPlay), Loc.T("Play")), (K(Control.CardsDone), Loc.T("Skip")));
             }
 
             switch (_step)
             {
                 case Step.Welcome:
-                    return new Hint("Welcome to the club! This is the lobby — walk around and use anything you like.", null,
-                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Use"), (K(Control.Continue), "Continue"));
+                    return new Hint(Loc.T("Welcome to the club! This is the lobby — walk around and use anything you like."), null,
+                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", Loc.T("Walk")), (K(Control.Interact), Loc.T("Use")), (K(Control.Continue), Loc.T("Continue")));
                 case Step.GoToMirror:
-                    return new Hint("Before your first game, make your character. The glowing candle marks the mirror.", null,
-                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", "Walk"), (K(Control.Interact), "Customize"));
+                    return new Hint(Loc.T("Before your first game, make your character. The glowing candle marks the mirror."), null,
+                        ($"{K(Control.MoveForward)}{K(Control.MoveLeft)}{K(Control.MoveBack)}{K(Control.MoveRight)}", Loc.T("Walk")), (K(Control.Interact), Loc.T("Customize")));
                 case Step.Customizing:
                     return null; // the customization window has its own keys at the bottom
                 case Step.GoToTable:
-                    return new Hint("Looking sharp! Now walk to the pool table under the glowing lamps to start a game.", null, (K(Control.Interact), "Join the game"));
+                    return new Hint(Loc.T("Looking sharp! Now walk to the pool table under the glowing lamps to start a game."), null, (K(Control.Interact), Loc.T("Join the game")));
                 case Step.Draft:
                     if (cards == null || !cards.DraftOpen) return null;
-                    return new Hint("Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.", selected,
-                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Take"));
+                    return new Hint(Loc.T("Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent."), selected,
+                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Choose")), (K(Control.CardPlay), Loc.T("Take")));
                 case Step.BuffWindow:
                     if (cards == null || !cards.WindowOpen || !cards.ChoosingCard) return null;
-                    return new Hint("Each turn starts with a card window. Play a buff on yourself — or skip it.", selected,
-                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Play"), (K(Control.CardsDone), "Skip"));
+                    return new Hint(Loc.T("Each turn starts with a card window. Play a buff on yourself — or skip it."), selected,
+                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Choose")), (K(Control.CardPlay), Loc.T("Play")), (K(Control.CardsDone), Loc.T("Skip")));
                 case Step.Walk:
-                    return new Hint("Walk around the table to find a good angle on the balls.", null, ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Walk"));
+                    return new Hint(Loc.T("Walk around the table to find a good angle on the balls."), null, ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Walk")));
                 case Step.Height:
-                    return new Hint("Raise or lower your view.", null, ($"{K(Control.CameraUp)} / {K(Control.CameraDown)}", "Camera height"));
+                    return new Hint(Loc.T("Raise or lower your view."), null, ($"{K(Control.CameraUp)} / {K(Control.CameraDown)}", Loc.T("Camera height")));
                 case Step.View:
                     return new Hint(_game.TableCam != null && _game.TableCam.IsOverview
-                            ? "That's the top view. Press it again to come back."
-                            : "Look at the whole table from above. Some cards, like Bad Angle, lock this view.", null,
-                        (K(Control.CameraView), "Top view"));
+                            ? Loc.T("That's the top view. Press it again to come back.")
+                            : Loc.T("Look at the whole table from above. Some cards, like Bad Angle, lock this view."), null,
+                        (K(Control.CameraView), Loc.T("Top view")));
                 case Step.CardsInfo:
-                    return new Hint("Press to see the cards in play on every player, press again to close.", null, (K(Control.CardsInfo), "Cards in play"));
+                    return new Hint(Loc.T("Press to see the cards in play on every player, press again to close."), null, (K(Control.CardsInfo), Loc.T("Cards in play")));
                 case Step.Shoot:
-                    return new Hint("Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!", null,
-                        ("MOUSE", "Aim"), ("HOLD LMB", "Power"));
+                    return new Hint(Loc.T("Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!"), null,
+                        (Loc.T("MOUSE"), Loc.T("Aim")), (Loc.T("HOLD LMB"), Loc.T("Power")));
                 case Step.OpponentDebuff:
                     if (cards.PickingPocket)
-                        return new Hint("Brick Wall blocks one pocket for a turn. Pick the one Coach needs most.", null,
-                            ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Pocket"), (K(Control.CardPlay), "Build"));
-                    return new Hint("Coach's turn. Slow them down with a debuff before they shoot.", selected,
-                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", "Choose"), (K(Control.CardPlay), "Play"), (K(Control.CardsDone), "Skip"));
+                        return new Hint(Loc.T("Brick Wall blocks one pocket for a turn. Pick the one Coach needs most."), null,
+                            ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Pocket")), (K(Control.CardPlay), Loc.T("Build")));
+                    return new Hint(Loc.T("Coach's turn. Slow them down with a debuff before they shoot."), selected,
+                        ($"{K(Control.WalkLeft)} / {K(Control.WalkRight)}", Loc.T("Choose")), (K(Control.CardPlay), Loc.T("Play")), (K(Control.CardsDone), Loc.T("Skip")));
                 case Step.OpponentShot:
-                    return _game.Match != null && _game.Match.Current != _game.LocalPlayer ? new Hint("Watch Coach take a shot.", null) : (Hint?)null;
+                    return _game.Match != null && _game.Match.Current != _game.LocalPlayer ? new Hint(Loc.T("Watch Coach take a shot."), null) : (Hint?)null;
                 case Step.FreePlay:
                     if (_game.Match == null || _game.Match.Current != _game.LocalPlayer || !_game.AimingNow) return null;
-                    if (_finalShot && !_finalFired) return new Hint("Last shot of the tutorial — let's see if you pot it!", null, ("HOLD LMB", "Power"));
+                    if (_finalShot && !_finalFired) return new Hint(Loc.T("Last shot of the tutorial — let's see if you pot it!"), null, (Loc.T("HOLD LMB"), Loc.T("Power")));
                     return _potted
                         ? (_game.Match.RoundNumber == _pottedRound
-                            ? new Hint("Nice shot! While you keep potting, you keep shooting.", null)
-                            : new Hint("One more round — play it out to finish the tutorial.", null, ("HOLD LMB", "Power")))
-                        : new Hint("Pot a ball to finish the tutorial. The pockets are a little wider here.", null, ("HOLD LMB", "Power"));
+                            ? new Hint(Loc.T("Nice shot! While you keep potting, you keep shooting."), null)
+                            : new Hint(Loc.T("One more round — play it out to finish the tutorial."), null, (Loc.T("HOLD LMB"), Loc.T("Power"))))
+                        : new Hint(Loc.T("Pot a ball to finish the tutorial. The pockets are a little wider here."), null, (Loc.T("HOLD LMB"), Loc.T("Power")));
                 case Step.Done:
                     return null; // the end screen is drawn by DrawFinale
             }
@@ -374,7 +374,7 @@ namespace PocketHex.Gameplay
             var id = _game.Cards != null ? _game.Cards.SelectedCard : null;
             if (id == null) return null;
             var c = CardCatalog.Get(id.Value);
-            return $"{c.Name.ToUpperInvariant()} — {c.Description}";
+            return $"{Loc.Upper(c.Name)} — {c.Description}";
         }
 
         private void OnGUI()
@@ -559,11 +559,11 @@ namespace PocketHex.Gameplay
             DrawConfetti(behind: true);
             var r = Gui.Centered(660, 290);
             Gui.Card(r, Gui.Panel, 20f, 4f); // light, like the other windows
-            Gui.OutlinedTitle(new Rect(r.x, r.y + 22, r.width, 56), "Congratulations!", 44, new Color(1f, 0.8f, 0.25f), Color.black, 2.5f);
+            Gui.OutlinedTitle(new Rect(r.x, r.y + 22, r.width, 56), Loc.T("Congratulations!"), 44, new Color(1f, 0.8f, 0.25f), Color.black, 2.5f);
             var ink = Gui.Ink;
-            Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), "You've finished the tutorial.", 20, ink, TextAnchor.MiddleCenter);
-            Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), "Now you're ready to take on stronger opponents!", 20, ink, TextAnchor.MiddleCenter);
-            if (Gui.CartoonButton(new Rect(r.center.x - 130, r.yMax - 84, 260, 52), "Back to main menu", new Color(0.3f, 0.5f, 0.8f))) Finish();
+            Gui.Text(new Rect(r.x + 40, r.y + 92, r.width - 80, 30), Loc.T("You've finished the tutorial."), 20, ink, TextAnchor.MiddleCenter);
+            Gui.Text(new Rect(r.x + 40, r.y + 124, r.width - 80, 30), Loc.T("Now you're ready to take on stronger opponents!"), 20, ink, TextAnchor.MiddleCenter);
+            if (Gui.CartoonButton(new Rect(r.center.x - 130, r.yMax - 84, 260, 52), Loc.T("Back to main menu"), new Color(0.3f, 0.5f, 0.8f))) Finish();
             DrawConfetti(behind: false);
         }
 

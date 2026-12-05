@@ -42,25 +42,25 @@ namespace PocketHex.Core
             switch (Foul)
             {
                 case FoulKind.CueBallPocketed when Shielded:
-                    if (PointsGained > 0) return $"+{PointsGained} {PointsWord(PointsGained)}! Safety Net saved the cue ball";
-                    if (MatchOver) return "Cue ball pocketed — Safety Net!";
-                    return ExtraTurn ? "Cue ball pocketed — Safety Net: no penalty, shoot again" : "Cue ball pocketed — Safety Net: no penalty, next player";
+                    if (PointsGained > 0) return Loc.F("+{0} {1}! Safety Net saved the cue ball", PointsGained, PointsWord(PointsGained));
+                    if (MatchOver) return Loc.T("Cue ball pocketed — Safety Net!");
+                    return ExtraTurn ? Loc.T("Cue ball pocketed — Safety Net: no penalty, shoot again") : Loc.T("Cue ball pocketed — Safety Net: no penalty, next player");
                 case FoulKind.CueBallPocketed:
-                    return Penalty > 0 ? $"Foul: cue ball pocketed  −{Penalty}" : "Foul: cue ball pocketed";
-                case FoulKind.TimeOut: return "Time's up — next player";
+                    return Penalty > 0 ? Loc.F("Foul: cue ball pocketed  −{0}", Penalty) : Loc.T("Foul: cue ball pocketed");
+                case FoulKind.TimeOut: return Loc.T("Time's up — next player");
             }
 
-            if (Skipped) return "Turn skipped!";
+            if (Skipped) return Loc.T("Turn skipped!");
 
-            if (PointsGained <= 0) return "Miss — next player";
+            if (PointsGained <= 0) return Loc.T("Miss — next player");
             string points = $"+{PointsGained} {PointsWord(PointsGained)}";
             if (PointsMultiplier > 1) points += $" (x{PointsMultiplier})";
-            if (ReachedTarget) return $"{points}! {TargetScore} reached — victory";
-            return MatchOver ? $"{points}! All balls pocketed" : $"{points}! Shoot again";
+            if (ReachedTarget) return Loc.F("{0}! {1} reached — victory", points, TargetScore);
+            return MatchOver ? Loc.F("{0}! All balls pocketed", points) : Loc.F("{0}! Shoot again", points);
         }
 
         /// <summary>«point / points».</summary>
-        public static string PointsWord(int n) => Math.Abs(n) == 1 ? "point" : "points";
+        public static string PointsWord(int n) => Loc.Plural(n, "point", "points");
     }
 
     /// <summary>

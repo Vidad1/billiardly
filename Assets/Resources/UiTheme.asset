@@ -14,3 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: PocketHex::PocketHex.UI.UiTheme
   font: {fileID: 12800000, guid: 21b88871bd6b54794bcd3c857af633c4, type: 3}
   tmpFont: {fileID: 11400000, guid: 4f9f728be58cd471482a65fdec2ed662, type: 2}
+  languageFonts:
+  - language: zh-Hans
+    font: {fileID: 12800000, guid: 0d10d9a92e7e54a81b29c7820cc9486c, type: 3}
+    tmpFont: {fileID: 11400000, guid: 7f44c1a9b3a0a4082b3f8db5db8b3dae, type: 2}
+  - language: ja
+    font: {fileID: 12800000, guid: 4b7b01093df7845f3847a3230b828e70, type: 3}
+    tmpFont: {fileID: 11400000, guid: f3349910c9b9442a49afdd4977338915, type: 2}
+  - language: ko
+    font: {fileID: 12800000, guid: 7e2c6a2af43f4425bb78f2169a1cd8d7, type: 3}
+    tmpFont: {fileID: 11400000, guid: b7989e35332b14e29aaa766a1f1b0043, type: 2}

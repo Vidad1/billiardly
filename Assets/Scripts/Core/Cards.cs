@@ -43,15 +43,23 @@ namespace PocketHex.Core
         Debuff, // red: on the shooter
     }
 
-    /// <summary>Card definition (labels are in English).</summary>
+    /// <summary>Card definition. Its texts are kept in English and shown in the player's language (Loc).</summary>
     public sealed class CardDefinition
     {
         /// <summary>"Whole game" duration.</summary>
         public const int WholeGame = -1;
 
         public readonly CardId Id;
-        public readonly string Name;
-        public readonly string Description;
+
+        /// <summary>The name in English (the key of its translation; logs and tools).</summary>
+        public readonly string EnglishName;
+
+        /// <summary>The name in the player's language.</summary>
+        public string Name => Loc.T(EnglishName);
+
+        /// <summary>What the card does, in the player's language, with its numbers.</summary>
+        public string Description => CardCatalog.Describe(Id, Value);
+
         public readonly CardKind Kind;
 
         /// <summary>How many of the target's turns it lasts: 1, 2…; WholeGame — until the end of the game; 0 — triggers at once.</summary>
@@ -75,12 +83,11 @@ namespace PocketHex.Core
         /// <summary>The card is in the draft (a disabled one isn't offered, but one already taken can be played).</summary>
         public readonly bool Enabled;
 
-        public CardDefinition(CardId id, string name, string description, CardKind kind, int turns,
+        public CardDefinition(CardId id, string name, CardKind kind, int turns,
             bool oneShot = false, int maxPerGame = 0, bool stacks = false, float value = 0f, float draftWeight = 1f, bool enabled = true)
         {
             Id = id;
-            Name = name;
-            Description = description;
+            EnglishName = name;
             Kind = kind;
             Turns = turns;
             OneShot = oneShot;
@@ -91,15 +98,14 @@ namespace PocketHex.Core
             Enabled = enabled;
         }
 
-        public string DurationText => OneShot ? "1 SHOT" : Turns switch
+        public string DurationText => OneShot ? Loc.T("1 SHOT") : Turns switch
         {
-            WholeGame => "WHOLE GAME",
-            0 => "INSTANT",
-            1 => "1 TURN",
-            _ => $"{Turns} TURNS",
+            WholeGame => Loc.T("WHOLE GAME"),
+            0 => Loc.T("INSTANT"),
+            _ => $"{Turns} {Loc.Upper(Loc.Plural(Turns, "turn", "turns"))}", // 1 TURN, 2 TURNS (1 ХОД, 2 ХОДА, 5 ХОДОВ)
         };
 
-        public override string ToString() => $"{Name} ({Kind}, {DurationText})";
+        public override string ToString() => $"{EnglishName} ({Kind}, {Turns})";
     }
 
     /// <summary>
@@ -208,35 +214,60 @@ namespace PocketHex.Core
 
         private static CardDefinition Build(CardTuning t)
         {
-            float v = t.value;
-            var (name, kind, text) = t.card switch
+            var (name, kind) = t.card switch
             {
-                CardId.LongSight => ("Long Sight", CardKind.Buff, $"Your aim line is {Times(v)} as long."),
-                CardId.ExtraTime => ("Extra Time", CardKind.Buff, $"+{v:0.#} seconds for every shot."),
-                CardId.MagnetPockets => ("Magnet Pockets", CardKind.Buff, "Pockets pull in nearby balls. Not on the break."),
-                CardId.SafetyNet => ("Safety Net", CardKind.Buff, "No penalty when the cue ball drops."),
-                CardId.DoublePoints => ("Double Points", CardKind.Buff, Math.Abs(v - 2f) < 0.01f ? "Balls you pot are worth double." : $"Balls you pot are worth x{v:0.#}."),
-                CardId.BlindAim => ("Blind Aim", CardKind.Debuff, "The shooter has no aim line."),
-                CardId.WeakArm => ("Weak Arm", CardKind.Debuff, $"Shooter's shots are {Math.Round((1f - v) * 100f):0}% weaker."),
-                CardId.ShakyHands => ("Shaky Hands", CardKind.Debuff, "Shooter's aim wobbles."),
-                CardId.HurryUp => ("Hurry Up", CardKind.Debuff, $"Shooter gets {v:0.#} seconds less per shot."),
-                CardId.SkipTurn => ("Skip Turn", CardKind.Debuff, "The shooter skips this turn."),
-                CardId.BrickWall => ("Brick Wall", CardKind.Debuff, "Block one pocket with a wall."),
-                CardId.Trajectory => ("Trajectory", CardKind.Buff, "Your aim line also shows where the object ball goes."),
-                CardId.BigPockets => ("Big Pockets", CardKind.Buff, $"All pockets grow {Math.Round(v * 100f):0}% wider."),
-                CardId.SteadyHands => ("Steady Hands", CardKind.Buff, "Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn."),
-                CardId.BallInHand => ("Ball in Hand", CardKind.Buff, "Place the cue ball anywhere on the table."),
-                CardId.Steal => ("Steal", CardKind.Buff, "Take a random card from an opponent. You may still play a card."),
-                CardId.Fog => ("Fog", CardKind.Debuff, "Thick fog over the table. From above it's even thicker."),
-                CardId.MouseInverse => ("Mouse Inverse", CardKind.Debuff, "The mouse turns the cue the other way."),
-                CardId.TinyPockets => ("Tiny Pockets", CardKind.Debuff, $"All pockets get {Math.Round(v * 100f):0}% narrower."),
-                CardId.BadAngle => ("Bad Angle", CardKind.Debuff, "The shooter can't walk off their side of the table."),
-                _ => (t.card.ToString(), CardKind.Buff, ""),
+                CardId.LongSight => ("Long Sight", CardKind.Buff),
+                CardId.ExtraTime => ("Extra Time", CardKind.Buff),
+                CardId.MagnetPockets => ("Magnet Pockets", CardKind.Buff),
+                CardId.SafetyNet => ("Safety Net", CardKind.Buff),
+                CardId.DoublePoints => ("Double Points", CardKind.Buff),
+                CardId.BlindAim => ("Blind Aim", CardKind.Debuff),
+                CardId.WeakArm => ("Weak Arm", CardKind.Debuff),
+                CardId.ShakyHands => ("Shaky Hands", CardKind.Debuff),
+                CardId.HurryUp => ("Hurry Up", CardKind.Debuff),
+                CardId.SkipTurn => ("Skip Turn", CardKind.Debuff),
+                CardId.BrickWall => ("Brick Wall", CardKind.Debuff),
+                CardId.Trajectory => ("Trajectory", CardKind.Buff),
+                CardId.BigPockets => ("Big Pockets", CardKind.Buff),
+                CardId.SteadyHands => ("Steady Hands", CardKind.Buff),
+                CardId.BallInHand => ("Ball in Hand", CardKind.Buff),
+                CardId.Steal => ("Steal", CardKind.Buff),
+                CardId.Fog => ("Fog", CardKind.Debuff),
+                CardId.MouseInverse => ("Mouse Inverse", CardKind.Debuff),
+                CardId.TinyPockets => ("Tiny Pockets", CardKind.Debuff),
+                CardId.BadAngle => ("Bad Angle", CardKind.Debuff),
+                _ => (t.card.ToString(), CardKind.Buff),
             };
-            return new CardDefinition(t.card, name, text, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, v, t.draftWeight, t.enabled);
+            return new CardDefinition(t.card, name, kind, t.turns, t.oneShot, t.maxPerGame, t.stacks, t.value, t.draftWeight, t.enabled);
         }
 
-        private static string Times(float v) => Math.Abs(v - 2f) < 0.01f ? "twice" : Math.Abs(v - 3f) < 0.01f ? "three times" : $"{v:0.#}x";
+        /// <summary>What a card does, in the player's language, with its number (v — CardTuning.value).</summary>
+        public static string Describe(CardId card, float v) => card switch
+        {
+            CardId.LongSight => Loc.F("Your aim line is {0} as long.", Times(v)),
+            CardId.ExtraTime => Loc.F("+{0:0.#} seconds for every shot.", v),
+            CardId.MagnetPockets => Loc.T("Pockets pull in nearby balls. Not on the break."),
+            CardId.SafetyNet => Loc.T("No penalty when the cue ball drops."),
+            CardId.DoublePoints => Math.Abs(v - 2f) < 0.01f ? Loc.T("Balls you pot are worth double.") : Loc.F("Balls you pot are worth x{0:0.#}.", v),
+            CardId.BlindAim => Loc.T("The shooter has no aim line."),
+            CardId.WeakArm => Loc.F("Shooter's shots are {0:0}% weaker.", Math.Round((1f - v) * 100f)),
+            CardId.ShakyHands => Loc.T("Shooter's aim wobbles."),
+            CardId.HurryUp => Loc.F("Shooter gets {0:0.#} seconds less per shot.", v),
+            CardId.SkipTurn => Loc.T("The shooter skips this turn."),
+            CardId.BrickWall => Loc.T("Block one pocket with a wall."),
+            CardId.Trajectory => Loc.T("Your aim line also shows where the object ball goes."),
+            CardId.BigPockets => Loc.F("All pockets grow {0:0}% wider.", Math.Round(v * 100f)),
+            CardId.SteadyHands => Loc.T("Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn."),
+            CardId.BallInHand => Loc.T("Place the cue ball anywhere on the table."),
+            CardId.Steal => Loc.T("Take a random card from an opponent. You may still play a card."),
+            CardId.Fog => Loc.T("Thick fog over the table. From above it's even thicker."),
+            CardId.MouseInverse => Loc.T("The mouse turns the cue the other way."),
+            CardId.TinyPockets => Loc.F("All pockets get {0:0}% narrower.", Math.Round(v * 100f)),
+            CardId.BadAngle => Loc.T("The shooter can't walk off their side of the table."),
+            _ => "",
+        };
+
+        private static string Times(float v) => Math.Abs(v - 2f) < 0.01f ? Loc.T("twice") : Math.Abs(v - 3f) < 0.01f ? Loc.T("three times") : Loc.F("{0:0.#}x", v);
     }
 
     /// <summary>An active card effect: on whom, who played it, how many of the target's turns are left.</summary>

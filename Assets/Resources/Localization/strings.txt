@@ -1,0 +1,509 @@
+# Billiardly — every phrase on screen. Column 1: English (the key, as in the code); then one column per language.
+# {0}, {1}… — values the game fills in (keep them; their order may change). "a|b" — word forms for a number (Russian: one|few|many).
+# "context::word" — a short word translated by where it stands (roulette::Red, Shirt::Red). Empty cell — shown in English.
+en	ru
+BUFF	БАФФ
+DEBUFF	ДЕБАФФ
+Couldn't join the room.	Не удалось войти в комнату.
+Couldn't create a room.	Не удалось создать комнату.
+The room was closed.	Комната закрыта.
+Lost connection to the room (the host may have left).	Связь с комнатой потеряна (возможно, хозяин вышел).
+1 SHOT	1 УДАР
+WHOLE GAME	ВСЯ ИГРА
+INSTANT	СРАЗУ
+Your aim line is {0} as long.	Линия прицела в {0} длиннее.
++{0:0.#} seconds for every shot.	+{0:0.#} с на каждый удар.
+Pockets pull in nearby balls. Not on the break.	Лузы притягивают шары рядом. Не на разбое.
+No penalty when the cue ball drops.	Нет штрафа, если биток упал в лузу.
+Balls you pot are worth double.	Твои шары стоят вдвое больше.
+Balls you pot are worth x{0:0.#}.	Твои шары стоят ×{0:0.#}.
+The shooter has no aim line.	У бьющего нет линии прицела.
+Shooter's shots are {0:0}% weaker.	Удары бьющего на {0:0}% слабее.
+Shooter's aim wobbles.	Прицел бьющего дрожит.
+Shooter gets {0:0.#} seconds less per shot.	У бьющего на {0:0.#} с меньше на удар.
+The shooter skips this turn.	Бьющий пропускает этот ход.
+Block one pocket with a wall.	Закрой одну лузу стеной.
+Your aim line also shows where the object ball goes.	Прицел показывает и путь прицельного шара.
+All pockets grow {0:0}% wider.	Все лузы шире на {0:0}%.
+Cancels Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse this turn.	Снимает Слабую руку, Слепой прицел, Дрожь и Инверсию на ход.
+Place the cue ball anywhere on the table.	Поставь биток в любое место стола.
+Take a random card from an opponent. You may still play a card.	Забери случайную карту соперника. Можно сыграть ещё карту.
+Thick fog over the table. From above it's even thicker.	Густой туман над столом. Сверху он ещё гуще.
+The mouse turns the cue the other way.	Мышь крутит кий в обратную сторону.
+All pockets get {0:0}% narrower.	Все лузы уже на {0:0}%.
+The shooter can't walk off their side of the table.	Бьющий не может уйти со своей стороны стола.
+twice	два раза
+three times	три раза
+{0:0.#}x	{0:0.#} раза
+turn|turns	ход|хода|ходов
+Long Sight	Дальний прицел
+Extra Time	Доп. время
+Magnet Pockets	Магнитные лузы
+Safety Net	Страховка
+Double Points	Двойные очки
+Blind Aim	Слепой прицел
+Weak Arm	Слабая рука
+Shaky Hands	Дрожь в руках
+Hurry Up	Спешка
+Skip Turn	Пропуск хода
+Brick Wall	Кирпичная стена
+Trajectory	Траектория
+Big Pockets	Большие лузы
+Steady Hands	Твёрдая рука
+Ball in Hand	Шар в руке
+Steal	Кража
+Fog	Туман
+Mouse Inverse	Инверсия мыши
+Tiny Pockets	Узкие лузы
+Bad Angle	Плохой угол
++{0} {1}! Safety Net saved the cue ball	+{0} {1}! Страховка спасла биток
+Cue ball pocketed — Safety Net!	Биток в лузе — сработала Страховка!
+Cue ball pocketed — Safety Net: no penalty, shoot again	Биток в лузе — Страховка: без штрафа, бей ещё
+Cue ball pocketed — Safety Net: no penalty, next player	Биток в лузе — Страховка: без штрафа, ход следующего
+Foul: cue ball pocketed  −{0}	Фол: биток в лузе  −{0}
+Foul: cue ball pocketed	Фол: биток в лузе
+Time's up — next player	Время вышло — ход следующего
+Turn skipped!	Ход пропущен!
+Miss — next player	Промах — ход следующего
+{0}! {1} reached — victory	{0}! Набрано {1} — победа
+{0}! All balls pocketed	{0}! Все шары забиты
+{0}! Shoot again	{0}! Бей ещё
+point|points	очко|очка|очков
+Team 1	Команда 1
+Team 2	Команда 2
+Main menu	Главное меню
+{0} won ${1:N0}!	{0} выигрывает ${1:N0}!
+Tone {0}	Тон {0}
+{0}'s team	Команда {0}
+Team {0}	Команда {0}
+{0} joined the room	{0} заходит в комнату
+{0} left the room	{0} выходит из комнаты
+T — chat	T — чат
+Enter — send  •  Esc — cancel	Enter — отправить  •  Esc — отмена
+Bot {0}	Бот {0}
+Coach	Тренер
+GAME RULES	ПРАВИЛА ИГРЫ
+BACK	НАЗАД
+THE GOAL	ЦЕЛЬ
+Pot balls to score points. The first player to reach {0} points wins at once. If every ball is pocketed before that, the player with the most points wins (equal points — a draw).	Забивай шары, чтобы набирать очки. Кто первым наберёт {0} очков, сразу побеждает. Если все шары забиты раньше, побеждает тот, у кого больше очков (поровну — ничья).
+PLAYERS	ИГРОКИ
+{0} to {1} players, every player for themselves — or two teams of two (see TEAM MODE). Singleplayer: you against 1–3 bots. Multiplayer: up to 4 friends in one room, joined by a room code.	От {0} до {1} игроков, каждый сам за себя — или две команды по двое (см. КОМАНДНЫЙ РЕЖИМ). Одиночная игра: ты против 1–3 ботов. Сетевая игра: до 4 друзей в одной комнате, вход по коду комнаты.
+TURN ORDER	ПОРЯДОК ХОДОВ
+When the match starts the turn order is drawn at random and shown on screen; then everyone shoots in that order. In team mode the teams take turns: a player of one team, then a player of the other.	В начале матча порядок ходов выбирается случайно и показывается на экране; дальше все бьют по очереди. В командном режиме команды чередуются: игрок одной команды, потом игрок другой.
+TEAM MODE	КОМАНДНЫЙ РЕЖИМ
+With exactly 4 players (or you and 3 bots) the host can walk up to the pool table and press Z to switch between everyone-for-themselves and team mode. To pick a team, press E at one of the two short ends of the table — each end is a team, 2 players each; the team is named after whoever joined it first (e.g. "Bob's team"). With fewer than 4 players, or not 2 against 2, team mode doesn't start. Team points are the sum of both players' points; the first team to reach the target wins together. The top left shows only the team names and scores; press Tab to see how many points each player brought.	Когда игроков ровно 4 (или ты и 3 бота), хозяин может подойти к бильярдному столу и нажать Z, чтобы переключить «каждый сам за себя» и командный режим. Чтобы выбрать команду, нажми E у одного из двух коротких бортов стола — каждый борт это команда из 2 игроков; команда называется по тому, кто встал первым (например, «Команда Боба»). Если игроков меньше 4 или не 2 на 2, командный режим не начнётся. Очки команды — сумма очков обоих игроков; первая команда, набравшая нужное, побеждает вместе. Слева вверху видны только названия команд и их счёт; нажми Tab, чтобы увидеть, сколько очков принёс каждый.
+THE TABLE	СТОЛ
+15 colored balls are racked in a triangle, the white cue ball is the one you hit. There are 6 pockets: 4 in the corners and 2 in the middle of the long sides. Any colored ball counts — there are no stripes or solids.	15 цветных шаров стоят треугольником, по белому битку бьёшь ты. Луз 6: 4 в углах и 2 в середине длинных бортов. Засчитывается любой цветной шар — полосатых и сплошных нет.
+YOUR TURN	ТВОЙ ХОД
+Walk around the table to choose where to shoot from, aim with the mouse, hold the left button to charge and release to shoot. You have {0:0} seconds for every shot. If the time runs out, your turn ends without a penalty.	Обходи стол, чтобы выбрать, откуда бить, целься мышью, зажми левую кнопку, чтобы набрать силу, и отпусти для удара. На каждый удар — {0:0} с. Если время вышло, ход заканчивается без штрафа.
+SCORING	ОЧКИ
+Every colored ball you pot is worth {0} point. Pot at least one ball and you shoot again. Miss, and the next player takes the turn. A turn is all your shots until you miss; a round is one turn of every player.	Каждый забитый цветной шар — {0} очко. Забил хотя бы один — бьёшь ещё. Промахнулся — ход переходит к следующему. Ход — это все твои удары до промаха; раунд — по одному ходу каждого игрока.
+FOULS	ФОЛЫ
+If the cue ball drops into a pocket, it is a foul: you lose {0} point (your score never goes below 0), balls you potted with that shot do not count, the cue ball goes back on the table and the turn passes. With Safety Net there is no penalty and the balls count (the cue ball itself scores nothing): if the cue ball touched a colored ball first, you shoot again; if it went straight into a pocket without touching any ball, the turn passes.	Если биток упал в лузу, это фол: ты теряешь {0} очко (счёт не опускается ниже 0), шары, забитые этим ударом, не засчитываются, биток возвращается на стол, и ход переходит. Со Страховкой штрафа нет и шары засчитываются (сам биток очков не даёт): если биток сначала коснулся цветного шара, бьёшь ещё; если ушёл в лузу, ничего не задев, ход переходит.
+WINNING	ПОБЕДА
+The winner (in team mode — both players of the winning team) earns money: ${0} against an easy bot, ${1} against a medium one, ${2} against a hard one, ${3} online. Spend money on new looks at the mirror or try your luck at the roulette in the room.	Победитель (в командном режиме — оба игрока команды) получает деньги: ${0} против лёгкого бота, ${1} против среднего, ${2} против сложного, ${3} в сети. Трать деньги на новый образ у зеркала или испытай удачу на рулетке в комнате.
+YOUR HAND	ТВОИ КАРТЫ
+You hold up to {0} cards. Before the match you pick a card {1} times — every time one of {2}: always one buff and one debuff. Every {3} rounds the empty slots are filled the same way. Online you have {4:0} seconds for each pick.	У тебя до {0} карт. Перед матчем ты выбираешь карту {1} раза — каждый раз одну из {2}: всегда один бафф и один дебафф. Каждые {3} раунда пустые места пополняются так же. В сети на каждый выбор — {4:0} с.
+CARD TIME	ВРЕМЯ КАРТ
+At the start of every turn cards are played in two steps, {0:0} seconds each. First the other players may play a DEBUFF on the shooter, then the shooter answers with a BUFF on themselves — already knowing what hit them. Every player can play only one card per turn (Steal doesn't count) — except buffs: after every pot the shooter (and the teammate) may play one more buff before the next shot. A card is used up when played — one card works on one player only.	В начале каждого хода карты играются в два шага, по {0:0} с. Сначала остальные игроки могут сыграть ДЕБАФФ на бьющего, потом бьющий отвечает БАФФОМ на себя — уже зная, что на него наложили. Каждый игрок может сыграть только одну карту за ход (Кража не считается) — кроме баффов: после каждого забитого шара бьющий (и его напарник) может сыграть ещё один бафф до следующего удара. Сыгранная карта тратится — одна карта действует только на одного игрока.
+CARDS IN TEAMS	КАРТЫ В КОМАНДАХ
+Allies can't play debuffs on each other. You can give your BUFF to your ally when it's their turn — but then it's gone and you can't use it yourself later. Steal takes cards only from the other team.	Союзники не могут играть дебаффы друг на друга. Свой БАФФ можно отдать союзнику в его ход — но тогда он потрачен и сам ты его уже не сыграешь. Кража забирает карты только у другой команды.
+RARITY	РЕДКОСТЬ
+Every card has a strength rating: the stronger the card, the rarer it is in drafts. A card that was just offered to you also comes up less often in your next few drafts, so drafts stay varied.	У каждой карты есть рейтинг силы: чем сильнее карта, тем реже она выпадает при выборе. Карта, которую тебе только что предлагали, тоже реже выпадает в следующие несколько раз, чтобы выбор не повторялся.
+STACKING	СЛОЖЕНИЕ
+The same card does not work twice at once — except Long Sight, Extra Time and Hurry Up, which add up. Cards with a limit stop appearing once they were dealt that many times in a match. Extra Time and Hurry Up cancel each other: one on a player who has the other removes it instead of adding up. Long Sight cancels Blind Aim; Steady Hands removes Weak Arm, Blind Aim, Shaky Hands and Mouse Inverse and blocks them for the turn; Big and Tiny Pockets cancel each other out: the pockets stay normal.	Одна и та же карта не действует дважды одновременно — кроме Дальнего прицела, Доп. времени и Спешки, они складываются. Карты с лимитом перестают выпадать, когда их раздали столько раз за матч. Доп. время и Спешка гасят друг друга: одна на игроке с другой снимает её, а не складывается. Дальний прицел снимает Слепой прицел; Твёрдая рука снимает Слабую руку, Слепой прицел, Дрожь в руках и Инверсию мыши и не даёт им действовать в этом ходу; Большие и Узкие лузы гасят друг друга: лузы остаются обычными.
+SPECIAL CARDS	ОСОБЫЕ КАРТЫ
+BALL IN HAND — before your shot the table is shown from above: move the cue ball with the mouse (or the walk keys) and click to put it down. BAD ANGLE — walls rise at the corners of the side where you stand: you can't walk past them and can only shoot with the cue on your side. FOG — the fog is thicker the farther you look, so from the top view it's even harder to see. MAGNET POCKETS — can't be played on the break.	ШАР В РУКЕ — перед ударом стол показывается сверху: двигай биток мышью (или клавишами ходьбы) и нажми, чтобы поставить. ПЛОХОЙ УГОЛ — по углам твоей стороны встают ограждения: за них не пройти, и бить можно только с кием на своей стороне. ТУМАН — чем дальше смотришь, тем гуще туман, поэтому сверху видно ещё хуже. МАГНИТНЫЕ ЛУЗЫ — нельзя сыграть на разбое.
+, up to {0} per match	, до {0} за матч
+, stacks	, складывается
+common	обычная
+uncommon	необычная
+rare	редкая
+<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>	<color=#B85C1E>{0}</color> — {1} <color=#7A7480>({2}{3}{4}, {5})</color>
+BUFFS — PLAY ON YOURSELF (OR YOUR ALLY)	БАФФЫ — ИГРАЮТСЯ НА СЕБЯ (ИЛИ СОЮЗНИКА)
+DEBUFFS — PLAY ON THE SHOOTER	ДЕБАФФЫ — ИГРАЮТСЯ НА БЬЮЩЕГО
+SETTINGS	НАСТРОЙКИ
+RESET KEYS	СБРОС КЛАВИШ
+APPLY	ПРИМЕНИТЬ
+MOUSE SENSITIVITY	ЧУВСТВИТЕЛЬНОСТЬ МЫШИ
+FIELD OF VIEW	ПОЛЕ ЗРЕНИЯ
+LANGUAGE	ЯЗЫК
+GAME MODE (POCKET SIZE)	РЕЖИМ ИГРЫ (РАЗМЕР ЛУЗ)
+LEAVE THE CURRENT LOBBY TO CHANGE IT	ЧТОБЫ ИЗМЕНИТЬ, ВЫЙДИ ИЗ ТЕКУЩЕГО ЛОББИ
+INVERT MOUSE Y	ИНВЕРСИЯ МЫШИ ПО Y
+FULLSCREEN	ПОЛНЫЙ ЭКРАН
+DEVELOPER MODE	РЕЖИМ РАЗРАБОТЧИКА
+ADD MONEY	ДОБАВИТЬ ДЕНЕГ
+CODE	КОД
+WRONG CODE — {0} {1} LEFT	НЕВЕРНЫЙ КОД — ОСТАЛОСЬ {0} {1}
+OK	ОК
+LOCKED — TRY AGAIN IN {0} S	ЗАБЛОКИРОВАНО — ПОВТОРИ ЧЕРЕЗ {0} С
+YOU HAVE ${0:N0}	У ТЕБЯ ${0:N0}
+AMOUNT	СУММА
+ACCEPT	ПРИНЯТЬ
+ENTER A POSITIVE AMOUNT	ВВЕДИ СУММУ БОЛЬШЕ НУЛЯ
+CANCEL	ОТМЕНА
+ON	ВКЛ
+OFF	ВЫКЛ
+PRESET	ПРЕСЕТ
+SETS EVERYTHING BELOW AT ONCE (EXCEPT VSYNC AND FPS)	ЗАДАЁТ ВСЁ НИЖЕ СРАЗУ (КРОМЕ VSYNC И FPS)
+RENDER QUALITY	КАЧЕСТВО РЕНДЕРА
+RESOLUTION, THE MIRROR AND SOFT CORNER SHADOWS (LOW AND MEDIUM — NO CORNER SHADOWS, THE MIRROR UPDATES EVERY OTHER FRAME)	РАЗРЕШЕНИЕ, ЗЕРКАЛО И МЯГКИЕ ТЕНИ В УГЛАХ (НИЗКОЕ И СРЕДНЕЕ — БЕЗ ТЕНЕЙ В УГЛАХ, ЗЕРКАЛО ЧЕРЕЗ КАДР)
+MSAA	MSAA
+SMOOTHS THE EDGES OF THE TABLE, CUES AND FURNITURE	СГЛАЖИВАЕТ КРАЯ СТОЛА, КИЁВ И МЕБЕЛИ
+SHADOWS	ТЕНИ
+LOW — ONLY OVER THE TABLE  •  MEDIUM — NO WALL LANTERNS  •  HIGH — ALL LAMPS, LOWER DETAIL  •  ULTRA — ALL, SHARPEST	НИЗКИЕ — ТОЛЬКО НАД СТОЛОМ  •  СРЕДНИЕ — БЕЗ НАСТЕННЫХ ФОНАРЕЙ  •  ВЫСОКИЕ — ВСЕ ЛАМПЫ, ПРОЩЕ  •  УЛЬТРА — ВСЕ, ЧЁТКИЕ
+POST-PROCESSING	ПОСТОБРАБОТКА
+COLOR GRADING, TONEMAPPING AND VIGNETTE	ЦВЕТОКОРРЕКЦИЯ, ТОНМАППИНГ И ВИНЬЕТКА
+BLOOM	СВЕЧЕНИЕ
+THE GLOW AROUND LAMPS AND BRIGHT LIGHTS	ОРЕОЛ ВОКРУГ ЛАМП И ЯРКОГО СВЕТА
+SMAA	SMAA
+EXTRA EDGE SMOOTHING AFTER THE FRAME IS DRAWN	ДОП. СГЛАЖИВАНИЕ ГОТОВОГО КАДРА
+VSYNC	VSYNC
+SMOOTHER, NO TEARING (THE MONITOR SETS THE FPS)	ПЛАВНЕЕ, БЕЗ РАЗРЫВОВ (FPS ЗАДАЁТ МОНИТОР)
+FPS LIMIT	ЛИМИТ FPS
+A LIMIT TURNS VSYNC OFF	ЛИМИТ ВЫКЛЮЧАЕТ VSYNC
+APPLIED	ПРИМЕНЕНО
+VOLUME	ГРОМКОСТЬ
+MENU MUSIC	МУЗЫКА В МЕНЮ
+ROOM MUSIC	МУЗЫКА В КОМНАТЕ
+CREDITS	АВТОРЫ
+CLICK A KEY TO CHANGE IT, THEN PRESS THE NEW KEY (ESC — CANCEL)	НАЖМИ НА КЛАВИШУ, ЧТОБЫ СМЕНИТЬ, ПОТОМ НАЖМИ НОВУЮ (ESC — ОТМЕНА)
+PRESS A KEY	НАЖМИ КЛАВИШУ
+try|tries	попытка|попытки|попыток
+IN THE ROOM	В КОМНАТЕ
+MOUSE	МЫШЬ
+look around	осмотреться
+ESC	ESC
+pause (and the room code online)	пауза (и код комнаты в сети)
+AT THE TABLE	ЗА СТОЛОМ
+turn the cue	поворот кия
+HOLD LEFT CLICK	ЗАЖАТЬ ЛКМ
+charge the shot, release to shoot	набрать силу, отпустить — удар
+pause / leave the match	пауза / выход из матча
+CHAT (ONLINE)	ЧАТ (В СЕТИ)
+ENTER	ENTER
+send	отправить
+cancel	отмена
+LOW	НИЗКОЕ
+MEDIUM	СРЕДНЕЕ
+HIGH	ВЫСОКОЕ
+ULTRA	УЛЬТРА
+MULTIPLAYER	СЕТЕВАЯ ИГРА
+SINGLEPLAYER	ОДИНОЧНАЯ ИГРА
+TUTORIAL	ОБУЧЕНИЕ
+QUIT THE GAME	ВЫЙТИ ИЗ ИГРЫ
+PLAY	ИГРАТЬ
+BOTS: {0}	БОТЫ: {0}
+BOT LEVEL: {0}	УРОВЕНЬ БОТОВ: {0}
+UP TO 4 PLAYERS	ДО 4 ИГРОКОВ
+YOUR NAME	ТВОЁ ИМЯ
+PLAYER	ИГРОК
+CREATE GAME	СОЗДАТЬ ИГРУ
+Make a room and send the code to your friends	Создай комнату и отправь код друзьям
+CREATE	СОЗДАТЬ
+JOIN GAME	ВОЙТИ В ИГРУ
+Type the code your friend sent you	Введи код, который прислал друг
+JOIN	ВОЙТИ
+CONNECTING…	ПОДКЛЮЧЕНИЕ…
+key::LEFT	ВЛЕВО
+key::RIGHT	ВПРАВО
+key::UP	ВВЕРХ
+key::DOWN	ВНИЗ
+key::SPACE	ПРОБЕЛ
+move forward	вперёд
+move back	назад
+move left	влево
+move right	вправо
+run	бег
+use: table, mirror, roulette, chair	действие: стол, зеркало, рулетка, стул
+stand up from a chair	встать со стула
+copy the room code (online)	скопировать код комнаты (в сети)
+write in chat (online)	написать в чат (в сети)
+host at the table: team mode on / off	хозяин у стола: командный режим вкл / выкл
+throw the bottle in your hand	бросить бутылку из руки
+mirror: buy the chosen item	зеркало: купить выбранное
+tutorial: continue	обучение: дальше
+walk around the table — left	обход стола — влево
+walk around the table — right	обход стола — вправо
+turn the cue left	повернуть кий влево
+turn the cue right	повернуть кий вправо
+hold: slow, precise aim and walk	зажать: медленный точный прицел и шаг
+cancel the shot	отменить удар
+hold: speed up rolling balls	зажать: ускорить шары
+camera higher	камера выше
+camera lower	камера ниже
+top view / player view	вид сверху / вид игрока
+active cards on every player (press to open / close)	активные карты у всех игроков (открыть / закрыть)
+CARDS	КАРТЫ
+previous card or pocket	предыдущая карта или луза
+next card or pocket	следующая карта или луза
+take or play the card	взять или сыграть карту
+done with cards this turn	закончить с картами в этом ходу
+cancel choosing a pocket (Brick Wall)	отменить выбор лузы (Кирпичная стена)
+New cards! Every two rounds your empty slots are filled.	Новые карты! Каждые два раунда пустые места пополняются.
+Choose	Выбор
+Take	Взять
+Pick the pocket to wall off.	Выбери лузу, которую закрыть стеной.
+Pocket	Луза
+Build	Построить
+Card time! Play a buff on yourself — or skip.	Время карт! Сыграй бафф на себя — или пропусти.
+Card time! Play a debuff on Coach — or skip.	Время карт! Сыграй дебафф на Тренера — или пропусти.
+Play	Сыграть
+Skip	Пропустить
+Welcome to the club! This is the lobby — walk around and use anything you like.	Добро пожаловать в клуб! Это лобби — гуляй и пользуйся чем хочешь.
+Walk	Ходьба
+Use	Действие
+Continue	Продолжить
+Before your first game, make your character. The glowing candle marks the mirror.	Перед первой игрой создай персонажа. Светящаяся свеча отмечает зеркало.
+Customize	Внешность
+Looking sharp! Now walk to the pool table under the glowing lamps to start a game.	Отлично выглядишь! Теперь подойди к бильярдному столу под светящимися лампами, чтобы начать игру.
+Join the game	Войти в игру
+Pick your cards. BUFFS (green) help you, DEBUFFS (red) slow down your opponent.	Выбери карты. БАФФЫ (зелёные) помогают тебе, ДЕБАФФЫ (красные) мешают сопернику.
+Each turn starts with a card window. Play a buff on yourself — or skip it.	Каждый ход начинается с окна карт. Сыграй бафф на себя — или пропусти.
+Walk around the table to find a good angle on the balls.	Обойди стол, чтобы найти удобный угол на шары.
+Raise or lower your view.	Подними или опусти камеру.
+Camera height	Высота камеры
+That's the top view. Press it again to come back.	Это вид сверху. Нажми ещё раз, чтобы вернуться.
+Look at the whole table from above. Some cards, like Bad Angle, lock this view.	Посмотри на весь стол сверху. Некоторые карты, например Плохой угол, закрывают этот вид.
+Top view	Вид сверху
+Press to see the cards in play on every player, press again to close.	Нажми, чтобы увидеть карты в игре у всех игроков, ещё раз — чтобы закрыть.
+Cards in play	Карты в игре
+Aim with the mouse. Hold the button to charge the shot, release to strike. Pot a ball!	Целься мышью. Зажми кнопку, чтобы набрать силу, отпусти для удара. Забей шар!
+Aim	Прицел
+HOLD LMB	ЗАЖАТЬ ЛКМ
+Power	Сила
+Brick Wall blocks one pocket for a turn. Pick the one Coach needs most.	Кирпичная стена закрывает одну лузу на ход. Выбери ту, что нужнее Тренеру.
+Coach's turn. Slow them down with a debuff before they shoot.	Ход Тренера. Помешай ему дебаффом перед ударом.
+Watch Coach take a shot.	Посмотри, как бьёт Тренер.
+Last shot of the tutorial — let's see if you pot it!	Последний удар обучения — посмотрим, забьёшь ли!
+Nice shot! While you keep potting, you keep shooting.	Отличный удар! Пока забиваешь, продолжаешь бить.
+One more round — play it out to finish the tutorial.	Ещё один раунд — доиграй его, чтобы закончить обучение.
+Pot a ball to finish the tutorial. The pockets are a little wider here.	Забей шар, чтобы закончить обучение. Лузы здесь чуть шире.
+Congratulations!	Поздравляем!
+You've finished the tutorial.	Ты прошёл обучение.
+Now you're ready to take on stronger opponents!	Теперь ты готов к соперникам посильнее!
+Back to main menu	В главное меню
+{0} stole {1} from {2}!	{0} крадёт «{1}» у {2}!
+{0} skips this turn!	{0} пропускает этот ход!
+{0}  +{1} pts	{0}  +{1} оч.
+Active on you	Действует на тебя
+ (ally)	 (союзник)
+No active cards	Нет активных карт
+Whole game	Вся игра
+This shot	Этот удар
+1 turn left	Остался 1 ход
+{0} turns left	Осталось ходов: {0}
+  •  from {0}	  •  от {0}
+Pick a pocket	Выбери лузу
+Pot! Another buff?	Забил! Ещё бафф?
+Choose a buff	Выбери бафф
+Choose a debuff	Выбери дебафф
+{0}'s cards	Карты: {0}
+Your cards	Твои карты
+Opponents are choosing debuffs…	Соперники выбирают дебаффы…
+{0} is choosing a buff…	{0} выбирает бафф…
+{0}, pick a card	{0}, выбери карту
+Card {0} of {1}	Карта {0} из {1}
+Waiting for the others to pick cards…	Ждём, пока остальные выберут карты…
+use A / D or ← / →, press Space to choose	A / D или ← / → — выбор, Пробел — взять
+Turn order: 	Порядок ходов: 
+Your turn, {0}!	Твой ход, {0}!
+{0}'s turn	Ход: {0}
+{0} left the match	{0} выходит из матча
+The cue ball dropped — back on its spot	Биток упал — возвращается на место
+The ball dropped: +1 for {0}	Шар упал: +1 для {0}
++${0} for the win!	+${0} за победу!
+{0} — view  •  {1} — cards	{0} — вид  •  {1} — карты
+Mouse or {0} / arrows — move the cue ball  •  LMB or {1} — put it down	Мышь или {0} / стрелки — двигать биток  •  ЛКМ или {1} — поставить
+{0} — pick a pocket  •  {1} — build the wall  •  {2} — back  •  {3}	{0} — выбор лузы  •  {1} — поставить стену  •  {2} — назад  •  {3}
+{0} — choose a card  •  {1} — play it  •  {2} — skip  •  {3}	{0} — выбор карты  •  {1} — сыграть  •  {2} — пропустить  •  {3}
+{0} — walk around  •  Mouse — aim  •  LMB — shoot  •  {1} — cancel  •  {2}	{0} — обход  •  Мышь — прицел  •  ЛКМ — удар  •  {1} — отмена  •  {2}
+{0} — walk around the table  •  {1}	{0} — обход стола  •  {1}
+  •  hold {0} — speed up	  •  зажми {0} — ускорить
+Leave this match?	Выйти из матча?
+The tutorial will end and you'll go back to the menu.	Обучение закончится, и ты вернёшься в меню.
+The game will end and you'll go back to the room.	Игра закончится, и ты вернёшься в комнату.
+You'll leave the room and go back to the menu.	Ты выйдешь из комнаты и вернёшься в меню.
+The room will close for everyone.	Комната закроется для всех.
+Yes	Да
+No	Нет
+Paused	Пауза
+Settings	Настройки
+Leave match	Выйти из матча
+Round {0}	Раунд {0}
+ ({0} bot)	 (бот: {0})
+ (left)	 (вышел)
+Card time!	Время карт!
+Draw!	Ничья!
+{0} wins!	Побеждает {0}!
+Back to room	В комнату
+Menu	Меню
+Walk up to the pool table and look at it to join the game	Подойди к бильярдному столу и посмотри на него, чтобы войти в игру
+Room created — press Esc to see the code for your friends	Комната создана — нажми Esc, чтобы увидеть код для друзей
+A match is in progress — you'll play in the next one	Идёт матч — ты сыграешь в следующем
+Someone	Кто-то
+Team mode: walk to a short end of the table to pick a team	Командный режим: подойди к короткому борту стола, чтобы выбрать команду
+Ready! Waiting for the others…	Готов! Ждём остальных…
+You joined {0}!	Ты в команде: {0}!
+You joined {0}! {1} plays with you.	Ты в команде: {0}! С тобой играет {1}.
+Team mode! Pick a side: E at a short end of the table	Командный режим! Выбери сторону: E у короткого борта стола
+Everyone plays for themselves	Каждый сам за себя
+Team mode needs 4 players: you and 3 bots	Для командного режима нужно 4 игрока: ты и 3 бота
+Not ready — you walked away from the table	Не готов — ты отошёл от стола
+The host turned on team mode: E at a short end of the table to pick a side	Хозяин включил командный режим: E у короткого борта стола — выбрать сторону
+Join {0}	Вступить: {0}
+Pick a team at a short end of the table	Выбери команду у короткого борта стола
+Let's play!	Играем!
+Drink beer	Выпить пива
+Eat crab	Съесть краба
+Ready	Готов
+Players ready: {0}/{1}	Готовы: {0}/{1}
+ — need at least 2 players	 — нужно хотя бы 2 игрока
+ — team mode needs 4 players, 2 on each side	 — для командного режима нужно 4 игрока, по 2 с каждой стороны
+Players at the table: {0}/{1}	Игроков у стола: {0}/{1}
+LMB — drink the bottle  •  	ЛКМ — выпить  •  
+{0} — throw it  •  	{0} — бросить  •  
+{0} — stand up	{0} — встать
+{0} — sit down	{0} — сесть
+{0} — eat / drink  •  {1} — stand up	{0} — есть / пить  •  {1} — встать
+{0}{1}{2}{3} — move  •  	{0}{1}{2}{3} — ходьба  •  
+{0} — run  •  {1} — interact	{0} — бег  •  {1} — действие
+Game rules	Правила игры
+Room code: {0}	Код комнаты: {0}
+Copy	Копировать
+  •  press {0} for team mode	  •  {0} — командный режим
+Team mode: press E at a short end of the table to pick a team	Командный режим: нажми E у короткого борта стола, чтобы выбрать команду
+  •  {0} — everyone for themselves	  •  {0} — каждый сам за себя
+  (needs 4 players)	  (нужно 4 игрока)
+Room code {0} copied	Код комнаты {0} скопирован
+ (host)	 (хозяин)
+Match in progress — round {0}	Идёт матч — раунд {0}
+Not enough money for {0}	Не хватает денег на «{0}»
+Bought {0}!	Куплено: {0}!
+Saved (items not bought were left out)	Сохранено (некупленные вещи не надеты)
+Saved	Сохранено
+FREE	БЕСПЛАТНО
+OWNED	КУПЛЕНО
+Owned	Куплено
+{0} — buy for ${1}	{0} — купить за ${1}
+Save	Сохранить
+{0}/{1} or ↑ ↓ — category  •  {2}/{3} or ← → — item  •  {4} — buy  •  {5} — save	{0}/{1} или ↑ ↓ — раздел  •  {2}/{3} или ← → — вещь  •  {4} — купить  •  {5} — сохранить
+Skin	Кожа
+Shirt	Рубашка
+Hair color	Цвет волос
+Brows	Брови
+Mustache	Усы
+Hat	Шапка
+Head shape	Форма головы
+Body	Фигура
+Cue	Кий
+{0} bets ${1:N0} on {2}	{0} ставит ${1:N0} на {2}
+{0} won ${1:N0} on {2}!	{0} выигрывает ${1:N0} на {2}!
+{0} lost ${1:N0} on {2}	{0} проигрывает ${1:N0} на {2}
+Bet −$10	Ставка −$10
+Bet +$10	Ставка +$10
+Reset bet to ${0}	Сбросить ставку до ${0}
+Bet on {0}	Ставка на {0}
+One bet per spin — wait for the wheel	Одна ставка за спин — дождись колеса
+Not enough money	Не хватает денег
+You won ${0:N0}!	Ты выиграл ${0:N0}!
+You lost ${0:N0}	Ты проиграл ${0:N0}
+tab::Game	Игра
+tab::Graphics	Графика
+tab::Sound	Звук
+tab::Controls	Управление
+tab::Billiards	Бильярд
+tab::Cards	Карты
+preset::Low	Низкий
+preset::Medium	Средний
+preset::High	Высокий
+preset::Ultra	Ультра
+preset::Custom	Свой
+mode::Easy	Лёгкий
+mode::Normal	Обычный
+mode::Hard	Сложный
+bot::Easy	Лёгкий
+bot::Medium	Средний
+bot::Hard	Сложный
+roulette::Red	Красное
+roulette::Black	Чёрное
+roulette::Green	Зеро
+Sit	Сесть
+Take the bottle	Взять бутылку
+Shake the dice	Потрясти кости
+Bet +${0}	Ставка +${0}
+Mirror	Зеркало
+Skin::Alien Green	Инопланетный зелёный
+Skin::Ocean Blue	Океанский синий
+Skin::Zombie	Зомби
+Skin::Solid Gold	Чистое золото
+Skin::Chrome	Хром
+Skin::Midnight Purple	Полночный фиолетовый
+Skin::Lava Red	Лавовый красный
+Shirt::Orange	Оранжевая
+Shirt::Blue	Синяя
+Shirt::Green	Зелёная
+Shirt::Yellow	Жёлтая
+Shirt::Red	Красная
+Shirt::Purple	Фиолетовая
+Shirt::Teal	Бирюзовая
+Shirt::White	Белая
+Shirt::Grey	Серая
+Shirt::Black	Чёрная
+Shirt::Sailor Stripes	Тельняшка
+Shirt::Hawaiian	Гавайская
+Shirt::Tuxedo	Смокинг
+Shirt::Lumberjack Plaid	Клетка лесоруба
+Shirt::Camo	Камуфляж
+Shirt::Gold Silk	Золотой шёлк
+Brows::Arched	Дугой
+Brows::Bushy	Густые
+Brows::Angry	Сердитые
+Mustache::None	Нет
+Mustache::Classic	Классические
+Mustache::Pencil	Карандаш
+Mustache::Walrus	Моржовые
+Mustache::Handlebar	Руль велосипеда
+Mustache::Fu Manchu	Фу Манчу
+HairColor::Dark Brown	Тёмно-каштановый
+HairColor::Black	Чёрный
+HairColor::Brown	Каштановый
+HairColor::Auburn	Тёмно-рыжий
+HairColor::Ginger	Рыжий
+HairColor::Blonde	Блонд
+HairColor::Grey	Седой
+HairColor::White	Белый
+HairColor::Bubblegum Pink	Розовая жвачка
+HairColor::Electric Blue	Электрик
+HairColor::Toxic Green	Ядовито-зелёный
+Hat::None	Нет
+Hat::Beanie	Шапка-бини
+Hat::Cap	Кепка
+Hat::Fedora	Федора
+Hat::Top Hat	Цилиндр
+Hat::Pirate Hat	Пиратская шляпа
+Hat::Beret	Берет
+Hat::Cowboy Hat	Ковбойская шляпа
+Hat::Wizard Hat	Шляпа волшебника
+Hat::Viking Helmet	Шлем викинга
+Hat::Crown	Корона
+Cue::Classic	Классический
+Cue::Ebony	Эбеновый
+Cue::Ivory	Слоновая кость
+Cue::Ruby	Рубиновый
+Cue::Neon	Неоновый
+Cue::Gold	Золотой
+Cue::Sapphire	Сапфировый
+Cue::Chrome	Хромированный
+HeadShape::Round	Круглая
+HeadShape::Long	Вытянутая
+HeadShape::Wide	Широкая
+HeadShape::Egghead	Яйцеголовый
+HeadShape::Tiny Head	Маленькая
+HeadShape::Big Head	Большая
+BodyShape::Regular	Обычная
+BodyShape::Slim	Стройная
+BodyShape::Broad	Широкая
+BodyShape::Chunky	Крепкая
+BodyShape::Strongman	Силач

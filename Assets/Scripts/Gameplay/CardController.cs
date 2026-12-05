@@ -145,7 +145,7 @@ namespace PocketHex.Gameplay
             if (cmd.Card == CardId.Steal)
             {
                 var victim = _game.Roster.Find(_cards.LastPlayed.Target);
-                text = $"{player.DisplayName} stole {CardCatalog.Get(_cards.LastStolen).Name} from {victim?.DisplayName}!";
+                text = Loc.F("{0} stole {1} from {2}!", player.DisplayName, CardCatalog.Get(_cards.LastStolen).Name, (victim?.DisplayName));
             }
             else if (card.Kind == CardKind.Buff)
                 text = cmd.Issuer == _shooter.Id ? $"{player.DisplayName}: {card.Name}!" : $"{player.DisplayName} → {_shooter.DisplayName}: {card.Name}!";
@@ -309,7 +309,7 @@ namespace PocketHex.Gameplay
         public IEnumerator ShowSkip(PlayerInfo target)
         {
             _skipCard = CardCatalog.Get(CardId.SkipTurn);
-            _skipText = $"{target.DisplayName} skips this turn!";
+            _skipText = Loc.F("{0} skips this turn!", target.DisplayName);
             _skipUntil = Time.unscaledTime + 2f;
             yield return new WaitForSeconds(2f);
         }
@@ -633,15 +633,15 @@ namespace PocketHex.Gameplay
             // right: what is active on me — between the Round plate and the cards in hand
             var round = GameManager.RoundRect;
             bool teams = _game.Roster.TeamMode; // team mode: next to the nickname — how many points they brought the team
-            string Title(PlayerInfo p, string name) => teams ? $"{name}  +{p.Score} pts" : name;
-            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, Title(me, "Active on you"), Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
+            string Title(PlayerInfo p, string name) => teams ? Loc.F("{0}  +{1} pts", name, p.Score) : name;
+            InfoWindow(new Rect(Gui.Width - 16f - InfoWidth, round.yMax + 12f + InfoDrop, InfoWidth, 0f), me, Title(me, Loc.T("Active on you")), Mathf.Min(_handsTop, Gui.Height - 50f) - 8f);
 
             // left: opponents (1–3) — under the scoreboard, one below another
             float y = 16f + _game.ScoreboardRows * 42f + 8f + InfoDrop;
             foreach (var p in _game.Roster.Players)
             {
                 if (p == me) continue;
-                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, Title(p, p.DisplayName + (teams && p.Team == me.Team ? " (ally)" : "")), Gui.Height - 50f) + 10f;
+                y = InfoWindow(new Rect(16f, y, InfoWidth, 0f), p, Title(p, p.DisplayName + (teams && p.Team == me.Team ? Loc.T(" (ally)") : "")), Gui.Height - 50f) + 10f;
             }
         }
 
@@ -707,7 +707,7 @@ namespace PocketHex.Gameplay
             Gui.Text(new Rect(r.x + 26f, r.y + 7f, r.width - 36f, InfoTitle), title, 16, Gui.Ink);
 
             if (groups.Count == 0)
-                Gui.Text(new Rect(r.x + InfoPad, iconsTop, r.width - 2f * InfoPad, 26f), "No active cards", 15, new Color(0.45f, 0.42f, 0.46f));
+                Gui.Text(new Rect(r.x + InfoPad, iconsTop, r.width - 2f * InfoPad, 26f), Loc.T("No active cards"), 15, new Color(0.45f, 0.42f, 0.46f));
             for (int i = 0; i < groups.Count; i++)
             {
                 if (i == hover) Gui.Round(new Rect(rects[i].x - 5f, rects[i].y - 5f, rects[i].width + 10f, rects[i].height + 10f), new Color(1f, 0.85f, 0.3f), (rects[i].width + 10f) / 2f);
@@ -719,10 +719,10 @@ namespace PocketHex.Gameplay
                 var e = groups[hover].effect;
                 var cardRect = new Rect(r.x + (r.width - cw) / 2f, iconsTop + iconsH + 4f, cw, ch);
                 CardView.Draw(cardRect, e.Definition, selected: false);
-                string left = e.Permanent ? "Whole game" : e.Definition.OneShot ? "This shot" : e.TurnsLeft == 1 ? "1 turn left" : $"{e.TurnsLeft} turns left";
+                string left = e.Permanent ? Loc.T("Whole game") : e.Definition.OneShot ? Loc.T("This shot") : e.TurnsLeft == 1 ? Loc.T("1 turn left") : Loc.F("{0} turns left", e.TurnsLeft);
                 if (groups[hover].count > 1) left += $"  •  x{groups[hover].count}";
                 var by = _game.Roster.Find(e.By);
-                if (by != null && by != player) left += $"  •  from {by.DisplayName}";
+                if (by != null && by != player) left += Loc.F("  •  from {0}", by.DisplayName);
                 Gui.Text(new Rect(r.x, cardRect.yMax + 4f, r.width, 26f), left, 15, Gui.Ink, TextAnchor.MiddleCenter);
             }
 
@@ -807,20 +807,20 @@ namespace PocketHex.Gameplay
                     }
 
                     Gui.OutlinedLabel(circle, Tutorial.Active != null ? "" : Mathf.CeilToInt(Mathf.Max(0f, _windowLeft)).ToString(), Mathf.RoundToInt(20 * z), Color.white);
-                    string title = _choosingPocket ? "Pick a pocket" : _shotWindow ? "Pot! Another buff?" : buff ? "Choose a buff" : "Choose a debuff";
+                    string title = _choosingPocket ? Loc.T("Pick a pocket") : _shotWindow ? Loc.T("Pot! Another buff?") : buff ? Loc.T("Choose a buff") : Loc.T("Choose a debuff");
                     Gui.OutlinedLabel(new Rect(circle.xMax + 10, circle.y, rowW - c - 10, c), title, Mathf.RoundToInt(22 * z),
                         buff ? CardView.BuffFill : CardView.DebuffFill, TextAnchor.MiddleLeft);
                 }
                 else
                 {
-                    string caption = humans.Count > 1 ? $"{player.DisplayName}'s cards" : "Your cards";
+                    string caption = humans.Count > 1 ? Loc.F("{0}'s cards", player.DisplayName) : Loc.T("Your cards");
                     var color = Color.white;
                     if (_windowOpen && _shooter != null)
                     {
                         bool mySide = player == _shooter || _cards.IsTeammate(player.Id, _shooter.Id);
                         // two steps: debuffs first, then the shooter's buffs — say who is choosing now
-                        if (WindowStep == CardKind.Debuff && mySide) { caption = "Opponents are choosing debuffs…"; color = CardView.DebuffFill; }
-                        else if (WindowStep == CardKind.Buff && !mySide) { caption = $"{_shooter.DisplayName} is choosing a buff…"; color = CardView.BuffFill; }
+                        if (WindowStep == CardKind.Debuff && mySide) { caption = Loc.T("Opponents are choosing debuffs…"); color = CardView.DebuffFill; }
+                        else if (WindowStep == CardKind.Buff && !mySide) { caption = Loc.F("{0} is choosing a buff…", _shooter.DisplayName); color = CardView.BuffFill; }
                     }
 
                     Gui.OutlinedLabel(new Rect(x, y - 30, rowW, 22), caption, 15, color, TextAnchor.MiddleLeft);
@@ -888,8 +888,8 @@ namespace PocketHex.Gameplay
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.55f), 0f);
 
             int total = _cards.PicksTotal(player.Id), left = _cards.PicksLeft(player.Id);
-            Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), $"{player.DisplayName}, pick a card", 32, Color.white);
-            Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 28), $"Card {total - left + 1} of {total}", 18, new Color(1f, 0.9f, 0.6f));
+            Gui.OutlinedLabel(new Rect(0, 74, Gui.Width, 50), Loc.F("{0}, pick a card", player.DisplayName), 32, Color.white);
+            Gui.OutlinedLabel(new Rect(0, 120, Gui.Width, 28), Loc.F("Card {0} of {1}", total - left + 1, total), 18, new Color(1f, 0.9f, 0.6f));
             float timeLeft = PickTimeLeft(player.Id);
             if (!float.IsInfinity(timeLeft))
             {
@@ -921,7 +921,7 @@ namespace PocketHex.Gameplay
                 else Gui.Round(r, new Color(1f, 1f, 1f, 0.15f), 8f);
             }
 
-            Gui.OutlinedLabel(new Rect(0, sy + sh + 10, Gui.Width, 20), Hint, 14, Color.white);
+            Gui.OutlinedLabel(new Rect(0, sy + sh + 10, Gui.Width, 20), Loc.T(Hint), 14, Color.white);
         }
 
         /// <summary>Network: our cards are taken — waiting for the others.</summary>
@@ -929,7 +929,7 @@ namespace PocketHex.Gameplay
         {
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.35f), 0f);
             var waiting = Players.Where(p => _cards.PendingDraft.Contains(p.Id)).Select(p => p.DisplayName);
-            Gui.OutlinedLabel(new Rect(0, 90, Gui.Width, 44), "Waiting for the others to pick cards…", 28, Color.white);
+            Gui.OutlinedLabel(new Rect(0, 90, Gui.Width, 44), Loc.T("Waiting for the others to pick cards…"), 28, Color.white);
             Gui.OutlinedLabel(new Rect(0, 136, Gui.Width, 28), string.Join(", ", waiting), 18, new Color(1f, 0.9f, 0.6f));
         }
 
