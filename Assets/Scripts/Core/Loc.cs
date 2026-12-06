@@ -46,6 +46,7 @@ namespace PocketHex.Core
             new Language("zh-Hans", "简体中文"),
             new Language("ja", "日本語"),
             new Language("ko", "한국어"),
+            new Language("ky", "КЫРГЫЗЧА"),
         };
 
         public const string English = "en";
@@ -162,6 +163,7 @@ namespace PocketHex.Core
                 case "ja":
                 case "ko":
                 case "tr":
+                case "ky":
                     return 0;
                 default:
                     return n == 1 ? 0 : 1;
