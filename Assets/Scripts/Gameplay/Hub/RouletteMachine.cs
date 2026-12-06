@@ -13,7 +13,7 @@ namespace PocketHex.Gameplay
     /// On the betting fields — red, black and green buttons: press one — the bet is taken, the wheel spins,
     /// the ball runs around and drops into a sector. Payout: red/black ×2, green ×36.
     /// The wheel and the ball are the RouletteWheel / RouletteBall objects from the room model.
-    /// Online the first bet opens a round: the wheel waits <see cref="BetWindowSeconds"/> so friends can bet on the same spin,
+    /// Online, with someone else by the roulette, the first bet opens a round: the wheel waits <see cref="BetWindowSeconds"/> so friends can bet on the same spin,
     /// then one spin, one number for everyone, each paid for their own bet. One bet per player per spin (one color).
     /// </summary>
     public sealed class RouletteMachine : MonoBehaviour
@@ -36,6 +36,23 @@ namespace PocketHex.Gameplay
 
         /// <summary>Online room (set by HubController): a bet opens a round with a countdown instead of spinning at once.</summary>
         public Func<bool> IsOnline { get; set; } = () => false;
+
+        /// <summary>How many other players stand by the roulette (set by HubController): nobody — no point waiting, the wheel spins at once.</summary>
+        public Func<int> OthersNear { get; set; } = () => 0;
+
+        /// <summary>The player at this computer stands by the roulette (set by HubController).</summary>
+        public Func<bool> MeNear { get; set; } = () => true;
+
+        /// <summary>Players closer than this to the betting fields count as «by the roulette».</summary>
+        public const float NearDistance = 2f;
+
+        /// <summary>The three bet buttons (with their stands) sit a bit to the right of the betting fields (for the player — −X).</summary>
+        private static readonly Vector3 ButtonShift = new Vector3(-0.06f, 0f, 0f);
+
+        // a bet button stays pressed down from our bet until the spin ends
+        private const float PressDepth = 0.022f;
+        private readonly Dictionary<RouletteColor, Transform> _buttons = new Dictionary<RouletteColor, Transform>();
+        private Transform _pressed;
 
         private sealed class RoundBet
         {
@@ -111,7 +128,7 @@ namespace PocketHex.Gameplay
                 return;
             }
 
-            if (!_roundOpen) OpenRound(number);
+            if (!_roundOpen) OpenRound(number, MeNear() ? BetWindowSeconds : 0f); // nobody here to join — the wheel goes at once
             else if (!joins) _roundNumber = RouletteRules.Combine(_roundNumber, number);
             _roundBets.Add(new RoundBet { Who = who, Color = color, Amount = amount });
             Announce?.Invoke(Loc.F("{0} bets ${1:N0} on {2}", who, amount, RouletteRules.ColorName(color)), new Color(1f, 0.85f, 0.35f));
@@ -127,10 +144,10 @@ namespace PocketHex.Gameplay
 
         private float SecondsLeft => Mathf.Max(0f, _roundStart - Time.time);
 
-        private void OpenRound(int number)
+        private void OpenRound(int number, float window = BetWindowSeconds)
         {
             _roundOpen = true;
-            _roundStart = Time.time + BetWindowSeconds;
+            _roundStart = Time.time + window;
             _roundNumber = number;
             _roundBets.Clear();
         }
@@ -229,10 +246,27 @@ namespace PocketHex.Gameplay
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
         {
+            field += ButtonShift;
             var b = Box($"RouletteBet{bet}", field + new Vector3(0f, 0.02f, 0f), new Vector3(0.13f, 0.035f, 0.13f), color, Loc.F("Bet on {0}", RouletteRules.ColorName(bet)));
             Box($"RouletteBet{bet}Rim", field + new Vector3(0f, 0.004f, 0f), new Vector3(0.16f, 0.008f, 0.16f), new Color(0.85f, 0.7f, 0.35f), null);
             b.OnUse = () => Spin(bet);
-            b.Enabled = () => !_spinning;
+            b.Enabled = () => !_spinning && _pressed == null;
+            _buttons[bet] = b.transform;
+        }
+
+        /// <summary>Our bet is taken: its button goes down and stays there until the spin ends.</summary>
+        private void Press(RouletteColor bet)
+        {
+            Release();
+            if (!_buttons.TryGetValue(bet, out var t) || t == null) return;
+            t.position += Vector3.down * PressDepth;
+            _pressed = t;
+        }
+
+        private void Release()
+        {
+            if (_pressed != null) _pressed.position += Vector3.up * PressDepth;
+            _pressed = null;
         }
 
         private Interactable Box(string name, Vector3 center, Vector3 size, Color color, string prompt, PrimitiveType shape = PrimitiveType.Cube)
@@ -411,6 +445,7 @@ namespace PocketHex.Gameplay
             }
 
             ProfileStore.Save();
+            Press(bet);
             int amount = Mathf.Min(_bet, MaxNetBet);
             var mine = new RoundBet { Who = null, Color = bet, Amount = _bet };
             if (_roundOpen)
@@ -424,8 +459,9 @@ namespace PocketHex.Gameplay
             int number = _forced >= 0 ? _forced : RouletteRules.Spin(_rng);
             _forced = -1;
             Spun?.Invoke(bet, amount, number, false); // online — the others see the bet and can join the same spin
-            if (IsOnline())
+            if (IsOnline() && OthersNear() > 0)
             {
+                // someone else is by the roulette: a short countdown so they can bet on the same spin
                 OpenRound(number);
                 _roundBets.Add(mine);
                 UpdateScreen();
@@ -548,6 +584,7 @@ namespace PocketHex.Gameplay
             _messageUntil = Time.time + 2f;
             _bet = Mathf.Min(_bet, Mathf.Max(RouletteRules.MinBet, ProfileStore.Current.money - ProfileStore.Current.money % RouletteRules.BetStep));
             _spinning = false;
+            Release();
             UpdateScreen();
         }
 

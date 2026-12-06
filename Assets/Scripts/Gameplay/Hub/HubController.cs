@@ -237,6 +237,14 @@ namespace PocketHex.Gameplay
             _remotesSynced = true;
         }
 
+        /// <summary>Within <see cref="RouletteMachine.NearDistance"/> of the betting fields (on the floor plane).</summary>
+        private static bool NearRoulette(Vector3 pos)
+        {
+            var d = pos - HubLayout.BetBlack;
+            d.y = 0f;
+            return d.magnitude <= RouletteMachine.NearDistance;
+        }
+
         private bool RemoteOn(int seat) => _remotes.Values.Any(r => r.Seat == seat);
 
         // ------------------------------------------------------------------ bottles over the network
@@ -447,6 +455,8 @@ namespace PocketHex.Gameplay
                 _roulette.AnnounceLines += lines => Toast(lines, 3.5f); // the results of a spin: one line per player
                 // network: everyone in the room sees our spin
                 _roulette.IsOnline = () => Online; // online the first bet opens a short window for the others to join the spin
+                _roulette.OthersNear = () => _remotes.Values.Count(r => NearRoulette(r.transform.position)); // the window only when someone can join
+                _roulette.MeNear = () => _fp != null && NearRoulette(_fp.transform.position);
                 _roulette.Spun += (color, amount, number, joins) => _net?.SendAct(HubAct.Roulette, RouletteMachine.PackSpin(color, number, amount, joins));
                 _roulette.BetChanged += amount => { if (Online) _net.SendAct(HubAct.Bet, amount); }; // the others see our bet on their screen
             }
