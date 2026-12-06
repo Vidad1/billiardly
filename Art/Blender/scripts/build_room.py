@@ -951,7 +951,8 @@ def roulette(cx, cy):
     box(cx - 0.8, cx + 0.8, cy - 0.5, cy + 0.5, top - 0.06, top, "WoodDark", "RouletteTop")
     box(cx - 0.76, cx + 0.76, cy - 0.46, cy + 0.46, top, top + 0.008, "Felt", "RouletteFelt")
     # betting fields to the right of the wheel: RED, BLACK, GREEN (0)
-    fx0, fx1 = cx + 0.05, cx + 0.55   # the outer strip of the felt is left free for the red reset button
+    # centered between the bowl (edge cx + 0.07) and the red reset button (base edge cx + 0.5975; HubLayout.ResetButton)
+    fx0, fx1 = cx + 0.094, cx + 0.574
     box(fx0, fx1, cy + 0.12, cy + 0.38, top + 0.008, top + 0.012, "RouletteRed", "BetRed")
     box(fx0, fx1, cy - 0.13, cy + 0.11, top + 0.008, top + 0.012, "RouletteBlack", "BetBlack")
     box(fx0, fx1, cy - 0.38, cy - 0.14, top + 0.008, top + 0.012, "RouletteGreen", "BetGreen")

@@ -46,9 +46,6 @@ namespace PocketHex.Gameplay
         /// <summary>Players closer than this to the betting fields count as «by the roulette».</summary>
         public const float NearDistance = 2f;
 
-        /// <summary>The three bet buttons (with their stands) sit a bit to the right of the betting fields (for the player — −X).</summary>
-        private static readonly Vector3 ButtonShift = new Vector3(-0.06f, 0f, 0f);
-
         // a bet button stays pressed down from our bet until the spin ends
         private const float PressDepth = 0.022f;
         private readonly Dictionary<RouletteColor, Transform> _buttons = new Dictionary<RouletteColor, Transform>();
@@ -193,7 +190,7 @@ namespace PocketHex.Gameplay
             Label(console + new Vector3(0.225f, 0.008f, 0.052f), "−", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             minus.OnUse = () => ChangeBet(-1);
             // red dome button on the table, right of the console (for the player — −X): reset the bet to the minimum ($10)
-            DomeButton(HubLayout.BetRed + new Vector3(-0.36f, 0.004f, 0f)); // in the free felt strip next to the red field
+            DomeButton(HubLayout.ResetButton); // in the free felt strip next to the red field
             var plus = Box("RoulettePlus", console + new Vector3(-0.225f, 0.005f, 0.035f), new Vector3(0.09f, 0.08f, 0.03f), new Color(0.8f, 0.78f, 0.72f), Loc.T("Bet +$10"));
             Label(console + new Vector3(-0.225f, 0.008f, 0.052f), "+", 0.016f, new Color(0.15f, 0.12f, 0.12f));
             plus.OnUse = () => ChangeBet(+1);
@@ -246,7 +243,6 @@ namespace PocketHex.Gameplay
 
         private void ColorButton(Vector3 field, Color color, RouletteColor bet)
         {
-            field += ButtonShift;
             var b = Box($"RouletteBet{bet}", field + new Vector3(0f, 0.02f, 0f), new Vector3(0.13f, 0.035f, 0.13f), color, Loc.F("Bet on {0}", RouletteRules.ColorName(bet)));
             Box($"RouletteBet{bet}Rim", field + new Vector3(0f, 0.004f, 0f), new Vector3(0.16f, 0.008f, 0.16f), new Color(0.85f, 0.7f, 0.35f), null);
             b.OnUse = () => Spin(bet);

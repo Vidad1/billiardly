@@ -42,9 +42,12 @@ namespace PocketHex.Gameplay
 
         /// <summary>Roulette (Blender: table (RouletteX, RouletteY), the wheel 0.35 left of it, betting fields to the right).</summary>
         public static readonly Vector3 RouletteTable = B(RouletteX, RouletteY, 0.128f);
-        public static readonly Vector3 BetRed = B(RouletteX + 0.3f, RouletteY + 0.25f, 0.132f);
-        public static readonly Vector3 BetBlack = B(RouletteX + 0.3f, RouletteY - 0.01f, 0.132f);
-        public static readonly Vector3 BetGreen = B(RouletteX + 0.3f, RouletteY - 0.26f, 0.132f);
+        public static readonly Vector3 BetRed = B(RouletteX + 0.334f, RouletteY + 0.25f, 0.132f);
+        public static readonly Vector3 BetBlack = B(RouletteX + 0.334f, RouletteY - 0.01f, 0.132f);
+        public static readonly Vector3 BetGreen = B(RouletteX + 0.334f, RouletteY - 0.26f, 0.132f);
+
+        /// <summary>The red dome «reset bet» button on the outer strip of the felt (the fields are centered between the bowl and it).</summary>
+        public static readonly Vector3 ResetButton = B(RouletteX + 0.66f, RouletteY + 0.25f, 0.136f);
 
         /// <summary>Bet console (screen, «−», «+») on the far edge of the roulette table (behind the betting fields), facing the player (+Z).</summary>
         public static readonly Vector3 RouletteConsole = B(RouletteX + 0.375f, RouletteY + 0.435f, 0.205f);
