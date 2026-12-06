@@ -130,7 +130,7 @@ namespace PocketHex.Core
         public string TeamName(int team)
         {
             var f = teamFounders != null && team >= 0 && team < teamFounders.Length ? FindSlot(teamFounders[team]) : null;
-            return f != null ? $"{f.name}'s team" : $"Team {team + 1}";
+            return f != null ? Loc.F("{0}'s team", f.name) : Loc.F("Team {0}", team + 1);
         }
 
         /// <summary>Team mode can start: 4 players, 2 on each side.</summary>

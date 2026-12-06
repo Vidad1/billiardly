@@ -159,12 +159,12 @@ namespace PocketHex.Gameplay
             if (profile.Owns(item)) return;
             if (!profile.TryBuy(item))
             {
-                Status($"Not enough money for {item.Name}");
+                Status(Loc.F("Not enough money for {0}", item.Name));
                 Sfx.Play(SoundId.Denied);
                 return;
             }
 
-            Status($"Bought {item.Name}!");
+            Status(Loc.F("Bought {0}!", item.Name));
             Sfx.Play(SoundId.Coins);
             ProfileStore.Save();
         }
@@ -199,7 +199,7 @@ namespace PocketHex.Gameplay
             ProfileStore.Save();
             ApplyPreview(_tryOn);
             Changed?.Invoke();
-            Status(skipped ? "Saved (items not bought were left out)" : "Saved");
+            Status(skipped ? Loc.T("Saved (items not bought were left out)") : Loc.T("Saved"));
         }
 
         private void Status(string text)
@@ -220,7 +220,7 @@ namespace PocketHex.Gameplay
             Gui.Round(new Rect(0, 0, Gui.Width, Gui.Height), new Color(0.05f, 0.04f, 0.08f, 0.55f), 0f);
             var panel = Gui.Centered(900, 690);
             Gui.Card(panel, Gui.Panel, 22f, 4f);
-            Gui.OutlinedLabel(new Rect(panel.x, panel.y + 12, panel.width, 44), "Customize", 32, Color.white);
+            Gui.OutlinedLabel(new Rect(panel.x, panel.y + 12, panel.width, 44), Loc.T("Customize"), 32, Color.white);
             Gui.Text(new Rect(panel.x, panel.y + 18, panel.width - 30, 36), $"${profile.money:N0}", 24, new Color(0.25f, 0.55f, 0.25f), TextAnchor.MiddleRight);
 
             // character
@@ -248,7 +248,7 @@ namespace PocketHex.Gameplay
                 var row = new Rect(x, y, w, 47);
                 var item = _tryOn.Item(Slots[s].slot);
                 Gui.Card(row, sel ? new Color(1f, 0.88f, 0.55f) : new Color(0.93f, 0.89f, 0.8f), 12f, sel ? 3f : 2f);
-                Gui.Text(new Rect(row.x + 14, row.y, 120, row.height), Slots[s].title, 17, Gui.Ink);
+                Gui.Text(new Rect(row.x + 14, row.y, 120, row.height), Loc.T(Slots[s].title), 17, Gui.Ink);
 
                 // color swatch
                 if (item.Color != null)
@@ -258,14 +258,14 @@ namespace PocketHex.Gameplay
 
                 string tag;
                 Color tagColor;
-                if (profile.Owns(item)) { tag = item.Free ? "FREE" : "OWNED"; tagColor = new Color(0.3f, 0.45f, 0.7f); }
+                if (profile.Owns(item)) { tag = item.Free ? Loc.T("FREE") : Loc.T("OWNED"); tagColor = new Color(0.3f, 0.45f, 0.7f); }
                 else { tag = $"${item.Price}"; tagColor = profile.money >= item.Price ? new Color(0.75f, 0.45f, 0.1f) : new Color(0.8f, 0.25f, 0.2f); }
                 Gui.Text(new Rect(row.x, row.y, w - 14, row.height), tag, 16, tagColor, TextAnchor.MiddleRight);
                 y += 53;
             }
 
             var cur = _tryOn.Item(Slots[_slot].slot);
-            string action = profile.Owns(cur) ? "Owned" : $"{Controls.Name(Control.BuyItem)} — buy for ${cur.Price}";
+            string action = profile.Owns(cur) ? Loc.T("Owned") : Loc.F("{0} — buy for ${1}", Controls.Name(Control.BuyItem), cur.Price);
             float aw = w - 160f; // the action and status on the left, SAVE on the right
             // SAVE: 10 % smaller (140 × 45), centred in the free band between the list and the keys line at the bottom
             float bandTop = y, bandBottom = panel.yMax - 40f, by = (bandTop + bandBottom) / 2f - 22.5f;
@@ -273,13 +273,13 @@ namespace PocketHex.Gameplay
             if (Time.unscaledTime < _statusUntil) Gui.OutlinedLabel(new Rect(x, by + 36, aw, 30), _status, 18, new Color(1f, 0.85f, 0.4f));
             // SAVE: bright green once any item was changed, a darker green (inactive) while nothing changed
             bool unsaved = Unsaved();
-            if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), "Save", new Color(0.36f, 0.72f, 0.4f), unsaved))
+            if (Gui.CartoonButton(new Rect(x + w - 140, by, 140, 45), Loc.T("Save"), new Color(0.36f, 0.72f, 0.4f), unsaved))
             {
                 SaveTryOn();
                 SaveClicked = true;
             }
             Gui.OutlinedLabel(new Rect(panel.x, panel.yMax - 34, panel.width, 24),
-                $"{Controls.Name(Control.MoveForward)}/{Controls.Name(Control.MoveBack)} or ↑ ↓ — category  •  {Controls.Name(Control.MoveLeft)}/{Controls.Name(Control.MoveRight)} or ← → — item  •  {Controls.Name(Control.BuyItem)} — buy  •  {Controls.Name(Control.Interact)} — save", 14, Color.white);
+                Loc.F("{0}/{1} or ↑ ↓ — category  •  {2}/{3} or ← → — item  •  {4} — buy  •  {5} — save", Controls.Name(Control.MoveForward), Controls.Name(Control.MoveBack), Controls.Name(Control.MoveLeft), Controls.Name(Control.MoveRight), Controls.Name(Control.BuyItem), Controls.Name(Control.Interact)), 14, Color.white);
         }
 
         private void OnDestroy()

@@ -253,7 +253,7 @@ namespace PocketHex.Net
             if (joining && (m.Contains("not found") || m.Contains("NotFound") || m.Contains("404"))) return "Room not found. Check the code.";
             if (m.Contains("full") || m.Contains("Full")) return "This room is full (4 players max).";
             if (m.Contains("network") || m.Contains("Network") || m.Contains("connect")) return "No connection to the server. Check your internet.";
-            return joining ? "Couldn't join the room." : "Couldn't create a room.";
+            return joining ? Loc.T("Couldn't join the room.") : Loc.T("Couldn't create a room.");
         }
 
         // ------------------------------------------------------------------ Netcode events
@@ -395,7 +395,7 @@ namespace PocketHex.Net
         private void OnClientStopped(bool wasHost)
         {
             if (State == Status.Offline || _leaving) return;
-            LostConnection(wasHost ? "The room was closed." : "Lost connection to the room (the host may have left).");
+            LostConnection(wasHost ? Loc.T("The room was closed.") : Loc.T("Lost connection to the room (the host may have left)."));
         }
 
         private void LostConnection(string reason)
@@ -748,7 +748,7 @@ namespace PocketHex.Net
             // the client never got a slot in the room
             if (!IsHost && Me == null && Time.unscaledTime > _joinDeadline)
             {
-                LostConnection("Couldn't join the room.");
+                LostConnection(Loc.T("Couldn't join the room."));
                 return;
             }
 

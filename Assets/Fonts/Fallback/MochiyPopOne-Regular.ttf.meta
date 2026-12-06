@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: 8aea8bcc19d9d4f23a89824bb65caa87
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Mochiy Pop One
+  - Zero Cool
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 21b88871bd6b54794bcd3c857af633c4, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  subsetRecipes: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

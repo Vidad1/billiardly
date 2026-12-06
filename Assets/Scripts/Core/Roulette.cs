@@ -40,6 +40,9 @@ namespace PocketHex.Core
         /// </summary>
         public static int Combine(int a, int b) => (a + b) % WheelOrder.Count;
 
+        /// <summary>The color's name on screen: RED / BLACK / GREEN in the player's language.</summary>
+        public static string ColorName(RouletteColor c) => Loc.Upper(Loc.Ctx("roulette", c.ToString()));
+
         /// <summary>Wheel sector for a number.</summary>
         public static int SectorOf(int number)
         {

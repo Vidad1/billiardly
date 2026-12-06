@@ -1,3 +1,4 @@
+using PocketHex.Core;
 using PocketHex.Audio;
 using System.Collections.Generic;
 using System.IO;
@@ -153,9 +154,9 @@ namespace PocketHex.App
             if (_knownReady)
             {
                 foreach (var kv in now)
-                    if (!_known.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} joined the room");
+                    if (!_known.ContainsKey(kv.Key)) Add(null, SystemColor, Loc.F("{0} joined the room", kv.Value));
                 foreach (var kv in _known)
-                    if (!now.ContainsKey(kv.Key)) Add(null, SystemColor, $"{kv.Value} left the room");
+                    if (!now.ContainsKey(kv.Key)) Add(null, SystemColor, Loc.F("{0} left the room", kv.Value));
             }
 
             _known.Clear();
@@ -198,25 +199,8 @@ namespace PocketHex.App
 
         private GUIStyle _field;
 
-        /// <summary>Split text by words into lines no wider than width.</summary>
-        private static List<string> Wrap(string text, float width)
-        {
-            var rows = new List<string>();
-            string cur = "";
-            foreach (var word in (text ?? "").Split(' '))
-            {
-                string next = cur.Length == 0 ? word : cur + " " + word;
-                if (cur.Length > 0 && Gui.MeasureText(next, FontSize) > width)
-                {
-                    rows.Add(cur);
-                    cur = word;
-                }
-                else cur = next;
-            }
-
-            rows.Add(cur);
-            return rows;
-        }
+        /// <summary>Split text into lines no wider than width (by words; Chinese and Japanese between any characters).</summary>
+        private static List<string> Wrap(string text, float width) => Gui.WrapLines(text, FontSize, width);
 
         private void OnGUI()
         {
@@ -251,7 +235,7 @@ namespace PocketHex.App
             if (!Typing)
             {
                 if (_lines.Count == 0 || Time.unscaledTime - _lines[_lines.Count - 1].time > ShowSeconds)
-                    Gui.Text(new Rect(x, Gui.Height - 62, 300, 24), "T — chat", 14, new Color(1f, 1f, 1f, 0.55f));
+                    Gui.Text(new Rect(x, Gui.Height - 62, 300, 24), Loc.T("T — chat"), 14, new Color(1f, 1f, 1f, 0.55f));
                 return;
             }
 
@@ -271,7 +255,7 @@ namespace PocketHex.App
                 _focusPending = false;
             }
 
-            Gui.Text(new Rect(box.xMax + 10, box.y, 260, box.height), "Enter — send  •  Esc — cancel", 13, new Color(1f, 1f, 1f, 0.7f));
+            Gui.Text(new Rect(box.xMax + 10, box.y, 260, box.height), Loc.T("Enter — send  •  Esc — cancel"), 13, new Color(1f, 1f, 1f, 0.7f));
         }
 
         private void HandleKeys()

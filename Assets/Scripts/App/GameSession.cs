@@ -63,7 +63,7 @@ namespace PocketHex.App
             Tutorial = true;
             Roster = new PlayerRoster(2);
             Roster.Add(PlayerName);
-            Roster.Add(CoachName, isBot: true).BotLevel = BotLevel.Easy;
+            Roster.Add(Loc.T(CoachName), isBot: true).BotLevel = BotLevel.Easy;
             SceneManager.LoadScene(SceneNames.Game);
         }
 
@@ -74,7 +74,7 @@ namespace PocketHex.App
             Tutorial = false;
             Roster = new PlayerRoster(maxPlayers);
             Roster.Add(PlayerName);
-            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add($"Bot {i + 1}", isBot: true).BotLevel = botLevel;
+            for (int i = 0; i < bots && !Roster.IsFull; i++) Roster.Add(Loc.F("Bot {0}", i + 1), isBot: true).BotLevel = botLevel;
             SceneManager.LoadScene(SceneNames.Game);
         }
 
