@@ -179,7 +179,10 @@ namespace PocketHex.App
             _joinButton.Size(48f);
 
             _status = UiKit.Text(box, " ", 18, UiKit.Ink, TextAlignmentOptions.Center);
-            _status.Size(30f);
+            _status.Size(44f); // two lines: the longer online errors ("wait until others finish") must fit
+            _status.enableAutoSizing = true;
+            _status.fontSizeMin = 12f;
+            _status.fontSizeMax = 18f;
             _backButton = UiKit.Button(box, Loc.T("BACK"), UiKit.Grey, BackFromMulti, 24f);
             _backButton.Size(48f);
         }

@@ -4,6 +4,8 @@
     "references": [
         "PocketHex.Core",
         "PocketHex",
+        "Unity.Services.Multiplayer",
+        "Unity.Services.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

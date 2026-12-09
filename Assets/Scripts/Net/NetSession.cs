@@ -247,14 +247,7 @@ namespace PocketHex.Net
             _nm.OnClientStopped += OnClientStopped;
         }
 
-        private static string Friendly(Exception e, bool joining)
-        {
-            string m = e.Message ?? "";
-            if (joining && (m.Contains("not found") || m.Contains("NotFound") || m.Contains("404"))) return "Room not found. Check the code.";
-            if (m.Contains("full") || m.Contains("Full")) return "This room is full (4 players max).";
-            if (m.Contains("network") || m.Contains("Network") || m.Contains("connect")) return "No connection to the server. Check your internet.";
-            return joining ? Loc.T("Couldn't join the room.") : Loc.T("Couldn't create a room.");
-        }
+        private static string Friendly(Exception e, bool joining) => Loc.T(NetErrors.Message(NetErrors.Classify(e, joining), joining));
 
         // ------------------------------------------------------------------ Netcode events
 
