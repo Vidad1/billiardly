@@ -171,11 +171,19 @@ Use the **Billiardly** menu in the editor:
 | *Build for macOS* | `Builds/Mac/Billiardly.app` |
 | *Build for Linux* | `Builds/Linux/Billiardly.x86_64` |
 
-Don't ship the `*_DoNotShipItWithYourGame` / `*_ButDontShipItWithYourGame` folders next to a build. Pack the Linux build as `.tar.gz` so the executable flag survives:
+Pack each build into an archive and leave out the `*_DoNotShipItWithYourGame` / `*_ButDontShipItWithYourGame` folders:
 
 ```bash
-cd Builds/Linux && tar -czf Billiardly-linux.tar.gz --exclude='*DontShip*' --exclude='*DoNotShip*' --exclude='.DS_Store' *
+# from the project folder
+# Windows
+(cd Builds/Windows && rm -f Billiardly-windows.zip && zip -r Billiardly-windows.zip . -x '*DontShip*' '*.DS_Store' '*.zip')
+# macOS (ditto keeps the .app bundle intact)
+(cd Builds/Mac && ditto -c -k --keepParent Billiardly.app Billiardly-macos.zip)
+# Linux (.tar.gz keeps the executable flag)
+(cd Builds/Linux && tar -czf Billiardly-linux.tar.gz Billiardly.x86_64 Billiardly_Data UnityPlayer.so libdecor-0.so.0 libdecor-cairo.so)
 ```
+
+Upload the three archives to a GitHub release and to the itch.io page.
 
 ### Tests
 
@@ -238,7 +246,7 @@ Tools/                 development scripts (editor bridge, audio levelling, comp
 
 ### Development history
 
-Work was done in blocks, with one git branch each (`block-NN`), merged into `main` with a tag (`vX.Y-*`). Run `git log --graph --oneline --decorate` to see it. Commit messages are in Russian. The code, comments and the game are in English.
+Work was done in blocks, with one git branch each (`block-NN`), merged into `main` with a tag (`vX.Y-*`). Run `git log --graph --oneline --decorate` to see it. Commit messages, code, comments and the game are in English.
 
 ---
 
